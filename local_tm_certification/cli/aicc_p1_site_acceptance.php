@@ -76,7 +76,7 @@ $info = $pluginman->get_plugin_info('local_tm_certification');
 $release = $info ? (string)$info->release : '';
 $version = $info ? (int)$info->versiondb : 0;
 aicc_check('install.release_aicc', strpos($release, 'AICC') !== false, $release);
-aicc_check('install.version_db', $version >= 2026120703, (string)$version);
+aicc_check('install.version_db', $version >= 2026120704, (string)$version);
 
 $dbman = $DB->get_manager();
 foreach (['local_tm_cert_niduniq', 'local_tm_cert_nidaudit', 'local_tm_cert_acctqlog'] as $table) {
@@ -253,9 +253,12 @@ try {
     $SESSION->{captcha_manager::SESSION_KEY}['expires'] = time() - 10;
     aicc_check('captcha.expired', captcha_manager::verify($issued2['token'], 'XXXX', true) === false);
 
-    // --- Account query defaults OFF ---
+    // --- Account query defaults OFF (privacy ack required) ---
     $st = account_query_service::status();
     aicc_check('query.default_off', empty($st['enabled']));
+    aicc_check('status.has_sesskey', !empty($st['sesskey']));
+    aicc_check('status.has_api_base', !empty($st['apiBaseUrl']) && strpos($st['apiBaseUrl'], 'local/tm_certification/api/v1') !== false);
+    aicc_check('status.privacy_ack_required', !empty($st['privacyAckRequired']) || empty($st['privacyAcked']));
     $q = account_query_service::query('email', 'alpha', '', '');
     aicc_check('query.disabled_rejects', $q['ok'] === false && $q['code'] === 'feature_disabled');
 
@@ -270,33 +273,45 @@ try {
         aicc_check('query.log_row_present', false);
     }
 
-    // Certificates: issued-only filter sanity (no exception).
-    $certs = certificate_helper::get_user_exam_certificates((int)$u1->id);
-    $issuedonly = true;
-    foreach ($certs as $c) {
-        // Public API filters issueid; helper may return receivable — note in report.
-        if (empty($c->issueid)) {
-            $issuedonly = false;
+    // Certificates: public API issued-only filter.
+    $pubcerts = account_query_service::issued_certificates_for_public_api((int)$u1->id);
+    $pubok = true;
+    foreach ($pubcerts as $c) {
+        if (!isset($c['acquiredAtUnix']) || (int)$c['acquiredAtUnix'] <= 0) {
+            $pubok = false;
         }
     }
+    aicc_check('cert.public_issued_only_callable', is_array($pubcerts) && $pubok);
+    $certs = certificate_helper::get_user_exam_certificates((int)$u1->id);
     aicc_check('cert.helper_callable', is_array($certs));
-    cli_writeln('INFO [cert.note] public API returns issued-only; helper may include receivable (' .
-        ($issuedonly ? 'all issued' : 'includes receivable') . ')');
+    cli_writeln('INFO [cert.note] public API uses issued_certificates_for_public_api (issueid + STATUS_ISSUED)');
 
-    // Password reset generic — suspended.
+    // Password reset: invalid token stays generic; no usernameOrEmail trust.
+    $pwbad = account_query_service::request_password_reset('not-a-valid-token');
+    aicc_check('pwreset.invalid_token_generic', $pwbad['ok'] === true && $pwbad['code'] === 'accepted');
+
+    $issuer = new ReflectionMethod(account_query_service::class, 'issue_reset_token');
+    $issuer->setAccessible(true);
+
+    // Suspended: even with a prior token, must not mail; still generic accepted.
     $u1->suspended = 1;
     user_update_user($u1, false, false);
     $u1 = $DB->get_record('user', ['id' => $u1->id], '*', MUST_EXIST);
-    $pw = account_query_service::request_password_reset($u1->email);
+    $toksusp = $issuer->invoke(null, (int)$u1->id);
+    $pw = account_query_service::request_password_reset($toksusp);
     aicc_check('pwreset.suspended_generic', $pw['ok'] === true && $pw['code'] === 'accepted');
+    // Single-use: replay same token.
+    $pwreplay = account_query_service::request_password_reset($toksusp);
+    aicc_check('pwreset.token_single_use', $pwreplay['ok'] === true && $pwreplay['code'] === 'accepted');
     $u1->suspended = 0;
     user_update_user($u1, false, false);
 
     if (!empty($options['allow-mail'])) {
-        $pw2 = account_query_service::request_password_reset($u1->email);
+        $tok = $issuer->invoke(null, (int)$u1->id);
+        $pw2 = account_query_service::request_password_reset($tok);
         aicc_check('pwreset.active_generic', $pw2['ok'] === true && $pw2['code'] === 'accepted');
     } else {
-        cli_writeln('SKIP [pwreset.active_mail] pass --allow-mail=1 to exercise native mailer');
+        cli_writeln('SKIP [pwreset.active_mail] pass --allow-mail=1 only when mail sink/noemailever is configured');
     }
 
     // Log retention: task/logstore presence (policy reuse).

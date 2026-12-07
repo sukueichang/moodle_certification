@@ -478,5 +478,17 @@ function xmldb_local_tm_certification_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026120703, 'local', 'tm_certification');
     }
 
+    if ($oldversion < 2026120704) {
+        // RC2 contract hardening: privacy ack gate + session-bound resetToken.
+        if (get_config('local_tm_certification', 'acctquery_privacy_ack') === false) {
+            set_config('acctquery_privacy_ack', 0, 'local_tm_certification');
+        }
+        // Keep public PII off until ack + master switch are both set.
+        if (!(int)get_config('local_tm_certification', 'acctquery_privacy_ack')) {
+            set_config('acctquery_enabled', 0, 'local_tm_certification');
+        }
+        upgrade_plugin_savepoint(true, 2026120704, 'local', 'tm_certification');
+    }
+
     return true;
 }

@@ -82,9 +82,23 @@ expect_true(strpos($cbody, 'PROPOSED') !== false || strpos($cbody, 'Proposed') !
 expect_true(strpos($cbody, 'account_query.php') !== false, 'contract lists account_query');
 expect_true(strpos($cbody, 'captcha.php') !== false, 'contract lists captcha');
 expect_true(strpos($cbody, 'password_reset.php') !== false, 'contract lists password_reset');
+expect_true(strpos($cbody, 'resetToken') !== false, 'contract documents resetToken');
+expect_true(strpos($cbody, 'email_too_short') !== false, 'contract documents email_too_short');
+expect_true(strpos($cbody, 'sesskey_invalid') !== false, 'contract documents sesskey_invalid');
+expect_true(strpos($cbody, 'apiBaseUrl') !== false, 'contract documents apiBaseUrl');
 
 // --- Critical implementation files ---
 $root = dirname(__DIR__) . '/local_tm_certification';
+
+$svc = file_get_contents($root . '/classes/account_query_service.php');
+expect_true(strpos($svc, 'core_login_process_password_reset') !== false, 'service uses native reset');
+expect_true(strpos($svc, 'CFG_PRIVACY_ACK') !== false, 'privacy ack gate present');
+expect_true(strpos($svc, 'issue_reset_token') !== false, 'reset token issuer present');
+
+$pwapi = file_get_contents($root . '/api/v1/password_reset.php');
+expect_true(strpos($pwapi, 'resetToken') !== false, 'password_reset API takes resetToken');
+expect_true(strpos($pwapi, 'usernameOrEmail') === false, 'password_reset API rejects legacy identity field');
+
 foreach ([
     'classes/national_id_manager.php',
     'classes/national_id_backfill.php',
@@ -97,6 +111,7 @@ foreach ([
     'api/v1/captcha.php',
     'api/v1/account_query.php',
     'api/v1/password_reset.php',
+    'api/v1/api_lib.php',
     'version.php',
 ] as $rel) {
     expect_true(is_file($root . '/' . $rel), "file $rel");
@@ -104,13 +119,17 @@ foreach ([
 
 $ver = file_get_contents($root . '/version.php');
 expect_true(strpos($ver, 'AICC') !== false, 'version release labelled AICC');
-expect_true(preg_match("/plugin->version\s*=\s*(\d+)/", $ver, $m) && (int)$m[1] >= 2026120700, 'version >= 2026120700');
+expect_true(preg_match("/plugin->version\s*=\s*(\d+)/", $ver, $m) && (int)$m[1] >= 2026120704, 'version >= 2026120704');
+expect_true(strpos($ver, '0.13.4-AICC') !== false, 'release 0.13.4-AICC');
 
 // PHP lint sample
 $lintfiles = [
     $root . '/classes/national_id_helper.php',
     $root . '/classes/national_id_manager.php',
     $root . '/classes/account_query_service.php',
+    $root . '/api/v1/api_lib.php',
+    $root . '/api/v1/password_reset.php',
+    $root . '/admin/account_query.php',
     $root . '/admin/roster.php',
 ];
 foreach ($lintfiles as $f) {

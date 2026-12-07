@@ -2,17 +2,21 @@
 
 ## 規劃中（規格已鎖定）
 
-### 2026-12-07 — AICC P1 帳號管理／身分證（0.13.3-AICC，進行中）
+### 2026-12-07 — AICC P1 RC2 契約交叉審查修正（0.13.4-AICC）
+
+- **安全：** 查詢結果核發 session 綁定、短效、單次 `resetToken`；`password_reset` 不再信任 `usernameOrEmail`。
+- **原生復原：** 改呼叫 Moodle 3.10 `core_login_process_password_reset`（含 auth／capability／`user_password_resets`／重複申請）。
+- **門檻：** `acctquery_privacy_ack` ∧ 總開關；後台強制；status 回傳 sesskey／wwwroot／endpoints。
+- **契約／安裝：** 完整 `API_INTERFACE_CONTRACT.md`（仍 PROPOSED）；`INSTALL_AND_ROLLBACK.md` 改為備份還原標準，釐清郵件隔離。
+- **版本／狀態：** `0.13.4-AICC`（`2026120704`）；Tag 預期 `aicc-v0.13.4-rc1`。
+
+### 2026-12-07 — AICC P1 帳號管理／身分證（0.13.3-AICC）
 
 - **隔離：** `aicc/main` + `feature/aicc-p1-account-management`；ZIP 僅輸出 `dist/aicc/`；原始站 WIP 在 stash（autoenrol 0.12.11）未帶入。
-- **C0：** `docs/aicc/C0_INVENTORY.md`、`SPEC_TRACEABILITY_MATRIX.md`、`AICC_SCOPE_AND_ISOLATION.md`。
-- **C1：** `tmnationalid` 自訂欄位 + `national_id_helper/manager` + uniq／audit 表 + observer 防繞過；全選填。
-- **C2：** `national_id_backfill` + Admin 補登頁 + 缺漏統計；批次 CSV 選填身分證。
-- **C3–C4：** `account_query_service`／CAPTCHA／API v1／後台「帳號查詢管理」；公開個資查詢**預設關閉**。
-- **C5：** `docs/aicc/API_INTERFACE_CONTRACT.md`（待對齊 Grok → Approved）。
-- **C6–C7：** 合成校驗 `tools/national_id_validate_test.php`；部署說明 `DEPLOY_AICC_TEST.md`；待測站整合與 ZIP 交付。
-- **SEC：** 公開個資查詢待適法審查（SEC-1/2）；不得以 CAPTCHA／頻率限制取代身分驗證。
-- **版本／狀態：** `0.13.3-AICC`（`2026120703`）；**不得**合併原始站 main／feature/certification-0.8.9。
+- **C0–C4：** 身分證欄位／補登／公開查詢 API／CAPTCHA；公開個資**預設關閉**。
+- **C5：** `docs/aicc/API_INTERFACE_CONTRACT.md`（PROPOSED；0.13.4 補強）。
+- **SEC：** 不得以 CAPTCHA／頻率限制取代適法審查。
+- **版本：** `0.13.3-AICC`（`2026120703`）已封 RC；後續見 0.13.4。
 
 ### 2026-09-01 — 術科輸入頁精簡＋分數 0～100（0.12.10）
 

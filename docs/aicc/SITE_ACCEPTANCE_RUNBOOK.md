@@ -21,11 +21,17 @@ php admin/cli/upgrade.php --non-interactive
 # 2) 自動化實機驗收（合成資料；預設不寄外部信）
 php local/tm_certification/cli/aicc_p1_site_acceptance.php --cleanup=1 --allow-mail=0
 
-# 3) 若測站郵件捕信／sink 已設定，可加：
+# 3) 網頁密碼復原驗收前，測站必須已設郵件隔離（擇一）：
+#    $CFG->noemailever = true;
+#    或 $CFG->divertallemailsto = 'sink@…';
+#    或 SMTP → MailHog／Mailtrap
+#    （--allow-mail=0 只保護 CLI，不保護網頁復原）
 # php local/tm_certification/cli/aicc_p1_site_acceptance.php --cleanup=1 --allow-mail=1
 ```
 
 報告輸出：`$CFG->dataroot/temp/aicc_p1_acceptance/report_*.txt`
+
+回滾標準見 `INSTALL_AND_ROLLBACK.md`（安裝前備份外掛目錄＋DB＋必要 dataroot；失敗時完整還原＋purge caches）。
 
 ## 半自動（CLI 無法獨力完成）
 

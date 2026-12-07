@@ -2,7 +2,7 @@
 /**
  * Public account lookup backend (Email / national ID) + rate limit + logging.
  *
- * Public PII query defaults OFF until Owner privacy review passes.
+ * Public PII query defaults OFF until Owner privacy review + explicit ack.
  *
  * @package    local_tm_certification
  */
@@ -28,29 +28,55 @@ class account_query_service {
     public const CFG_RATE_MIN = 'acctquery_rate_per_min';
     public const CFG_RATE_HOUR = 'acctquery_rate_per_hour';
     public const CFG_ROLES = 'acctquery_roles';
+    /** Explicit privacy/legal ack required before master switch can take effect. */
+    public const CFG_PRIVACY_ACK = 'acctquery_privacy_ack';
+
+    public const SESSION_RESET_KEY = 'tm_cert_acctq_resets';
+    public const RESET_TOKEN_TTL = 600;
+    public const EMAIL_MIN_LENGTH = 5;
 
     /**
-     * Feature flags for Theme / Grok front-end.
+     * Feature flags + guest bootstrap fields for Theme / Grok front-end.
      *
      * @return array
      */
     public static function status(): array {
+        global $CFG;
+        $privacyacked = self::flag(self::CFG_PRIVACY_ACK, false);
+        $master = self::flag(self::CFG_ENABLED, false);
+        $enabled = $master && $privacyacked;
+        $apibase = (new \moodle_url('/local/tm_certification/api/v1/'))->out(false);
+
         return [
             'apiVersion' => self::API_VERSION,
-            'enabled' => self::is_enabled(),
-            'emailEnabled' => self::flag(self::CFG_EMAIL),
-            'nationalIdEnabled' => self::flag(self::CFG_NID),
+            'enabled' => $enabled,
+            'emailEnabled' => $enabled && self::flag(self::CFG_EMAIL),
+            'nationalIdEnabled' => $enabled && self::flag(self::CFG_NID),
             'captchaEnabled' => self::flag(self::CFG_CAPTCHA, true),
             'ratePerMinute' => self::rate_limit(self::CFG_RATE_MIN, 5),
             'ratePerHour' => self::rate_limit(self::CFG_RATE_HOUR, 30),
-            'emailMinLength' => 5,
-            'privacyReviewRequired' => true,
-            'publicPiiDefaultOff' => !self::is_enabled(),
+            'emailMinLength' => self::EMAIL_MIN_LENGTH,
+            'privacyAcked' => $privacyacked,
+            'privacyAckRequired' => !$privacyacked,
+            'privacyReviewRequired' => !$privacyacked,
+            'publicPiiDefaultOff' => !$enabled,
+            'sesskey' => sesskey(),
+            'wwwroot' => rtrim((string)$CFG->wwwroot, '/'),
+            'apiBaseUrl' => $apibase,
+            'endpoints' => [
+                'status' => (new \moodle_url('/local/tm_certification/api/v1/status.php'))->out(false),
+                'captcha' => (new \moodle_url('/local/tm_certification/api/v1/captcha.php'))->out(false),
+                'accountQuery' => (new \moodle_url('/local/tm_certification/api/v1/account_query.php'))->out(false),
+                'passwordReset' => (new \moodle_url('/local/tm_certification/api/v1/password_reset.php'))->out(false),
+            ],
         ];
     }
 
+    /**
+     * Master switch is effective only when privacy ack is also set.
+     */
     public static function is_enabled(): bool {
-        return self::flag(self::CFG_ENABLED, false);
+        return self::flag(self::CFG_ENABLED, false) && self::flag(self::CFG_PRIVACY_ACK, false);
     }
 
     /**
@@ -85,6 +111,8 @@ class account_query_service {
             $denied = 'captcha_failed';
         } else if (!$ratelimok) {
             $denied = 'rate_limited';
+        } else if ($method === 'email' && \core_text::strlen(trim($value)) < self::EMAIL_MIN_LENGTH) {
+            $denied = 'email_too_short';
         } else {
             $roleids = permissions_manager::parse_roleids((string)get_config('local_tm_certification', self::CFG_ROLES));
             if (empty($roleids)) {
@@ -123,65 +151,59 @@ class account_query_service {
     }
 
     /**
-     * Trigger Moodle native password reset for a username/email from a prior lookup.
-     * Does not accept arbitrary recipient override.
+     * Trigger Moodle native password reset using a short-lived session-bound opaque token
+     * issued with a prior successful lookup. Never trusts client email / username /
+     * passwordResetAllowed flags.
      *
      * @return array{ok:bool,code:string,message:string}
      */
-    public static function request_password_reset(string $usernameorEmail): array {
+    public static function request_password_reset(string $resettoken): array {
         global $CFG, $DB;
-        require_once($CFG->dirroot . '/login/lib.php');
-        require_once($CFG->libdir . '/authlib.php');
 
-        $raw = trim($usernameorEmail);
-        if ($raw === '') {
-            return self::pw_result('accepted'); // Generic — do not reveal.
-        }
-
-        $user = null;
-        if (strpos($raw, '@') !== false) {
-            $users = $DB->get_records_select(
-                'user',
-                'deleted = 0 AND mnethostid = :m AND ' . $DB->sql_equal('email', ':e', false),
-                ['m' => $CFG->mnet_localhost_id, 'e' => $raw],
-                'id ASC',
-                '*',
-                0,
-                2
-            );
-            if (count($users) === 1) {
-                $user = reset($users);
-            }
-        } else {
-            $user = $DB->get_record('user', [
-                'username' => \core_text::strtolower($raw),
-                'mnethostid' => $CFG->mnet_localhost_id,
-                'deleted' => 0,
-            ]);
-        }
-
-        // Always return generic accepted unless hard misconfiguration.
-        if (!$user) {
+        $token = trim($resettoken);
+        $userid = self::consume_reset_token($token);
+        // Always generic — do not reveal validity of token or account.
+        if ($userid <= 0) {
             return self::pw_result('accepted');
         }
+
+        $user = $DB->get_record('user', ['id' => $userid], '*', IGNORE_MISSING);
+        if (!$user || (int)$user->deleted === 1) {
+            return self::pw_result('accepted');
+        }
+        // Spec: suspended accounts must not recover password.
         if (!empty($user->suspended)) {
-            // Spec #21: suspended accounts must not recover password.
             return self::pw_result('accepted');
         }
         if (empty($user->confirmed)) {
             return self::pw_result('accepted');
         }
-
-        try {
-            $auth = get_auth_plugin($user->auth);
-            if ($auth && $auth->can_reset_password() && is_enabled_auth($user->auth)) {
-                // Native Moodle path.
-                $status = send_password_change_confirmation_email($user);
-                unset($status);
-            }
-        } catch (\Throwable $e) {
-            // Swallow — generic response.
+        if ((int)$user->mnethostid !== (int)$CFG->mnet_localhost_id) {
+            return self::pw_result('accepted');
         }
+
+        require_once($CFG->dirroot . '/login/lib.php');
+        require_once($CFG->libdir . '/authlib.php');
+
+        // Full native Moodle 3.10 path: auth/capability checks, user_password_resets
+        // generate/reuse/re-request rules, send_password_change_confirmation_email /
+        // send_password_change_info. Catch print_error (mail failure) so AJAX stays JSON.
+        try {
+            \core_login_process_password_reset($user->username, '');
+        } catch (\Throwable $e) {
+            // Swallow — response stays generic accepted.
+        }
+
+        return self::pw_result('accepted');
+    }
+
+    /**
+     * @deprecated Prefer request_password_reset(resetToken). Kept for CLI transition only.
+     * @return array{ok:bool,code:string,message:string}
+     */
+    public static function request_password_reset_legacy_identity(string $usernameoremail): array {
+        // Intentionally does not send mail — forces callers onto resetToken path.
+        unset($usernameoremail);
         return self::pw_result('accepted');
     }
 
@@ -194,13 +216,96 @@ class account_query_service {
     }
 
     /**
+     * Issue opaque reset tokens into the current Moodle session.
+     *
+     * @return string token or ''
+     */
+    private static function issue_reset_token(int $userid): string {
+        global $SESSION;
+        if ($userid <= 0) {
+            return '';
+        }
+        $bag = [];
+        if (!empty($SESSION->{self::SESSION_RESET_KEY}) && is_array($SESSION->{self::SESSION_RESET_KEY})) {
+            $bag = $SESSION->{self::SESSION_RESET_KEY};
+        }
+        $now = time();
+        foreach ($bag as $k => $meta) {
+            if (!is_array($meta) || empty($meta['expires']) || (int)$meta['expires'] < $now || !empty($meta['used'])) {
+                unset($bag[$k]);
+            }
+        }
+        $token = random_string(40);
+        $bag[$token] = [
+            'userid' => $userid,
+            'expires' => $now + self::RESET_TOKEN_TTL,
+            'used' => 0,
+        ];
+        // Cap bag size to avoid session bloat.
+        if (count($bag) > 30) {
+            $bag = array_slice($bag, -20, null, true);
+        }
+        $SESSION->{self::SESSION_RESET_KEY} = $bag;
+        return $token;
+    }
+
+    /**
+     * Validate + single-use consume. Returns userid or 0.
+     */
+    private static function consume_reset_token(string $token): int {
+        global $SESSION;
+        if ($token === '' || empty($SESSION->{self::SESSION_RESET_KEY}) || !is_array($SESSION->{self::SESSION_RESET_KEY})) {
+            return 0;
+        }
+        $bag = $SESSION->{self::SESSION_RESET_KEY};
+        if (empty($bag[$token]) || !is_array($bag[$token])) {
+            return 0;
+        }
+        $meta = $bag[$token];
+        $userid = isset($meta['userid']) ? (int)$meta['userid'] : 0;
+        $expires = isset($meta['expires']) ? (int)$meta['expires'] : 0;
+        $used = !empty($meta['used']);
+        // Consume regardless of validity to enforce single-use.
+        $meta['used'] = 1;
+        $bag[$token] = $meta;
+        $SESSION->{self::SESSION_RESET_KEY} = $bag;
+        if ($used || $expires < time() || $userid <= 0) {
+            return 0;
+        }
+        return $userid;
+    }
+
+    /**
+     * Re-evaluate reset eligibility server-side (never trust client flags).
+     */
+    public static function user_may_reset_password(\stdClass $user): bool {
+        global $CFG;
+        if (empty($user->id) || !empty($user->deleted) || !empty($user->suspended) || empty($user->confirmed)) {
+            return false;
+        }
+        if ((int)$user->mnethostid !== (int)$CFG->mnet_localhost_id) {
+            return false;
+        }
+        require_once($CFG->libdir . '/authlib.php');
+        $userauth = get_auth_plugin($user->auth);
+        if (!$userauth || !$userauth->can_reset_password() || !is_enabled_auth($user->auth)) {
+            return false;
+        }
+        $systemcontext = \context_system::instance();
+        if (!has_capability('moodle/user:changeownpassword', $systemcontext, $user->id)) {
+            return false;
+        }
+        return true;
+    }
+
+    /**
      * @param int[] $roleids
      * @return array
      */
     private static function search_by_email(string $partial, array $roleids): array {
         global $DB, $CFG;
         $partial = trim($partial);
-        if (\core_text::strlen($partial) < 5) {
+        if (\core_text::strlen($partial) < self::EMAIL_MIN_LENGTH) {
             return [];
         }
         $like = $DB->sql_like('u.email', ':q', false, false);
@@ -212,7 +317,8 @@ class account_query_service {
         $params += $rparams;
         $sysctx = \context_system::instance()->id;
 
-        $sql = "SELECT DISTINCT u.id, u.firstname, u.lastname, u.email, u.suspended, u.confirmed, u.deleted
+        $sql = "SELECT DISTINCT u.id, u.firstname, u.lastname, u.email, u.suspended, u.confirmed, u.deleted,
+                       u.auth, u.mnethostid
                   FROM {user} u
                   JOIN {role_assignments} ra ON ra.userid = u.id AND ra.contextid = :sysctx AND ra.roleid $rinsql
                  WHERE u.deleted = 0
@@ -268,33 +374,57 @@ class account_query_service {
     }
 
     /**
+     * Public certificates = issued rows on mapped exam courses only.
+     * Excludes receivable (issueid empty) and does not apply exam/instructor expiry.
+     *
      * @param \stdClass[] $users
      * @return array
      */
     private static function format_users($users): array {
         $out = [];
         foreach ($users as $user) {
-            $certs = [];
-            foreach (certificate_helper::get_user_exam_certificates((int)$user->id) as $row) {
-                if (empty($row->issueid)) {
-                    continue; // Only issued = acquired.
-                }
-                $certs[] = [
-                    'name' => (string)$row->coursename,
-                    'acquiredAt' => userdate((int)$row->timecreated, get_string('strftimedatefullshort', 'langconfig')),
-                    'acquiredAtUnix' => (int)$row->timecreated,
-                ];
-            }
+            $certs = self::issued_certificates_for_public_api((int)$user->id);
             $status = !empty($user->suspended) ? 'suspended' : 'active';
-            $out[] = [
+            $mayreset = self::user_may_reset_password($user);
+            $row = [
                 'fullName' => fullname($user),
                 'email' => (string)$user->email,
                 'accountStatus' => $status,
-                'passwordResetAllowed' => $status === 'active',
+                'passwordResetAllowed' => $mayreset,
                 'certificates' => $certs,
             ];
+            // Opaque token only when reset is currently allowed; binds session + userid.
+            if ($mayreset) {
+                $row['resetToken'] = self::issue_reset_token((int)$user->id);
+            } else {
+                $row['resetToken'] = null;
+            }
+            $out[] = $row;
         }
         return $out;
+    }
+
+    /**
+     * @return array<int,array{name:string,acquiredAt:string,acquiredAtUnix:int}>
+     */
+    public static function issued_certificates_for_public_api(int $userid): array {
+        $certs = [];
+        foreach (certificate_helper::get_user_exam_certificates($userid) as $row) {
+            // Business rule: only issued (customcert_issues present via helper issueid).
+            // Receivable / instructor-course validity / exam expiry are out of scope.
+            if (empty($row->issueid)) {
+                continue;
+            }
+            if (isset($row->status) && $row->status !== certificate_helper::STATUS_ISSUED) {
+                continue;
+            }
+            $certs[] = [
+                'name' => (string)$row->coursename,
+                'acquiredAt' => userdate((int)$row->timecreated, get_string('strftimedatefullshort', 'langconfig')),
+                'acquiredAtUnix' => (int)$row->timecreated,
+            ];
+        }
+        return $certs;
     }
 
     private static function check_rate_limit(string $ip): bool {

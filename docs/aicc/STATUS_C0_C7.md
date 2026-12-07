@@ -10,9 +10,9 @@
 | C2 | Done | Done | Partial→CLI ready | PENDING_SITE | 補登匹配 CLI；UI 上傳半自動 |
 | C3 | Done | Done | Partial | PENDING_SITE | API 預設關閉 |
 | C4 | Done | Done | Partial→CLI ready | PENDING_SITE | CAPTCHA CLI；頻率半自動 |
-| C5 | Done | Done | Done Proposed | Pending Grok | 契約全文可轉交 |
-| C6 | Checklist | CLI+docs | Local PASS | PENDING_SITE | 見 `C6_SITE_ACCEPTANCE_CHECKLIST.md` |
-| C7 | Done | Done | RC ZIP | Pending install | Tag `aicc-v0.13.3-rc1` |
+| C5 | Done | Done | Done Proposed | Pending Grok | 0.13.4 契約補強（resetToken／sesskey／HTTP）可轉交 |
+| C6 | Checklist | CLI+docs | Local PASS | PENDING_SITE | 見 `C6_SITE_ACCEPTANCE_CHECKLIST.md`；郵件隔離見 INSTALL |
+| C7 | Done | Done | RC ZIP | Pending install | Tag `aicc-v0.13.4-rc1`（保留 0.13.3-rc1/rc2） |
 | C8 | Spec | N/A | Blocked | Blocked | 等 Grok 確認契約 |
 
 詳細 Tag：`TAG_AND_RELEASE_STRATEGY.md`  

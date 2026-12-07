@@ -18,6 +18,24 @@
 - [ ] Windows 打包 zip：用 `tar.exe`，內部路徑必須是 `/` 而非 `\`（見 [`DEV_WORKFLOW.md` §4](DEV_WORKFLOW.md#4-打包外掛-zipwindows上傳-moodle)）
 - [ ] 升級頁 `cURL`／遠端 plugin API 錯誤 ≠ DB 升級失敗，可繼續本地升級
 - [ ] SQL `sql_like`／`sql_concat`：變數名稱與傳入欄位一致（見 BUG-20260827-01）
+- [ ] 公開密碼復原：必須 session 綁定 opaque token + 原生 `core_login_process_password_reset`（見 BUG-20261207-AICC-01）
+- [ ] 公開個資總開關：必須搭配可驗證隱私 ack；CAPTCHA／頻率限制不可取代
+
+---
+
+## 2026-12-07
+
+### [BUG-20261207-AICC-01] 公開密碼復原信任前端身份／未走完整原生流程
+- **現象**  
+  `password_reset.php` 接受可任意竄改的 `usernameOrEmail`；僅呼叫 `send_password_change_confirmation_email($user)`，未建立／重用 `user_password_resets`，亦未完整走 auth／capability／原生重複申請邏輯。
+- **根因**  
+  查詢結果與復原請求之間缺少 session 綁定憑證；實作誤以為寄信函式即等於 Moodle 忘記密碼流程。
+- **修復**  
+  查詢成功時核發短效單次 `resetToken`（綁 session＋userid）；復原 API 只接受 token；後端呼叫 `core_login_process_password_reset`；並加隱私 ack 門檻與契約／回滾文件修正（0.13.4-AICC／2026120704）。
+- **影響檔案**  
+  `classes/account_query_service.php`、`api/v1/*`、`admin/account_query.php`、`docs/aicc/API_INTERFACE_CONTRACT.md`、`docs/aicc/INSTALL_AND_ROLLBACK.md`
+- **預防**  
+  凡跨請求授權公開動作，不得信任前端身分欄位；密碼復原必須對齊核心 `login/lib.php` 流程。
 
 ---
 

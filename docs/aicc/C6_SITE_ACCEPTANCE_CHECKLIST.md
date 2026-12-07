@@ -21,7 +21,7 @@
 | C6-12 | CAPTCHA TTL／單次使用 | CLI | PENDING_SITE | CLI `captcha.*` |
 | C6-13 | 查詢頻率限制 | 半自動 | PENDING_SITE | 連續打 API；查 `acctqlog` |
 | C6-14 | 證書僅 issued | CLI 註記＋半自動 | PENDING_SITE | CLI `cert.*`；開查詢後對照 customcert |
-| C6-15 | Moodle 原生密碼復原 | CLI 部分 | PENDING_SITE | 預設不寄信；`--allow-mail=1` 可選 |
+| C6-15 | Moodle 原生密碼復原（resetToken + core_login_process_password_reset） | CLI 部分 | PENDING_SITE | CLI `--allow-mail=0` 預設；網頁驗收須 `$CFG->noemailever`／divert／sink |
 | C6-16 | 日誌保存／清理 | 半自動 | PENDING_SITE | 對照全站 logstore／legacy cleanup；`acctqlog` 無獨立期限 |
 | C6-17 | 原有檢定功能回歸 | 半自動 | PENDING_SITE | 場次／名冊／術科／證書下載煙霧 |
 

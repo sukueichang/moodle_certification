@@ -1,44 +1,38 @@
 <?php
 /**
  * Forgot-password hand-off to Moodle native reset mailer.
- * Always returns a generic accepted status.
+ *
+ * Requires opaque resetToken issued by a prior successful account_query in the
+ * same Moodle session. Always returns a generic accepted status.
  *
  * @package    local_tm_certification
  */
 
 define('AJAX_SCRIPT', true);
+define('NO_MOODLE_COOKIES', false);
 
 require_once(__DIR__ . '/../../../../config.php');
 require_once($CFG->dirroot . '/local/tm_certification/classes/account_query_service.php');
+require_once(__DIR__ . '/api_lib.php');
 
 use local_tm_certification\account_query_service;
 
 $PAGE->set_context(context_system::instance());
-header('Content-Type: application/json; charset=utf-8');
-header('Cache-Control: no-store');
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    http_response_code(405);
-    echo json_encode(['ok' => false, 'code' => 'method_not_allowed', 'message' => 'POST required']);
-    exit;
+    local_tm_certification_api_json([
+        'ok' => false,
+        'code' => 'method_not_allowed',
+        'message' => 'POST required',
+    ], 405);
 }
 
-$identity = optional_param('usernameOrEmail', '', PARAM_RAW_TRIMMED);
-$contenttype = isset($_SERVER['CONTENT_TYPE']) ? $_SERVER['CONTENT_TYPE'] : '';
-if (stripos($contenttype, 'application/json') !== false) {
-    $json = json_decode(file_get_contents('php://input'), true);
-    if (is_array($json)) {
-        if ($identity === '' && isset($json['usernameOrEmail'])) {
-            $identity = trim((string)$json['usernameOrEmail']);
-        }
-        if (isset($json['sesskey']) && !optional_param('sesskey', '', PARAM_RAW)) {
-            $_POST['sesskey'] = clean_param($json['sesskey'], PARAM_RAW);
-        }
-    }
-}
+$input = local_tm_certification_api_read_input([
+    'resetToken' => PARAM_ALPHANUMEXT,
+    'sesskey' => PARAM_RAW,
+]);
 
-require_sesskey();
+local_tm_certification_api_require_sesskey();
 
-$result = account_query_service::request_password_reset($identity);
-$result['apiVersion'] = account_query_service::API_VERSION;
-echo json_encode($result);
+$result = account_query_service::request_password_reset((string)$input['resetToken']);
+local_tm_certification_api_json($result, 200);
