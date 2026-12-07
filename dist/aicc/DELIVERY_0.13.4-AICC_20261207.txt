@@ -1,9 +1,9 @@
 適用站台: AICC
 Git 分支: origin/aicc/main + origin/feature/aicc-p1-account-management
-HEAD Commit SHA: e8515e08d3d9365224d8b6cd92cb9f233affab05
+HEAD Commit SHA: f39d441a6bf540e2f5d4ec99fa07dd4849543d5c
 外掛版本: 0.13.4-AICC (2026120704)
-測試候選 Tag（建議安裝對照）: aicc-v0.13.4-rc1
-較早 RC Tag（保留未覆蓋）: aicc-v0.13.3-rc1, aicc-v0.13.3-rc2
+測試候選 Tag（建議安裝對照）: aicc-v0.13.4-rc2
+較早 RC Tag（保留未覆蓋）: aicc-v0.13.4-rc1, aicc-v0.13.3-rc1, aicc-v0.13.3-rc2
 正式 Tag: 尚未建立
 ZIP: local_tm_certification_AICC_v0.13.4-AICC_20261207.zip
 路徑: C:\Users\waylon.su\Desktop\tm_course_registration\Moodle certification plugin\dist\aicc\local_tm_certification_AICC_v0.13.4-AICC_20261207.zip
