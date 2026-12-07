@@ -1,7 +1,6 @@
 ﻿適用站台: AICC
-Git 分支: feature/aicc-p1-account-management (also fast-forwarded to aicc/main)
-HEAD Commit SHA: 356360acd9e7b56bd8288e66dc9872f42ee7b436
-Plugin Commit SHA: 0d03b4bbc0657ba0c796d7c0a93d47f2c13265bf
+Git 分支: feature/aicc-p1-account-management (synced aicc/main)
+HEAD Commit SHA: 990d3fef916d47f88d09be2ec6e266f0f0761a4e
 外掛版本: 0.13.2-AICC (2026120702)
 ZIP: local_tm_certification_AICC_v0.13.2-AICC_20261207.zip
 路徑: C:\Users\waylon.su\Desktop\tm_course_registration\Moodle certification plugin\dist\aicc\local_tm_certification_AICC_v0.13.2-AICC_20261207.zip
