@@ -1,6 +1,6 @@
 ﻿適用站台: AICC
 Git 分支: feature/aicc-p1-account-management + aicc/main
-HEAD Commit SHA: 047e777d6ccf07b1156df45e8f48e505ba825955
+HEAD Commit SHA: 442bc3240391040be20bd2637b655f6304623b7b
 外掛版本: 0.13.3-AICC (2026120703)
 測試候選 Tag: aicc-v0.13.3-rc1
 正式 Tag: 尚未建立（待 Owner 驗收）
