@@ -1,6 +1,6 @@
 適用站台: AICC
 Git 分支: origin/aicc/main + origin/feature/aicc-p1-account-management
-HEAD Commit SHA: 49448548a17cf6a36f835f2460fd6bf5ab680755
+HEAD Commit SHA: e8515e08d3d9365224d8b6cd92cb9f233affab05
 外掛版本: 0.13.4-AICC (2026120704)
 測試候選 Tag（建議安裝對照）: aicc-v0.13.4-rc1
 較早 RC Tag（保留未覆蓋）: aicc-v0.13.3-rc1, aicc-v0.13.3-rc2
