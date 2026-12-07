@@ -1,9 +1,8 @@
 ﻿適用站台: AICC
-Git 分支: feature/aicc-p1-account-management + aicc/main
-HEAD Commit SHA: 442bc3240391040be20bd2637b655f6304623b7b
+Git 分支: origin/aicc/main + origin/feature/aicc-p1-account-management
+HEAD Commit SHA: ee2c52b4e049e693c727bac059673ed913e6b1b6
 外掛版本: 0.13.3-AICC (2026120703)
-測試候選 Tag: aicc-v0.13.3-rc1
-正式 Tag: 尚未建立（待 Owner 驗收）
+測試候選 Tag: aicc-v0.13.3-rc1 (points to this HEAD); formal aicc-v0.13.3 not created
 ZIP: local_tm_certification_AICC_v0.13.3-AICC_20261207.zip
 路徑: C:\Users\waylon.su\Desktop\tm_course_registration\Moodle certification plugin\dist\aicc\local_tm_certification_AICC_v0.13.3-AICC_20261207.zip
 SHA-256: 5765402E0C1E2EE5C6C723DA9D01B19AA8B73C337DAE772B7935A5CFFC741E8B
@@ -12,3 +11,5 @@ ZIP_ROOTS: local_tm_certification
 BACKSLASH_ENTRIES: 0
 自主驗收: php tools/aicc_p1_acceptance_test.php PASS
 API 契約: docs/aicc/API_INTERFACE_CONTRACT.md (PROPOSED)
+原始遠端 master: 868851e (unchanged)
+原始遠端 feature/certification-0.8.9: 87658b2 (unchanged)
