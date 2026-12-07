@@ -12,6 +12,8 @@ defined('MOODLE_INTERNAL') || die();
 require_once(__DIR__ . '/candidate_manager.php');
 require_once(__DIR__ . '/enrolment_manager.php');
 require_once(__DIR__ . '/prerequisite_helper.php');
+require_once(__DIR__ . '/national_id_helper.php');
+require_once(__DIR__ . '/national_id_manager.php');
 
 class batch_helper {
 
@@ -27,8 +29,9 @@ class batch_helper {
             get_string('batch_csv_firstname', 'local_tm_certification'),
             get_string('batch_csv_email', 'local_tm_certification'),
             get_string('batch_csv_institution', 'local_tm_certification'),
+            get_string('batch_csv_nationalid', 'local_tm_certification'),
         ]);
-        $sample = self::csv_escape_line(['王', '美', 'mei.wang@example.com', 'Techman']);
+        $sample = self::csv_escape_line(['王', '美', 'mei.wang@example.com', 'Techman', '']);
         return $bom . $header . "\n" . $sample . "\n";
     }
 
@@ -76,9 +79,10 @@ class batch_helper {
      * @param string[] $fields
      */
     public static function csv_escape_line(array $fields): string {
+        require_once(__DIR__ . '/national_id_helper.php');
         $out = [];
         foreach ($fields as $field) {
-            $field = (string)$field;
+            $field = national_id_helper::csv_neutralize((string)$field);
             if (strpbrk($field, ",\"\n\r") !== false) {
                 $field = '"' . str_replace('"', '""', $field) . '"';
             }
@@ -122,6 +126,8 @@ class batch_helper {
             $lastname = isset($map['lastname'], $cols[$map['lastname']]) ? trim((string)$cols[$map['lastname']]) : '';
             $institution = ($map['institution'] !== null && isset($cols[$map['institution']]))
                 ? trim((string)$cols[$map['institution']]) : '';
+            $nationalid = ($map['nationalid'] !== null && isset($cols[$map['nationalid']]))
+                ? trim((string)$cols[$map['nationalid']]) : '';
 
             if ($email === '' && $firstname === '' && $lastname === '') {
                 continue;
@@ -134,6 +140,14 @@ class batch_helper {
                 $errors[] = get_string('error_batch_csv_row_name', 'local_tm_certification', $lineno);
                 continue;
             }
+            if ($nationalid !== '') {
+                $niderrs = national_id_helper::validate($nationalid);
+                if (!empty($niderrs)) {
+                    $errors[] = get_string($niderrs[0], 'local_tm_certification') . " (#{$lineno})";
+                    continue;
+                }
+                $nationalid = national_id_helper::normalize($nationalid);
+            }
             $key = \core_text::strtolower($email);
             if (isset($seen[$key])) {
                 $errors[] = get_string('error_batch_csv_row_dup', 'local_tm_certification', $email);
@@ -145,6 +159,7 @@ class batch_helper {
                 'firstname' => $firstname,
                 'lastname' => $lastname,
                 'institution' => $institution,
+                'nationalid' => $nationalid,
             ];
         }
 
@@ -180,6 +195,7 @@ class batch_helper {
                 (string)($row['institution'] ?? ''),
                 $certlevel
             );
+            $item['nationalid'] = (string)($row['nationalid'] ?? '');
             $items[] = $item;
             $scenario = (string)$item['scenario'];
             if (!isset($counts[$scenario])) {
@@ -209,7 +225,7 @@ class batch_helper {
      * Mid/adv: only eligible rows; link existing account only (never create).
      *
      * @param array $items from preview_rows
-     * @return array{ok:int,failed:int,skipped:int,details:array}
+     * @return array{ok:int,failed:int,skipped:int,warnings:int,details:array}
      */
     public static function commit_to_session(int $sessionid, array $items, int $addedby = 0): array {
         require_once(__DIR__ . '/session_manager.php');
@@ -223,6 +239,7 @@ class batch_helper {
         $ok = 0;
         $failed = 0;
         $skipped = 0;
+        $warnings = 0;
         $details = [];
         foreach ($items as $item) {
             if ($needsprereq && empty($item['eligible'])) {
@@ -236,6 +253,13 @@ class batch_helper {
                 continue;
             }
             try {
+                $nationalid = national_id_helper::normalize((string)($item['nationalid'] ?? ''));
+                if ($nationalid !== '') {
+                    $niderrors = national_id_helper::validate($nationalid);
+                    if (!empty($niderrors)) {
+                        throw new \moodle_exception($niderrors[0], 'local_tm_certification');
+                    }
+                }
                 if ($needsprereq) {
                     $userid = (int)($item['userid'] ?? 0);
                     if ($userid <= 0) {
@@ -271,6 +295,10 @@ class batch_helper {
                         enrolment_manager::ENROL_APPROVED,
                         true
                     );
+                    $nationaliderror = self::apply_optional_nationalid($userid, $item, $addedby);
+                    if ($nationaliderror !== '') {
+                        $warnings++;
+                    }
                     $details[] = [
                         'email' => $item['email'],
                         'userid' => $userid,
@@ -279,6 +307,7 @@ class batch_helper {
                         'enrolid' => $enrolid,
                         'initial_password' => $password,
                         'ok' => true,
+                        'nationalid_error' => $nationaliderror,
                     ];
                     require_once(__DIR__ . '/notification_helper.php');
                     notification_helper::notify_examinee_added(
@@ -308,6 +337,10 @@ class batch_helper {
                     enrolment_manager::ENROL_APPROVED,
                     true
                 );
+                $nationaliderror = self::apply_optional_nationalid($userid, $item, $addedby);
+                if ($nationaliderror !== '') {
+                    $warnings++;
+                }
                 $details[] = [
                     'email' => $item['email'],
                     'userid' => $userid,
@@ -316,6 +349,7 @@ class batch_helper {
                     'enrolid' => $enrolid,
                     'initial_password' => $password,
                     'ok' => true,
+                    'nationalid_error' => $nationaliderror,
                 ];
                 require_once(__DIR__ . '/notification_helper.php');
                 notification_helper::notify_examinee_added(
@@ -335,7 +369,37 @@ class batch_helper {
                 $failed++;
             }
         }
-        return ['ok' => $ok, 'failed' => $failed, 'skipped' => $skipped, 'details' => $details];
+        return [
+            'ok' => $ok,
+            'failed' => $failed,
+            'skipped' => $skipped,
+            'warnings' => $warnings,
+            'details' => $details,
+        ];
+    }
+
+    /**
+     * Optional national ID from batch CSV — never clears; ACL via national_id_manager.
+     *
+     * @return string empty on success / skip; otherwise error message
+     */
+    private static function apply_optional_nationalid(int $userid, array $item, int $actorid): string {
+        $nid = trim((string)($item['nationalid'] ?? ''));
+        if ($nid === '' || $userid <= 0) {
+            return '';
+        }
+        global $DB;
+        require_once(__DIR__ . '/national_id_manager.php');
+        $actor = $actorid > 0 ? $DB->get_record('user', ['id' => $actorid, 'deleted' => 0]) : null;
+        if (!$actor) {
+            return get_string('error_nationalid_noperm_edit', 'local_tm_certification');
+        }
+        try {
+            national_id_manager::set_for_user($userid, $nid, $actor, false);
+            return '';
+        } catch (\Throwable $e) {
+            return $e->getMessage();
+        }
     }
 
     /**
@@ -378,7 +442,7 @@ class batch_helper {
         require_once(__DIR__ . '/session_manager.php');
         $learners = self::get_app_learners($applicationid);
         if (empty($learners)) {
-            return ['ok' => 0, 'failed' => 0, 'skipped' => 0];
+            return ['ok' => 0, 'failed' => 0, 'skipped' => 0, 'warnings' => 0, 'details' => []];
         }
         $session = session_manager::get_session($sessionid);
         $items = [];
@@ -396,10 +460,16 @@ class batch_helper {
 
     /**
      * @param string[] $header
-     * @return array{firstname:?int,lastname:?int,email:?int,institution:?int}
+     * @return array{firstname:?int,lastname:?int,email:?int,institution:?int,nationalid:?int}
      */
     private static function map_headers(array $header): array {
-        $map = ['firstname' => null, 'lastname' => null, 'email' => null, 'institution' => null];
+        $map = [
+            'firstname' => null,
+            'lastname' => null,
+            'email' => null,
+            'institution' => null,
+            'nationalid' => null,
+        ];
         // Fixed synonyms + current-language template labels (so download ↔ upload always match).
         $aliases = [
             'lastname' => self::header_alias_list('batch_csv_lastname', [
@@ -417,6 +487,10 @@ class batch_helper {
             'institution' => self::header_alias_list('batch_csv_institution', [
                 'institution', 'company', 'org', 'organization', 'school', 'schoolname', 'school name',
                 '單位', '单位', '機構', '机构', '公司', '學校名', '学校名', '學校', '学校',
+            ]),
+            'nationalid' => self::header_alias_list('batch_csv_nationalid', [
+                'nationalid', 'national_id', 'national id', 'idno',
+                '身分證', '身分證字號', '身份证', '身份证字号',
             ]),
         ];
         foreach ($header as $idx => $raw) {

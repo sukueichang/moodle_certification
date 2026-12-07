@@ -1,0 +1,14 @@
+﻿適用站台: AICC
+Git 分支: feature/aicc-p1-account-management
+Commit SHA: (pending commit)
+外掛版本: 0.13.2-AICC (2026120702)
+ZIP: local_tm_certification_AICC_v0.13.2-AICC_20261207.zip
+路徑: C:\Users\waylon.su\Desktop\tm_course_registration\Moodle certification plugin\dist\aicc\local_tm_certification_AICC_v0.13.2-AICC_20261207.zip
+SHA-256: 5BD8D7011B397E1878BE8274AE802D7A7F0E56E02D59FA67173640708C1B1468
+Moodle/PHP: 3.10.4 / 7.2.24
+原始檢定站版本: 維持不變（未合併；stash 保留原始站 WIP）
+誤部署風險: 檔名含 AICC 非技術鎖；僅可裝 AICC 測試站
+BACKSLASH_ENTRIES: 0
+HAS_VERSION_PHP: 1
+自主驗收: php tools/aicc_p1_acceptance_test.php PASS
+API 契約: docs/aicc/API_INTERFACE_CONTRACT.md (PROPOSED)

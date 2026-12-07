@@ -20,6 +20,7 @@ if ($hassiteconfig) {
     require_once(__DIR__ . '/classes/course_access_helper.php');
     require_once(__DIR__ . '/classes/admin_menu.php');
     require_once(__DIR__ . '/classes/attendance_helper.php');
+    require_once(__DIR__ . '/classes/national_id_backfill.php');
 
     if (!$ADMIN->locate('local_tm_certification_cat')) {
         $ADMIN->add('localplugins', new admin_category(
@@ -145,6 +146,13 @@ if ($hassiteconfig) {
             get_string('setting_roles_examinee', 'local_tm_certification'),
             get_string('setting_roles_examinee_desc', 'local_tm_certification'),
             [],
+            $roleoptions
+        ));
+        $roles->add(new admin_setting_configmultiselect(
+            'local_tm_certification/' . \local_tm_certification\national_id_backfill::CFG_GAP_ROLES,
+            get_string('setting_nationalid_gap_roles', 'local_tm_certification'),
+            get_string('setting_nationalid_gap_roles_desc', 'local_tm_certification'),
+            permissions_manager::get_configured_roleids(permissions_manager::CFG_ROLES_EXAMINEE),
             $roleoptions
         ));
         $roles->add(new admin_setting_configmultiselect(

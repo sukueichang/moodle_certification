@@ -12,10 +12,14 @@ require_once(__DIR__ . '/../classes/enrolment_manager.php');
 require_once(__DIR__ . '/../classes/dashboard_helper.php');
 require_once(__DIR__ . '/../classes/assessment_manager.php');
 require_once(__DIR__ . '/../classes/rollcall_manager.php');
+require_once(__DIR__ . '/../classes/national_id_manager.php');
+require_once(__DIR__ . '/../classes/national_id_helper.php');
 
 use local_tm_certification\assessment_manager;
 use local_tm_certification\dashboard_helper;
 use local_tm_certification\enrolment_manager;
+use local_tm_certification\national_id_helper;
+use local_tm_certification\national_id_manager;
 use local_tm_certification\permissions_manager;
 use local_tm_certification\rollcall_manager;
 use local_tm_certification\session_manager;
@@ -61,6 +65,34 @@ if ($action !== '' && confirm_sesskey()) {
         rollcall_manager::mark_all_present($sessionid, (int)$USER->id);
         redirect($rosterurl, get_string('rollcall_all_present_done', 'local_tm_certification'),
             null, \core\output\notification::NOTIFY_SUCCESS);
+    }
+    if ($action === 'save_nationalid') {
+        $targetuserid = required_param('userid', PARAM_INT);
+        $onroster = false;
+        foreach (enrolment_manager::get_session_roster($sessionid) as $r) {
+            if ((int)$r->userid === $targetuserid) {
+                $onroster = true;
+                break;
+            }
+        }
+        if (!$onroster) {
+            throw new moodle_exception('error_view_access_denied', 'local_tm_certification');
+        }
+        $raw = optional_param('nationalid', '', PARAM_RAW_TRIMMED);
+        try {
+            if ($raw === '') {
+                if (!national_id_manager::can_clear($targetuserid)) {
+                    // Instructors: empty submit = keep existing (cannot clear).
+                    redirect($rosterurl, get_string('nationalid_roster_unchanged', 'local_tm_certification'),
+                        null, \core\output\notification::NOTIFY_INFO);
+                }
+            }
+            national_id_manager::set_for_user($targetuserid, $raw, $USER, false);
+            redirect($rosterurl, get_string('nationalid_roster_saved', 'local_tm_certification'),
+                null, \core\output\notification::NOTIFY_SUCCESS);
+        } catch (moodle_exception $e) {
+            redirect($rosterurl, $e->getMessage(), null, \core\output\notification::NOTIFY_ERROR);
+        }
     }
 }
 
@@ -254,6 +286,7 @@ if (empty($roster)) {
     echo html_writer::tag('tr',
         html_writer::tag('th', get_string('fullname'))
         . html_writer::tag('th', get_string('candidate_id', 'local_tm_certification'))
+        . html_writer::tag('th', get_string('nationalid_field_name', 'local_tm_certification'))
         . html_writer::tag('th', get_string('email'))
         . html_writer::tag('th', get_string('rollcall_col', 'local_tm_certification'))
         . html_writer::tag('th', get_string('cert_col_pass', 'local_tm_certification'))
@@ -330,9 +363,56 @@ if (empty($roster)) {
             );
         }
 
+        $uid = (int)$row->userid;
+        $nidcell = '—';
+        $visible = national_id_manager::get_for_viewer($uid);
+        if ($visible !== null) {
+            if (national_id_manager::can_edit($uid)) {
+                $full = national_id_manager::viewer_sees_full($uid);
+                $rawnid = national_id_manager::get_raw($uid);
+                $form = '';
+                if (!$full && $rawnid !== '') {
+                    $form .= html_writer::div(s(national_id_helper::mask($rawnid)), 'tm-cert-muted');
+                }
+                $form .= html_writer::start_tag('form', [
+                    'method' => 'post',
+                    'action' => $rosterurl->out(false),
+                    'class' => 'tm-cert-nid-form',
+                ]);
+                $form .= html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()]);
+                $form .= html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'action', 'value' => 'save_nationalid']);
+                $form .= html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'userid', 'value' => $uid]);
+                $form .= html_writer::empty_tag('input', [
+                    'type' => 'text',
+                    'name' => 'nationalid',
+                    'value' => $full ? $rawnid : '',
+                    'maxlength' => 10,
+                    'size' => 12,
+                    'placeholder' => get_string('nationalid_roster_placeholder', 'local_tm_certification'),
+                    'autocomplete' => 'off',
+                ]);
+                $form .= ' ' . html_writer::empty_tag('input', [
+                    'type' => 'submit',
+                    'class' => 'btn btn-sm btn-secondary',
+                    'value' => get_string('save'),
+                ]);
+                $form .= html_writer::end_tag('form');
+                if (!national_id_manager::can_clear($uid)) {
+                    $form .= html_writer::div(
+                        get_string('nationalid_roster_noclear_hint', 'local_tm_certification'),
+                        'tm-cert-muted small'
+                    );
+                }
+                $nidcell = $form;
+            } else {
+                $nidcell = s((string)$visible);
+            }
+        }
+
         echo html_writer::start_tag('tr');
         echo html_writer::tag('td', fullname($row));
         echo html_writer::tag('td', s((string)($row->candidateid ?? '')), ['class' => 'tm-cert-id']);
+        echo html_writer::tag('td', $nidcell);
         echo html_writer::tag('td', s($row->email), ['class' => 'tm-cert-muted']);
         echo html_writer::tag('td', $toggle, ['class' => 'tm-cert-rc-cell']);
         echo html_writer::tag('td', $passpill);

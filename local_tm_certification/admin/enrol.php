@@ -141,16 +141,22 @@ if ($batchaction === 'confirm' && confirm_sesskey()) {
     }
     if (!empty($result['details'])) {
         foreach ($result['details'] as $detail) {
+            $rowerror = '';
             if (empty($detail['ok']) && !empty($detail['error'])) {
+                $rowerror = (string)$detail['error'];
+            } else if (!empty($detail['nationalid_error'])) {
+                $rowerror = (string)$detail['nationalid_error'];
+            }
+            if ($rowerror !== '') {
                 $msg .= ' ' . get_string('batch_commit_first_error', 'local_tm_certification', (object)[
                     'email' => (string)($detail['email'] ?? ''),
-                    'error' => (string)$detail['error'],
+                    'error' => $rowerror,
                 ]);
                 break;
             }
         }
     }
-    redirect($rosterurl, $msg, null, ($result['failed'] > 0 || $result['ok'] === 0)
+    redirect($rosterurl, $msg, null, ($result['failed'] > 0 || !empty($result['warnings']) || $result['ok'] === 0)
         ? \core\output\notification::NOTIFY_WARNING
         : \core\output\notification::NOTIFY_SUCCESS);
 }

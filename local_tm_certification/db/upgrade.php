@@ -388,5 +388,90 @@ function xmldb_local_tm_certification_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026083118, 'local', 'tm_certification');
     }
 
+    if ($oldversion < 2026120700) {
+        // AICC P1: national ID uniqueness/audit + public account query log.
+        $niduniq = new xmldb_table('local_tm_cert_niduniq');
+        if (!$dbman->table_exists($niduniq)) {
+            $niduniq->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+            $niduniq->add_field('userid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $niduniq->add_field('nationalid', XMLDB_TYPE_CHAR, '10', null, XMLDB_NOTNULL, null, null);
+            $niduniq->add_field('timemodified', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $niduniq->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+            $niduniq->add_key('uq_userid', XMLDB_KEY_UNIQUE, ['userid']);
+            $niduniq->add_key('uq_nationalid', XMLDB_KEY_UNIQUE, ['nationalid']);
+            $dbman->create_table($niduniq);
+        }
+
+        $nidaudit = new xmldb_table('local_tm_cert_nidaudit');
+        if (!$dbman->table_exists($nidaudit)) {
+            $nidaudit->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+            $nidaudit->add_field('actorid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $nidaudit->add_field('targetuserid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $nidaudit->add_field('action', XMLDB_TYPE_CHAR, '20', null, XMLDB_NOTNULL, null, null);
+            $nidaudit->add_field('oldmasked', XMLDB_TYPE_CHAR, '20', null, null, null, null);
+            $nidaudit->add_field('newmasked', XMLDB_TYPE_CHAR, '20', null, null, null, null);
+            $nidaudit->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $nidaudit->add_field('ip', XMLDB_TYPE_CHAR, '45', null, null, null, null);
+            $nidaudit->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+            $nidaudit->add_index('idx_target', XMLDB_INDEX_NOTUNIQUE, ['targetuserid']);
+            $nidaudit->add_index('idx_actor', XMLDB_INDEX_NOTUNIQUE, ['actorid']);
+            $nidaudit->add_index('idx_time', XMLDB_INDEX_NOTUNIQUE, ['timecreated']);
+            $dbman->create_table($nidaudit);
+        }
+
+        $acctqlog = new xmldb_table('local_tm_cert_acctqlog');
+        if (!$dbman->table_exists($acctqlog)) {
+            $acctqlog->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+            $acctqlog->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $acctqlog->add_field('ip', XMLDB_TYPE_CHAR, '45', null, XMLDB_NOTNULL, null, null);
+            $acctqlog->add_field('method', XMLDB_TYPE_CHAR, '20', null, XMLDB_NOTNULL, null, null);
+            $acctqlog->add_field('querymasked', XMLDB_TYPE_CHAR, '255', null, null, null, null);
+            $acctqlog->add_field('resultcount', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $acctqlog->add_field('captchaok', XMLDB_TYPE_INTEGER, '1', null, XMLDB_NOTNULL, null, '0');
+            $acctqlog->add_field('ratelimok', XMLDB_TYPE_INTEGER, '1', null, XMLDB_NOTNULL, null, '0');
+            $acctqlog->add_field('deniedreason', XMLDB_TYPE_CHAR, '40', null, null, null, null);
+            $acctqlog->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+            $acctqlog->add_index('idx_time', XMLDB_INDEX_NOTUNIQUE, ['timecreated']);
+            $acctqlog->add_index('idx_ip_time', XMLDB_INDEX_NOTUNIQUE, ['ip', 'timecreated']);
+            $dbman->create_table($acctqlog);
+        }
+
+        require_once(__DIR__ . '/../classes/national_id_manager.php');
+        \local_tm_certification\national_id_manager::ensure_profile_field();
+
+        // Public PII query defaults OFF until privacy review passes.
+        if (get_config('local_tm_certification', 'acctquery_enabled') === false) {
+            set_config('acctquery_enabled', 0, 'local_tm_certification');
+        }
+        if (get_config('local_tm_certification', 'acctquery_email_enabled') === false) {
+            set_config('acctquery_email_enabled', 0, 'local_tm_certification');
+        }
+        if (get_config('local_tm_certification', 'acctquery_nid_enabled') === false) {
+            set_config('acctquery_nid_enabled', 0, 'local_tm_certification');
+        }
+        if (get_config('local_tm_certification', 'acctquery_captcha_enabled') === false) {
+            set_config('acctquery_captcha_enabled', 1, 'local_tm_certification');
+        }
+        if (get_config('local_tm_certification', 'acctquery_rate_per_min') === false) {
+            set_config('acctquery_rate_per_min', 5, 'local_tm_certification');
+        }
+        if (get_config('local_tm_certification', 'acctquery_rate_per_hour') === false) {
+            set_config('acctquery_rate_per_hour', 30, 'local_tm_certification');
+        }
+
+        upgrade_plugin_savepoint(true, 2026120700, 'local', 'tm_certification');
+    }
+
+    if ($oldversion < 2026120701) {
+        // AICC P1 C2 is code/config only; keep gap roles dynamically defaulted
+        // to the configured examinee roles until an administrator saves them.
+        upgrade_plugin_savepoint(true, 2026120701, 'local', 'tm_certification');
+    }
+
+    if ($oldversion < 2026120702) {
+        // Roster national-ID edit UI + CSV formula neutralise (no schema change).
+        upgrade_plugin_savepoint(true, 2026120702, 'local', 'tm_certification');
+    }
+
     return true;
 }
