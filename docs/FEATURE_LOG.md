@@ -2,7 +2,7 @@
 
 ## 規劃中（規格已鎖定）
 
-### 2026-12-07 — AICC P1 帳號管理／身分證（0.13.2-AICC，進行中）
+### 2026-12-07 — AICC P1 帳號管理／身分證（0.13.3-AICC，進行中）
 
 - **隔離：** `aicc/main` + `feature/aicc-p1-account-management`；ZIP 僅輸出 `dist/aicc/`；原始站 WIP 在 stash（autoenrol 0.12.11）未帶入。
 - **C0：** `docs/aicc/C0_INVENTORY.md`、`SPEC_TRACEABILITY_MATRIX.md`、`AICC_SCOPE_AND_ISOLATION.md`。
@@ -12,7 +12,7 @@
 - **C5：** `docs/aicc/API_INTERFACE_CONTRACT.md`（待對齊 Grok → Approved）。
 - **C6–C7：** 合成校驗 `tools/national_id_validate_test.php`；部署說明 `DEPLOY_AICC_TEST.md`；待測站整合與 ZIP 交付。
 - **SEC：** 公開個資查詢待適法審查（SEC-1/2）；不得以 CAPTCHA／頻率限制取代身分驗證。
-- **版本／狀態：** `0.13.2-AICC`（`2026120702`）；**不得**合併原始站 main／feature/certification-0.8.9。
+- **版本／狀態：** `0.13.3-AICC`（`2026120703`）；**不得**合併原始站 main／feature/certification-0.8.9。
 
 ### 2026-09-01 — 術科輸入頁精簡＋分數 0～100（0.12.10）
 
@@ -295,4 +295,5 @@
   - 以等級驅動下拉清單（考場／講師）。
 - **版本／狀態：** 0.2.2（2026072904）；**進行中（待測）**
 - **注意：** 升級過程曾遇 XMLDB `CHAR NOT NULL DEFAULT ''` 警告，已修復於 `db/upgrade.php`（見 `docs/BUGFIX_LOG.md`）。
+
 

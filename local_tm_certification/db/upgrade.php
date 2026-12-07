@@ -473,5 +473,10 @@ function xmldb_local_tm_certification_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026120702, 'local', 'tm_certification');
     }
 
+    if ($oldversion < 2026120703) {
+        // Site acceptance CLI + C6 runbook tooling (no schema change).
+        upgrade_plugin_savepoint(true, 2026120703, 'local', 'tm_certification');
+    }
+
     return true;
 }

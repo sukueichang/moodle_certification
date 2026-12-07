@@ -1,0 +1,18 @@
+﻿適用站台: AICC
+Git 分支: feature/aicc-p1-account-management + aicc/main
+HEAD Commit SHA: (pending)
+外掛版本: 0.13.3-AICC (2026120703)
+測試候選 Tag: aicc-v0.13.3-rc1
+正式 Tag: 尚未建立（待 Owner 驗收）
+ZIP: local_tm_certification_AICC_v0.13.3-AICC_20261207.zip
+路徑: C:\Users\waylon.su\Desktop\tm_course_registration\Moodle certification plugin\dist\aicc\local_tm_certification_AICC_v0.13.3-AICC_20261207.zip
+SHA-256: D1C29FB9D58CB1BD43088882F4E8A6EA4BBC06CA63634AEA9FB2E33229955CCE
+Moodle/PHP: 3.10.4 / 7.2.24 (requires 3.9+)
+ZIP_ROOTS: local_tm_certification
+BACKSLASH_ENTRIES: 0
+HAS_VERSION_PHP: 1
+原始站根目錄 ZIP 未改動:
+local_tm_certification_moodle53.zip 205629 11/26/2026 11:20:07
+profilefield_tmcandidate_moodle53.zip 6684 11/26/2026 11:20:07
+遠端原始分支 push 前:
+87658b24469fc787fcf34f4d521321f77ec67937	refs/heads/feature/certification-0.8.9 868851e0b38b6f112c62039862f6952fdaee8119	refs/heads/master
