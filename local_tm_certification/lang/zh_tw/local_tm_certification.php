@@ -1005,3 +1005,5 @@ $string['appearance_preview_sample_status'] = '開放中';
 $string['appearance_preview_col_status'] = '狀態';
 $string['appearance_preview_sample_name'] = '範例學員';
 $string['appearance_unsaved'] = '尚未儲存變更';
+
+$string['aicc_stepper_label'] = '步驟進度';

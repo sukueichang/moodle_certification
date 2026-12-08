@@ -36,6 +36,7 @@ $PAGE->set_url(new moodle_url('/local/tm_certification/admin/practical_scores.ph
 $PAGE->set_pagelayout('standard');
 $PAGE->set_title(get_string('practical_page_title', 'local_tm_certification'));
 $PAGE->set_heading(get_string('practical_page_title', 'local_tm_certification'));
+dashboard_helper::prepare_shell_page();
 
 $level = (string)$session->certlevel;
 assessment_manager::ensure_blueprint($level);
@@ -98,11 +99,13 @@ $roster = enrolment_manager::get_session_roster($sessionid);
 $count = count($roster);
 
 echo $OUTPUT->header();
-echo html_writer::start_div('tm-cert-dash');
+echo dashboard_helper::open_shell(
+    get_string('practical_page_title', 'local_tm_certification'),
+    format_string($session->name),
+    'sessions'
+);
 
-echo html_writer::start_div('tm-cert-head');
-echo html_writer::start_div();
-echo html_writer::tag('h2', get_string('practical_page_title', 'local_tm_certification'));
+echo html_writer::start_div('aicc-panel');
 echo html_writer::start_div('tm-cert-facts');
 echo dashboard_helper::render_pill(['label' => format_string($session->name), 'mod' => '']);
 echo dashboard_helper::render_pill([
@@ -134,37 +137,35 @@ if ($haswritten) {
     ]);
 }
 echo html_writer::end_div();
-echo html_writer::end_div();
-echo html_writer::start_div('tm-cert-head-actions');
+echo html_writer::start_div('aicc-page-actions');
 echo html_writer::link($rosterurl, get_string('roster_back_list', 'local_tm_certification'),
-    ['class' => 'btn btn-secondary']);
+    ['class' => 'aicc-btn aicc-btn--ghost']);
 echo html_writer::end_div();
 echo html_writer::end_div();
 
 if (!empty($attendances)) {
-    echo html_writer::div(get_string('practical_attendance_readonly_hint', 'local_tm_certification'), 'tm-cert-hint-info');
+    echo dashboard_helper::render_alert(get_string('practical_attendance_readonly_hint', 'local_tm_certification'), 'info');
 }
 if ($haswritten) {
-    echo html_writer::div(get_string('practical_written_hint_short', 'local_tm_certification'), 'tm-cert-hint-info');
+    echo dashboard_helper::render_alert(get_string('practical_written_hint_short', 'local_tm_certification'), 'info');
 }
 
-echo html_writer::start_div('tm-cert-panel');
-echo html_writer::start_div('tm-cert-ph');
-echo html_writer::tag('h3', get_string('practical_section_title', 'local_tm_certification'));
-echo html_writer::end_div();
+echo html_writer::start_div('aicc-panel');
+echo html_writer::tag('h2', get_string('practical_section_title', 'local_tm_certification'),
+    ['class' => 'aicc-panel__title']);
 
 if (empty($practicals)) {
-    echo html_writer::div(get_string('practical_no_manuals', 'local_tm_certification'), 'tm-cert-hint-info');
+    echo dashboard_helper::render_alert(get_string('practical_no_manuals', 'local_tm_certification'), 'info');
 } else if (empty($roster)) {
-    echo html_writer::start_div('tm-cert-empty');
-    echo html_writer::tag('strong', get_string('enrol_empty_title', 'local_tm_certification'));
-    echo html_writer::div(get_string('practical_empty_hint', 'local_tm_certification'));
+    echo dashboard_helper::render_empty_state(
+        get_string('enrol_empty_title', 'local_tm_certification') . ' — '
+        . get_string('practical_empty_hint', 'local_tm_certification')
+    );
     echo html_writer::div(
         html_writer::link($rosterurl, get_string('practical_goto_roster', 'local_tm_certification'),
-            ['class' => 'btn btn-primary']),
-        'mt-3'
+            ['class' => 'aicc-btn aicc-btn--primary']),
+        'aicc-page-actions'
     );
-    echo html_writer::end_div();
 } else {
     $hasmanual = !empty($manuals);
     if ($hasmanual) {
@@ -178,26 +179,32 @@ if (empty($practicals)) {
         echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sessionid', 'value' => $sessionid]);
     }
 
-    echo html_writer::start_tag('table', ['class' => 'tm-cert-data tm-cert-score-table']);
-    echo html_writer::start_tag('thead');
-    $head = html_writer::tag('th', get_string('fullname'))
-        . html_writer::tag('th', get_string('candidate_id', 'local_tm_certification'));
+    $mkcell = static function(string $html, string $class = ''): html_table_cell {
+        $cell = new html_table_cell($html);
+        if ($class !== '') {
+            $cell->attributes['class'] = $class;
+        }
+        return $cell;
+    };
+
+    $scoretable = new html_table();
+    $scoretable->attributes['class'] = 'aicc-table aicc-table--dense tm-cert-score-table';
+    $scoretable->head = [
+        get_string('fullname'),
+        get_string('candidate_id', 'local_tm_certification'),
+    ];
     foreach ($practicals as $comp) {
-        $head .= html_writer::tag('th', s($comp->label));
-        $head .= html_writer::tag('th', get_string('practical_result_short', 'local_tm_certification'));
+        $scoretable->head[] = s($comp->label);
+        $scoretable->head[] = get_string('practical_result_short', 'local_tm_certification');
     }
     if ($haswritten) {
-        $head .= html_writer::tag('th', get_string('written_result_short', 'local_tm_certification'));
+        $scoretable->head[] = get_string('written_result_short', 'local_tm_certification');
     }
-    echo html_writer::tag('tr', $head);
-    echo html_writer::end_tag('thead');
-    echo html_writer::start_tag('tbody');
 
     foreach ($roster as $row) {
-        echo html_writer::start_tag('tr');
-        echo html_writer::tag('td', s(trim((string)$row->lastname . (string)$row->firstname)),
-            ['class' => 'tm-cert-row-name']);
-        echo html_writer::tag('td', s((string)($row->candidateid ?? $row->username)), ['class' => 'tm-cert-id']);
+        $cells = [];
+        $cells[] = $mkcell(s(trim((string)$row->lastname . (string)$row->firstname)), 'tm-cert-row-name');
+        $cells[] = $mkcell(s((string)($row->candidateid ?? $row->username)), 'tm-cert-id');
 
         foreach ($practicals as $comp) {
             if ((string)$comp->type === assessment_manager::TYPE_ATTENDANCE) {
@@ -219,8 +226,8 @@ if (empty($practicals)) {
                         'mod' => 'bad',
                     ]);
                 }
-                echo html_writer::tag('td', $cell);
-                echo html_writer::tag('td', $passpill);
+                $cells[] = $mkcell($cell);
+                $cells[] = $mkcell($passpill);
                 continue;
             }
 
@@ -262,8 +269,8 @@ if (empty($practicals)) {
                 'inputmode' => 'decimal',
                 'autocomplete' => 'off',
             ]);
-            echo html_writer::tag('td', $input, ['class' => 'tm-cert-num']);
-            echo html_writer::tag('td', $passpill);
+            $cells[] = $mkcell($input, 'tm-cert-num');
+            $cells[] = $mkcell($passpill);
         }
 
         if ($haswritten) {
@@ -286,29 +293,26 @@ if (empty($practicals)) {
                     'mod' => 'bad',
                 ]);
             }
-            echo html_writer::tag('td', $writtenpill);
+            $cells[] = $mkcell($writtenpill);
         }
-        echo html_writer::end_tag('tr');
+        $scoretable->data[] = new html_table_row($cells);
     }
 
-    echo html_writer::end_tag('tbody');
-    echo html_writer::end_tag('table');
+    echo dashboard_helper::render_data_table($scoretable);
 
-    echo html_writer::start_div('tm-cert-panel-foot');
+    echo html_writer::start_div('aicc-sticky-actions');
     if ($hasmanual) {
         echo html_writer::span(get_string('practical_blank_skip', 'local_tm_certification'), 'tm-cert-foot-note');
     }
-    echo html_writer::start_div('tm-cert-ops');
     echo html_writer::link($rosterurl, get_string('roster_back_list', 'local_tm_certification'),
-        ['class' => 'btn btn-secondary']);
+        ['class' => 'aicc-btn aicc-btn--ghost']);
     if ($hasmanual) {
         echo html_writer::empty_tag('input', [
             'type' => 'submit',
             'value' => get_string('practical_save', 'local_tm_certification'),
-            'class' => 'btn btn-primary',
+            'class' => 'aicc-btn aicc-btn--primary',
         ]);
     }
-    echo html_writer::end_div();
     echo html_writer::end_div();
 
     if ($hasmanual) {
@@ -317,5 +321,5 @@ if (empty($practicals)) {
 }
 
 echo html_writer::end_div();
-echo html_writer::end_div();
+echo dashboard_helper::close_shell();
 echo $OUTPUT->footer();

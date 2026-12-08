@@ -2,12 +2,17 @@
 
 ## 進行中
 
-### 2026-12-08 — AICC UI Phase 3 學員介面（0.15.0-AICC）
+### 2026-12-08 — AICC UI Phase 4 講師／營運介面（0.16.0-AICC）
 
-- U04 `my_certificates.php`、U05 `my_result.php`、U06 `checkin.php` 接入共用 App Shell／DS／外觀 tokens。
-- 共用 `dashboard_helper::open_shell()`；強化空狀態、錯誤提示、手機版表格／按鈕。
-- **不改**業務邏輯／權限；不開 Phase 4。
-- **版本：** `0.15.0-AICC`（`2026120812`）；ZIP `…_UI-test-P3_…`。
+- U03、U07–U09、U13–U20：申請／場次／審核／單筆＋批次報名／名冊確認／術科成績／QR／證書批次 接入 App Shell＋ops CSS。
+- Stepper／Confirm panel／dense table／sticky actions；靜態回歸 `tools/aicc_p4_ui_static_regression.php`。
+- **不改**業務／權限／安全；不開 Phase 5。
+- **版本：** `0.16.0-AICC`（`2026120813`）；ZIP `…_UI-test-P4_…`。
+
+### 2026-12-08 — AICC UI Phase 3 學員介面（0.15.0-AICC）**【人工驗收通過】**
+
+- U04–U06 接入共用 App Shell／DS；見 `docs/aicc/ACCEPTANCE_P3.md`。
+- **版本：** `0.15.0-AICC`（`2026120812`）；ZIP 保留。
 
 ### 2026-12-08 — AICC 外觀後台 UX（0.14.1-AICC）**【人工驗收通過】**
 

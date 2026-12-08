@@ -48,6 +48,7 @@ $PAGE->set_url($baseurl);
 $PAGE->set_pagelayout('standard');
 $PAGE->set_title(get_string('rollcall_qr_title', 'local_tm_certification'));
 $PAGE->set_heading(get_string('rollcall_qr_title', 'local_tm_certification'));
+dashboard_helper::prepare_shell_page();
 
 $pngurl = new moodle_url('/local/tm_certification/admin/rollcall_qr_png.php', [
     'sessionid' => $sessionid,
@@ -55,11 +56,13 @@ $pngurl = new moodle_url('/local/tm_certification/admin/rollcall_qr_png.php', [
 ]);
 
 echo $OUTPUT->header();
-echo html_writer::start_div('tm-cert-dash');
+echo dashboard_helper::open_shell(
+    get_string('rollcall_qr_title', 'local_tm_certification'),
+    format_string($session->name),
+    'sessions'
+);
 
-echo html_writer::start_div('tm-cert-head');
-echo html_writer::start_div();
-echo html_writer::tag('h2', get_string('rollcall_qr_title', 'local_tm_certification'));
+echo html_writer::start_div('aicc-panel');
 echo html_writer::start_div('tm-cert-facts');
 echo dashboard_helper::render_pill([
     'label' => format_string($session->name),
@@ -86,19 +89,18 @@ if ($window === rollcall_manager::WINDOW_CLOSED) {
     ]);
 }
 echo html_writer::end_div();
-echo html_writer::end_div();
-echo html_writer::start_div('tm-cert-head-actions');
+echo html_writer::start_div('aicc-page-actions');
 echo html_writer::link($rosterurl, get_string('roster_back', 'local_tm_certification'),
-    ['class' => 'btn btn-secondary']);
+    ['class' => 'aicc-btn aicc-btn--ghost']);
 echo html_writer::end_div();
 echo html_writer::end_div();
 
-echo html_writer::div(get_string('rollcall_qr_rules_hint', 'local_tm_certification'), 'tm-cert-alert-slim');
+echo dashboard_helper::render_alert(get_string('rollcall_qr_rules_hint', 'local_tm_certification'), 'info');
 
-echo html_writer::start_div('tm-cert-panel');
-echo html_writer::start_div('tm-cert-ph');
-echo html_writer::tag('h3', get_string('rollcall_qr_for_students', 'local_tm_certification'));
-echo html_writer::start_div('tm-cert-ph-ops');
+echo html_writer::start_div('aicc-panel');
+echo html_writer::tag('h2', get_string('rollcall_qr_for_students', 'local_tm_certification'),
+    ['class' => 'aicc-panel__title']);
+echo html_writer::start_div('tm-cert-facts');
 echo dashboard_helper::render_pill([
     'label' => get_string('rollcall_qr_present_until', 'local_tm_certification',
         userdate((int)$session->starttime, get_string('strftimetime', 'langconfig'))),
@@ -110,9 +112,8 @@ echo dashboard_helper::render_pill([
     'mod' => '',
 ]);
 echo html_writer::end_div();
-echo html_writer::end_div();
 
-echo html_writer::start_div('tm-cert-qr-layout');
+echo html_writer::start_div('aicc-qr-frame');
 echo html_writer::empty_tag('img', [
     'src' => $pngurl->out(false),
     'alt' => get_string('rollcall_qr_title', 'local_tm_certification'),
@@ -124,14 +125,14 @@ echo html_writer::start_div('tm-cert-qr-meta');
 echo html_writer::tag('h3', get_string('rollcall_qr_scan_heading', 'local_tm_certification'));
 echo html_writer::tag('p', get_string('rollcall_qr_scan_hint', 'local_tm_certification'));
 echo html_writer::tag('code', $checkinurl->out(false), ['class' => 'tm-cert-qr-url']);
-echo html_writer::start_div('tm-cert-ops');
+echo html_writer::start_div('aicc-ops-row');
 echo html_writer::link($pngurl, get_string('rollcall_qr_download', 'local_tm_certification'), [
-    'class' => 'btn btn-primary btn-sm',
+    'class' => 'aicc-btn aicc-btn--primary aicc-btn--sm',
     'download' => 'session' . $sessionid . '-checkin-qr.png',
     'target' => '_blank',
 ]);
 echo html_writer::link($checkinurl, get_string('rollcall_qr_open_link', 'local_tm_certification'), [
-    'class' => 'btn btn-secondary btn-sm',
+    'class' => 'aicc-btn aicc-btn--ghost aicc-btn--sm',
     'target' => '_blank',
 ]);
 echo html_writer::link(
@@ -141,14 +142,14 @@ echo html_writer::link(
         'sesskey' => sesskey(),
     ]),
     get_string('rollcall_qr_regen', 'local_tm_certification'),
-    ['class' => 'btn btn-secondary btn-sm']
+    ['class' => 'aicc-btn aicc-btn--warn aicc-btn--sm']
 );
 echo html_writer::end_div();
 echo html_writer::tag('p', get_string('rollcall_qr_regen_hint', 'local_tm_certification'),
     ['class' => 'tm-cert-muted', 'style' => 'margin-top:14px;margin-bottom:0;font-size:0.82rem;']);
-echo html_writer::end_div();
-echo html_writer::end_div();
+echo html_writer::end_div(); // qr-meta
+echo html_writer::end_div(); // qr-frame
+echo html_writer::end_div(); // panel
 
-echo html_writer::end_div();
-echo html_writer::end_div();
+echo dashboard_helper::close_shell();
 echo $OUTPUT->footer();

@@ -182,7 +182,80 @@ class dashboard_helper {
         $PAGE->add_body_class('aicc-dash-page');
         $PAGE->requires->css(new \moodle_url('/local/tm_certification/styles_dashboard.css'));
         $PAGE->requires->css(new \moodle_url('/local/tm_certification/styles/student_pages.css'));
+        $PAGE->requires->css(new \moodle_url('/local/tm_certification/styles/ops_pages.css'));
         $PAGE->requires->js(new \moodle_url('/local/tm_certification/javascript/dashboard_shell.js'));
+    }
+
+    /**
+     * Render html_table with AICC table chrome (scroll wrapper).
+     *
+     * @param \html_table $table
+     * @return string
+     */
+    public static function render_data_table(\html_table $table): string {
+        $cls = (string)($table->attributes['class'] ?? '');
+        if (strpos($cls, 'aicc-table') === false) {
+            $table->attributes['class'] = trim($cls . ' aicc-table');
+        }
+        return \html_writer::div(\html_writer::table($table), 'aicc-table-wrap');
+    }
+
+    /**
+     * Destructive confirm panel (UI only; caller still uses sesskey + backend checks).
+     *
+     * @param string $title
+     * @param string $bodyhtml Already safe HTML (notifications / lists)
+     * @param \moodle_url $confirmurl
+     * @param \moodle_url $cancelurl
+     * @param string $confirmlabel
+     * @param string $cancellabel
+     * @return string
+     */
+    public static function render_confirm_panel(
+        string $title,
+        string $bodyhtml,
+        \moodle_url $confirmurl,
+        \moodle_url $cancelurl,
+        string $confirmlabel,
+        string $cancellabel
+    ): string {
+        $out = \html_writer::start_div('aicc-confirm-panel');
+        $out .= \html_writer::tag('h2', s($title), ['class' => 'aicc-confirm-panel__title']);
+        $out .= \html_writer::div($bodyhtml, 'aicc-confirm-panel__body');
+        $out .= \html_writer::start_div('aicc-page-actions');
+        $out .= \html_writer::link($confirmurl, $confirmlabel, ['class' => 'aicc-btn aicc-btn--warn']);
+        $out .= \html_writer::link($cancelurl, $cancellabel, ['class' => 'aicc-btn aicc-btn--ghost']);
+        $out .= \html_writer::end_div();
+        $out .= \html_writer::end_div();
+        return $out;
+    }
+
+    /**
+     * Simple stepper strip for multi-step ops (enrol batch, etc.).
+     *
+     * @param array $steps list of labels
+     * @param int $active zero-based index
+     * @return string
+     */
+    public static function render_stepper(array $steps, int $active): string {
+        $out = \html_writer::start_div('aicc-stepper', [
+            'aria-label' => get_string('aicc_stepper_label', 'local_tm_certification'),
+        ]);
+        foreach ($steps as $i => $label) {
+            $cls = 'aicc-stepper__item';
+            if ($i < $active) {
+                $cls .= ' is-done';
+            } else if ($i === $active) {
+                $cls .= ' is-active';
+            }
+            $out .= \html_writer::div(
+                \html_writer::span((string)($i + 1), 'aicc-stepper__num')
+                . \html_writer::span(s((string)$label), 'aicc-stepper__label'),
+                $cls
+            );
+        }
+        $out .= \html_writer::end_div();
+        return $out;
     }
 
     /**

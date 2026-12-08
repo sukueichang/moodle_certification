@@ -40,6 +40,7 @@ $PAGE->set_url(new moodle_url('/local/tm_certification/admin/cert_batch.php', ['
 $PAGE->set_pagelayout('standard');
 $PAGE->set_title(get_string('cert_batch_session_title', 'local_tm_certification'));
 $PAGE->set_heading(get_string('cert_batch_session_title', 'local_tm_certification'));
+dashboard_helper::prepare_shell_page();
 
 $action = optional_param('action', '', PARAM_ALPHA);
 $showsummary = optional_param('summary', 0, PARAM_INT);
@@ -156,11 +157,13 @@ if ($showsummary && !empty($selectedsession)) {
 }
 
 echo $OUTPUT->header();
-echo html_writer::start_div('tm-cert-dash');
+echo dashboard_helper::open_shell(
+    get_string('cert_batch_session_title', 'local_tm_certification'),
+    format_string($session->name),
+    'cert_batch'
+);
 
-echo html_writer::start_div('tm-cert-head');
-echo html_writer::start_div();
-echo html_writer::tag('h2', get_string('cert_batch_session_title', 'local_tm_certification'));
+echo html_writer::start_div('aicc-panel');
 echo html_writer::start_div('tm-cert-facts');
 echo dashboard_helper::render_pill([
     'label' => get_string('cert_batch_mode_session', 'local_tm_certification'),
@@ -172,20 +175,20 @@ echo dashboard_helper::render_pill([
     'mod' => '',
 ]);
 echo html_writer::end_div();
-echo html_writer::end_div();
-echo html_writer::start_div('tm-cert-head-actions');
+echo html_writer::start_div('aicc-page-actions');
 echo html_writer::link($rosterurl, get_string('roster_back_list', 'local_tm_certification'),
-    ['class' => 'btn btn-secondary']);
+    ['class' => 'aicc-btn aicc-btn--ghost']);
 echo html_writer::end_div();
 echo html_writer::end_div();
 
 if (!certificate_helper::is_customcert_installed()) {
-    echo $OUTPUT->notification(get_string('cert_download_customcert_missing', 'local_tm_certification'), 'error');
+    echo dashboard_helper::render_alert(get_string('cert_download_customcert_missing', 'local_tm_certification'), 'error');
 }
 
-echo html_writer::start_div('tm-cert-panel');
-echo html_writer::start_div('tm-cert-ph');
-echo html_writer::tag('h3', get_string('cert_batch_session_passed', 'local_tm_certification'));
+echo html_writer::start_div('aicc-panel');
+echo html_writer::tag('h2', get_string('cert_batch_session_passed', 'local_tm_certification'),
+    ['class' => 'aicc-panel__title']);
+echo html_writer::start_div('tm-cert-facts');
 echo dashboard_helper::render_pill([
     'label' => get_string('cert_batch_count', 'local_tm_certification', count($passedrows)),
     'mod' => '',
@@ -193,7 +196,7 @@ echo dashboard_helper::render_pill([
 echo html_writer::end_div();
 
 if (empty($passedrows)) {
-    echo html_writer::div(get_string('cert_batch_no_passed', 'local_tm_certification'), 'tm-cert-empty');
+    echo dashboard_helper::render_empty_state(get_string('cert_batch_no_passed', 'local_tm_certification'));
 } else {
     echo html_writer::start_tag('form', [
         'method' => 'get',
@@ -202,16 +205,14 @@ if (empty($passedrows)) {
     echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sessionid', 'value' => $sessionid]);
     echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'summary', 'value' => '1']);
 
-    echo html_writer::start_tag('table', ['class' => 'tm-cert-data']);
-    echo html_writer::start_tag('thead');
-    echo html_writer::tag('tr',
-        html_writer::tag('th', '')
-        . html_writer::tag('th', get_string('fullname'))
-        . html_writer::tag('th', get_string('candidate_id', 'local_tm_certification'))
-        . html_writer::tag('th', get_string('email'))
-    );
-    echo html_writer::end_tag('thead');
-    echo html_writer::start_tag('tbody');
+    $passtable = new html_table();
+    $passtable->attributes['class'] = 'aicc-table aicc-table--dense';
+    $passtable->head = [
+        '',
+        get_string('fullname'),
+        get_string('candidate_id', 'local_tm_certification'),
+        get_string('email'),
+    ];
     $selectedmap = array_flip($selectedsession);
     foreach ($passedrows as $row) {
         $uid = (int)$row->userid;
@@ -224,20 +225,23 @@ if (empty($passedrows)) {
         if ($checked) {
             $cbattrs['checked'] = 'checked';
         }
-        echo html_writer::start_tag('tr');
-        echo html_writer::tag('td', html_writer::empty_tag('input', $cbattrs));
-        echo html_writer::tag('td', fullname($row));
-        echo html_writer::tag('td', s((string)($row->candidateid ?? '')), ['class' => 'tm-cert-id']);
-        echo html_writer::tag('td', s($row->email), ['class' => 'tm-cert-muted']);
-        echo html_writer::end_tag('tr');
+        $cellcid = new html_table_cell(s((string)($row->candidateid ?? '')));
+        $cellcid->attributes['class'] = 'tm-cert-id';
+        $cellmail = new html_table_cell(s($row->email));
+        $cellmail->attributes['class'] = 'tm-cert-muted';
+        $passtable->data[] = new html_table_row([
+            html_writer::empty_tag('input', $cbattrs),
+            fullname($row),
+            $cellcid,
+            $cellmail,
+        ]);
     }
-    echo html_writer::end_tag('tbody');
-    echo html_writer::end_tag('table');
+    echo dashboard_helper::render_data_table($passtable);
 
-    echo html_writer::start_div('tm-cert-ph tm-cert-ph-foot');
+    echo html_writer::start_div('aicc-sticky-actions');
     echo html_writer::tag('button', get_string('cert_batch_make_summary', 'local_tm_certification'), [
         'type' => 'submit',
-        'class' => 'btn btn-primary btn-sm',
+        'class' => 'aicc-btn aicc-btn--primary',
     ]);
     echo html_writer::end_div();
     echo html_writer::end_tag('form');
@@ -245,10 +249,10 @@ if (empty($passedrows)) {
 echo html_writer::end_div();
 
 if ($summary !== null) {
-    echo html_writer::start_div('tm-cert-panel');
-    echo html_writer::start_div('tm-cert-ph');
-    echo html_writer::tag('h3', get_string('cert_batch_summary_heading', 'local_tm_certification'));
-    echo html_writer::start_div('tm-cert-ph-ops');
+    echo html_writer::start_div('aicc-panel');
+    echo html_writer::tag('h2', get_string('cert_batch_summary_heading', 'local_tm_certification'),
+        ['class' => 'aicc-panel__title']);
+    echo html_writer::start_div('tm-cert-facts');
     echo dashboard_helper::render_pill([
         'label' => get_string('cert_batch_summary_ok', 'local_tm_certification', $summary['downloadable']),
         'mod' => 'ok',
@@ -258,40 +262,36 @@ if ($summary !== null) {
         'mod' => 'bad',
     ]);
     echo html_writer::end_div();
-    echo html_writer::end_div();
 
-    echo html_writer::div(
-        get_string('cert_batch_summary_hint', 'local_tm_certification'),
-        'tm-cert-alert-slim'
-    );
+    echo dashboard_helper::render_alert(get_string('cert_batch_summary_hint', 'local_tm_certification'), 'info');
 
-    echo html_writer::start_tag('table', ['class' => 'tm-cert-data']);
-    echo html_writer::start_tag('thead');
-    echo html_writer::tag('tr',
-        html_writer::tag('th', get_string('fullname'))
-        . html_writer::tag('th', get_string('candidate_id', 'local_tm_certification'))
-        . html_writer::tag('th', get_string('cert_batch_col_moodle', 'local_tm_certification', $levelname))
-        . html_writer::tag('th', get_string('cert_batch_col_result', 'local_tm_certification'))
-    );
-    echo html_writer::end_tag('thead');
-    echo html_writer::start_tag('tbody');
+    $sumtable = new html_table();
+    $sumtable->attributes['class'] = 'aicc-table aicc-table--dense';
+    $sumtable->head = [
+        get_string('fullname'),
+        get_string('candidate_id', 'local_tm_certification'),
+        get_string('cert_batch_col_moodle', 'local_tm_certification', $levelname),
+        get_string('cert_batch_col_result', 'local_tm_certification'),
+    ];
     foreach ($summary['rows'] as $srow) {
         $u = $srow->user;
-        $trclass = $srow->available ? 'tm-cert-row-ok' : 'tm-cert-row-miss';
-        echo html_writer::start_tag('tr', ['class' => $trclass]);
-        echo html_writer::tag('td', fullname($u));
-        echo html_writer::tag('td', s((string)($u->candidateid ?? '')), ['class' => 'tm-cert-id']);
-        echo html_writer::tag('td', dashboard_helper::render_pill([
-            'label' => $srow->statuslabel,
-            'mod' => $srow->statusmod,
-        ]));
-        echo html_writer::tag('td', s($srow->result));
-        echo html_writer::end_tag('tr');
+        $cellcid = new html_table_cell(s((string)($u->candidateid ?? '')));
+        $cellcid->attributes['class'] = 'tm-cert-id';
+        $sumrow = new html_table_row([
+            fullname($u),
+            $cellcid,
+            dashboard_helper::render_pill([
+                'label' => $srow->statuslabel,
+                'mod' => $srow->statusmod,
+            ]),
+            s($srow->result),
+        ]);
+        $sumrow->attributes['class'] = $srow->available ? 'tm-cert-row-ok' : 'tm-cert-row-miss';
+        $sumtable->data[] = $sumrow;
     }
-    echo html_writer::end_tag('tbody');
-    echo html_writer::end_tag('table');
+    echo dashboard_helper::render_data_table($sumtable);
 
-    echo html_writer::start_div('tm-cert-ph tm-cert-ph-foot');
+    echo html_writer::start_div('aicc-sticky-actions');
     if ($summary['downloadable'] > 0) {
         echo html_writer::start_tag('form', [
             'method' => 'post',
@@ -309,7 +309,7 @@ if ($summary !== null) {
         }
         echo html_writer::tag('button',
             get_string('cert_batch_confirm_zip', 'local_tm_certification', $summary['downloadable']),
-            ['type' => 'submit', 'class' => 'btn btn-success']
+            ['type' => 'submit', 'class' => 'aicc-btn aicc-btn--accent']
         );
         echo html_writer::end_tag('form');
     } else {
@@ -319,5 +319,5 @@ if ($summary !== null) {
     echo html_writer::end_div();
 }
 
-echo html_writer::end_div();
+echo dashboard_helper::close_shell();
 echo $OUTPUT->footer();

@@ -1007,3 +1007,5 @@ $string['appearance_preview_sample_status'] = 'Open';
 $string['appearance_preview_col_status'] = 'Status';
 $string['appearance_preview_sample_name'] = 'Sample candidate';
 $string['appearance_unsaved'] = 'Unsaved changes';
+
+$string['aicc_stepper_label'] = 'Progress steps';

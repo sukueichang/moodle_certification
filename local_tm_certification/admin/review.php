@@ -10,9 +10,11 @@ require_once(__DIR__ . '/../classes/permissions_manager.php');
 require_once(__DIR__ . '/../classes/application_manager.php');
 require_once(__DIR__ . '/../classes/session_manager.php');
 require_once(__DIR__ . '/../classes/catalog_manager.php');
+require_once(__DIR__ . '/../classes/dashboard_helper.php');
 
 use local_tm_certification\application_manager;
 use local_tm_certification\catalog_manager;
+use local_tm_certification\dashboard_helper;
 use local_tm_certification\permissions_manager;
 use local_tm_certification\session_manager;
 
@@ -31,9 +33,10 @@ $confirm = optional_param('confirm', 0, PARAM_INT);
 $context = context_system::instance();
 $PAGE->set_context($context);
 $PAGE->set_url(new moodle_url('/local/tm_certification/admin/review.php', ['status' => $filterstatus]));
-$PAGE->set_pagelayout('admin');
+$PAGE->set_pagelayout('standard');
 $PAGE->set_title(get_string('app_review_title', 'local_tm_certification'));
 $PAGE->set_heading(get_string('app_review_title', 'local_tm_certification'));
+dashboard_helper::prepare_shell_page();
 
 if ($action === 'approve' && $appid && $confirm) {
     require_sesskey();
@@ -111,18 +114,26 @@ $apps = application_manager::get_applications([
 ]);
 
 echo $OUTPUT->header();
+echo dashboard_helper::open_shell(
+    get_string('app_review_title', 'local_tm_certification'),
+    '',
+    'applications'
+);
+echo html_writer::start_div('aicc-panel');
 
-echo html_writer::start_div('mb-3');
+echo html_writer::start_div('aicc-page-actions');
 foreach ($statusopts as $st => $label) {
     $url = new moodle_url('/local/tm_certification/admin/review.php', ['status' => $st]);
-    $class = ((int)$filterstatus === (int)$st) ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm';
+    $class = ((int)$filterstatus === (int)$st)
+        ? 'aicc-btn aicc-btn--primary aicc-btn--sm'
+        : 'aicc-btn aicc-btn--ghost aicc-btn--sm';
     echo html_writer::link($url, $label, ['class' => $class]) . ' ';
 }
 echo html_writer::end_div();
 
 if ($action === 'approve' || $action === 'reject') {
     if (!$appid) {
-        echo $OUTPUT->notification(get_string('error_app_not_found', 'local_tm_certification'), 'error');
+        echo dashboard_helper::render_alert(get_string('error_app_not_found', 'local_tm_certification'), 'error');
     } else {
         $app = application_manager::get_application($appid);
         $venue = '';
@@ -151,10 +162,10 @@ if ($action === 'approve' || $action === 'reject') {
             echo html_writer::div(
                 html_writer::tag('strong', get_string('app_applicant_note', 'local_tm_certification') . '：')
                 . ' ' . format_text($applicantnote, FORMAT_PLAIN),
-                'alert alert-info'
+                'aicc-alert aicc-alert--info'
             );
         } else {
-            echo html_writer::div(get_string('app_note_empty', 'local_tm_certification'), 'text-muted mb-2');
+            echo html_writer::div(get_string('app_note_empty', 'local_tm_certification'), 'aicc-panel__intro');
         }
 
         echo html_writer::start_tag('form', ['method' => 'post', 'action' => $confirmurl->out(false)]);
@@ -164,7 +175,7 @@ if ($action === 'approve' || $action === 'reject') {
         echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'confirm', 'value' => 1]);
         echo html_writer::tag('label', get_string('app_manager_note', 'local_tm_certification'));
         echo html_writer::tag('textarea', s($note), ['name' => 'managernote', 'rows' => 3, 'class' => 'form-control mb-2']);
-        $btnclass = $action === 'approve' ? 'btn btn-success' : 'btn btn-danger';
+        $btnclass = $action === 'approve' ? 'aicc-btn aicc-btn--accent' : 'aicc-btn aicc-btn--warn';
         echo html_writer::empty_tag('input', [
             'type' => 'submit',
             'value' => get_string('app_confirm_' . $action, 'local_tm_certification'),
@@ -174,18 +185,21 @@ if ($action === 'approve' || $action === 'reject') {
         echo html_writer::link(
             new moodle_url('/local/tm_certification/admin/review.php', ['status' => $filterstatus]),
             get_string('cancel'),
-            ['class' => 'btn btn-secondary']
+            ['class' => 'aicc-btn aicc-btn--ghost']
         );
         echo html_writer::end_tag('form');
+        echo html_writer::end_div(); // aicc-panel.
+        echo dashboard_helper::close_shell();
         echo $OUTPUT->footer();
         exit;
     }
 }
 
 if (empty($apps)) {
-    echo html_writer::tag('p', get_string('app_empty_list', 'local_tm_certification'), ['class' => 'text-muted']);
+    echo dashboard_helper::render_empty_state(get_string('app_empty_list', 'local_tm_certification'));
 } else {
     $table = new html_table();
+    $table->attributes['class'] = 'aicc-table';
     $table->head = [
         get_string('app_col_id', 'local_tm_certification'),
         get_string('app_col_applicant', 'local_tm_certification'),
@@ -215,7 +229,7 @@ if (empty($apps)) {
                     'status' => $filterstatus,
                 ]),
                 get_string('app_action_approve', 'local_tm_certification'),
-                ['class' => 'btn btn-sm btn-success']
+                ['class' => 'aicc-btn aicc-btn--accent aicc-btn--sm']
             ) . ' ';
             $actions .= html_writer::link(
                 new moodle_url('/local/tm_certification/admin/review.php', [
@@ -224,14 +238,14 @@ if (empty($apps)) {
                     'status' => $filterstatus,
                 ]),
                 get_string('app_action_reject', 'local_tm_certification'),
-                ['class' => 'btn btn-sm btn-danger']
+                ['class' => 'aicc-btn aicc-btn--warn aicc-btn--sm']
             );
         } else {
             if (!empty($app->sessionid)) {
                 $actions .= html_writer::link(
                     new moodle_url('/local/tm_certification/admin/roster.php', ['sessionid' => $app->sessionid]),
                     get_string('dash_action_roster', 'local_tm_certification'),
-                    ['class' => 'btn btn-sm btn-secondary']
+                    ['class' => 'aicc-btn aicc-btn--ghost aicc-btn--sm']
                 ) . ' ';
             }
             if ($canmanage && !$deleted) {
@@ -244,7 +258,7 @@ if (empty($apps)) {
                     ]),
                     get_string('app_action_delete', 'local_tm_certification'),
                     [
-                        'class' => 'btn btn-sm btn-danger',
+                        'class' => 'aicc-btn aicc-btn--warn aicc-btn--sm',
                         'onclick' => 'return confirm(' . json_encode(get_string('app_delete_confirm', 'local_tm_certification')) . ');',
                     ]
                 );
@@ -267,16 +281,18 @@ if (empty($apps)) {
             $actions,
         ];
     }
-    echo html_writer::table($table);
+    echo dashboard_helper::render_data_table($table);
 }
 
 echo html_writer::div(
     html_writer::link(
         new moodle_url('/local/tm_certification/index.php'),
         get_string('nav_dashboard', 'local_tm_certification'),
-        ['class' => 'btn btn-secondary']
+        ['class' => 'aicc-btn aicc-btn--ghost aicc-btn--sm']
     ),
-    'mt-3'
+    'aicc-page-actions'
 );
+echo html_writer::end_div(); // aicc-panel.
 
+echo dashboard_helper::close_shell();
 echo $OUTPUT->footer();

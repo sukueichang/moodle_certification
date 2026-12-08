@@ -533,5 +533,10 @@ function xmldb_local_tm_certification_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026120812, 'local', 'tm_certification');
     }
 
+    if ($oldversion < 2026120813) {
+        // Phase 4 ops UI: apply/sessions/review/enrol/roster/scores/QR/cert batch shell.
+        upgrade_plugin_savepoint(true, 2026120813, 'local', 'tm_certification');
+    }
+
     return true;
 }

@@ -8,7 +8,9 @@
 require_once(__DIR__ . '/../../../config.php');
 require_once(__DIR__ . '/../classes/permissions_manager.php');
 require_once(__DIR__ . '/../classes/session_manager.php');
+require_once(__DIR__ . '/../classes/dashboard_helper.php');
 
+use local_tm_certification\dashboard_helper;
 use local_tm_certification\permissions_manager;
 use local_tm_certification\session_manager;
 
@@ -16,9 +18,10 @@ require_login();
 $context = context_system::instance();
 $PAGE->set_context($context);
 $PAGE->set_url(new moodle_url('/local/tm_certification/admin/sessions.php'));
-$PAGE->set_pagelayout('admin');
+$PAGE->set_pagelayout('standard');
 $PAGE->set_title(get_string('nav_sessions', 'local_tm_certification'));
 $PAGE->set_heading(get_string('nav_sessions', 'local_tm_certification'));
+dashboard_helper::prepare_shell_page();
 
 $canmanage = permissions_manager::user_can_manage();
 $canapprove = permissions_manager::user_can_approve();
@@ -51,18 +54,23 @@ $sessions = session_manager::get_sessions();
 $levels = session_manager::level_options();
 
 echo $OUTPUT->header();
+echo dashboard_helper::open_shell(
+    get_string('nav_sessions', 'local_tm_certification'),
+    get_string('session_list_hint', 'local_tm_certification'),
+    'sessions'
+);
+echo html_writer::start_div('aicc-panel');
 echo html_writer::div(
-    html_writer::tag('h2', get_string('nav_sessions', 'local_tm_certification'))
-    . html_writer::link(
+    html_writer::link(
         new moodle_url('/local/tm_certification/admin/edit_session.php'),
         get_string('session_create', 'local_tm_certification'),
-        ['class' => 'btn btn-primary']
+        ['class' => 'aicc-btn aicc-btn--primary']
     ),
-    'tm-cert-page-header d-flex justify-content-between align-items-center flex-wrap mb-3'
+    'aicc-page-actions'
 );
-echo html_writer::tag('p', get_string('session_list_hint', 'local_tm_certification'), ['class' => 'text-muted']);
 
 $table = new html_table();
+$table->attributes['class'] = 'aicc-table';
 $table->head = [
     get_string('session_name', 'local_tm_certification'),
     get_string('session_level', 'local_tm_certification'),
@@ -83,12 +91,12 @@ foreach ($sessions as $s) {
     $actions = html_writer::link(
         new moodle_url('/local/tm_certification/admin/edit_session.php', ['id' => $s->id]),
         get_string('edit'),
-        ['class' => 'btn btn-sm btn-secondary']
+        ['class' => 'aicc-btn aicc-btn--ghost aicc-btn--sm']
     );
     $actions .= ' ' . html_writer::link(
         new moodle_url('/local/tm_certification/admin/roster.php', ['sessionid' => $s->id]),
         get_string('session_roster', 'local_tm_certification'),
-        ['class' => 'btn btn-sm btn-secondary']
+        ['class' => 'aicc-btn aicc-btn--ghost aicc-btn--sm']
     );
     if (!$ended) {
         $actions .= ' ' . html_writer::link(
@@ -98,7 +106,7 @@ foreach ($sessions as $s) {
                 'sesskey' => sesskey(),
             ]),
             get_string('session_end', 'local_tm_certification'),
-            ['class' => 'btn btn-sm btn-warning']
+            ['class' => 'aicc-btn aicc-btn--warn aicc-btn--sm']
         );
     } else if ($canmanage) {
         $actions .= ' ' . html_writer::link(
@@ -108,7 +116,7 @@ foreach ($sessions as $s) {
                 'sesskey' => sesskey(),
             ]),
             get_string('session_reopen', 'local_tm_certification'),
-            ['class' => 'btn btn-sm btn-primary']
+            ['class' => 'aicc-btn aicc-btn--primary aicc-btn--sm']
         );
     }
     if ($canmanage) {
@@ -120,7 +128,7 @@ foreach ($sessions as $s) {
             ]),
             get_string('session_delete', 'local_tm_certification'),
             [
-                'class' => 'btn btn-sm btn-danger',
+                'class' => 'aicc-btn aicc-btn--warn aicc-btn--sm',
                 'onclick' => 'return confirm(' . json_encode(get_string('session_delete_confirm', 'local_tm_certification')) . ');',
             ]
         );
@@ -142,9 +150,11 @@ foreach ($sessions as $s) {
 }
 
 if (empty($sessions)) {
-    echo html_writer::div(get_string('session_empty', 'local_tm_certification'), 'alert alert-info');
+    echo dashboard_helper::render_empty_state(get_string('session_empty', 'local_tm_certification'));
 } else {
-    echo html_writer::table($table);
+    echo dashboard_helper::render_data_table($table);
 }
+echo html_writer::end_div();
 
+echo dashboard_helper::close_shell();
 echo $OUTPUT->footer();

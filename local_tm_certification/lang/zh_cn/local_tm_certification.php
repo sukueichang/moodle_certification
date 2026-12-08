@@ -991,3 +991,5 @@ $string['appearance_preview_sample_status'] = '开放中';
 $string['appearance_preview_col_status'] = '状态';
 $string['appearance_preview_sample_name'] = '示例学员';
 $string['appearance_unsaved'] = '尚未保存变更';
+
+$string['aicc_stepper_label'] = '步骤进度';
