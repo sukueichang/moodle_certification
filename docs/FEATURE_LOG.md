@@ -2,13 +2,13 @@
 
 ## 進行中
 
-### 2026-12-08 — AICC Dashboard 首頁 UI 測試版（0.13.5-AICC）
+### 2026-12-08 — AICC Dashboard 首頁 UI 測試版（0.13.5→0.13.6-AICC）
 
-- **範圍：** 僅 `index.php` 登入後完整 Dashboard；其他頁面 UI／登入頁／業務邏輯不動。
+- **範圍：** 登入後可見 Dashboard（含 Moodle 首頁／我的首頁嵌入卡＋完整 `index.php`）；其他業務頁 UI／登入頁不動。
 - **決策對齊：** 架構 A、導覽 C（可收合左欄）、視覺 B 工業科技風、深色框架＋淺灰工作區、字體暫定 B（Noto Sans TC / Geist / Geist Mono）。
-- **作法：** Dashboard 專屬 shell（`.aicc-shell`）＋`styles_dashboard.css`／`javascript/dashboard_shell.js`；角色內容差異維持 manage／instruct／examinee。
+- **作法：** `.aicc-shell`＋`styles_dashboard.css`／`javascript/dashboard_shell.js`；0.13.6 起首頁嵌入卡改為同一套 shell（修正 Owner 截圖仍見舊白卡）。
 - **隔離：** 分支 `feature/aicc-dashboard-ui-preview`；ZIP 明確標示 dashboard-preview，勿當正式候選版。
-- **版本／狀態：** `0.13.5-AICC`（`2026120800`）；待 Owner 預覽驗收。
+- **版本／狀態：** `0.13.6-AICC`（`2026120801`）；待 Owner 預覽驗收。
 
 ## 規劃中（規格已鎖定）
 

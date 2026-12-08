@@ -263,6 +263,7 @@ class dashboard_helper {
 
     /**
      * Compact panel for Moodle site home / My home injection.
+     * Uses the same industrial AICC shell as the full dashboard page.
      */
     public static function render_home_panel(string $view): string {
         global $USER;
@@ -273,22 +274,71 @@ class dashboard_helper {
         require_once(__DIR__ . '/assessment_manager.php');
 
         $cover = self::cover_for_view($view);
-        $fullurl = (new \moodle_url('/local/tm_certification/index.php'))->out(false);
+        $navitems = self::shell_nav_for_view($view);
+        $rolelabel = self::role_label_for_view($view);
+        $fullname = fullname($USER);
+        $fullurl = new \moodle_url('/local/tm_certification/index.php');
+        $hello = !empty($cover['subtitle'])
+            ? $cover['subtitle']
+            : get_string('dash_hello', 'local_tm_certification', $fullname);
 
-        $out = \html_writer::start_div('tm-cert-home-dashboard-wrapper');
-        $out .= \html_writer::start_div('tm-cert-home-card');
+        $out = \html_writer::start_div('tm-cert-home-dashboard-wrapper aicc-home-wrap');
+        $out .= \html_writer::start_div('aicc-shell aicc-shell--home', [
+            'id' => 'aicc-shell-home',
+            'data-view' => $view,
+        ]);
 
-        $out .= \html_writer::start_div('tm-cert-home-card-top');
-        $out .= \html_writer::start_div();
-        $out .= \html_writer::tag('h3', self::title_for_view($view), ['class' => 'tm-cert-home-title']);
-        if ($view !== 'manage' && !empty($cover['subtitle'])) {
-            $out .= \html_writer::tag('p', s($cover['subtitle']), ['class' => 'tm-cert-home-subtitle']);
+        // Left nav.
+        $out .= \html_writer::start_tag('aside', [
+            'class' => 'aicc-shell__nav',
+            'aria-label' => get_string('aicc_shell_nav_label', 'local_tm_certification'),
+        ]);
+        $out .= \html_writer::start_div('aicc-shell__brand');
+        $out .= \html_writer::div(get_string('aicc_shell_brand_mark', 'local_tm_certification'), 'aicc-shell__mark');
+        $out .= \html_writer::div(get_string('aicc_shell_brand_sub', 'local_tm_certification'), 'aicc-shell__mark-sub');
+        $out .= \html_writer::end_div();
+        $out .= \html_writer::start_tag('nav', ['class' => 'aicc-shell__menu']);
+        foreach ($navitems as $item) {
+            $classes = 'aicc-shell__link';
+            if (!empty($item['active'])) {
+                $classes .= ' is-active';
+            }
+            $out .= \html_writer::link($item['url'], s($item['label']), [
+                'class' => $classes,
+                'title' => $item['label'],
+            ]);
         }
+        $out .= \html_writer::end_tag('nav');
+        $out .= \html_writer::start_div('aicc-shell__nav-foot');
+        $out .= \html_writer::tag('button', get_string('aicc_shell_collapse', 'local_tm_certification'), [
+            'type' => 'button',
+            'class' => 'aicc-shell__toggle',
+            'id' => 'aicc-shell-home-toggle',
+            'aria-expanded' => 'true',
+            'aria-controls' => 'aicc-shell-home',
+            'data-label-collapse' => get_string('aicc_shell_collapse', 'local_tm_certification'),
+            'data-label-expand' => get_string('aicc_shell_expand', 'local_tm_certification'),
+        ]);
         $out .= \html_writer::end_div();
-        $out .= \html_writer::link($fullurl, get_string('dashboard_open_full_link', 'local_tm_certification'),
-            ['class' => 'tm-cert-home-full-link']);
-        $out .= \html_writer::end_div();
+        $out .= \html_writer::end_tag('aside');
 
+        // Main column.
+        $out .= \html_writer::start_div('aicc-shell__main');
+        $out .= \html_writer::start_tag('header', ['class' => 'aicc-shell__top']);
+        $out .= \html_writer::start_div('aicc-shell__top-text');
+        $out .= \html_writer::div(get_string('aicc_shell_eyebrow', 'local_tm_certification'), 'aicc-shell__eyebrow');
+        $out .= \html_writer::tag('h2', s($cover['title']), ['class' => 'aicc-shell__title']);
+        $out .= \html_writer::div(s($hello), 'aicc-shell__hello');
+        $out .= \html_writer::end_div();
+        $out .= \html_writer::start_div('aicc-shell__top-meta');
+        $out .= \html_writer::span(s($rolelabel), 'aicc-shell__role');
+        $out .= \html_writer::span(s($fullname), 'aicc-shell__user');
+        $out .= \html_writer::link($fullurl, get_string('dashboard_open_full_link', 'local_tm_certification'),
+            ['class' => 'aicc-shell__full-link']);
+        $out .= \html_writer::end_div();
+        $out .= \html_writer::end_tag('header');
+
+        $out .= \html_writer::start_div('aicc-shell__work');
         if ($view === 'manage') {
             $out .= self::render_home_manage_body();
         } else if ($view === 'instruct') {
@@ -296,9 +346,10 @@ class dashboard_helper {
         } else {
             $out .= self::render_home_examinee_body($cover, (int)$USER->id);
         }
-
         $out .= \html_writer::end_div();
-        $out .= \html_writer::end_div();
+        $out .= \html_writer::end_div(); // main
+        $out .= \html_writer::end_div(); // shell
+        $out .= \html_writer::end_div(); // wrapper
 
         return $out;
     }

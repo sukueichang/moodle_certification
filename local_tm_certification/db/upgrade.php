@@ -495,5 +495,10 @@ function xmldb_local_tm_certification_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026120800, 'local', 'tm_certification');
     }
 
+    if ($oldversion < 2026120801) {
+        // Apply same industrial shell to Moodle home / My home injection card.
+        upgrade_plugin_savepoint(true, 2026120801, 'local', 'tm_certification');
+    }
+
     return true;
 }

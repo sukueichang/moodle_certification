@@ -1,5 +1,5 @@
 /**
- * AICC dashboard shell — collapsible left nav (index.php only).
+ * AICC dashboard shell — collapsible left nav (full page + home injection).
  */
 (function () {
     'use strict';
@@ -37,9 +37,9 @@
         }
     }
 
-    ready(function () {
-        var shell = document.getElementById('aicc-shell');
-        var toggle = document.getElementById('aicc-shell-toggle');
+    function bindShell(shellId, toggleId) {
+        var shell = document.getElementById(shellId);
+        var toggle = document.getElementById(toggleId);
         if (!shell || !toggle) {
             return;
         }
@@ -52,8 +52,21 @@
         }
         applyCollapsed(shell, toggle, collapsed);
 
-        toggle.addEventListener('click', function () {
-            applyCollapsed(shell, toggle, !shell.classList.contains('is-collapsed'));
-        });
-    });
+        if (!toggle.getAttribute('data-aicc-bound')) {
+            toggle.setAttribute('data-aicc-bound', '1');
+            toggle.addEventListener('click', function () {
+                applyCollapsed(shell, toggle, !shell.classList.contains('is-collapsed'));
+            });
+        }
+    }
+
+    function init() {
+        bindShell('aicc-shell', 'aicc-shell-toggle');
+        bindShell('aicc-shell-home', 'aicc-shell-home-toggle');
+    }
+
+    ready(init);
+    // Home injection may move DOM after first paint.
+    setTimeout(init, 300);
+    setTimeout(init, 900);
 })();
