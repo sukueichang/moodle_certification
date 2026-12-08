@@ -1,8 +1,9 @@
-﻿AICC UI test delivery — Phase 3 student pages
+AICC UI test delivery — Phase 3 student pages
 =============================================
 Date: 2026-12-08
 Version: 0.15.0-AICC (2026120812)
 Branch: feature/aicc-dashboard-ui-preview
+Commit: 8ae311000e149bf52e61b491e88ee086e2505323
 P1-P2 acceptance: 0.14.1-AICC / fddc782 (retained)
 
 ZIP:
