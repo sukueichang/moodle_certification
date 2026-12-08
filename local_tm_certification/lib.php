@@ -32,8 +32,6 @@ function local_tm_certification_plugin_version_info(): array {
  * @return string
  */
 function local_tm_certification_before_standard_html_head(): string {
-    global $PAGE;
-
     if (!isloggedin() || isguestuser()) {
         return '';
     }
@@ -41,30 +39,20 @@ function local_tm_certification_before_standard_html_head(): string {
     if (!\local_tm_certification\permissions_manager::user_can_view_plugin()) {
         return '';
     }
+    // Always load both sheets for plugin viewers. Do NOT gate styles_dashboard.css on
+    // $PAGE->pagelayout here — head runs before layout is reliable on site home.
     $href = (new moodle_url('/local/tm_certification/styles.css'))->out(false);
-    $out = html_writer::empty_tag('link', [
-        'rel' => 'stylesheet',
-        'type' => 'text/css',
-        'href' => $href,
-    ]);
-
-    // Industrial dashboard shell CSS on site home / My home / full dashboard.
-    $layout = (string)($PAGE->pagelayout ?? '');
-    $pagetype = (string)($PAGE->pagetype ?? '');
-    $path = (string)($PAGE->url ? $PAGE->url->get_path() : '');
-    $needdash = ($layout === 'frontpage'
-        || $layout === 'mydashboard'
-        || $pagetype === 'my-index'
-        || strpos($path, '/local/tm_certification/index.php') !== false);
-    if ($needdash) {
-        $dashhref = (new moodle_url('/local/tm_certification/styles_dashboard.css'))->out(false);
-        $out .= html_writer::empty_tag('link', [
+    $dashhref = (new moodle_url('/local/tm_certification/styles_dashboard.css'))->out(false);
+    return html_writer::empty_tag('link', [
+            'rel' => 'stylesheet',
+            'type' => 'text/css',
+            'href' => $href,
+        ])
+        . html_writer::empty_tag('link', [
             'rel' => 'stylesheet',
             'type' => 'text/css',
             'href' => $dashhref,
         ]);
-    }
-    return $out;
 }
 
 /**
@@ -124,7 +112,16 @@ function local_tm_certification_before_standard_top_of_body_html(): string {
         return '';
     }
 
-    $out = \local_tm_certification\dashboard_helper::render_home_panel($view);
+    $dashhref = (new moodle_url('/local/tm_certification/styles_dashboard.css'))->out(false);
+    // Belt-and-suspenders: body-time <link> + critical inline CSS.
+    // Head-time layout detection previously skipped the sheet on site home.
+    $out = html_writer::empty_tag('link', [
+        'rel' => 'stylesheet',
+        'type' => 'text/css',
+        'href' => $dashhref,
+    ]);
+    $out .= html_writer::tag('style', local_tm_certification_aicc_shell_critical_css());
+    $out .= \local_tm_certification\dashboard_helper::render_home_panel($view);
 
     // Move industrial shell into region-main (Plan A, no core patch) + collapse toggle.
     $jsurl = (new moodle_url('/local/tm_certification/javascript/dashboard_shell.js'))->out(false);
@@ -159,6 +156,52 @@ function local_tm_certification_before_standard_top_of_body_html(): string {
     ");
 
     return $out;
+}
+
+/**
+ * Critical industrial-shell CSS inlined with the home injection.
+ * Ensures visual shell even if styles_dashboard.css is delayed / cached stale.
+ *
+ * @return string
+ */
+function local_tm_certification_aicc_shell_critical_css(): string {
+    return <<<'CSS'
+.aicc-home-wrap,.aicc-shell{--aicc-blue:#005f7e;--aicc-green:#74b42a;--aicc-frame:#0b1c24;--aicc-work:#e6ebef;--aicc-work-card:#f4f6f8;--aicc-ink:#14242b;--aicc-muted:#5d717a;--aicc-line:#c9d5db;--aicc-font:"Noto Sans TC","Segoe UI",sans-serif;--aicc-font-en:Geist,"Noto Sans TC","Segoe UI",sans-serif}
+.aicc-home-wrap{margin:0 0 1.25rem}
+.aicc-shell{display:grid!important;grid-template-columns:232px minmax(0,1fr)!important;min-height:72vh;margin:0 0 1.5rem;border:1px solid #1a3340;border-radius:10px;overflow:hidden;background:var(--aicc-work);box-shadow:0 10px 28px rgba(8,24,32,.18);color:var(--aicc-ink);font-family:var(--aicc-font)}
+.aicc-shell.is-collapsed{grid-template-columns:72px minmax(0,1fr)!important}
+.aicc-shell__nav{background:linear-gradient(180deg,rgba(0,95,126,.18),transparent 42%),var(--aicc-frame);color:#d7e6ec;display:flex;flex-direction:column;min-height:100%;border-right:1px solid #1e3a46}
+.aicc-shell__brand{padding:18px 16px 14px;border-bottom:1px solid rgba(255,255,255,.06)}
+.aicc-shell__mark{font-family:var(--aicc-font-en);font-size:1.05rem;font-weight:700;letter-spacing:.08em;color:#fff}
+.aicc-shell__mark-sub{margin-top:4px;font-size:.72rem;color:#8eacb8}
+.aicc-shell__menu{display:flex;flex-direction:column;gap:2px;padding:12px 10px;flex:1 1 auto}
+.aicc-shell__link{display:block!important;padding:10px 12px;border-radius:6px;color:#c5d7df!important;text-decoration:none!important;font-size:.88rem;font-weight:600;border-left:2px solid transparent}
+.aicc-shell__link.is-active{background:rgba(0,95,126,.35);color:#fff!important;border-left-color:var(--aicc-green)}
+.aicc-shell__nav-foot{padding:12px 10px 14px;border-top:1px solid rgba(255,255,255,.06)}
+.aicc-shell__toggle{width:100%;min-height:36px;border:1px solid rgba(255,255,255,.12);border-radius:6px;background:rgba(255,255,255,.04);color:#b7cbd4;font-size:.78rem;font-weight:600;cursor:pointer}
+.aicc-shell__main{display:flex;flex-direction:column;min-width:0;background:linear-gradient(180deg,#dfe6ea 0%,var(--aicc-work) 120px)}
+.aicc-shell__top{display:flex;flex-wrap:wrap;gap:14px 24px;justify-content:space-between;align-items:flex-start;padding:18px 20px 16px;background:linear-gradient(90deg,rgba(0,95,126,.12),transparent 48%),linear-gradient(180deg,#10262f,#16323d);color:#e8f1f5;border-bottom:1px solid #1e3f4c}
+.aicc-shell__eyebrow{font-family:var(--aicc-font-en);font-size:.7rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#7fad48;margin-bottom:6px}
+.aicc-shell__title{margin:0;font-size:1.35rem;font-weight:700;line-height:1.25;color:#fff!important}
+.aicc-shell__hello{margin-top:6px;font-size:.92rem;color:#b7cbd4}
+.aicc-shell__top-meta{display:flex;flex-direction:column;align-items:flex-end;gap:8px;text-align:right}
+.aicc-shell__role{display:inline-flex;align-items:center;min-height:28px;padding:0 10px;border-radius:4px;background:rgba(116,180,42,.18);border:1px solid rgba(116,180,42,.45);color:#c6e59a;font-size:.78rem;font-weight:700}
+.aicc-shell__user{font-size:.9rem;font-weight:600;color:#fff}
+.aicc-shell__full-link{font-size:.78rem;font-weight:600;color:#9fc0cc!important;text-decoration:none!important}
+.aicc-shell__work{padding:16px 18px 20px}
+.aicc-shell .tm-cert-home-kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 12px}
+.aicc-shell .tm-cert-home-kpi{background:var(--aicc-work-card);border:1px solid var(--aicc-line);border-radius:8px;padding:10px;position:relative}
+.aicc-shell .tm-cert-home-kpi::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:linear-gradient(180deg,var(--aicc-blue),var(--aicc-green))}
+.aicc-shell .tm-cert-home-kpi .n{font-size:1.45rem;font-weight:700;color:var(--aicc-blue);font-family:var(--aicc-font-en)}
+.aicc-shell .tm-cert-home-section-label{margin:10px 0 6px;font-size:.72rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--aicc-muted)}
+.aicc-shell .tm-cert-home-list{border:1px solid var(--aicc-line);border-radius:8px;overflow:hidden;background:#fafbfc}
+.aicc-shell .tm-cert-home-item{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--aicc-line)}
+.aicc-shell .tm-cert-home-empty{padding:14px 12px;text-align:center;font-size:.85rem;color:var(--aicc-muted);border:1px dashed #c5d4db;border-radius:8px;background:#f0f4f6}
+.aicc-shell .tm-cert-home-actions{margin-top:12px;padding-top:12px;border-top:1px solid var(--aicc-line);display:flex;flex-wrap:wrap;gap:6px}
+.aicc-shell .tm-cert-facts{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.aicc-shell .tm-cert-pill{background:rgba(228,238,242,.12)!important;color:#d5e8ef!important;border:1px solid rgba(255,255,255,.12)}
+@media (max-width:900px){.aicc-shell,.aicc-shell.is-collapsed{grid-template-columns:1fr!important}.aicc-shell__nav{border-right:0;border-bottom:1px solid #1e3a46}.aicc-shell__menu{flex-direction:row;flex-wrap:wrap}.aicc-shell__top-meta{align-items:flex-start;text-align:left}}
+CSS;
 }
 
 /**

@@ -8,7 +8,8 @@
 - **決策對齊：** 架構 A、導覽 C（可收合左欄）、視覺 B 工業科技風、深色框架＋淺灰工作區、字體暫定 B（Noto Sans TC / Geist / Geist Mono）。
 - **作法：** `.aicc-shell`＋`styles_dashboard.css`／`javascript/dashboard_shell.js`；0.13.6 起首頁嵌入卡改為同一套 shell（修正 Owner 截圖仍見舊白卡）。
 - **隔離：** 分支 `feature/aicc-dashboard-ui-preview`；ZIP 明確標示 dashboard-preview，勿當正式候選版。
-- **版本／狀態：** `0.13.6-AICC`（`2026120801`）；待 Owner 預覽驗收。
+- **0.13.7 修正：** 測站升級後 HTML 已換但樣式未套用（head 時 layout 未就緒導致未載入 `styles_dashboard.css`）→ 一律載入＋首頁注入 critical inline CSS。
+- **版本／狀態：** `0.13.7-AICC`（`2026120802`）；待 Owner 預覽驗收。
 
 ## 規劃中（規格已鎖定）
 

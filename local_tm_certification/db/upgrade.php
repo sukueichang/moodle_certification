@@ -500,5 +500,10 @@ function xmldb_local_tm_certification_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026120801, 'local', 'tm_certification');
     }
 
+    if ($oldversion < 2026120802) {
+        // Force-load dashboard CSS + critical inline shell styles on site home.
+        upgrade_plugin_savepoint(true, 2026120802, 'local', 'tm_certification');
+    }
+
     return true;
 }
