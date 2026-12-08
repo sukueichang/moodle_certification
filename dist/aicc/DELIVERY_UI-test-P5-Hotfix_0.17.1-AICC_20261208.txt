@@ -3,6 +3,7 @@ AICC UI test delivery — Phase 5 Hotfix U22 (account_query)
 Date: 2026-12-08
 Version: 0.17.1-AICC (2026120816)
 Branch: feature/aicc-dashboard-ui-preview
+Commit: 60de2f80d7fc96925433e653e1ab2c6ea319e50a
 Parent P5: 0.17.0-AICC / 46ebd04
 
 ZIP:
