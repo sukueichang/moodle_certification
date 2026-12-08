@@ -68,6 +68,10 @@ $string['aicc_shell_eyebrow'] = 'AICC 檢定平台';
 $string['aicc_shell_nav_label'] = 'AICC 導覽';
 $string['aicc_shell_collapse'] = '收合';
 $string['aicc_shell_expand'] = '展開';
+$string['aicc_nav_group_overview'] = '總覽';
+$string['aicc_nav_group_personal'] = '個人';
+$string['aicc_nav_group_ops'] = '營運';
+$string['aicc_nav_group_certs'] = '證書';
 
 $string['setting_roles_heading'] = '邏輯身分 ↔ Moodle 角色';
 $string['setting_roles_intro'] = '將站台上的 Moodle 角色對應到邏輯身分。請勿在程式寫死角色短名——在此調整對應即可。使用者若已具備對應 capability，亦視為擁有該身分。';

@@ -32,9 +32,16 @@ class dashboard_helper {
     }
 
     /**
-     * Collapsible shell nav items for the full dashboard page only.
+     * Collapsible shell nav items (home injection + full dashboard).
      *
-     * @return array<int,array{key:string,label:string,url:\moodle_url,active:bool}>
+     * @return array<int,array{
+     *   key:string,
+     *   label:string,
+     *   url:\moodle_url,
+     *   active:bool,
+     *   group:string,
+     *   icon:string
+     * }>
      */
     public static function shell_nav_for_view(string $view): array {
         require_once(__DIR__ . '/admin_menu.php');
@@ -47,6 +54,8 @@ class dashboard_helper {
                 'label' => get_string('nav_dashboard', 'local_tm_certification'),
                 'url' => $homeurl,
                 'active' => true,
+                'group' => 'overview',
+                'icon' => 'home',
             ],
         ];
 
@@ -56,6 +65,8 @@ class dashboard_helper {
                 'label' => get_string('nav_my_certificates', 'local_tm_certification'),
                 'url' => new \moodle_url('/local/tm_certification/my_certificates.php'),
                 'active' => false,
+                'group' => 'personal',
+                'icon' => 'cert',
             ];
             return $items;
         }
@@ -66,12 +77,16 @@ class dashboard_helper {
                 'label' => get_string('dash_action_apply', 'local_tm_certification'),
                 'url' => new \moodle_url('/local/tm_certification/apply.php'),
                 'active' => false,
+                'group' => 'personal',
+                'icon' => 'apply',
             ];
             $items[] = [
                 'key' => 'certs',
                 'label' => get_string('nav_my_certificates', 'local_tm_certification'),
                 'url' => new \moodle_url('/local/tm_certification/my_certificates.php'),
                 'active' => false,
+                'group' => 'personal',
+                'icon' => 'cert',
             ];
             if (permissions_manager::user_can_batch_download_certs()) {
                 $items[] = [
@@ -79,12 +94,23 @@ class dashboard_helper {
                     'label' => get_string('dash_action_cert_batch', 'local_tm_certification'),
                     'url' => new \moodle_url('/local/tm_certification/admin/cert_batch_site.php'),
                     'active' => false,
+                    'group' => 'certs',
+                    'icon' => 'batch',
                 ];
             }
             return $items;
         }
 
-        // Management / approve shell: reuse admin_menu visibility rules.
+        $iconmap = [
+            'sessions' => 'sessions',
+            'applications' => 'apps',
+            'venues' => 'venue',
+            'instructors' => 'instructors',
+            'assess' => 'assess',
+            'legacy_migrate' => 'migrate',
+            'account_query' => 'search',
+            'nationalid_backfill' => 'id',
+        ];
         foreach (admin_menu::items() as $menuitem) {
             if (($menuitem['group'] ?? '') !== admin_menu::GROUP_OPS) {
                 continue;
@@ -92,11 +118,14 @@ class dashboard_helper {
             if (!admin_menu::user_can_see($menuitem)) {
                 continue;
             }
+            $key = (string)$menuitem['key'];
             $items[] = [
-                'key' => (string)$menuitem['key'],
+                'key' => $key,
                 'label' => get_string((string)$menuitem['labelkey'], 'local_tm_certification'),
                 'url' => $menuitem['url'],
                 'active' => false,
+                'group' => 'ops',
+                'icon' => $iconmap[$key] ?? 'default',
             ];
         }
         if (permissions_manager::user_can_batch_download_certs()) {
@@ -105,9 +134,94 @@ class dashboard_helper {
                 'label' => get_string('dash_action_cert_batch', 'local_tm_certification'),
                 'url' => new \moodle_url('/local/tm_certification/admin/cert_batch_site.php'),
                 'active' => false,
+                'group' => 'certs',
+                'icon' => 'batch',
             ];
         }
         return $items;
+    }
+
+    /**
+     * Render grouped shell navigation (shared by index.php + home panel).
+     *
+     * @param array $navitems From shell_nav_for_view()
+     */
+    public static function render_shell_nav(array $navitems): string {
+        $groups = [];
+        foreach ($navitems as $item) {
+            $g = (string)($item['group'] ?? 'overview');
+            $groups[$g][] = $item;
+        }
+        $labels = [
+            'overview' => get_string('aicc_nav_group_overview', 'local_tm_certification'),
+            'personal' => get_string('aicc_nav_group_personal', 'local_tm_certification'),
+            'ops' => get_string('aicc_nav_group_ops', 'local_tm_certification'),
+            'certs' => get_string('aicc_nav_group_certs', 'local_tm_certification'),
+        ];
+
+        $out = \html_writer::start_tag('nav', ['class' => 'aicc-shell__menu']);
+        foreach ($groups as $gkey => $items) {
+            $out .= \html_writer::start_div('aicc-shell__group');
+            if (isset($labels[$gkey])) {
+                $out .= \html_writer::div(s($labels[$gkey]), 'aicc-shell__group-label');
+            }
+            foreach ($items as $item) {
+                $classes = 'aicc-shell__link';
+                if (!empty($item['active'])) {
+                    $classes .= ' is-active';
+                }
+                $icon = self::shell_nav_icon_svg((string)($item['icon'] ?? 'default'));
+                $label = \html_writer::span($icon, 'aicc-shell__ico', ['aria-hidden' => 'true'])
+                    . \html_writer::span(s($item['label']), 'aicc-shell__link-text');
+                $out .= \html_writer::link($item['url'], $label, [
+                    'class' => $classes,
+                    'title' => $item['label'],
+                ]);
+            }
+            $out .= \html_writer::end_div();
+        }
+        $out .= \html_writer::end_tag('nav');
+        return $out;
+    }
+
+    /**
+     * Inline SVG icon for shell nav (no external icon font).
+     */
+    public static function shell_nav_icon_svg(string $icon): string {
+        $paths = [
+            'home' => '<path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-5v-6H10v6H5a1 1 0 0 1-1-1v-9.5z"/>',
+            'cert' => '<path d="M8 3h8a2 2 0 0 1 2 2v14l-6-3-6 3V5a2 2 0 0 1 2-2zm2 5h4M10 12h4"/>',
+            'apply' => '<path d="M5 12h10M12 7l5 5-5 5M4 19h16"/>',
+            'sessions' => '<path d="M7 3v3M17 3v3M4 8h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/>',
+            'apps' => '<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>',
+            'venue' => '<path d="M12 21s7-5.2 7-11a7 7 0 1 0-14 0c0 5.8 7 11 7 11zm0-8a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/>',
+            'instructors' => '<path d="M16 19v-1a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v1M17 11a3 3 0 1 0 0-6M21 19v-1a4 4 0 0 0-3-3.87M9.5 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z"/>',
+            'assess' => '<path d="M9 11l3 3L20 6M5 20h14a1 1 0 0 0 1-1V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1z"/>',
+            'migrate' => '<path d="M4 12a8 8 0 0 1 13.7-5.7L20 8M20 4v4h-4M20 12a8 8 0 0 1-13.7 5.7L4 16M4 20v-4h4"/>',
+            'search' => '<path d="M11 18a7 7 0 1 1 0-14 7 7 0 0 1 0 14zm6-2 4 4"/>',
+            'id' => '<path d="M4 6h16v12H4V6zm3 3h4M7 13h6M15 12.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z"/>',
+            'batch' => '<path d="M12 3v12M8 11l4 4 4-4M5 19h14"/>',
+            'default' => '<path d="M6 12h12M6 7h12M6 17h8"/>',
+        ];
+        $path = $paths[$icon] ?? $paths['default'];
+        return '<svg class="aicc-shell__svg" viewBox="0 0 24 24" width="18" height="18" fill="none" '
+            . 'stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'
+            . $path . '</svg>';
+    }
+
+    /**
+     * Empty-state block for dashboard modules.
+     */
+    public static function render_empty_state(string $message): string {
+        $icon = '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" '
+            . 'stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+            . '<path d="M8 4h8l4 4v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z"/>'
+            . '<path d="M14 4v5h5M9 13h6M9 17h4"/></svg>';
+        return \html_writer::div(
+            \html_writer::div($icon, 'aicc-empty__icon')
+            . \html_writer::div(s($message), 'aicc-empty__text'),
+            'aicc-empty'
+        );
     }
 
     /**
@@ -297,18 +411,7 @@ class dashboard_helper {
         $out .= \html_writer::div(get_string('aicc_shell_brand_mark', 'local_tm_certification'), 'aicc-shell__mark');
         $out .= \html_writer::div(get_string('aicc_shell_brand_sub', 'local_tm_certification'), 'aicc-shell__mark-sub');
         $out .= \html_writer::end_div();
-        $out .= \html_writer::start_tag('nav', ['class' => 'aicc-shell__menu']);
-        foreach ($navitems as $item) {
-            $classes = 'aicc-shell__link';
-            if (!empty($item['active'])) {
-                $classes .= ' is-active';
-            }
-            $out .= \html_writer::link($item['url'], s($item['label']), [
-                'class' => $classes,
-                'title' => $item['label'],
-            ]);
-        }
-        $out .= \html_writer::end_tag('nav');
+        $out .= self::render_shell_nav($navitems);
         $out .= \html_writer::start_div('aicc-shell__nav-foot');
         $out .= \html_writer::tag('button', get_string('aicc_shell_collapse', 'local_tm_certification'), [
             'type' => 'button',
@@ -363,7 +466,7 @@ class dashboard_helper {
         $weekcount = self::count_enrols_since(time() - (7 * DAYSECS));
         $levels = session_manager::level_options();
 
-        $out = \html_writer::start_div('tm-cert-home-kpis');
+        $out = \html_writer::start_div('tm-cert-home-kpis aicc-kpis');
         $out .= self::home_kpi((string)count($pending), get_string('dash_kpi_pending', 'local_tm_certification'),
             count($pending) > 0);
         $out .= self::home_kpi((string)count($openonly), get_string('dash_kpi_open', 'local_tm_certification'));
@@ -371,11 +474,11 @@ class dashboard_helper {
         $out .= \html_writer::end_div();
 
         $out .= \html_writer::div(get_string('dash_home_section_pending', 'local_tm_certification'),
-            'tm-cert-home-section-label');
+            'tm-cert-home-section-label aicc-section-label');
         if (empty($pending)) {
-            $out .= \html_writer::div(get_string('app_empty_list', 'local_tm_certification'), 'tm-cert-home-empty');
+            $out .= self::render_empty_state(get_string('app_empty_list', 'local_tm_certification'));
         } else {
-            $out .= \html_writer::start_div('tm-cert-home-list');
+            $out .= \html_writer::start_div('tm-cert-home-list aicc-card-list');
             foreach (array_slice($pending, 0, 2) as $app) {
                 $level = $levels[$app->certlevel] ?? $app->certlevel;
                 $name = fullname($app->applicant) . ' · [' . $level . ']';
@@ -388,34 +491,34 @@ class dashboard_helper {
                         'id' => $app->id,
                     ]),
                     get_string('app_action_approve', 'local_tm_certification'),
-                    ['class' => 'btn btn-sm tm-cert-btn-accent']
+                    ['class' => 'aicc-btn aicc-btn--accent aicc-btn--sm']
                 );
                 $out .= self::home_list_item(s($name), s($sub), $ops);
             }
             $out .= \html_writer::end_div();
         }
 
-        $out .= \html_writer::start_div('tm-cert-home-actions');
+        $out .= \html_writer::start_div('tm-cert-home-actions aicc-actions');
         $out .= \html_writer::link(
             new \moodle_url('/local/tm_certification/admin/review.php'),
             get_string('dash_action_review_apps', 'local_tm_certification'),
-            ['class' => 'btn btn-primary btn-sm']
+            ['class' => 'aicc-btn aicc-btn--primary aicc-btn--sm']
         );
         $out .= \html_writer::link(
             new \moodle_url('/local/tm_certification/admin/edit_session.php'),
             get_string('dash_action_create_session', 'local_tm_certification'),
-            ['class' => 'btn btn-secondary btn-sm']
+            ['class' => 'aicc-btn aicc-btn--ghost aicc-btn--sm']
         );
         $out .= \html_writer::link(
             new \moodle_url('/local/tm_certification/admin/sessions.php'),
             get_string('dash_action_manage_sessions', 'local_tm_certification'),
-            ['class' => 'btn btn-secondary btn-sm']
+            ['class' => 'aicc-btn aicc-btn--ghost aicc-btn--sm']
         );
         if (permissions_manager::user_can_batch_download_certs()) {
             $out .= \html_writer::link(
                 new \moodle_url('/local/tm_certification/admin/cert_batch_site.php'),
                 get_string('dash_action_cert_batch', 'local_tm_certification'),
-                ['class' => 'btn btn-secondary btn-sm']
+                ['class' => 'aicc-btn aicc-btn--ghost aicc-btn--sm']
             );
         }
         $out .= \html_writer::end_div();
@@ -458,7 +561,7 @@ class dashboard_helper {
         $out .= \html_writer::div(get_string('dash_home_section_next_teach', 'local_tm_certification'),
             'tm-cert-home-section-label');
         if (!$next) {
-            $out .= \html_writer::div(get_string('dash_empty_sessions', 'local_tm_certification'), 'tm-cert-home-empty');
+            $out .= self::render_empty_state(get_string('dash_empty_sessions', 'local_tm_certification'));
         } else {
             $ended = session_manager::is_ended($next);
             $when = userdate((int)$next->starttime, get_string('strftimedatetimeshort', 'langconfig'));
@@ -473,13 +576,13 @@ class dashboard_helper {
                 $ops .= \html_writer::link(
                     new \moodle_url('/local/tm_certification/admin/practical_scores.php', ['sessionid' => $next->id]),
                     get_string('dash_action_practical', 'local_tm_certification'),
-                    ['class' => 'btn btn-sm btn-primary']
+                    ['class' => 'aicc-btn aicc-btn--primary aicc-btn--sm']
                 );
             }
             $ops .= \html_writer::link(
                 new \moodle_url('/local/tm_certification/admin/roster.php', ['sessionid' => $next->id]),
                 get_string('dash_action_roster', 'local_tm_certification'),
-                ['class' => 'btn btn-sm btn-secondary']
+                ['class' => 'aicc-btn aicc-btn--ghost aicc-btn--sm']
             );
 
             $out .= \html_writer::start_div('tm-cert-home-list');
@@ -491,8 +594,7 @@ class dashboard_helper {
         $out .= \html_writer::div(get_string('dash_home_section_my_apps', 'local_tm_certification'),
             'tm-cert-home-section-label');
         if (empty($myapps)) {
-            $out .= \html_writer::div(get_string('dash_empty_applications', 'local_tm_certification'),
-                'tm-cert-home-empty');
+            $out .= self::render_empty_state(get_string('dash_empty_applications', 'local_tm_certification'));
         } else {
             $app = reset($myapps);
             // Prefer a pending application if any.
@@ -523,18 +625,18 @@ class dashboard_helper {
         $out .= \html_writer::link(
             new \moodle_url('/local/tm_certification/apply.php'),
             get_string('dash_action_apply', 'local_tm_certification'),
-            ['class' => 'btn btn-primary btn-sm']
+            ['class' => 'aicc-btn aicc-btn--primary aicc-btn--sm']
         );
         $out .= \html_writer::link(
             new \moodle_url('/local/tm_certification/my_certificates.php'),
             get_string('nav_my_certificates', 'local_tm_certification'),
-            ['class' => 'btn btn-secondary btn-sm']
+            ['class' => 'aicc-btn aicc-btn--ghost aicc-btn--sm']
         );
         if (permissions_manager::user_can_batch_download_certs()) {
             $out .= \html_writer::link(
                 new \moodle_url('/local/tm_certification/admin/cert_batch_site.php'),
                 get_string('dash_action_cert_batch', 'local_tm_certification'),
-                ['class' => 'btn btn-secondary btn-sm']
+                ['class' => 'aicc-btn aicc-btn--ghost aicc-btn--sm']
             );
         }
         $out .= \html_writer::end_div();
@@ -566,8 +668,7 @@ class dashboard_helper {
         $out .= \html_writer::div(get_string('dash_home_section_next_exam', 'local_tm_certification'),
             'tm-cert-home-section-label');
         if (!$next) {
-            $out .= \html_writer::div(get_string('dash_empty_next_exam', 'local_tm_certification'),
-                'tm-cert-home-empty');
+            $out .= self::render_empty_state(get_string('dash_empty_next_exam', 'local_tm_certification'));
         } else {
             $out .= \html_writer::start_div('tm-cert-home-list');
             $out .= self::render_examinee_home_session_item($next);
@@ -577,8 +678,7 @@ class dashboard_helper {
         $out .= \html_writer::div(get_string('dash_home_section_past_exams', 'local_tm_certification'),
             'tm-cert-home-section-label');
         if (!$past) {
-            $out .= \html_writer::div(get_string('dash_empty_past_exams', 'local_tm_certification'),
-                'tm-cert-home-empty');
+            $out .= self::render_empty_state(get_string('dash_empty_past_exams', 'local_tm_certification'));
         } else {
             $out .= \html_writer::start_div('tm-cert-home-list');
             $out .= self::render_examinee_home_session_item($past);
@@ -589,12 +689,12 @@ class dashboard_helper {
         $out .= \html_writer::link(
             new \moodle_url('/local/tm_certification/my_certificates.php'),
             get_string('nav_my_certificates', 'local_tm_certification'),
-            ['class' => 'btn btn-secondary btn-sm']
+            ['class' => 'aicc-btn aicc-btn--ghost aicc-btn--sm']
         );
         $out .= \html_writer::link(
             new \moodle_url('/local/tm_certification/index.php'),
             get_string('dash_action_all_exams', 'local_tm_certification'),
-            ['class' => 'btn btn-secondary btn-sm']
+            ['class' => 'aicc-btn aicc-btn--ghost aicc-btn--sm']
         );
         $out .= \html_writer::end_div();
 
@@ -647,7 +747,7 @@ class dashboard_helper {
         ]);
         $sub = implode(' · ', $subparts) . ' · ' . self::session_status_pill($session);
         [$ops, $hint] = self::examinee_session_actions($session);
-        return self::home_list_item(format_string($session->name), $sub, $ops, $hint);
+        return self::home_list_item(format_string($session->name), $sub, $ops, $hint); // aicc card row
     }
 
     /**
@@ -665,7 +765,7 @@ class dashboard_helper {
                     'sessionid' => (int)$session->id,
                 ]),
                 get_string('examinee_view_result', 'local_tm_certification'),
-                ['class' => 'btn btn-sm btn-secondary']
+                ['class' => 'aicc-btn aicc-btn--ghost aicc-btn--sm']
             );
             return [$ops, ''];
         }
@@ -678,12 +778,12 @@ class dashboard_helper {
                 $ops .= \html_writer::link(
                     $btn['url'],
                     $btn['label'],
-                    ['class' => 'btn btn-sm btn-primary']
+                    ['class' => 'aicc-btn aicc-btn--primary aicc-btn--sm']
                 );
             } else {
                 $ops .= \html_writer::span(
                     $btn['label'],
-                    'btn btn-sm btn-secondary disabled',
+                    'aicc-btn aicc-btn--ghost aicc-btn--sm is-disabled',
                     [
                         'aria-disabled' => 'true',
                         'title' => (string)($btn['hint'] ?? ''),
@@ -742,7 +842,7 @@ class dashboard_helper {
         $nclass = 'n' . ($warn ? ' warn' : '');
         return \html_writer::div(
             \html_writer::div($n, $nclass) . \html_writer::div($label, 'l'),
-            'tm-cert-home-kpi'
+            'tm-cert-home-kpi aicc-kpi'
         );
     }
 
@@ -751,16 +851,16 @@ class dashboard_helper {
      * @param string $subhtml May contain safe HTML (pills)
      */
     private static function home_list_item(string $namehtml, string $subhtml, string $opshtml, string $hint = ''): string {
-        $html = \html_writer::start_div('tm-cert-home-item');
-        $html .= \html_writer::start_div();
-        $html .= \html_writer::div($namehtml, 'tm-cert-home-item-name');
-        $html .= \html_writer::div($subhtml, 'tm-cert-home-item-sub');
+        $html = \html_writer::start_div('tm-cert-home-item aicc-session-card');
+        $html .= \html_writer::start_div('aicc-session-card__body');
+        $html .= \html_writer::div($namehtml, 'tm-cert-home-item-name aicc-session-card__title');
+        $html .= \html_writer::div($subhtml, 'tm-cert-home-item-sub aicc-session-card__meta');
         if ($hint !== '') {
             $html .= \html_writer::div(s($hint), 'tm-cert-home-item-hint');
         }
         $html .= \html_writer::end_div();
         if ($opshtml !== '') {
-            $html .= \html_writer::div($opshtml, 'tm-cert-home-item-ops');
+            $html .= \html_writer::div($opshtml, 'tm-cert-home-item-ops aicc-session-card__ops');
         }
         $html .= \html_writer::end_div();
         return $html;

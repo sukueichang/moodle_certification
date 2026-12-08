@@ -53,6 +53,10 @@ $string['aicc_shell_eyebrow'] = 'AICC Certification Platform';
 $string['aicc_shell_nav_label'] = 'AICC navigation';
 $string['aicc_shell_collapse'] = 'Collapse';
 $string['aicc_shell_expand'] = 'Expand';
+$string['aicc_nav_group_overview'] = 'Overview';
+$string['aicc_nav_group_personal'] = 'My area';
+$string['aicc_nav_group_ops'] = 'Operations';
+$string['aicc_nav_group_certs'] = 'Certificates';
 
 $string['setting_roles_heading'] = 'Logical identity ? Moodle roles';
 $string['setting_roles_intro'] = 'Map Moodle roles to logical identities. Do not hard-code role shortnames in code ? change mappings here. Users also gain access if they already have the matching capability.';

@@ -2,14 +2,17 @@
 
 ## 進行中
 
-### 2026-12-08 — AICC Dashboard 首頁 UI 測試版（0.13.5→0.13.6-AICC）
+### 2026-12-08 — AICC Dashboard UI Preview V2（0.13.8-AICC）
 
-- **範圍：** 登入後可見 Dashboard（含 Moodle 首頁／我的首頁嵌入卡＋完整 `index.php`）；其他業務頁 UI／登入頁不動。
-- **決策對齊：** 架構 A、導覽 C（可收合左欄）、視覺 B 工業科技風、深色框架＋淺灰工作區、字體暫定 B（Noto Sans TC / Geist / Geist Mono）。
-- **作法：** `.aicc-shell`＋`styles_dashboard.css`／`javascript/dashboard_shell.js`；0.13.6 起首頁嵌入卡改為同一套 shell（修正 Owner 截圖仍見舊白卡）。
-- **隔離：** 分支 `feature/aicc-dashboard-ui-preview`；ZIP 明確標示 dashboard-preview，勿當正式候選版。
-- **0.13.7 修正：** 測站升級後 HTML 已換但樣式未套用（head 時 layout 未就緒導致未載入 `styles_dashboard.css`）→ 一律載入＋首頁注入 critical inline CSS。
-- **版本／狀態：** `0.13.7-AICC`（`2026120802`）；待 Owner 預覽驗收。
+- **範圍：** 僅 Dashboard（Moodle 首頁嵌入＋完整 `index.php`）；配色／工業風／字體族沿用 V1。
+- **V2：** 放大標題／KPI；Sidebar 圖示＋分組＋平滑收合；KPI／場次卡／按鈕／空狀態去 Moodle 感；強化 TM 藍綠；對比／留白／hover。
+- **關聯：** 首頁嵌入 `lib.php` → `dashboard_helper::render_home_panel()`；完整頁 `index.php`；共用 `render_shell_nav()`／`styles_dashboard.css`。
+- **隔離：** 分支 `feature/aicc-dashboard-ui-preview`；ZIP 標 V2；不併 `aicc/main`。
+- **版本／狀態：** `0.13.8-AICC`（`2026120803`）；待 Owner 預覽。
+
+### 2026-12-08 — AICC Dashboard UI Preview V1（0.13.5→0.13.7-AICC）
+
+- V1 工業殼＋首頁嵌入同殼＋CSS 強制載入；歷史 commit 保留（`e9bf3a7`…`532e7a9`）。
 
 ## 規劃中（規格已鎖定）
 

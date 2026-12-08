@@ -505,5 +505,10 @@ function xmldb_local_tm_certification_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026120802, 'local', 'tm_certification');
     }
 
+    if ($oldversion < 2026120803) {
+        // Dashboard UI preview V2 (typography / nav icons / cards; no schema).
+        upgrade_plugin_savepoint(true, 2026120803, 'local', 'tm_certification');
+    }
+
     return true;
 }

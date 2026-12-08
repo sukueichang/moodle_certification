@@ -68,6 +68,10 @@ $string['aicc_shell_eyebrow'] = 'AICC 检定平台';
 $string['aicc_shell_nav_label'] = 'AICC 导览';
 $string['aicc_shell_collapse'] = '收合';
 $string['aicc_shell_expand'] = '展开';
+$string['aicc_nav_group_overview'] = '总览';
+$string['aicc_nav_group_personal'] = '个人';
+$string['aicc_nav_group_ops'] = '营运';
+$string['aicc_nav_group_certs'] = '证书';
 
 $string['setting_roles_heading'] = '逻辑身份 ↔ Moodle 角色';
 $string['setting_roles_intro'] = '将站台上的 Moodle 角色对应到逻辑身份。请勿在程式写死角色短名——在此调整对应即可。使用者若已具备对应 capability，亦视为拥有该身份。';
