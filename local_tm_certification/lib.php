@@ -133,10 +133,17 @@ function local_tm_certification_before_standard_top_of_body_html(): string {
     $out .= \local_tm_certification\dashboard_helper::render_home_panel($view);
 
     // Move industrial shell into region-main (Plan A, no core patch) + collapse toggle.
+    // Shell JS uses document delegation; call refresh() after DOM move so initial
+    // collapsed state applies on first paint (no page-switch required).
     $jsurl = (new moodle_url('/local/tm_certification/javascript/dashboard_shell.js'))->out(false);
     $out .= html_writer::script('', ['src' => $jsurl]);
     $out .= html_writer::script("
         (function() {
+            function refreshShell() {
+                if (window.AICC_DASH_SHELL && typeof window.AICC_DASH_SHELL.refresh === 'function') {
+                    window.AICC_DASH_SHELL.refresh();
+                }
+            }
             function placeCertDashboard() {
                 var block = document.querySelector('.tm-cert-home-dashboard-wrapper');
                 if (!block) { return false; }
@@ -148,6 +155,7 @@ function local_tm_certification_before_standard_top_of_body_html(): string {
                 if (block.parentNode !== main) {
                     main.insertBefore(block, main.firstChild);
                 }
+                refreshShell();
                 return true;
             }
             var retries = 0;

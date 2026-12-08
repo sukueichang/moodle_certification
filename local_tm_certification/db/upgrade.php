@@ -558,5 +558,10 @@ function xmldb_local_tm_certification_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026120817, 'local', 'tm_certification');
     }
 
+    if ($oldversion < 2026120818) {
+        // Hotfix: App Shell sidebar toggle first-paint (document delegation).
+        upgrade_plugin_savepoint(true, 2026120818, 'local', 'tm_certification');
+    }
+
     return true;
 }

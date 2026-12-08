@@ -33,6 +33,10 @@ $PAGE->set_pagelayout('standard');
 $PAGE->add_body_class('aicc-dash-page');
 $PAGE->requires->css(new moodle_url('/local/tm_certification/styles_dashboard.css'));
 $PAGE->requires->js(new moodle_url('/local/tm_certification/javascript/dashboard_shell.js'));
+$PAGE->requires->js_init_code(
+    'if (window.AICC_DASH_SHELL && typeof window.AICC_DASH_SHELL.refresh === "function") {'
+    . ' window.AICC_DASH_SHELL.refresh(); }'
+);
 
 if (!permissions_manager::is_dashboard_globally_enabled() && !permissions_manager::user_can_manage()) {
     redirect(new moodle_url('/'), get_string('error_dashboard_disabled', 'local_tm_certification'),
@@ -138,15 +142,19 @@ echo html_writer::end_div();
 echo dashboard_helper::render_shell_nav($navitems);
 
 echo html_writer::start_div('aicc-shell__nav-foot');
-echo html_writer::tag('button', get_string('aicc_shell_collapse', 'local_tm_certification'), [
-    'type' => 'button',
-    'class' => 'aicc-shell__toggle',
-    'id' => 'aicc-shell-toggle',
-    'aria-expanded' => $collapseddefault ? 'false' : 'true',
-    'aria-controls' => 'aicc-shell',
-    'data-label-collapse' => get_string('aicc_shell_collapse', 'local_tm_certification'),
-    'data-label-expand' => get_string('aicc_shell_expand', 'local_tm_certification'),
-]);
+echo html_writer::tag(
+    'button',
+    html_writer::span(get_string('aicc_shell_collapse', 'local_tm_certification'), 'aicc-shell__toggle-label'),
+    [
+        'type' => 'button',
+        'class' => 'aicc-shell__toggle',
+        'id' => 'aicc-shell-toggle',
+        'aria-expanded' => $collapseddefault ? 'false' : 'true',
+        'aria-controls' => 'aicc-shell',
+        'data-label-collapse' => get_string('aicc_shell_collapse', 'local_tm_certification'),
+        'data-label-expand' => get_string('aicc_shell_expand', 'local_tm_certification'),
+    ]
+);
 echo html_writer::end_div();
 echo html_writer::end_tag('aside');
 

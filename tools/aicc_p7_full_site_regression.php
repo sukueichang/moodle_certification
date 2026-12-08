@@ -47,6 +47,7 @@ run_tool('aicc_role_get_names_regression.php');
 run_tool('aicc_account_query_load_regression.php');
 run_tool('aicc_p5_ui_static_regression.php');
 run_tool('aicc_p6_settings_center_regression.php');
+run_tool('aicc_shell_toggle_regression.php');
 
 echo "\n=== Shell coverage ===\n";
 $mustshell = [

@@ -197,7 +197,12 @@ class dashboard_helper {
         $PAGE->requires->css(new \moodle_url('/local/tm_certification/styles_dashboard.css'));
         $PAGE->requires->css(new \moodle_url('/local/tm_certification/styles/student_pages.css'));
         $PAGE->requires->css(new \moodle_url('/local/tm_certification/styles/ops_pages.css'));
+        // Footer load + explicit refresh after Moodle finishes page JS (first-paint toggle).
         $PAGE->requires->js(new \moodle_url('/local/tm_certification/javascript/dashboard_shell.js'));
+        $PAGE->requires->js_init_code(
+            'if (window.AICC_DASH_SHELL && typeof window.AICC_DASH_SHELL.refresh === "function") {'
+            . ' window.AICC_DASH_SHELL.refresh(); }'
+        );
     }
 
     /**
@@ -312,15 +317,19 @@ class dashboard_helper {
         $out .= \html_writer::end_div();
         $out .= self::render_shell_nav($navitems);
         $out .= \html_writer::start_div('aicc-shell__nav-foot');
-        $out .= \html_writer::tag('button', get_string('aicc_shell_collapse', 'local_tm_certification'), [
-            'type' => 'button',
-            'class' => 'aicc-shell__toggle',
-            'id' => 'aicc-shell-toggle',
-            'aria-expanded' => $collapseddefault ? 'false' : 'true',
-            'aria-controls' => 'aicc-shell',
-            'data-label-collapse' => get_string('aicc_shell_collapse', 'local_tm_certification'),
-            'data-label-expand' => get_string('aicc_shell_expand', 'local_tm_certification'),
-        ]);
+        $out .= \html_writer::tag(
+            'button',
+            \html_writer::span(get_string('aicc_shell_collapse', 'local_tm_certification'), 'aicc-shell__toggle-label'),
+            [
+                'type' => 'button',
+                'class' => 'aicc-shell__toggle',
+                'id' => 'aicc-shell-toggle',
+                'aria-expanded' => $collapseddefault ? 'false' : 'true',
+                'aria-controls' => 'aicc-shell',
+                'data-label-collapse' => get_string('aicc_shell_collapse', 'local_tm_certification'),
+                'data-label-expand' => get_string('aicc_shell_expand', 'local_tm_certification'),
+            ]
+        );
         $out .= \html_writer::end_div();
         $out .= \html_writer::end_tag('aside');
 
@@ -642,15 +651,19 @@ class dashboard_helper {
         $out .= \html_writer::end_div();
         $out .= self::render_shell_nav($navitems);
         $out .= \html_writer::start_div('aicc-shell__nav-foot');
-        $out .= \html_writer::tag('button', get_string('aicc_shell_collapse', 'local_tm_certification'), [
-            'type' => 'button',
-            'class' => 'aicc-shell__toggle',
-            'id' => 'aicc-shell-home-toggle',
-            'aria-expanded' => ($collapseddefault === '1' ? 'false' : 'true'),
-            'aria-controls' => 'aicc-shell-home',
-            'data-label-collapse' => get_string('aicc_shell_collapse', 'local_tm_certification'),
-            'data-label-expand' => get_string('aicc_shell_expand', 'local_tm_certification'),
-        ]);
+        $out .= \html_writer::tag(
+            'button',
+            \html_writer::span(get_string('aicc_shell_collapse', 'local_tm_certification'), 'aicc-shell__toggle-label'),
+            [
+                'type' => 'button',
+                'class' => 'aicc-shell__toggle',
+                'id' => 'aicc-shell-home-toggle',
+                'aria-expanded' => ($collapseddefault === '1' ? 'false' : 'true'),
+                'aria-controls' => 'aicc-shell-home',
+                'data-label-collapse' => get_string('aicc_shell_collapse', 'local_tm_certification'),
+                'data-label-expand' => get_string('aicc_shell_expand', 'local_tm_certification'),
+            ]
+        );
         $out .= \html_writer::end_div();
         $out .= \html_writer::end_tag('aside');
 

@@ -2,6 +2,12 @@
 
 ## 進行中
 
+### 2026-12-08 — AICC RC Hotfix Sidebar toggle（0.18.1-AICC）
+
+- 共用 `dashboard_shell.js`：document 事件委派＋`AICC_DASH_SHELL` 單例；首頁搬移後 refresh。
+- 單一測站 ZIP 策略：`dist/aicc/local_tm_certification_AICC_UI-test-RC.zip`（覆寫更新，刪除舊 UI-test ZIP）。
+- **版本：** `0.18.1-AICC`（`2026120818`）。
+
 ### 2026-12-08 — AICC UI Phase 6＋7 Settings Center／全站 RC（0.18.0-AICC）
 
 - P5 最終驗收已封存（`ACCEPTANCE_P5.md`）。

@@ -21,10 +21,21 @@
 - [ ] 公開密碼復原：必須 session 綁定 opaque token + 原生 `core_login_process_password_reset`（見 BUG-20261207-AICC-01）
 - [ ] 公開個資總開關：必須搭配可驗證隱私 ack；CAPTCHA／頻率限制不可取代
 - [ ] AICC CSS：禁止 `.aicc-shell *`／`.aicc-scope *` 設定 `font-family`（會毀 Moodle／FA 圖示；見 BUG-20261208-AICC-02）
+- [ ] AICC Shell 收合：必須用 document 事件委派 + `window.AICC_DASH_SHELL` 單例；禁止只綁定一次 getElementById（首頁搬移 DOM／腳本重複載入會失效；見 BUG-20261208-AICC-04）
 
 ---
 
 ## 2026-12-08
+
+### [BUG-20261208-AICC-04] Sidebar 收合按鈕首次載入無反應
+- **現象**  
+  任意頁首次載入點擊 Sidebar 收合無反應；切換到其他頁後再點才正常。
+- **根因**  
+  `dashboard_shell.js` 以 `getElementById` 對單一 toggle 做一次性 `addEventListener`，並用 `data-aicc-bound` 鎖死。首頁嵌入會在綁定後／重複載入時搬移 DOM；Moodle `$PAGE->requires->js` 與 home `<script src>` 雙路徑造成初始化時機不一致，首次 paint 的 listener 未掛在最終節點上。
+- **修復**  
+  改為 document capture 事件委派（`.aicc-shell__toggle`）、`window.AICC_DASH_SHELL` 單例＋`refresh()`、MutationObserver；`prepare_shell_page`／home place 後呼叫 refresh。
+- **預防**  
+  `tools/aicc_shell_toggle_regression.php`；禁止回到 per-id bind-only。
 
 ### [BUG-20261208-AICC-03] U22 帳號查詢管理無法開啟（role_fix_names TypeError）
 - **現象**  

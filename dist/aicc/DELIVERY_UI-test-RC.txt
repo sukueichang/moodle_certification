@@ -1,0 +1,27 @@
+AICC UI test delivery — single RC artifact (overwrite policy)
+============================================================
+Date: 2026-12-08
+Version: 0.18.1-AICC (2026120818)
+Branch: feature/aicc-dashboard-ui-preview
+Hotfix: BUG-20261208-AICC-04 Sidebar toggle first-paint
+
+ZIP (canonical; always overwrite this file — do not mint new UI-test ZIP names):
+  dist/aicc/local_tm_certification_AICC_UI-test-RC.zip
+SHA-256:
+  2dff33a82263baccfa27debecdce0d900669bd072f6710754c5c387d40e9ca82
+
+Root cause:
+  Per-element getElementById bind + data-aicc-bound locked the toggle before
+  home DOM move / dual script load finished; first paint clicks were dead.
+
+Fix (shared):
+  document capture delegation, window.AICC_DASH_SHELL singleton + refresh(),
+  MutationObserver, prepare_shell_page js_init_code + home place refresh.
+
+Regression:
+  aicc_shell_toggle_regression.php (12 pass)
+  aicc_p7_full_site_regression.php (74 pass)
+
+Policy:
+  No merge to aicc/main / no formal tag / no prod deploy until Owner HAT.
+  Prior UI-test / dashboard-preview ZIPs deleted; only this RC ZIP is maintained.
