@@ -1013,4 +1013,16 @@ $string['appearance_preview_col_status'] = '状态';
 $string['appearance_preview_sample_name'] = '示例学员';
 $string['appearance_unsaved'] = '尚未保存变更';
 
+// Phase 8 — dashboard My certificates gallery
+$string['appearance_tab_certs'] = '我的证书';
+$string['appearance_certs_hint'] = '于学员／讲师仪表板显示已核发证书缩图。已符合领取资格但尚未核发者不会出现。';
+$string['appearance_certs_enabled'] = '启用仪表板「我的证书」展示区';
+$string['appearance_certs_thumb_width'] = '证书缩图宽度（px）';
+$string['appearance_certs_raster_ok'] = 'PDF 缩图引擎：{$a}';
+$string['appearance_certs_raster_missing'] = '本机无法将 PDF 转成图片（{$a}）。展示区仍会列出已核发证书的等级与日期；需安装 Imagick + Ghostscript 时请先经 Owner 核准，勿自行改 VM。';
+$string['dash_certs_gallery_label'] = '我的证书';
+$string['dash_certs_gallery_heading'] = '我的证书';
+$string['dash_certs_thumb_alt'] = '证书缩图：{$a}';
+$string['dash_certs_open_mine'] = '打开我的证书';
+
 $string['aicc_stepper_label'] = '步骤进度';

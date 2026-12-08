@@ -118,6 +118,8 @@ class appearance_manager {
             'brand_sub' => 'TM Academy 檢定',
             'brand_eyebrow' => 'AICC 檢定平台',
             'logo_dataurl' => '',
+            'dash_certs_enabled' => 1,
+            'dash_certs_thumb_width' => 220,
         ];
     }
 
@@ -280,6 +282,19 @@ class appearance_manager {
         }
         $out['logo_dataurl'] = $logo;
 
+        // Phase 8: dashboard "My certificates" gallery.
+        if (array_key_exists('dash_certs_enabled', $input)) {
+            $out['dash_certs_enabled'] = !empty($input['dash_certs_enabled']) ? 1 : 0;
+        } else {
+            $out['dash_certs_enabled'] = !empty($d['dash_certs_enabled']) ? 1 : 0;
+        }
+        $out['dash_certs_thumb_width'] = self::clamp_int(
+            $input['dash_certs_thumb_width'] ?? $d['dash_certs_thumb_width'],
+            120,
+            480,
+            (int)$d['dash_certs_thumb_width']
+        );
+
         if ($collecterrors) {
             $out['_errors'] = $errors;
         }
@@ -323,6 +338,7 @@ class appearance_manager {
             '--aicc-font-en:"' . addcslashes((string)$s['font_en'], '"') . '","' . addcslashes((string)$s['font_zh'], '"') . '",sans-serif',
             '--aicc-font-num:"' . addcslashes((string)$s['font_num'], '"') . '",sans-serif',
             '--aicc-font-mono:"' . addcslashes((string)$s['font_mono'], '"') . '",ui-monospace,monospace',
+            '--aicc-cert-thumb-w:' . (int)$s['dash_certs_thumb_width'] . 'px',
         ];
         $body = implode(';', $lines) . ';';
         return '.aicc-scope,.aicc-shell,.aicc-home-wrap,body.aicc-dash-page{' . $body . '}';

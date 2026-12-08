@@ -1029,4 +1029,16 @@ $string['appearance_preview_col_status'] = 'Status';
 $string['appearance_preview_sample_name'] = 'Sample candidate';
 $string['appearance_unsaved'] = 'Unsaved changes';
 
+// Phase 8 — dashboard My certificates gallery
+$string['appearance_tab_certs'] = 'My certificates';
+$string['appearance_certs_hint'] = 'Show issued certificate thumbnails on the examinee and instructor dashboards. Receivable (not yet issued) certificates are never shown.';
+$string['appearance_certs_enabled'] = 'Enable dashboard “My certificates” gallery';
+$string['appearance_certs_thumb_width'] = 'Certificate thumbnail width (px)';
+$string['appearance_certs_raster_ok'] = 'PDF thumbnail engine: {$a}';
+$string['appearance_certs_raster_missing'] = 'PDF→image engine unavailable on this server ({$a}). Gallery still lists issued certificates with level and date; install Imagick + Ghostscript on the VM only after Owner approval.';
+$string['dash_certs_gallery_label'] = 'My certificates';
+$string['dash_certs_gallery_heading'] = 'My certificates';
+$string['dash_certs_thumb_alt'] = 'Certificate thumbnail: {$a}';
+$string['dash_certs_open_mine'] = 'Open My certificates';
+
 $string['aicc_stepper_label'] = 'Progress steps';

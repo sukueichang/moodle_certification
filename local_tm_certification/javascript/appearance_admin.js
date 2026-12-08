@@ -116,6 +116,9 @@
         if (out.motion_enabled === undefined) {
             out.motion_enabled = '0';
         }
+        if (out.dash_certs_enabled === undefined) {
+            out.dash_certs_enabled = '0';
+        }
         return out;
     }
 
@@ -129,12 +132,14 @@
             'color_work', 'color_ink', 'color_muted',
             'sidebar_width', 'sidebar_collapsed_default', 'content_max_width',
             'radius', 'shadow', 'density', 'motion_enabled', 'motion_ms',
-            'brand_mark', 'brand_sub', 'brand_eyebrow'
+            'brand_mark', 'brand_sub', 'brand_eyebrow',
+            'dash_certs_enabled', 'dash_certs_thumb_width'
         ];
         for (var i = 0; i < watch.length; i++) {
             var k = watch[i];
             var a = cur.hasOwnProperty(k) ? String(cur[k]) : '0';
-            if (k !== 'sidebar_collapsed_default' && k !== 'motion_enabled' && !cur.hasOwnProperty(k)) {
+            if (k !== 'sidebar_collapsed_default' && k !== 'motion_enabled'
+                    && k !== 'dash_certs_enabled' && !cur.hasOwnProperty(k)) {
                 a = '';
             }
             var b = base.hasOwnProperty(k) ? String(base[k]) : '';
@@ -224,6 +229,8 @@
         var fwBold = val('ap_font_weight_bold', '700');
         var maxw = val('ap_content_max_width', '0');
         var collapsed = val('ap_sidebar_collapsed_default', '0') === '1';
+        var certsOn = val('ap_dash_certs_enabled', '1') === '1';
+        var certThumb = val('ap_dash_certs_thumb_width', '220');
 
         var shadowCss = '0 12px 32px rgba(8,24,32,.2)';
         if (shadow === 'none') {
@@ -253,7 +260,8 @@
             '--aicc-font': '"' + fontZh + '","' + fontEn + '",sans-serif',
             '--aicc-font-en': '"' + fontEn + '","' + fontZh + '",sans-serif',
             '--aicc-font-num': '"' + fontNum + '",sans-serif',
-            '--aicc-font-mono': '"' + fontMono + '",monospace'
+            '--aicc-font-mono': '"' + fontMono + '",monospace',
+            '--aicc-cert-thumb-w': certThumb + 'px'
         };
 
         [preview, scope].forEach(function (node) {
@@ -270,6 +278,11 @@
             preview.classList.add('is-collapsed');
         } else {
             preview.classList.remove('is-collapsed');
+        }
+
+        var galleries = preview.querySelectorAll('[data-pv-cert-gallery]');
+        for (var gi = 0; gi < galleries.length; gi++) {
+            galleries[gi].style.display = certsOn ? '' : 'none';
         }
 
         var mark = $('pv-mark');

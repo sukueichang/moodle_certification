@@ -64,6 +64,8 @@ if ($action !== '' && confirm_sesskey()) {
             'brand_sub' => optional_param('brand_sub', '', PARAM_TEXT),
             'brand_eyebrow' => optional_param('brand_eyebrow', '', PARAM_TEXT),
             'logo_dataurl' => '',
+            'dash_certs_enabled' => optional_param('dash_certs_enabled', 0, PARAM_INT),
+            'dash_certs_thumb_width' => optional_param('dash_certs_thumb_width', 220, PARAM_INT),
         ];
         $result = appearance_manager::save_settings($input);
         $settings = $result['settings'];
@@ -285,6 +287,7 @@ $tabs = [
     'fonts' => get_string('appearance_tab_fonts', 'local_tm_certification'),
     'colors' => get_string('appearance_tab_colors', 'local_tm_certification'),
     'layout' => get_string('appearance_tab_layout', 'local_tm_certification'),
+    'certs' => get_string('appearance_tab_certs', 'local_tm_certification'),
     'motion' => get_string('appearance_tab_motion', 'local_tm_certification'),
 ];
 echo html_writer::start_div('aicc-appearance-tabs', ['role' => 'tablist']);
@@ -398,6 +401,30 @@ echo html_writer::select(
     ['id' => 'ap_density', 'class' => 'aicc-appearance-input']
 );
 echo html_writer::end_div();
+echo html_writer::end_div();
+
+// Tab: dashboard certificates gallery
+echo html_writer::start_div('aicc-appearance-tabpanel', ['data-tabpanel' => 'certs', 'role' => 'tabpanel']);
+echo html_writer::div(get_string('appearance_certs_hint', 'local_tm_certification'), 'aicc-alert aicc-alert--info');
+echo html_writer::start_div('aicc-appearance-field');
+echo html_writer::tag('label', get_string('appearance_certs_enabled', 'local_tm_certification'), [
+    'for' => 'ap_dash_certs_enabled',
+    'class' => 'aicc-appearance-label',
+]);
+echo html_writer::start_div('aicc-appearance-check');
+echo html_writer::checkbox('dash_certs_enabled', 1, !empty($settings['dash_certs_enabled']), '', [
+    'id' => 'ap_dash_certs_enabled',
+]);
+echo html_writer::end_div();
+echo html_writer::end_div();
+echo $sliderfield('dash_certs_thumb_width', get_string('appearance_certs_thumb_width', 'local_tm_certification'),
+    (int)$settings['dash_certs_thumb_width'], 120, 480, 10);
+require_once(__DIR__ . '/../classes/certificate_thumbnail_service.php');
+$raster = \local_tm_certification\certificate_thumbnail_service::rasterizer_status();
+$rastermsg = !empty($raster['available'])
+    ? get_string('appearance_certs_raster_ok', 'local_tm_certification', $raster['detail'])
+    : get_string('appearance_certs_raster_missing', 'local_tm_certification', $raster['detail']);
+echo html_writer::div(s($rastermsg), 'aicc-alert ' . (!empty($raster['available']) ? 'aicc-alert--info' : 'aicc-alert--warning'));
 echo html_writer::end_div();
 
 // Tab: motion
@@ -526,6 +553,32 @@ foreach ($rolepanels as $role => $panel) {
         );
     }
     echo html_writer::end_div();
+    if ($role === 'instruct' || $role === 'examinee') {
+        echo html_writer::start_div('aicc-cert-gallery pv-cert-gallery', [
+            'id' => 'pv-cert-gallery-' . $role,
+            'data-pv-cert-gallery' => '1',
+        ]);
+        echo html_writer::div(get_string('dash_certs_gallery_heading', 'local_tm_certification'),
+            'tm-cert-home-section-label aicc-cert-gallery__heading');
+        echo html_writer::start_div('aicc-cert-gallery__grid');
+        foreach ([
+            [get_string('level_basic', 'local_tm_certification'), '2026-01-12'],
+            [get_string('level_intermediate', 'local_tm_certification'), '2026-06-03'],
+        ] as $sample) {
+            echo html_writer::start_div('aicc-cert-gallery__card');
+            echo html_writer::div('', 'aicc-cert-gallery__media aicc-cert-gallery__img-fallback pv-cert-silhouette', [
+                'aria-hidden' => 'true',
+            ]);
+            echo html_writer::div(
+                html_writer::div(s($sample[0]), 'aicc-cert-gallery__level')
+                . html_writer::div(s($sample[1]), 'aicc-cert-gallery__date'),
+                'aicc-cert-gallery__meta'
+            );
+            echo html_writer::end_div();
+        }
+        echo html_writer::end_div();
+        echo html_writer::end_div();
+    }
     echo html_writer::div(
         html_writer::tag('button', get_string('appearance_btn_apply', 'local_tm_certification'), [
             'type' => 'button',

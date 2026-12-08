@@ -825,6 +825,85 @@ JS;
      *
      * @param array $cover
      */
+    /**
+     * Dashboard "My certificates" gallery — issued exam certs only.
+     * Returns empty string when disabled or user has zero issued certificates
+     * (no placeholder / no empty-state chrome).
+     */
+    public static function render_my_certificates_gallery(int $userid): string {
+        try {
+            require_once(__DIR__ . '/certificate_thumbnail_service.php');
+            require_once(__DIR__ . '/session_manager.php');
+
+            if ($userid <= 0 || !certificate_thumbnail_service::gallery_enabled()) {
+                return '';
+            }
+            $issued = certificate_thumbnail_service::get_issued_for_user($userid);
+            if (empty($issued)) {
+                return '';
+            }
+
+            $levels = session_manager::level_options();
+            $width = certificate_thumbnail_service::thumb_width();
+            $listurl = new \moodle_url('/local/tm_certification/my_certificates.php');
+
+            $out = \html_writer::start_div('aicc-cert-gallery', [
+                'aria-label' => get_string('dash_certs_gallery_label', 'local_tm_certification'),
+            ]);
+            $out .= \html_writer::div(get_string('dash_certs_gallery_heading', 'local_tm_certification'),
+                'tm-cert-home-section-label aicc-cert-gallery__heading');
+            $out .= \html_writer::start_div('aicc-cert-gallery__grid');
+
+            foreach ($issued as $row) {
+                $levellabel = $levels[(string)($row->certlevel ?? '')] ?? (string)($row->certlevel ?? '');
+                $issuedate = !empty($row->timecreated)
+                    ? userdate((int)$row->timecreated, get_string('strftimedatefullshort', 'langconfig'))
+                    : '';
+
+                $thumbhtml = '';
+                try {
+                    $file = certificate_thumbnail_service::ensure_thumbnail($row, $width);
+                } catch (\Throwable $e) {
+                    $file = null;
+                }
+                if ($file) {
+                    $src = certificate_thumbnail_service::pluginfile_url($file)->out(false);
+                    $thumbhtml = \html_writer::empty_tag('img', [
+                        'src' => $src,
+                        'alt' => get_string('dash_certs_thumb_alt', 'local_tm_certification', $levellabel),
+                        'class' => 'aicc-cert-gallery__img',
+                        'loading' => 'lazy',
+                    ]);
+                } else {
+                    // No fake certificate art — reserved aspect box only when rasterizer/cache fails.
+                    $thumbhtml = \html_writer::div('', 'aicc-cert-gallery__img-fallback', [
+                        'aria-hidden' => 'true',
+                    ]);
+                }
+
+                $meta = \html_writer::div(s($levellabel), 'aicc-cert-gallery__level')
+                    . ($issuedate !== ''
+                        ? \html_writer::div(s($issuedate), 'aicc-cert-gallery__date')
+                        : '');
+
+                $cardinner = \html_writer::div($thumbhtml, 'aicc-cert-gallery__media')
+                    . \html_writer::div($meta, 'aicc-cert-gallery__meta');
+
+                $out .= \html_writer::link($listurl, $cardinner, [
+                    'class' => 'aicc-cert-gallery__card',
+                    'title' => get_string('dash_certs_open_mine', 'local_tm_certification'),
+                ]);
+            }
+
+            $out .= \html_writer::end_div();
+            $out .= \html_writer::end_div();
+            return $out;
+        } catch (\Throwable $e) {
+            debugging('render_my_certificates_gallery: ' . $e->getMessage(), DEBUG_DEVELOPER);
+            return '';
+        }
+    }
+
     private static function render_home_instruct_body(array $cover, int $userid): string {
         require_once(__DIR__ . '/course_access_helper.php');
         // Ensure instructor can open mapped level courses + instructor zone.
@@ -833,7 +912,7 @@ JS;
         $levels = session_manager::level_options();
         $statusopts = application_manager::status_options();
 
-        $out = '';
+        $out = self::render_my_certificates_gallery($userid);
         if (!empty($cover['badges'])) {
             $out .= \html_writer::start_div('tm-cert-facts');
             foreach ($cover['badges'] as $badge) {
@@ -944,7 +1023,7 @@ JS;
      * @param array $cover
      */
     private static function render_home_examinee_body(array $cover, int $userid): string {
-        $out = '';
+        $out = self::render_my_certificates_gallery($userid);
         if (!empty($cover['badges'])) {
             $out .= \html_writer::start_div('tm-cert-facts');
             foreach ($cover['badges'] as $badge) {

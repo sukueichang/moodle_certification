@@ -1027,4 +1027,16 @@ $string['appearance_preview_col_status'] = '狀態';
 $string['appearance_preview_sample_name'] = '範例學員';
 $string['appearance_unsaved'] = '尚未儲存變更';
 
+// Phase 8 — dashboard My certificates gallery
+$string['appearance_tab_certs'] = '我的證書';
+$string['appearance_certs_hint'] = '於學員／講師儀表板顯示已核發證書縮圖。已符合領取資格但尚未核發者不會出現。';
+$string['appearance_certs_enabled'] = '啟用儀表板「我的證書」展示區';
+$string['appearance_certs_thumb_width'] = '證書縮圖寬度（px）';
+$string['appearance_certs_raster_ok'] = 'PDF 縮圖引擎：{$a}';
+$string['appearance_certs_raster_missing'] = '本機無法將 PDF 轉成圖片（{$a}）。展示區仍會列出已核發證書的等級與日期；需安裝 Imagick + Ghostscript 時請先經 Owner 核准，勿自行改 VM。';
+$string['dash_certs_gallery_label'] = '我的證書';
+$string['dash_certs_gallery_heading'] = '我的證書';
+$string['dash_certs_thumb_alt'] = '證書縮圖：{$a}';
+$string['dash_certs_open_mine'] = '開啟我的證書';
+
 $string['aicc_stepper_label'] = '步驟進度';

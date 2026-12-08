@@ -320,3 +320,48 @@ function local_tm_certification_before_footer(): string {
     require_once(__DIR__ . '/classes/user_edit_candidate_field.php');
     return \local_tm_certification\user_edit_candidate_field::render_inject_markup();
 }
+
+/**
+ * Serve certificate thumbnail files (owner or manager only).
+ *
+ * @param stdClass $course
+ * @param stdClass|null $cm
+ * @param context $context
+ * @param string $filearea
+ * @param array $args
+ * @param bool $forcedownload
+ * @param array $options
+ * @return bool
+ */
+function local_tm_certification_pluginfile($course, $cm, $context, $filearea, $args, $forcedownload, array $options = []) {
+    require_once(__DIR__ . '/classes/certificate_thumbnail_service.php');
+    require_login();
+
+    if ($context->contextlevel !== CONTEXT_SYSTEM) {
+        return false;
+    }
+    if ($filearea !== \local_tm_certification\certificate_thumbnail_service::FILEAREA) {
+        return false;
+    }
+    if (empty($args) || count($args) < 2) {
+        return false;
+    }
+
+    $itemid = (int)array_shift($args);
+    $filename = array_pop($args);
+    $filepath = $args ? '/' . implode('/', $args) . '/' : '/';
+
+    if (!\local_tm_certification\certificate_thumbnail_service::user_can_view_issue($itemid)) {
+        send_file_not_found();
+    }
+
+    $fs = get_file_storage();
+    $file = $fs->get_file($context->id, 'local_tm_certification', $filearea, $itemid, $filepath, $filename);
+    if (!$file || $file->is_directory()) {
+        send_file_not_found();
+    }
+
+    // Private file — force login session; do not allow public URL guessing.
+    send_stored_file($file, 0, 0, $forcedownload, $options);
+    return true;
+}

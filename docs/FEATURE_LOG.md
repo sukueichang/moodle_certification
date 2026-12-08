@@ -2,7 +2,15 @@
 
 ## 進行中
 
-### 2026-12-08 — AICC RC Hotfix Sidebar toggle 重查（0.18.2-AICC）
+### 2026-12-08 — AICC UI Phase 8「我的證書」儀表板展示（0.19.0-AICC）
+
+- 學員／講師儀表板：已核發證書卡片（等級＋核發日）；點擊→`my_certificates.php`；零張不渲染。
+- PDF 第一頁→JPEG 快取（File API `certificate_thumbnail`）；`pluginfile` 驗證所有權；不觸發核發；失敗不擋儀表板。
+- Appearance：展示區開關（預設開）＋縮圖寬度＋即時預覽；VM 需 Imagick+GS 時先報 Owner。
+- 盤點：`docs/aicc/PHASE8_CERT_GALLERY.md`。
+- **版本：** `0.19.0-AICC`（`2026120820`）；覆寫 `local_tm_certification_AICC_UI-test-RC.zip`。不合併、不正式發布。
+
+### 2026-12-08 — AICC RC Hotfix Sidebar toggle 重查（0.18.2-AICC）**【收合測試通過】**
 
 - 0.18.1 實機不通過；瀏覽器 harness 重查後改 **PHP 內嵌 onclick-only**（避免雙綁抵銷＋外檔快取）。
 - CSS `!important` 收合寬度；診斷：`AICC_DASH_SHELL.diagnose()`。
