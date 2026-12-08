@@ -5,6 +5,7 @@
 | 日期 | 2026-12-08 |
 | 版本 | `0.18.0-AICC`（`2026120817`） |
 | 分支 | `feature/aicc-dashboard-ui-preview` |
+| Commit | `9431bcfb898e248dbd5a310d5551199ef4faf30f` |
 | 前置 | P5 最終驗收 `0.17.1-AICC`／`60de2f8` |
 
 ## Phase 6 交付摘要
