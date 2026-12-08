@@ -3,6 +3,7 @@ AICC UI test delivery — single RC artifact (overwrite policy)
 Date: 2026-12-08
 Version: 0.18.1-AICC (2026120818)
 Branch: feature/aicc-dashboard-ui-preview
+Commit: baea1528f0dd96d3d435d7df672e900aaa885a8c
 Hotfix: BUG-20261208-AICC-04 Sidebar toggle first-paint
 
 ZIP (canonical; always overwrite this file — do not mint new UI-test ZIP names):
