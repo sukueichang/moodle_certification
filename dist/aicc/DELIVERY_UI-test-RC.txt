@@ -3,6 +3,7 @@ AICC UI test delivery — single RC artifact (overwrite policy)
 Date: 2026-12-08
 Version: 0.18.2-AICC (2026120819)
 Branch: feature/aicc-dashboard-ui-preview
+Commit: 2f97f8fe2ee7b33e5c1c34f64a563973c733ac03
 Hotfix: BUG-20261208-AICC-04 Sidebar toggle (re-opened after 0.18.1 site fail)
 
 ZIP (canonical; always overwrite this file):
