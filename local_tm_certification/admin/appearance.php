@@ -8,8 +8,10 @@
 require_once(__DIR__ . '/../../../config.php');
 require_once(__DIR__ . '/../classes/permissions_manager.php');
 require_once(__DIR__ . '/../classes/appearance_manager.php');
+require_once(__DIR__ . '/../classes/dashboard_helper.php');
 
 use local_tm_certification\appearance_manager;
+use local_tm_certification\dashboard_helper;
 use local_tm_certification\permissions_manager;
 
 require_login();
@@ -21,9 +23,10 @@ if (!permissions_manager::user_can_manage() && !has_capability('moodle/site:conf
 }
 
 $PAGE->set_url(new moodle_url('/local/tm_certification/admin/appearance.php'));
-$PAGE->set_pagelayout('admin');
+$PAGE->set_pagelayout('standard');
 $PAGE->set_title(get_string('appearance_page_title', 'local_tm_certification'));
 $PAGE->set_heading(get_string('appearance_page_title', 'local_tm_certification'));
+dashboard_helper::prepare_shell_page();
 $PAGE->requires->css(new moodle_url('/local/tm_certification/styles/appearance_admin.css'));
 $PAGE->requires->js(new moodle_url('/local/tm_certification/javascript/appearance_admin.js'));
 
@@ -186,17 +189,27 @@ $sliderfield = static function(string $name, string $label, int $value, int $min
 };
 
 echo $OUTPUT->header();
+echo dashboard_helper::open_shell(
+    get_string('appearance_page_title', 'local_tm_certification'),
+    get_string('appearance_page_intro', 'local_tm_certification'),
+    'appearance'
+);
+if (has_capability('moodle/site:config', $context)) {
+    echo html_writer::div(
+        html_writer::link(
+            new moodle_url('/local/tm_certification/admin/settings_center.php'),
+            get_string('appearance_back_settings_center', 'local_tm_certification'),
+            ['class' => 'aicc-btn aicc-btn--ghost aicc-btn--sm']
+        ),
+        'aicc-page-actions'
+    );
+}
 echo html_writer::start_div('aicc-scope aicc-appearance-admin', [
     'id' => 'aicc-appearance-admin',
     'data-font-catalog' => json_encode($fontcatalog),
     'data-saved' => json_encode($settings),
     'data-reset-confirm' => $resetconfirm,
 ]);
-
-echo html_writer::start_div('aicc-appearance-admin__head');
-echo html_writer::tag('h2', get_string('appearance_page_title', 'local_tm_certification'));
-echo html_writer::div(get_string('appearance_page_intro', 'local_tm_certification'), 'aicc-alert aicc-alert--info');
-echo html_writer::end_div();
 
 if ($notice !== '') {
     echo $OUTPUT->notification($notice, $noticetype);
@@ -564,4 +577,5 @@ echo html_writer::end_div(); // preview pane
 echo html_writer::end_div(); // layout
 echo html_writer::end_div(); // scope
 
+echo dashboard_helper::close_shell();
 echo $OUTPUT->footer();

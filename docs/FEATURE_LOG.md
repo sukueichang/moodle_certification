@@ -2,7 +2,15 @@
 
 ## 進行中
 
-### 2026-12-08 — AICC P5 Hotfix U22 role_get_names（0.17.1-AICC）
+### 2026-12-08 — AICC UI Phase 6＋7 Settings Center／全站 RC（0.18.0-AICC）
+
+- P5 最終驗收已封存（`ACCEPTANCE_P5.md`）。
+- P6：U24–U29 設定中心／AICC 設定頁；與 Moodle native `admin_settingpage` **共用同一 config**；Appearance 納入 shell＋導覽。
+- P7：U01–U38 矩陣、全站 shell 覆蓋回歸、P4／P5 anti-regression、PENDING_SITE／HAT 清單。
+- 工具：`aicc_p6_settings_center_regression.php`、`aicc_p7_full_site_regression.php`。
+- **版本：** `0.18.0-AICC`（`2026120817`）；ZIP `…P6-P7-RC…`。不合併 aicc/main。
+
+### 2026-12-08 — AICC P5 Hotfix U22 role_get_names（0.17.1-AICC）**【最終驗收含此版】**
 
 - 修正 `account_query.php`：`role_fix_names(null, true)` → `role_get_names($context, ROLENAME_ORIGINAL)`。
 - 根因自 0.13.2；非 P5 UI 引入。回歸：`tools/aicc_role_get_names_regression.php`。

@@ -553,5 +553,10 @@ function xmldb_local_tm_certification_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026120816, 'local', 'tm_certification');
     }
 
+    if ($oldversion < 2026120817) {
+        // Phase 6 Settings Center + Phase 7 RC (U24–U29 AICC shells; shared config).
+        upgrade_plugin_savepoint(true, 2026120817, 'local', 'tm_certification');
+    }
+
     return true;
 }

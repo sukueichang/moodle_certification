@@ -934,6 +934,27 @@ $string['nationalid_roster_noclear_hint'] = '留空表示維持現值；僅管�
 
 // AICC appearance / design system (P1-P2)
 $string['nav_appearance'] = '外觀與設計系統';
+$string['nav_settings_center'] = '設定中心';
+$string['settings_center_subtitle'] = '與 Moodle 原生設定共用同一套外掛設定資料';
+$string['settings_center_intro'] = '可開啟 AICC 設定頁或對應的 Moodle 原生區段；兩邊寫入相同 plugin config。';
+$string['settings_shared_storage_hint'] = 'AICC 與 Moodle 網站管理共用同一組 local_tm_certification 設定鍵、驗證意圖與 site:config 權限，不另建第二套設定。';
+$string['settings_open_aicc'] = '以 AICC 開啟';
+$string['settings_open_moodle_native'] = '開啟 Moodle 原生設定';
+$string['settings_card_appearance_desc'] = '字體、色彩、殼層版面與 Design System tokens（僅外掛作用域）。';
+$string['settings_card_dashboard_desc'] = '啟用檢定儀表板與各角色視圖開關。';
+$string['settings_card_coursemap_desc'] = '將檢定等級與講師專區對應至 Moodle 課程。';
+$string['settings_card_roles_desc'] = '邏輯身分對應 Moodle 角色（高風險設定）。';
+$string['settings_card_notify_desc'] = '啟用或關閉檢定相關通知信。';
+$string['settings_card_about_desc'] = '外掛版號、版本代碼與 Design System 基準。';
+$string['settings_nav_integration_title'] = '導覽整合（U29）';
+$string['settings_nav_integration_desc'] = 'Moodle 左欄／管理樹仍由 lib.php 與 admin_menu 登錄，結構保留；AICC 殼層新增設定分組，權限機制相同。';
+$string['settings_about_field'] = '欄位';
+$string['settings_about_value'] = '值';
+$string['settings_about_release'] = '發行版';
+$string['settings_about_version'] = '版本代碼';
+$string['settings_about_component'] = '元件';
+$string['settings_about_requires'] = '需求';
+$string['appearance_back_settings_center'] = '返回設定中心';
 $string['appearance_page_title'] = '外觀與設計系統';
 $string['appearance_page_intro'] = '此設定套用至整個檢定外掛 UI（所有角色共用），不會改動 Moodle 核心或 Grok Theme 登入頁。禁止任意 CSS／程式碼注入。';
 $string['appearance_section_brand'] = '品牌文案';

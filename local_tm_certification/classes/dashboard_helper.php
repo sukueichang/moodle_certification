@@ -110,6 +110,13 @@ class dashboard_helper {
             'legacy_migrate' => 'migrate',
             'account_query' => 'search',
             'nationalid_backfill' => 'id',
+            'settings_center' => 'default',
+            'appearance' => 'default',
+            'dashboard' => 'default',
+            'coursemap' => 'default',
+            'roles' => 'default',
+            'notify' => 'default',
+            'about' => 'default',
         ];
         foreach (admin_menu::items() as $menuitem) {
             if (($menuitem['group'] ?? '') !== admin_menu::GROUP_OPS) {
@@ -138,15 +145,22 @@ class dashboard_helper {
                 'icon' => 'batch',
             ];
         }
-        if (permissions_manager::user_can_manage()
-                || has_capability('moodle/site:config', \context_system::instance())) {
+        // U24–U29 + Appearance: Settings group from admin_menu (AICC URLs; native Moodle sections remain).
+        foreach (admin_menu::items() as $menuitem) {
+            if (($menuitem['group'] ?? '') !== admin_menu::GROUP_SETTINGS) {
+                continue;
+            }
+            if (!admin_menu::user_can_see($menuitem)) {
+                continue;
+            }
+            $key = (string)$menuitem['key'];
             $items[] = [
-                'key' => 'appearance',
-                'label' => get_string('nav_appearance', 'local_tm_certification'),
-                'url' => new \moodle_url('/local/tm_certification/admin/appearance.php'),
+                'key' => $key,
+                'label' => get_string((string)$menuitem['labelkey'], 'local_tm_certification'),
+                'url' => $menuitem['url'],
                 'active' => false,
                 'group' => 'settings',
-                'icon' => 'default',
+                'icon' => $iconmap[$key] ?? 'default',
             ];
         }
         return self::mark_nav_active($items, $activekey);

@@ -936,6 +936,27 @@ $string['nationalid_roster_noclear_hint'] = 'Leave blank to keep the current val
 
 // AICC appearance / design system (P1-P2)
 $string['nav_appearance'] = 'Appearance & design system';
+$string['nav_settings_center'] = 'Settings center';
+$string['settings_center_subtitle'] = 'Plugin settings with shared storage for Moodle native admin pages';
+$string['settings_center_intro'] = 'Open AICC settings pages or the matching Moodle native section. Both write the same plugin config.';
+$string['settings_shared_storage_hint'] = 'AICC and Moodle Site administration share the same local_tm_certification config keys, validation intent, and site:config permission. There is no second settings store.';
+$string['settings_open_aicc'] = 'Open in AICC';
+$string['settings_open_moodle_native'] = 'Open Moodle native settings';
+$string['settings_card_appearance_desc'] = 'Fonts, colors, shell layout, and Design System tokens (plugin-scoped).';
+$string['settings_card_dashboard_desc'] = 'Enable the certification dashboard and role view switches.';
+$string['settings_card_coursemap_desc'] = 'Map certification levels and instructor area to Moodle courses.';
+$string['settings_card_roles_desc'] = 'Map logical identities to Moodle roles (high-impact).';
+$string['settings_card_notify_desc'] = 'Enable or disable certification notification emails.';
+$string['settings_card_about_desc'] = 'Plugin release, version code, and Design System baseline.';
+$string['settings_nav_integration_title'] = 'Navigation integration (U29)';
+$string['settings_nav_integration_desc'] = 'Moodle left drawer / admin tree entries remain registered via lib.php and admin_menu. Structure is preserved; AICC shell adds a Settings group that deep-links to the same capabilities.';
+$string['settings_about_field'] = 'Field';
+$string['settings_about_value'] = 'Value';
+$string['settings_about_release'] = 'Release';
+$string['settings_about_version'] = 'Version code';
+$string['settings_about_component'] = 'Component';
+$string['settings_about_requires'] = 'Requires';
+$string['appearance_back_settings_center'] = 'Back to settings center';
 $string['appearance_page_title'] = 'Appearance & design system';
 $string['appearance_page_intro'] = 'These settings apply to the entire certification plugin UI for all roles. They do not change Moodle core or the AICC Theme login experience. Arbitrary CSS/code injection is not allowed.';
 $string['appearance_section_brand'] = 'Brand copy';
