@@ -983,3 +983,25 @@ $string['appearance_preview_title'] = '即時預覽';
 $string['appearance_preview_hint'] = '編輯時即時更新預覽；按「確認套用」後才寫入並套用到所有檢定外掛頁。';
 $string['appearance_open_dashboard'] = '開啟儀表板';
 $string['aicc_nav_group_settings'] = '設定';
+
+// Appearance admin UX (0.14.1)
+$string['appearance_preview_sample_name2'] = '範例講師';
+$string['appearance_tab_brand'] = '品牌';
+$string['appearance_tab_motion'] = '動畫';
+$string['appearance_role_admin'] = 'Admin';
+$string['appearance_preview_title_examinee'] = '學員儀表板預覽';
+$string['appearance_tab_layout'] = '版型與元件';
+$string['appearance_tab_colors'] = '配色';
+$string['appearance_tab_fonts'] = '字體';
+$string['appearance_preview_title_admin'] = 'Admin 儀表板預覽';
+$string['appearance_preview_col_name'] = '姓名';
+$string['appearance_preview_title_instructor'] = '講師儀表板預覽';
+$string['appearance_role_examinee'] = '學員';
+$string['appearance_preview_sample_status2'] = '待審';
+$string['appearance_role_instructor'] = '講師';
+$string['appearance_role_sample_btn'] = '次要操作';
+$string['appearance_preview_col_id'] = '編號';
+$string['appearance_preview_sample_status'] = '開放中';
+$string['appearance_preview_col_status'] = '狀態';
+$string['appearance_preview_sample_name'] = '範例學員';
+$string['appearance_unsaved'] = '尚未儲存變更';

@@ -523,5 +523,10 @@ function xmldb_local_tm_certification_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026120810, 'local', 'tm_certification');
     }
 
+    if ($oldversion < 2026120811) {
+        // Appearance admin UX: font dropdowns, tabs, sticky preview (no schema).
+        upgrade_plugin_savepoint(true, 2026120811, 'local', 'tm_certification');
+    }
+
     return true;
 }

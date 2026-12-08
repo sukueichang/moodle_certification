@@ -15,6 +15,77 @@ class appearance_manager {
     const CONFIG_PREV = 'appearance_settings_prev';
 
     /**
+     * Deployed self-hosted fonts only (see styles/fonts.css + fonts/).
+     *
+     * @return array<string,array{weights:int[],roles:string[]}>
+     */
+    public static function font_catalog(): array {
+        return [
+            'Noto Sans TC' => [
+                'weights' => [400, 500, 700],
+                'roles' => ['zh', 'en', 'num'],
+            ],
+            'Geist' => [
+                'weights' => [400, 500, 600, 700],
+                'roles' => ['en', 'num'],
+            ],
+            'Geist Mono' => [
+                'weights' => [400, 500],
+                'roles' => ['mono', 'num'],
+            ],
+        ];
+    }
+
+    /**
+     * Font family options for a role (zh|en|num|mono).
+     *
+     * @param string $role
+     * @return string[]
+     */
+    public static function font_options_for_role(string $role): array {
+        $out = [];
+        foreach (self::font_catalog() as $family => $meta) {
+            if (in_array($role, $meta['roles'], true)) {
+                $out[$family] = $family;
+            }
+        }
+        return $out;
+    }
+
+    /**
+     * @param string $family
+     * @return int[]
+     */
+    public static function font_weights_for(string $family): array {
+        $catalog = self::font_catalog();
+        if (!isset($catalog[$family])) {
+            return [400, 500, 700];
+        }
+        return $catalog[$family]['weights'];
+    }
+
+    /**
+     * Catalog payload for admin JS (weights + role maps).
+     *
+     * @return array{families:array,roles:array}
+     */
+    public static function font_catalog_for_js(): array {
+        $families = [];
+        foreach (self::font_catalog() as $name => $meta) {
+            $families[$name] = ['weights' => $meta['weights']];
+        }
+        return [
+            'families' => $families,
+            'roles' => [
+                'zh' => array_keys(self::font_options_for_role('zh')),
+                'en' => array_keys(self::font_options_for_role('en')),
+                'num' => array_keys(self::font_options_for_role('num')),
+                'mono' => array_keys(self::font_options_for_role('mono')),
+            ],
+        ];
+    }
+
+    /**
      * Factory defaults matching Dashboard V2 baseline.
      *
      * @return array<string,mixed>
@@ -142,14 +213,16 @@ class appearance_manager {
         $out = $d;
         $errors = [];
 
-        $out['font_zh'] = self::clamp_string($input['font_zh'] ?? $d['font_zh'], 80, $d['font_zh']);
-        $out['font_en'] = self::clamp_string($input['font_en'] ?? $d['font_en'], 80, $d['font_en']);
-        $out['font_num'] = self::clamp_string($input['font_num'] ?? $d['font_num'], 80, $d['font_num']);
-        $out['font_mono'] = self::clamp_string($input['font_mono'] ?? $d['font_mono'], 80, $d['font_mono']);
+        $out['font_zh'] = self::clamp_font_family($input['font_zh'] ?? $d['font_zh'], 'zh', (string)$d['font_zh'], $collecterrors, $errors);
+        $out['font_en'] = self::clamp_font_family($input['font_en'] ?? $d['font_en'], 'en', (string)$d['font_en'], $collecterrors, $errors);
+        $out['font_num'] = self::clamp_font_family($input['font_num'] ?? $d['font_num'], 'num', (string)$d['font_num'], $collecterrors, $errors);
+        $out['font_mono'] = self::clamp_font_family($input['font_mono'] ?? $d['font_mono'], 'mono', (string)$d['font_mono'], $collecterrors, $errors);
 
         $out['font_size_base'] = self::clamp_int($input['font_size_base'] ?? $d['font_size_base'], 12, 22, (int)$d['font_size_base']);
-        $out['font_weight_body'] = self::clamp_weight($input['font_weight_body'] ?? $d['font_weight_body'], (int)$d['font_weight_body']);
-        $out['font_weight_bold'] = self::clamp_weight($input['font_weight_bold'] ?? $d['font_weight_bold'], (int)$d['font_weight_bold']);
+        $bodyweights = self::font_weights_for($out['font_zh']);
+        $boldweights = self::font_weights_for($out['font_en']);
+        $out['font_weight_body'] = self::clamp_weight_to_list($input['font_weight_body'] ?? $d['font_weight_body'], $bodyweights, (int)$d['font_weight_body']);
+        $out['font_weight_bold'] = self::clamp_weight_to_list($input['font_weight_bold'] ?? $d['font_weight_bold'], $boldweights, (int)$d['font_weight_bold']);
 
         foreach (['color_primary', 'color_primary_mid', 'color_accent', 'color_frame', 'color_work', 'color_ink', 'color_muted'] as $ck) {
             $val = isset($input[$ck]) ? (string)$input[$ck] : (string)$d[$ck];
@@ -304,6 +377,54 @@ class appearance_manager {
         $allowed = [300, 400, 500, 600, 700, 800];
         $n = (int)$v;
         return in_array($n, $allowed, true) ? $n : $fallback;
+    }
+
+    /**
+     * @param mixed $v
+     * @param int[] $allowed
+     * @param int $fallback
+     * @return int
+     */
+    private static function clamp_weight_to_list($v, array $allowed, int $fallback): int {
+        if (empty($allowed)) {
+            return self::clamp_weight($v, $fallback);
+        }
+        $n = (int)$v;
+        if (in_array($n, $allowed, true)) {
+            return $n;
+        }
+        // Snap to nearest deployed weight.
+        $best = (int)$allowed[0];
+        $bestdist = abs($n - $best);
+        foreach ($allowed as $w) {
+            $w = (int)$w;
+            $dist = abs($n - $w);
+            if ($dist < $bestdist) {
+                $bestdist = $dist;
+                $best = $w;
+            }
+        }
+        return $best;
+    }
+
+    /**
+     * @param mixed $v
+     * @param string $role
+     * @param string $fallback
+     * @param bool $collecterrors
+     * @param string[] $errors
+     * @return string
+     */
+    private static function clamp_font_family($v, string $role, string $fallback, bool $collecterrors, array &$errors): string {
+        $name = trim((string)$v);
+        $allowed = array_keys(self::font_options_for_role($role));
+        if ($name !== '' && in_array($name, $allowed, true)) {
+            return $name;
+        }
+        if ($collecterrors && $name !== '' && $name !== $fallback) {
+            $errors[] = 'font_' . $role;
+        }
+        return $fallback;
     }
 
     /**

@@ -969,3 +969,25 @@ $string['appearance_preview_title'] = '即时预览';
 $string['appearance_preview_hint'] = '编辑时即时更新预览；按「确认套用」后才写入并套用到所有检定外挂页。';
 $string['appearance_open_dashboard'] = '开启仪表板';
 $string['aicc_nav_group_settings'] = '设定';
+
+// Appearance admin UX (0.14.1)
+$string['appearance_preview_sample_name2'] = '示例讲师';
+$string['appearance_tab_brand'] = '品牌';
+$string['appearance_tab_motion'] = '动画';
+$string['appearance_role_admin'] = 'Admin';
+$string['appearance_preview_title_examinee'] = '学员仪表板预览';
+$string['appearance_tab_layout'] = '版型与元件';
+$string['appearance_tab_colors'] = '配色';
+$string['appearance_tab_fonts'] = '字体';
+$string['appearance_preview_title_admin'] = 'Admin 仪表板预览';
+$string['appearance_preview_col_name'] = '姓名';
+$string['appearance_preview_title_instructor'] = '讲师仪表板预览';
+$string['appearance_role_examinee'] = '学员';
+$string['appearance_preview_sample_status2'] = '待审';
+$string['appearance_role_instructor'] = '讲师';
+$string['appearance_role_sample_btn'] = '次要操作';
+$string['appearance_preview_col_id'] = '编号';
+$string['appearance_preview_sample_status'] = '开放中';
+$string['appearance_preview_col_status'] = '状态';
+$string['appearance_preview_sample_name'] = '示例学员';
+$string['appearance_unsaved'] = '尚未保存变更';

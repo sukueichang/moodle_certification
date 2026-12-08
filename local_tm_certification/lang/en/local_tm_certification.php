@@ -985,3 +985,25 @@ $string['appearance_preview_title'] = 'Live preview';
 $string['appearance_preview_hint'] = 'Preview updates as you edit. Click Apply to save for all certification plugin pages.';
 $string['appearance_open_dashboard'] = 'Open dashboard';
 $string['aicc_nav_group_settings'] = 'Settings';
+
+// Appearance admin UX (0.14.1)
+$string['appearance_preview_sample_name2'] = 'Sample instructor';
+$string['appearance_tab_brand'] = 'Brand';
+$string['appearance_tab_motion'] = 'Motion';
+$string['appearance_role_admin'] = 'Admin';
+$string['appearance_preview_title_examinee'] = 'Examinee dashboard preview';
+$string['appearance_tab_layout'] = 'Layout & components';
+$string['appearance_tab_colors'] = 'Colours';
+$string['appearance_tab_fonts'] = 'Typography';
+$string['appearance_preview_title_admin'] = 'Admin dashboard preview';
+$string['appearance_preview_col_name'] = 'Name';
+$string['appearance_preview_title_instructor'] = 'Instructor dashboard preview';
+$string['appearance_role_examinee'] = 'Examinee';
+$string['appearance_preview_sample_status2'] = 'Pending';
+$string['appearance_role_instructor'] = 'Instructor';
+$string['appearance_role_sample_btn'] = 'Secondary action';
+$string['appearance_preview_col_id'] = 'ID';
+$string['appearance_preview_sample_status'] = 'Open';
+$string['appearance_preview_col_status'] = 'Status';
+$string['appearance_preview_sample_name'] = 'Sample candidate';
+$string['appearance_unsaved'] = 'Unsaved changes';

@@ -1,0 +1,322 @@
+/**
+ * AICC appearance admin chrome — scoped to .aicc-appearance-admin only.
+ */
+
+.aicc-appearance-admin {
+  --ap-gap: 16px;
+  max-width: none;
+  margin: 0 0 24px;
+}
+
+.aicc-appearance-admin__head {
+  margin-bottom: 12px;
+}
+
+.aicc-appearance-admin__head h2 {
+  margin: 0 0 6px;
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--aicc-ink, #102028);
+}
+
+.aicc-appearance-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: var(--ap-gap);
+  align-items: start;
+}
+
+.aicc-appearance-pane--settings,
+.aicc-appearance-pane--preview {
+  min-width: 0;
+}
+
+.aicc-appearance-toolbar {
+  position: sticky;
+  top: 8px;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  background: #f5f8fa;
+  border: 1px solid #c2d0d7;
+  border-radius: 10px;
+  box-shadow: 0 6px 18px rgba(8, 24, 32, 0.08);
+}
+
+.aicc-appearance-dirty {
+  display: none;
+  align-items: center;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #8a5a00;
+  background: #fff4d6;
+  border: 1px solid #e0c36a;
+  border-radius: 999px;
+  padding: 4px 10px;
+}
+
+.aicc-appearance-dirty.is-on {
+  display: inline-flex;
+}
+
+.aicc-appearance-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.aicc-appearance-tab {
+  appearance: none;
+  border: 1px solid #c2d0d7;
+  background: #fff;
+  color: #4f646e;
+  border-radius: 999px;
+  padding: 7px 12px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.aicc-appearance-tab.is-active {
+  background: #005f7e;
+  border-color: #003d52;
+  color: #fff;
+}
+
+.aicc-appearance-tabpanel {
+  display: none;
+  padding: 12px 14px 4px;
+  background: #fff;
+  border: 1px solid #c2d0d7;
+  border-radius: 10px;
+}
+
+.aicc-appearance-tabpanel.is-active {
+  display: block;
+}
+
+.aicc-appearance-field {
+  margin-bottom: 14px;
+}
+
+.aicc-appearance-field > label,
+.aicc-appearance-field .aicc-appearance-label {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 700;
+  margin-bottom: 6px;
+  color: var(--aicc-muted, #4f646e);
+}
+
+.aicc-appearance-input,
+.aicc-appearance-field select,
+.aicc-appearance-field input[type="color"] {
+  min-height: 36px;
+  width: 100%;
+  max-width: 100%;
+  padding: 0 10px;
+  border: 1px solid #c2d0d7;
+  border-radius: 8px;
+  background: #fff;
+  box-sizing: border-box;
+}
+
+.aicc-appearance-field input[type="color"] {
+  padding: 4px;
+  max-width: 120px;
+  min-height: 40px;
+}
+
+.aicc-appearance-slider-row {
+  display: grid;
+  grid-template-columns: 1fr 72px;
+  gap: 10px;
+  align-items: center;
+}
+
+.aicc-appearance-slider-row input[type="range"] {
+  width: 100%;
+}
+
+.aicc-appearance-slider-row input[type="number"] {
+  min-height: 36px;
+  width: 100%;
+  padding: 0 8px;
+  border: 1px solid #c2d0d7;
+  border-radius: 8px;
+  text-align: center;
+}
+
+.aicc-appearance-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.aicc-appearance-preview-sticky {
+  position: sticky;
+  top: 8px;
+}
+
+.aicc-appearance-preview-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.aicc-appearance-role-switch {
+  display: inline-flex;
+  gap: 4px;
+  padding: 3px;
+  background: #e4eaee;
+  border-radius: 999px;
+}
+
+.aicc-appearance-role-btn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: #4f646e;
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.aicc-appearance-role-btn.is-active {
+  background: #fff;
+  color: #005f7e;
+  box-shadow: 0 1px 4px rgba(8, 24, 32, 0.12);
+}
+
+.aicc-appearance-preview {
+  min-height: 420px;
+  max-width: 100%;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid #c2d0d7;
+  /* Keep content dominant; cap preview nav so settings sidebar width still shows as signal. */
+  --aicc-nav-w-preview: 132px;
+}
+
+.aicc-appearance-preview .aicc-shell__nav {
+  width: var(--aicc-nav-w-preview) !important;
+  flex: 0 0 var(--aicc-nav-w-preview) !important;
+  min-height: 420px;
+  padding: 12px 10px !important;
+}
+
+.aicc-appearance-preview .aicc-shell__main {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.aicc-appearance-preview .aicc-shell__mark {
+  font-size: 1.05rem !important;
+}
+
+.aicc-appearance-preview .aicc-shell__mark-sub {
+  font-size: 0.7rem !important;
+}
+
+.aicc-appearance-preview .aicc-shell__title {
+  font-size: 1.15rem !important;
+}
+
+.aicc-appearance-preview .pv-nav-list {
+  list-style: none;
+  margin: 14px 0 0;
+  padding: 0;
+}
+
+.aicc-appearance-preview .pv-nav-list li {
+  margin: 0 0 4px;
+}
+
+.aicc-appearance-preview .pv-nav-list a,
+.aicc-appearance-preview .pv-nav-list span {
+  display: block;
+  padding: 7px 8px;
+  border-radius: 8px;
+  color: rgba(255, 255, 255, 0.82);
+  font-size: 0.78rem;
+  text-decoration: none;
+}
+
+.aicc-appearance-preview .pv-nav-list .is-active {
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  font-weight: 700;
+}
+
+.aicc-appearance-preview .pv-sample-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 12px;
+  font-size: 0.82rem;
+}
+
+.aicc-appearance-preview .pv-sample-table th,
+.aicc-appearance-preview .pv-sample-table td {
+  border-bottom: 1px solid var(--aicc-line, #c2d0d7);
+  padding: 8px 6px;
+  text-align: left;
+}
+
+.aicc-appearance-preview .pv-sample-table th {
+  color: var(--aicc-muted, #4f646e);
+  font-weight: 700;
+}
+
+.aicc-appearance-preview .pv-mono {
+  font-family: var(--aicc-font-mono);
+}
+
+.aicc-appearance-preview .pv-num {
+  font-family: var(--aicc-font-num);
+  font-weight: var(--aicc-fw-bold);
+  font-size: 1.35rem;
+}
+
+.aicc-appearance-preview [data-role-panel] {
+  display: none;
+}
+
+.aicc-appearance-preview [data-role-panel].is-active {
+  display: block;
+}
+
+@media (max-width: 1100px) {
+  .aicc-appearance-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .aicc-appearance-preview-sticky {
+    position: static;
+  }
+
+  .aicc-appearance-preview {
+    min-height: 360px;
+  }
+}
+
+@media (max-width: 640px) {
+  .aicc-appearance-preview {
+    flex-direction: column !important;
+  }
+
+  .aicc-appearance-preview .aicc-shell__nav {
+    width: 100% !important;
+    flex-basis: auto !important;
+    min-height: 0;
+  }
+}

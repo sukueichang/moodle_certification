@@ -2,6 +2,13 @@
 
 ## 進行中
 
+### 2026-12-08 — AICC 外觀後台 UX（0.14.1-AICC）
+
+- 字體改下拉（僅站內部署字體）；字級／字重／圓角／Sidebar／轉場改 Slider＋數字雙向同步。
+- 雙欄 40/60、Tab 分類、sticky 預覽、三角色切換、固定操作列＋未儲存提示。
+- **僅** `admin/appearance.php` 與其 CSS／JS；不開 Phase 3。
+- **版本：** `0.14.1-AICC`（`2026120811`）。
+
 ### 2026-12-08 — AICC UI Phase 1＋2（0.14.0-AICC）
 
 - **P1：** 共用 Design System（tokens／元件／站內 WOFF2）、統一 CSS 來源、Dashboard 雙入口接入。

@@ -17,11 +17,16 @@
 - 動畫開關與轉場 ms
 - Logo／品牌文案：品牌標、副標、眉題（Logo data URL 預留欄位，本輪以文案為主）
 
-## 操作
+## 操作（0.14.1 UX）
 
 | 動作 | 行為 |
 |------|------|
-| 即時預覽 | 表單 input/change → 預覽區 CSS 變數（不寫庫） |
+| 字體 | 下拉僅列站內 WOFF2（Noto Sans TC／Geist／Geist Mono）；字重依該字體實際 weights |
+| 數值 | Slider＋數字框雙向同步（字級／字重／圓角／Sidebar／內容寬／轉場） |
+| 版面 | 左 40% 設定（Tab：品牌／字體／配色／版型／動畫）＋右 60% sticky 預覽 |
+| 角色預覽 | Admin／講師／學員切換；含 Sidebar／Header／KPI／按鈕／表格 |
+| 即時預覽 | 表單 input/change → 預覽區 CSS 變數（**不寫庫**） |
+| 固定操作列 | 確認套用／原廠／復原／開 Dashboard；未儲存提示 |
 | 確認套用 | 驗證→寫入 JSON→備份舊值到 prev |
 | 恢復原廠 | defaults()；舊值進 prev |
 | 復原上一次 | prev ↔ current 交換式還原 |

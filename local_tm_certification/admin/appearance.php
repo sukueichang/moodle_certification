@@ -24,6 +24,7 @@ $PAGE->set_url(new moodle_url('/local/tm_certification/admin/appearance.php'));
 $PAGE->set_pagelayout('admin');
 $PAGE->set_title(get_string('appearance_page_title', 'local_tm_certification'));
 $PAGE->set_heading(get_string('appearance_page_title', 'local_tm_certification'));
+$PAGE->requires->css(new moodle_url('/local/tm_certification/styles/appearance_admin.css'));
 $PAGE->requires->js(new moodle_url('/local/tm_certification/javascript/appearance_admin.js'));
 
 $action = optional_param('action', '', PARAM_ALPHA);
@@ -86,12 +87,116 @@ if ($action !== '' && confirm_sesskey()) {
 
 $dashurl = new moodle_url('/local/tm_certification/index.php');
 $hasprev = appearance_manager::get_previous_settings() !== null;
+$fontcatalog = appearance_manager::font_catalog_for_js();
+$resetconfirm = get_string('appearance_reset_confirm', 'local_tm_certification');
+
+/**
+ * Select field helper.
+ *
+ * @param string $name
+ * @param string $label
+ * @param array $options
+ * @param string $selected
+ * @return string
+ */
+$selectfield = static function(string $name, string $label, array $options, string $selected): string {
+    $id = 'ap_' . $name;
+    $html = html_writer::start_div('aicc-appearance-field');
+    $html .= html_writer::tag('label', s($label), ['for' => $id, 'class' => 'aicc-appearance-label']);
+    $html .= html_writer::select($options, $name, $selected, false, [
+        'id' => $id,
+        'class' => 'aicc-appearance-input',
+    ]);
+    $html .= html_writer::end_div();
+    return $html;
+};
+
+/**
+ * Text / color input helper.
+ *
+ * @param string $name
+ * @param string $label
+ * @param string $type
+ * @param mixed $value
+ * @param array $attrs
+ * @return string
+ */
+$textfield = static function(string $name, string $label, string $type, $value, array $attrs = []): string {
+    $id = 'ap_' . $name;
+    $html = html_writer::start_div('aicc-appearance-field');
+    $html .= html_writer::tag('label', s($label), ['for' => $id, 'class' => 'aicc-appearance-label']);
+    $a = array_merge([
+        'type' => $type,
+        'name' => $name,
+        'id' => $id,
+        'value' => $value,
+        'class' => 'aicc-appearance-input',
+    ], $attrs);
+    $html .= html_writer::empty_tag('input', $a);
+    $html .= html_writer::end_div();
+    return $html;
+};
+
+/**
+ * Range + number dual control (same name on number; range is JS-synced mirror).
+ *
+ * @param string $name
+ * @param string $label
+ * @param int $value
+ * @param int $min
+ * @param int $max
+ * @param int $step
+ * @return string
+ */
+$sliderfield = static function(string $name, string $label, int $value, int $min, int $max, int $step = 1): string {
+    $id = 'ap_' . $name;
+    $rid = $id . '_range';
+    $html = html_writer::start_div('aicc-appearance-field', [
+        'data-slider-field' => $name,
+        'data-min' => $min,
+        'data-max' => $max,
+        'data-step' => $step,
+    ]);
+    $html .= html_writer::tag('label', s($label), ['for' => $id, 'class' => 'aicc-appearance-label']);
+    $html .= html_writer::start_div('aicc-appearance-slider-row');
+    $html .= html_writer::empty_tag('input', [
+        'type' => 'range',
+        'id' => $rid,
+        'min' => $min,
+        'max' => $max,
+        'step' => $step,
+        'value' => $value,
+        'data-sync-for' => $id,
+        'aria-label' => $label,
+    ]);
+    $html .= html_writer::empty_tag('input', [
+        'type' => 'number',
+        'name' => $name,
+        'id' => $id,
+        'min' => $min,
+        'max' => $max,
+        'step' => $step,
+        'value' => $value,
+        'data-sync-range' => $rid,
+        'class' => 'aicc-appearance-input aicc-appearance-num',
+    ]);
+    $html .= html_writer::end_div();
+    $html .= html_writer::end_div();
+    return $html;
+};
 
 echo $OUTPUT->header();
-echo html_writer::start_div('aicc-scope aicc-appearance-admin');
+echo html_writer::start_div('aicc-scope aicc-appearance-admin', [
+    'id' => 'aicc-appearance-admin',
+    'data-font-catalog' => json_encode($fontcatalog),
+    'data-saved' => json_encode($settings),
+    'data-reset-confirm' => $resetconfirm,
+]);
 
+echo html_writer::start_div('aicc-appearance-admin__head');
 echo html_writer::tag('h2', get_string('appearance_page_title', 'local_tm_certification'));
 echo html_writer::div(get_string('appearance_page_intro', 'local_tm_certification'), 'aicc-alert aicc-alert--info');
+echo html_writer::end_div();
 
 if ($notice !== '') {
     echo $OUTPUT->notification($notice, $noticetype);
@@ -99,7 +204,60 @@ if ($notice !== '') {
 
 echo html_writer::start_div('aicc-appearance-layout');
 
-// ——— Form ———
+// ——— Left: settings ———
+echo html_writer::start_div('aicc-appearance-pane--settings');
+
+echo html_writer::start_div('aicc-appearance-toolbar', ['id' => 'aicc-appearance-toolbar']);
+echo html_writer::span(get_string('appearance_unsaved', 'local_tm_certification'), 'aicc-appearance-dirty', [
+    'id' => 'aicc-appearance-dirty',
+]);
+echo html_writer::tag('button', get_string('appearance_btn_apply', 'local_tm_certification'), [
+    'type' => 'submit',
+    'form' => 'aicc-appearance-form',
+    'class' => 'aicc-btn aicc-btn--primary aicc-btn--sm',
+    'id' => 'aicc-appearance-apply',
+]);
+echo html_writer::tag('button', get_string('appearance_btn_reset', 'local_tm_certification'), [
+    'type' => 'submit',
+    'form' => 'aicc-appearance-reset-form',
+    'class' => 'aicc-btn aicc-btn--warn aicc-btn--sm',
+    'id' => 'aicc-appearance-reset',
+]);
+if ($hasprev) {
+    echo html_writer::tag('button', get_string('appearance_btn_undo', 'local_tm_certification'), [
+        'type' => 'submit',
+        'form' => 'aicc-appearance-undo-form',
+        'class' => 'aicc-btn aicc-btn--ghost aicc-btn--sm',
+        'id' => 'aicc-appearance-undo',
+    ]);
+}
+echo html_writer::link($dashurl, get_string('appearance_open_dashboard', 'local_tm_certification'), [
+    'class' => 'aicc-btn aicc-btn--ghost aicc-btn--sm',
+    'target' => '_blank',
+]);
+echo html_writer::end_div();
+
+// Hidden reset / undo forms (toolbar buttons target via form=).
+echo html_writer::start_tag('form', [
+    'method' => 'post',
+    'id' => 'aicc-appearance-reset-form',
+    'class' => 'aicc-appearance-aux-form',
+]);
+echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()]);
+echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'action', 'value' => 'reset']);
+echo html_writer::end_tag('form');
+
+if ($hasprev) {
+    echo html_writer::start_tag('form', [
+        'method' => 'post',
+        'id' => 'aicc-appearance-undo-form',
+        'class' => 'aicc-appearance-aux-form',
+    ]);
+    echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()]);
+    echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'action', 'value' => 'undo']);
+    echo html_writer::end_tag('form');
+}
+
 echo html_writer::start_tag('form', [
     'method' => 'post',
     'action' => (new moodle_url('/local/tm_certification/admin/appearance.php'))->out(false),
@@ -109,36 +267,59 @@ echo html_writer::start_tag('form', [
 echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()]);
 echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'action', 'value' => 'apply', 'id' => 'aicc-appearance-action']);
 
-$field = static function(string $name, string $label, string $type, $value, array $attrs = []) {
-    $id = 'ap_' . $name;
-    $html = html_writer::start_div('aicc-appearance-field');
-    $html .= html_writer::tag('label', s($label), ['for' => $id]);
-    $a = array_merge(['type' => $type, 'name' => $name, 'id' => $id, 'value' => $value, 'class' => 'aicc-appearance-input'], $attrs);
-    $html .= html_writer::empty_tag('input', $a);
-    $html .= html_writer::end_div();
-    return $html;
-};
-
-echo html_writer::start_div('aicc-form-section');
-echo html_writer::div(get_string('appearance_section_brand', 'local_tm_certification'), 'aicc-form-section__title');
-echo $field('brand_mark', get_string('appearance_brand_mark', 'local_tm_certification'), 'text', $settings['brand_mark'], ['maxlength' => 40]);
-echo $field('brand_sub', get_string('appearance_brand_sub', 'local_tm_certification'), 'text', $settings['brand_sub'], ['maxlength' => 80]);
-echo $field('brand_eyebrow', get_string('appearance_brand_eyebrow', 'local_tm_certification'), 'text', $settings['brand_eyebrow'], ['maxlength' => 80]);
+$tabs = [
+    'brand' => get_string('appearance_tab_brand', 'local_tm_certification'),
+    'fonts' => get_string('appearance_tab_fonts', 'local_tm_certification'),
+    'colors' => get_string('appearance_tab_colors', 'local_tm_certification'),
+    'layout' => get_string('appearance_tab_layout', 'local_tm_certification'),
+    'motion' => get_string('appearance_tab_motion', 'local_tm_certification'),
+];
+echo html_writer::start_div('aicc-appearance-tabs', ['role' => 'tablist']);
+$first = true;
+foreach ($tabs as $key => $label) {
+    $cls = 'aicc-appearance-tab' . ($first ? ' is-active' : '');
+    echo html_writer::tag('button', s($label), [
+        'type' => 'button',
+        'class' => $cls,
+        'role' => 'tab',
+        'data-tab' => $key,
+        'aria-selected' => $first ? 'true' : 'false',
+        'id' => 'ap-tab-' . $key,
+    ]);
+    $first = false;
+}
 echo html_writer::end_div();
 
-echo html_writer::start_div('aicc-form-section');
-echo html_writer::div(get_string('appearance_section_fonts', 'local_tm_certification'), 'aicc-form-section__title');
-echo $field('font_zh', get_string('appearance_font_zh', 'local_tm_certification'), 'text', $settings['font_zh']);
-echo $field('font_en', get_string('appearance_font_en', 'local_tm_certification'), 'text', $settings['font_en']);
-echo $field('font_num', get_string('appearance_font_num', 'local_tm_certification'), 'text', $settings['font_num']);
-echo $field('font_mono', get_string('appearance_font_mono', 'local_tm_certification'), 'text', $settings['font_mono']);
-echo $field('font_size_base', get_string('appearance_font_size', 'local_tm_certification'), 'number', $settings['font_size_base'], ['min' => 12, 'max' => 22]);
-echo $field('font_weight_body', get_string('appearance_font_weight_body', 'local_tm_certification'), 'number', $settings['font_weight_body'], ['min' => 300, 'max' => 800, 'step' => 100]);
-echo $field('font_weight_bold', get_string('appearance_font_weight_bold', 'local_tm_certification'), 'number', $settings['font_weight_bold'], ['min' => 300, 'max' => 800, 'step' => 100]);
+// Tab: brand
+echo html_writer::start_div('aicc-appearance-tabpanel is-active', [
+    'data-tabpanel' => 'brand',
+    'role' => 'tabpanel',
+]);
+echo $textfield('brand_mark', get_string('appearance_brand_mark', 'local_tm_certification'), 'text', $settings['brand_mark'], ['maxlength' => 40]);
+echo $textfield('brand_sub', get_string('appearance_brand_sub', 'local_tm_certification'), 'text', $settings['brand_sub'], ['maxlength' => 80]);
+echo $textfield('brand_eyebrow', get_string('appearance_brand_eyebrow', 'local_tm_certification'), 'text', $settings['brand_eyebrow'], ['maxlength' => 80]);
 echo html_writer::end_div();
 
-echo html_writer::start_div('aicc-form-section');
-echo html_writer::div(get_string('appearance_section_colors', 'local_tm_certification'), 'aicc-form-section__title');
+// Tab: fonts
+echo html_writer::start_div('aicc-appearance-tabpanel', ['data-tabpanel' => 'fonts', 'role' => 'tabpanel']);
+echo $selectfield('font_zh', get_string('appearance_font_zh', 'local_tm_certification'),
+    appearance_manager::font_options_for_role('zh'), (string)$settings['font_zh']);
+echo $selectfield('font_en', get_string('appearance_font_en', 'local_tm_certification'),
+    appearance_manager::font_options_for_role('en'), (string)$settings['font_en']);
+echo $selectfield('font_num', get_string('appearance_font_num', 'local_tm_certification'),
+    appearance_manager::font_options_for_role('num'), (string)$settings['font_num']);
+echo $selectfield('font_mono', get_string('appearance_font_mono', 'local_tm_certification'),
+    appearance_manager::font_options_for_role('mono'), (string)$settings['font_mono']);
+echo $sliderfield('font_size_base', get_string('appearance_font_size', 'local_tm_certification'),
+    (int)$settings['font_size_base'], 12, 22, 1);
+echo $sliderfield('font_weight_body', get_string('appearance_font_weight_body', 'local_tm_certification'),
+    (int)$settings['font_weight_body'], 400, 700, 100);
+echo $sliderfield('font_weight_bold', get_string('appearance_font_weight_bold', 'local_tm_certification'),
+    (int)$settings['font_weight_bold'], 400, 700, 100);
+echo html_writer::end_div();
+
+// Tab: colors
+echo html_writer::start_div('aicc-appearance-tabpanel', ['data-tabpanel' => 'colors', 'role' => 'tabpanel']);
 foreach ([
     'color_primary' => 'appearance_color_primary',
     'color_primary_mid' => 'appearance_color_primary_mid',
@@ -148,132 +329,239 @@ foreach ([
     'color_ink' => 'appearance_color_ink',
     'color_muted' => 'appearance_color_muted',
 ] as $ck => $lk) {
-    echo $field($ck, get_string($lk, 'local_tm_certification'), 'color', $settings[$ck]);
+    echo $textfield($ck, get_string($lk, 'local_tm_certification'), 'color', $settings[$ck]);
 }
 echo html_writer::end_div();
 
-echo html_writer::start_div('aicc-form-section');
-echo html_writer::div(get_string('appearance_section_layout', 'local_tm_certification'), 'aicc-form-section__title');
-echo $field('sidebar_width', get_string('appearance_sidebar_width', 'local_tm_certification'), 'number', $settings['sidebar_width'], ['min' => 200, 'max' => 320]);
+// Tab: layout
+echo html_writer::start_div('aicc-appearance-tabpanel', ['data-tabpanel' => 'layout', 'role' => 'tabpanel']);
+echo $sliderfield('sidebar_width', get_string('appearance_sidebar_width', 'local_tm_certification'),
+    (int)$settings['sidebar_width'], 200, 320, 1);
 echo html_writer::start_div('aicc-appearance-field');
-echo html_writer::tag('label', get_string('appearance_sidebar_collapsed', 'local_tm_certification'), ['for' => 'ap_sidebar_collapsed_default']);
-echo html_writer::checkbox('sidebar_collapsed_default', 1, !empty($settings['sidebar_collapsed_default']), '', ['id' => 'ap_sidebar_collapsed_default']);
+echo html_writer::tag('label', get_string('appearance_sidebar_collapsed', 'local_tm_certification'), [
+    'for' => 'ap_sidebar_collapsed_default',
+    'class' => 'aicc-appearance-label',
+]);
+echo html_writer::start_div('aicc-appearance-check');
+echo html_writer::checkbox('sidebar_collapsed_default', 1, !empty($settings['sidebar_collapsed_default']), '', [
+    'id' => 'ap_sidebar_collapsed_default',
+]);
 echo html_writer::end_div();
-echo $field('content_max_width', get_string('appearance_content_max', 'local_tm_certification'), 'number', $settings['content_max_width'], ['min' => 0, 'max' => 1600]);
-echo $field('radius', get_string('appearance_radius', 'local_tm_certification'), 'number', $settings['radius'], ['min' => 0, 'max' => 20]);
-
+echo html_writer::end_div();
+echo $sliderfield('content_max_width', get_string('appearance_content_max', 'local_tm_certification'),
+    (int)$settings['content_max_width'], 0, 1600, 20);
+echo $sliderfield('radius', get_string('appearance_radius', 'local_tm_certification'),
+    (int)$settings['radius'], 0, 20, 1);
 echo html_writer::start_div('aicc-appearance-field');
-echo html_writer::tag('label', get_string('appearance_shadow', 'local_tm_certification'), ['for' => 'ap_shadow']);
+echo html_writer::tag('label', get_string('appearance_shadow', 'local_tm_certification'), [
+    'for' => 'ap_shadow',
+    'class' => 'aicc-appearance-label',
+]);
 echo html_writer::select(
-    ['none' => get_string('appearance_shadow_none', 'local_tm_certification'),
+    [
+        'none' => get_string('appearance_shadow_none', 'local_tm_certification'),
         'soft' => get_string('appearance_shadow_soft', 'local_tm_certification'),
-        'medium' => get_string('appearance_shadow_medium', 'local_tm_certification')],
+        'medium' => get_string('appearance_shadow_medium', 'local_tm_certification'),
+    ],
     'shadow',
     $settings['shadow'],
-    ['' => ''],
-    ['id' => 'ap_shadow']
+    false,
+    ['id' => 'ap_shadow', 'class' => 'aicc-appearance-input']
 );
 echo html_writer::end_div();
-
 echo html_writer::start_div('aicc-appearance-field');
-echo html_writer::tag('label', get_string('appearance_density', 'local_tm_certification'), ['for' => 'ap_density']);
+echo html_writer::tag('label', get_string('appearance_density', 'local_tm_certification'), [
+    'for' => 'ap_density',
+    'class' => 'aicc-appearance-label',
+]);
 echo html_writer::select(
-    ['comfortable' => get_string('appearance_density_comfortable', 'local_tm_certification'),
-        'compact' => get_string('appearance_density_compact', 'local_tm_certification')],
+    [
+        'comfortable' => get_string('appearance_density_comfortable', 'local_tm_certification'),
+        'compact' => get_string('appearance_density_compact', 'local_tm_certification'),
+    ],
     'density',
     $settings['density'],
-    ['' => ''],
-    ['id' => 'ap_density']
+    false,
+    ['id' => 'ap_density', 'class' => 'aicc-appearance-input']
 );
 echo html_writer::end_div();
+echo html_writer::end_div();
 
+// Tab: motion
+echo html_writer::start_div('aicc-appearance-tabpanel', ['data-tabpanel' => 'motion', 'role' => 'tabpanel']);
 echo html_writer::start_div('aicc-appearance-field');
-echo html_writer::tag('label', get_string('appearance_motion', 'local_tm_certification'), ['for' => 'ap_motion_enabled']);
-echo html_writer::checkbox('motion_enabled', 1, !empty($settings['motion_enabled']), '', ['id' => 'ap_motion_enabled']);
-echo html_writer::end_div();
-echo $field('motion_ms', get_string('appearance_motion_ms', 'local_tm_certification'), 'number', $settings['motion_ms'], ['min' => 0, 'max' => 800]);
-echo html_writer::end_div();
-
-echo html_writer::start_div('aicc-form-actions');
-echo html_writer::tag('button', get_string('appearance_btn_apply', 'local_tm_certification'), [
-    'type' => 'submit',
-    'class' => 'aicc-btn aicc-btn--primary',
-    'id' => 'aicc-appearance-apply',
+echo html_writer::tag('label', get_string('appearance_motion', 'local_tm_certification'), [
+    'for' => 'ap_motion_enabled',
+    'class' => 'aicc-appearance-label',
+]);
+echo html_writer::start_div('aicc-appearance-check');
+echo html_writer::checkbox('motion_enabled', 1, !empty($settings['motion_enabled']), '', [
+    'id' => 'ap_motion_enabled',
 ]);
 echo html_writer::end_div();
+echo html_writer::end_div();
+echo $sliderfield('motion_ms', get_string('appearance_motion_ms', 'local_tm_certification'),
+    (int)$settings['motion_ms'], 0, 800, 20);
+echo html_writer::end_div();
+
 echo html_writer::end_tag('form');
+echo html_writer::end_div(); // settings pane
 
-// Separate reset / undo forms (explicit confirm).
-echo html_writer::start_div('aicc-form-actions');
-echo html_writer::start_tag('form', ['method' => 'post', 'style' => 'display:inline']);
-echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()]);
-echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'action', 'value' => 'reset']);
-echo html_writer::tag('button', get_string('appearance_btn_reset', 'local_tm_certification'), [
-    'type' => 'submit',
-    'class' => 'aicc-btn aicc-btn--warn',
-    'onclick' => 'return confirm(' . json_encode(get_string('appearance_reset_confirm', 'local_tm_certification')) . ');',
-]);
-echo html_writer::end_tag('form');
+// ——— Right: sticky preview ———
+echo html_writer::start_div('aicc-appearance-pane--preview');
+echo html_writer::start_div('aicc-appearance-preview-sticky');
 
-if ($hasprev) {
-    echo html_writer::start_tag('form', ['method' => 'post', 'style' => 'display:inline']);
-    echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()]);
-    echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'action', 'value' => 'undo']);
-    echo html_writer::tag('button', get_string('appearance_btn_undo', 'local_tm_certification'), [
-        'type' => 'submit',
-        'class' => 'aicc-btn aicc-btn--ghost',
-    ]);
-    echo html_writer::end_tag('form');
-}
-echo html_writer::link($dashurl, get_string('appearance_open_dashboard', 'local_tm_certification'), [
-    'class' => 'aicc-btn aicc-btn--ghost',
-    'target' => '_blank',
-]);
-echo html_writer::end_div();
-
-// ——— Live preview ———
-echo html_writer::start_div('aicc-appearance-preview-wrap');
+echo html_writer::start_div('aicc-appearance-preview-bar');
 echo html_writer::div(get_string('appearance_preview_title', 'local_tm_certification'), 'aicc-form-section__title');
+echo html_writer::start_div('aicc-appearance-role-switch', ['id' => 'aicc-appearance-role-switch']);
+foreach ([
+    'manage' => get_string('appearance_role_admin', 'local_tm_certification'),
+    'instruct' => get_string('appearance_role_instructor', 'local_tm_certification'),
+    'examinee' => get_string('appearance_role_examinee', 'local_tm_certification'),
+] as $role => $label) {
+    $cls = 'aicc-appearance-role-btn' . ($role === 'manage' ? ' is-active' : '');
+    echo html_writer::tag('button', s($label), [
+        'type' => 'button',
+        'class' => $cls,
+        'data-preview-role' => $role,
+    ]);
+}
+echo html_writer::end_div();
+echo html_writer::end_div();
 echo html_writer::div(get_string('appearance_preview_hint', 'local_tm_certification'), 'aicc-alert aicc-alert--info');
-echo html_writer::start_div('aicc-shell aicc-shell--home aicc-appearance-preview', ['id' => 'aicc-appearance-preview']);
+
+echo html_writer::start_div('aicc-shell aicc-shell--home aicc-appearance-preview', [
+    'id' => 'aicc-appearance-preview',
+]);
+
+// Shared nav chrome
 echo html_writer::start_div('aicc-shell__nav');
 echo html_writer::div(s($settings['brand_mark']), 'aicc-shell__mark', ['id' => 'pv-mark']);
 echo html_writer::div(s($settings['brand_sub']), 'aicc-shell__mark-sub', ['id' => 'pv-sub']);
+echo html_writer::start_tag('ul', ['class' => 'pv-nav-list', 'id' => 'pv-nav-list']);
+echo html_writer::end_tag('ul');
 echo html_writer::end_div();
+
 echo html_writer::start_div('aicc-shell__main');
 echo html_writer::start_div('aicc-shell__top');
 echo html_writer::div(s($settings['brand_eyebrow']), 'aicc-shell__eyebrow', ['id' => 'pv-eyebrow']);
-echo html_writer::tag('div', get_string('dash_product_title', 'local_tm_certification'), ['class' => 'aicc-shell__title']);
+echo html_writer::tag('div', get_string('dash_product_title', 'local_tm_certification'), [
+    'class' => 'aicc-shell__title',
+    'id' => 'pv-title',
+]);
 echo html_writer::end_div();
+
 echo html_writer::start_div('aicc-shell__work');
-echo html_writer::start_div('aicc-kpis');
-echo html_writer::div(html_writer::div('3', 'n') . html_writer::div(get_string('dash_kpi_pending', 'local_tm_certification'), 'l'), 'aicc-kpi');
-echo html_writer::div(html_writer::div('5', 'n') . html_writer::div(get_string('dash_kpi_open', 'local_tm_certification'), 'l'), 'aicc-kpi');
-echo html_writer::div(html_writer::div('12', 'n') . html_writer::div(get_string('dash_kpi_week', 'local_tm_certification'), 'l'), 'aicc-kpi');
-echo html_writer::end_div();
-echo html_writer::div(
-    html_writer::tag('button', get_string('appearance_btn_apply', 'local_tm_certification'), ['type' => 'button', 'class' => 'aicc-btn aicc-btn--primary aicc-btn--sm'])
-    . ' '
-    . html_writer::tag('button', get_string('nav_dashboard', 'local_tm_certification'), ['type' => 'button', 'class' => 'aicc-btn aicc-btn--ghost aicc-btn--sm']),
-    'aicc-actions'
-);
-echo html_writer::end_div();
-echo html_writer::end_div();
-echo html_writer::end_div();
-echo html_writer::end_div();
+
+// Role panels
+$rolepanels = [
+    'manage' => [
+        'kpis' => [
+            ['3', get_string('dash_kpi_pending', 'local_tm_certification')],
+            ['5', get_string('dash_kpi_open', 'local_tm_certification')],
+            ['12', get_string('dash_kpi_week', 'local_tm_certification')],
+        ],
+        'nav' => [
+            get_string('nav_dashboard', 'local_tm_certification'),
+            get_string('dash_action_review_apps', 'local_tm_certification'),
+            get_string('nav_sessions', 'local_tm_certification'),
+            get_string('nav_appearance', 'local_tm_certification'),
+        ],
+        'title' => get_string('appearance_preview_title_admin', 'local_tm_certification'),
+    ],
+    'instruct' => [
+        'kpis' => [
+            ['2', get_string('dash_kpi_open', 'local_tm_certification')],
+            ['4', get_string('dash_kpi_week', 'local_tm_certification')],
+            ['1', get_string('dash_kpi_pending', 'local_tm_certification')],
+        ],
+        'nav' => [
+            get_string('nav_dashboard', 'local_tm_certification'),
+            get_string('nav_sessions', 'local_tm_certification'),
+            get_string('dash_action_roster', 'local_tm_certification'),
+            get_string('dash_action_practical', 'local_tm_certification'),
+        ],
+        'title' => get_string('appearance_preview_title_instructor', 'local_tm_certification'),
+    ],
+    'examinee' => [
+        'kpis' => [
+            ['1', get_string('dash_kpi_week', 'local_tm_certification')],
+            ['0', get_string('dash_kpi_pending', 'local_tm_certification')],
+            ['3', get_string('nav_my_certificates', 'local_tm_certification')],
+        ],
+        'nav' => [
+            get_string('nav_dashboard', 'local_tm_certification'),
+            get_string('nav_my_certificates', 'local_tm_certification'),
+            get_string('dash_action_apply', 'local_tm_certification'),
+        ],
+        'title' => get_string('appearance_preview_title_examinee', 'local_tm_certification'),
+    ],
+];
+
+foreach ($rolepanels as $role => $panel) {
+    $active = ($role === 'manage') ? ' is-active' : '';
+    echo html_writer::start_div('pv-role-panel' . $active, [
+        'data-role-panel' => $role,
+        'data-nav' => json_encode($panel['nav']),
+        'data-title' => $panel['title'],
+    ]);
+    echo html_writer::start_div('aicc-kpis');
+    foreach ($panel['kpis'] as $kpi) {
+        echo html_writer::div(
+            html_writer::div(s($kpi[0]), 'n pv-num') . html_writer::div(s($kpi[1]), 'l'),
+            'aicc-kpi'
+        );
+    }
+    echo html_writer::end_div();
+    echo html_writer::div(
+        html_writer::tag('button', get_string('appearance_btn_apply', 'local_tm_certification'), [
+            'type' => 'button',
+            'class' => 'aicc-btn aicc-btn--primary aicc-btn--sm',
+        ])
+        . ' '
+        . html_writer::tag('button', get_string('nav_dashboard', 'local_tm_certification'), [
+            'type' => 'button',
+            'class' => 'aicc-btn aicc-btn--ghost aicc-btn--sm',
+        ])
+        . ' '
+        . html_writer::tag('button', get_string('appearance_role_sample_btn', 'local_tm_certification'), [
+            'type' => 'button',
+            'class' => 'aicc-btn aicc-btn--accent aicc-btn--sm',
+        ]),
+        'aicc-actions'
+    );
+    echo html_writer::start_tag('table', ['class' => 'pv-sample-table aicc-table']);
+    echo html_writer::start_tag('thead');
+    echo html_writer::tag('tr',
+        html_writer::tag('th', get_string('appearance_preview_col_id', 'local_tm_certification'))
+        . html_writer::tag('th', get_string('appearance_preview_col_name', 'local_tm_certification'))
+        . html_writer::tag('th', get_string('appearance_preview_col_status', 'local_tm_certification'))
+    );
+    echo html_writer::end_tag('thead');
+    echo html_writer::start_tag('tbody');
+    echo html_writer::tag('tr',
+        html_writer::tag('td', 'AICC-1042', ['class' => 'pv-mono'])
+        . html_writer::tag('td', get_string('appearance_preview_sample_name', 'local_tm_certification'))
+        . html_writer::tag('td', html_writer::span(get_string('appearance_preview_sample_status', 'local_tm_certification'), 'aicc-pill'))
+    );
+    echo html_writer::tag('tr',
+        html_writer::tag('td', 'AICC-1043', ['class' => 'pv-mono'])
+        . html_writer::tag('td', get_string('appearance_preview_sample_name2', 'local_tm_certification'))
+        . html_writer::tag('td', html_writer::span(get_string('appearance_preview_sample_status2', 'local_tm_certification'), 'aicc-pill'))
+    );
+    echo html_writer::end_tag('tbody');
+    echo html_writer::end_tag('table');
+    echo html_writer::end_div();
+}
+
+echo html_writer::end_div(); // work
+echo html_writer::end_div(); // main
+echo html_writer::end_div(); // preview shell
+
+echo html_writer::end_div(); // sticky
+echo html_writer::end_div(); // preview pane
 
 echo html_writer::end_div(); // layout
 echo html_writer::end_div(); // scope
-
-echo html_writer::tag('style', '
-.aicc-appearance-admin{max-width:1100px}
-.aicc-appearance-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,.9fr);gap:18px;align-items:start}
-.aicc-appearance-field{margin-bottom:10px}
-.aicc-appearance-field label{display:block;font-size:.82rem;font-weight:700;margin-bottom:4px;color:var(--aicc-muted,#4f646e)}
-.aicc-appearance-input, .aicc-appearance-field select, .aicc-appearance-field input[type=color]{min-height:36px;width:100%;max-width:320px;padding:0 10px;border:1px solid #c2d0d7;border-radius:8px}
-.aicc-appearance-preview{min-height:280px;max-width:100%}
-.aicc-appearance-preview .aicc-shell__nav{min-height:280px;padding:14px}
-@media(max-width:960px){.aicc-appearance-layout{grid-template-columns:1fr}}
-');
 
 echo $OUTPUT->footer();
