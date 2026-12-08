@@ -2,6 +2,11 @@
 
 ## 進行中
 
+### 2026-12-08 — AICC 全站 UI/UX 盤點（僅文件）
+
+- Owner 接受 Dashboard V2 為設計基準；產出 `docs/aicc/UI_UX_INVENTORY.md`（20 外掛頁＋子介面／DS／分期／Grok 邊界）。
+- **不改**其他頁 UI／業務邏輯；不併 `aicc/main`；基準 commit／V2 ZIP 留在 `feature/aicc-dashboard-ui-preview`。
+
 ### 2026-12-08 — AICC Dashboard UI Preview V2（0.13.8-AICC）
 
 - **範圍：** 僅 Dashboard（Moodle 首頁嵌入＋完整 `index.php`）；配色／工業風／字體族沿用 V1。
