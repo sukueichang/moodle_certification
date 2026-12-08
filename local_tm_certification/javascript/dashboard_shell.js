@@ -1,45 +1,32 @@
 /**
- * AICC dashboard shell — collapsible left nav (full page + home injection).
+ * AICC dashboard shell — collapsible left nav (enhancement file).
  *
- * Uses document-level event delegation so the toggle works on first paint even when:
- * - Moodle loads this file before/after shell HTML
- * - Home injection moves the shell into #region-main after bind time
- * - The script is included more than once (requires->js + home <script src>)
+ * Click handling is owned by the inline bootstrap + button onclick emitted from
+ * PHP (dashboard_helper). This file must NOT add a second document click listener
+ * when inline v2 is present — that double-toggles and cancels the first click.
  */
 (function () {
     'use strict';
 
     var STORAGE_KEY = 'aicc_dash_shell_collapsed';
-    var ROOT = window;
 
-    function readStoredCollapsed() {
+    function readStored() {
         try {
-            var stored = ROOT.localStorage.getItem(STORAGE_KEY);
+            var stored = window.localStorage.getItem(STORAGE_KEY);
             if (stored === '1' || stored === '0') {
                 return stored === '1';
             }
         } catch (e) {
-            // Ignore storage failures.
+            // ignore
         }
         return null;
     }
 
-    function readInitialCollapsed(shell) {
-        var stored = readStoredCollapsed();
-        if (stored !== null) {
-            return stored;
-        }
-        return shell.getAttribute('data-collapsed-default') === '1';
-    }
-
     function findToggle(shell) {
-        if (!shell) {
-            return null;
-        }
-        return shell.querySelector('.aicc-shell__toggle') || null;
+        return shell ? shell.querySelector('.aicc-shell__toggle') : null;
     }
 
-    function applyCollapsed(shell, toggle, collapsed) {
+    function applyCollapsed(shell, collapsed) {
         if (!shell) {
             return;
         }
@@ -48,13 +35,12 @@
         } else {
             shell.classList.remove('is-collapsed');
         }
-        var btn = toggle || findToggle(shell);
+        var btn = findToggle(shell);
         if (btn) {
             btn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
             var label = collapsed
                 ? (btn.getAttribute('data-label-expand') || 'Expand')
                 : (btn.getAttribute('data-label-collapse') || 'Collapse');
-            // Prefer updating a dedicated label node when present; keep icon/children intact.
             var labelnode = btn.querySelector('.aicc-shell__toggle-label');
             if (labelnode) {
                 labelnode.textContent = label;
@@ -63,100 +49,108 @@
             }
         }
         try {
-            ROOT.localStorage.setItem(STORAGE_KEY, collapsed ? '1' : '0');
+            window.localStorage.setItem(STORAGE_KEY, collapsed ? '1' : '0');
         } catch (e) {
-            // Ignore storage failures.
+            // ignore
         }
     }
 
-    function syncShell(shell) {
-        if (!shell || !shell.classList.contains('aicc-shell')) {
-            return;
+    function initialCollapsed(shell) {
+        var stored = readStored();
+        if (stored !== null) {
+            return stored;
         }
-        applyCollapsed(shell, findToggle(shell), readInitialCollapsed(shell));
+        return shell.getAttribute('data-collapsed-default') === '1';
     }
 
     function syncAll() {
         var shells = document.querySelectorAll('.aicc-shell');
         for (var i = 0; i < shells.length; i++) {
-            syncShell(shells[i]);
+            applyCollapsed(shells[i], initialCollapsed(shells[i]));
         }
     }
 
-    function onToggleClick(e) {
-        var toggle = e.target.closest ? e.target.closest('.aicc-shell__toggle') : null;
-        if (!toggle) {
-            return;
+    function toggleFrom(btn) {
+        if (!btn || !btn.closest) {
+            return false;
         }
-        var shell = toggle.closest ? toggle.closest('.aicc-shell') : null;
+        var shell = btn.closest('.aicc-shell');
         if (!shell) {
-            return;
+            return false;
         }
-        e.preventDefault();
-        e.stopPropagation();
-        applyCollapsed(shell, toggle, !shell.classList.contains('is-collapsed'));
+        applyCollapsed(shell, !shell.classList.contains('is-collapsed'));
+        return false;
     }
 
-    function boot() {
-        var api = ROOT.AICC_DASH_SHELL;
-        if (api && api.bound) {
-            // Script evaluated again (home inject + page requires): refresh state only.
-            api.refresh();
-            return;
+    function diagnose() {
+        var shell = document.querySelector('.aicc-shell');
+        var btn = shell ? findToggle(shell) : null;
+        var nav = shell ? shell.querySelector('.aicc-shell__nav') : null;
+        var rect = btn ? btn.getBoundingClientRect() : null;
+        var top = null;
+        if (rect) {
+            top = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+        }
+        return {
+            version: 2,
+            shellCount: document.querySelectorAll('.aicc-shell').length,
+            collapsed: shell ? shell.classList.contains('is-collapsed') : null,
+            storage: readStored(),
+            navWidth: nav ? Math.round(nav.getBoundingClientRect().width) : null,
+            mq900: window.matchMedia('(max-width: 900px)').matches,
+            topElement: top ? (top.id || top.className || top.tagName) : null,
+            blockedByOverlay: !!(btn && top && top !== btn && !btn.contains(top)),
+            hasOnclick: !!(btn && btn.getAttribute('onclick')),
+            clickBound: window.AICC_DASH_SHELL ? window.AICC_DASH_SHELL.clickBound : null
+        };
+    }
+
+    function install() {
+        var existing = window.AICC_DASH_SHELL;
+        if (existing && existing.version >= 2) {
+            // Inline bootstrap already owns clicks via onclick — only refresh state.
+            existing.diagnose = existing.diagnose || diagnose;
+            existing.refresh();
+            return existing;
         }
 
-        api = {
-            bound: true,
+        // Standalone mode (no inline): use onclick wiring if buttons lack it, else one doc listener.
+        var api = {
+            version: 2,
+            clickBound: 'pending',
+            storageKey: STORAGE_KEY,
             refresh: syncAll,
+            toggleFrom: toggleFrom,
+            diagnose: diagnose,
             apply: function (collapsed) {
                 var shells = document.querySelectorAll('.aicc-shell');
                 for (var i = 0; i < shells.length; i++) {
-                    applyCollapsed(shells[i], findToggle(shells[i]), !!collapsed);
+                    applyCollapsed(shells[i], !!collapsed);
                 }
             }
         };
-        ROOT.AICC_DASH_SHELL = api;
 
-        // Capture phase: win over other stopPropagation handlers; works before/after DOM moves.
-        document.addEventListener('click', onToggleClick, true);
+        var buttons = document.querySelectorAll('.aicc-shell__toggle');
+        var wired = 0;
+        for (var i = 0; i < buttons.length; i++) {
+            if (!buttons[i].getAttribute('onclick')) {
+                buttons[i].setAttribute(
+                    'onclick',
+                    'return window.AICC_DASH_SHELL ? window.AICC_DASH_SHELL.toggleFrom(this) : false;'
+                );
+                wired++;
+            }
+        }
+        api.clickBound = wired > 0 ? 'onclick-wired' : 'onclick-present';
 
-        var ready = function () {
-            syncAll();
-        };
+        window.AICC_DASH_SHELL = api;
         if (document.readyState === 'loading') {
-            document.addEventListener('DOMContentLoaded', ready);
+            document.addEventListener('DOMContentLoaded', syncAll);
         } else {
-            ready();
+            syncAll();
         }
-
-        // Home injection / late Moodle region moves: observe for new shells.
-        if (typeof MutationObserver === 'function') {
-            var obs = new MutationObserver(function (mutations) {
-                for (var i = 0; i < mutations.length; i++) {
-                    var nodes = mutations[i].addedNodes;
-                    for (var j = 0; j < nodes.length; j++) {
-                        var n = nodes[j];
-                        if (!n || n.nodeType !== 1) {
-                            continue;
-                        }
-                        if (n.classList && n.classList.contains('aicc-shell')) {
-                            syncShell(n);
-                        } else if (n.querySelectorAll) {
-                            var found = n.querySelectorAll('.aicc-shell');
-                            for (var k = 0; k < found.length; k++) {
-                                syncShell(found[k]);
-                            }
-                        }
-                    }
-                }
-            });
-            obs.observe(document.documentElement, {childList: true, subtree: true});
-        }
-
-        // Final safety net for slow theme/layout injection (delegation already handles clicks).
-        setTimeout(syncAll, 0);
-        setTimeout(syncAll, 400);
+        return api;
     }
 
-    boot();
+    install();
 })();

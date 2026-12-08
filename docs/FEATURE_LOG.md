@@ -2,11 +2,15 @@
 
 ## 進行中
 
-### 2026-12-08 — AICC RC Hotfix Sidebar toggle（0.18.1-AICC）
+### 2026-12-08 — AICC RC Hotfix Sidebar toggle 重查（0.18.2-AICC）
 
-- 共用 `dashboard_shell.js`：document 事件委派＋`AICC_DASH_SHELL` 單例；首頁搬移後 refresh。
-- 單一測站 ZIP 策略：`dist/aicc/local_tm_certification_AICC_UI-test-RC.zip`（覆寫更新，刪除舊 UI-test ZIP）。
-- **版本：** `0.18.1-AICC`（`2026120818`）。
+- 0.18.1 實機不通過；瀏覽器 harness 重查後改 **PHP 內嵌 onclick-only**（避免雙綁抵銷＋外檔快取）。
+- CSS `!important` 收合寬度；診斷：`AICC_DASH_SHELL.diagnose()`。
+- **版本：** `0.18.2-AICC`（`2026120819`）；覆寫 `local_tm_certification_AICC_UI-test-RC.zip`。
+
+### 2026-12-08 — AICC RC Hotfix Sidebar toggle（0.18.1-AICC）**【實機不通過→由 0.18.2 取代】**
+
+- 當時改 document 委派；Owner 實機仍失敗，見 0.18.2。
 
 ### 2026-12-08 — AICC UI Phase 6＋7 Settings Center／全站 RC（0.18.0-AICC）
 

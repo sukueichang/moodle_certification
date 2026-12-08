@@ -189,6 +189,67 @@ class dashboard_helper {
     }
 
     /**
+     * Cache-busted URL for dashboard_shell.js (plugin version + filemtime).
+     */
+    public static function shell_js_url(): \moodle_url {
+        $path = dirname(__DIR__) . DIRECTORY_SEPARATOR . 'javascript' . DIRECTORY_SEPARATOR . 'dashboard_shell.js';
+        $ver = 0;
+        $plugin = new \stdClass();
+        include dirname(__DIR__) . DIRECTORY_SEPARATOR . 'version.php';
+        if (!empty($plugin->version)) {
+            $ver = (int)$plugin->version;
+        }
+        $mtime = is_readable($path) ? (int)filemtime($path) : 0;
+        return new \moodle_url('/local/tm_certification/javascript/dashboard_shell.js', [
+            'v' => $ver,
+            'm' => $mtime,
+        ]);
+    }
+
+    /**
+     * Inline bootstrap for sidebar toggle.
+     *
+     * Emitted next to shell HTML so first-click works even when Moodle/browser
+     * still serve a stale external dashboard_shell.js (jsrev / disk cache).
+     */
+    public static function shell_toggle_bootstrap_script(): string {
+        // Keep compact; mirrors javascript/dashboard_shell.js API v2 core.
+        $js = <<<'JS'
+(function(){if(window.AICC_DASH_SHELL&&window.AICC_DASH_SHELL.version>=2){return;}
+var K='aicc_dash_shell_collapsed';
+function read(){try{var s=localStorage.getItem(K);if(s==='1'||s==='0')return s==='1';}catch(e){}return null;}
+function apply(shell,c){if(!shell)return;if(c)shell.classList.add('is-collapsed');else shell.classList.remove('is-collapsed');var b=shell.querySelector('.aicc-shell__toggle');if(b){b.setAttribute('aria-expanded',c?'false':'true');var lab=c?(b.getAttribute('data-label-expand')||'Expand'):(b.getAttribute('data-label-collapse')||'Collapse');var n=b.querySelector('.aicc-shell__toggle-label');if(n)n.textContent=lab;else b.textContent=lab;}try{localStorage.setItem(K,c?'1':'0');}catch(e){}}
+function sync(){var list=document.querySelectorAll('.aicc-shell');for(var i=0;i<list.length;i++){var st=read();apply(list[i],st!==null?st:list[i].getAttribute('data-collapsed-default')==='1');}}
+function toggleFrom(btn){if(!btn||!btn.closest)return false;var shell=btn.closest('.aicc-shell');if(!shell)return false;apply(shell,!shell.classList.contains('is-collapsed'));return false;}
+/* Click path = button onclick only (no document listener). Document+onclick double-fires and cancels. */
+window.AICC_DASH_SHELL={version:2,clickBound:'onclick',refresh:sync,toggleFrom:toggleFrom,apply:function(c){var list=document.querySelectorAll('.aicc-shell');for(var i=0;i<list.length;i++)apply(list[i],!!c);},diagnose:function(){var shell=document.querySelector('.aicc-shell');var btn=shell&&shell.querySelector('.aicc-shell__toggle');var nav=shell&&shell.querySelector('.aicc-shell__nav');var rect=btn&&btn.getBoundingClientRect();var top=rect?document.elementFromPoint(rect.left+rect.width/2,rect.top+rect.height/2):null;return{version:2,shellCount:document.querySelectorAll('.aicc-shell').length,collapsed:shell?shell.classList.contains('is-collapsed'):null,storage:read(),navWidth:nav?Math.round(nav.getBoundingClientRect().width):null,mq900:window.matchMedia('(max-width:900px)').matches,topElement:top?(top.id||top.className||top.tagName):null,blockedByOverlay:!!(btn&&top&&top!==btn&&!btn.contains(top)),hasOnclick:!!(btn&&btn.getAttribute('onclick'))};}};
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',sync);else sync();
+})();
+JS;
+        return \html_writer::script($js);
+    }
+
+    /**
+     * Attributes for the shell collapse button (inline onclick fallback).
+     *
+     * @param string $controls Id of shell element for aria-controls
+     * @param bool $collapseddefault
+     * @return array
+     */
+    public static function shell_toggle_button_attrs(string $controls, bool $collapseddefault): array {
+        return [
+            'type' => 'button',
+            'class' => 'aicc-shell__toggle',
+            'aria-expanded' => $collapseddefault ? 'false' : 'true',
+            'aria-controls' => $controls,
+            'data-label-collapse' => get_string('aicc_shell_collapse', 'local_tm_certification'),
+            'data-label-expand' => get_string('aicc_shell_expand', 'local_tm_certification'),
+            // Inline handler: works even if external JS file is stale/missing.
+            'onclick' => 'return window.AICC_DASH_SHELL ? window.AICC_DASH_SHELL.toggleFrom(this) : false;',
+        ];
+    }
+
+    /**
      * Shared assets for full AICC shell pages (Dashboard V2 + Design System).
      */
     public static function prepare_shell_page(): void {
@@ -197,8 +258,8 @@ class dashboard_helper {
         $PAGE->requires->css(new \moodle_url('/local/tm_certification/styles_dashboard.css'));
         $PAGE->requires->css(new \moodle_url('/local/tm_certification/styles/student_pages.css'));
         $PAGE->requires->css(new \moodle_url('/local/tm_certification/styles/ops_pages.css'));
-        // Footer load + explicit refresh after Moodle finishes page JS (first-paint toggle).
-        $PAGE->requires->js(new \moodle_url('/local/tm_certification/javascript/dashboard_shell.js'));
+        // Versioned URL avoids sticky Moodle/browser JS caches after plugin upgrades.
+        $PAGE->requires->js(self::shell_js_url());
         $PAGE->requires->js_init_code(
             'if (window.AICC_DASH_SHELL && typeof window.AICC_DASH_SHELL.refresh === "function") {'
             . ' window.AICC_DASH_SHELL.refresh(); }'
@@ -301,7 +362,9 @@ class dashboard_helper {
         $fullname = fullname($USER);
 
         $shellclass = 'aicc-shell aicc-scope' . ($collapseddefault ? ' is-collapsed' : '');
-        $out = \html_writer::start_div($shellclass, [
+        // Inline bootstrap before shell markup — not subject to external JS file cache.
+        $out = self::shell_toggle_bootstrap_script();
+        $out .= \html_writer::start_div($shellclass, [
             'id' => 'aicc-shell',
             'data-view' => $view,
             'data-collapsed-default' => $collapseddefault ? '1' : '0',
@@ -317,18 +380,12 @@ class dashboard_helper {
         $out .= \html_writer::end_div();
         $out .= self::render_shell_nav($navitems);
         $out .= \html_writer::start_div('aicc-shell__nav-foot');
+        $toggleattrs = self::shell_toggle_button_attrs('aicc-shell', (bool)$collapseddefault);
+        $toggleattrs['id'] = 'aicc-shell-toggle';
         $out .= \html_writer::tag(
             'button',
             \html_writer::span(get_string('aicc_shell_collapse', 'local_tm_certification'), 'aicc-shell__toggle-label'),
-            [
-                'type' => 'button',
-                'class' => 'aicc-shell__toggle',
-                'id' => 'aicc-shell-toggle',
-                'aria-expanded' => $collapseddefault ? 'false' : 'true',
-                'aria-controls' => 'aicc-shell',
-                'data-label-collapse' => get_string('aicc_shell_collapse', 'local_tm_certification'),
-                'data-label-expand' => get_string('aicc_shell_expand', 'local_tm_certification'),
-            ]
+            $toggleattrs
         );
         $out .= \html_writer::end_div();
         $out .= \html_writer::end_tag('aside');
@@ -632,7 +689,8 @@ class dashboard_helper {
         $brand = appearance_manager::brand_copy();
         $collapseddefault = appearance_manager::sidebar_collapsed_default() ? '1' : '0';
 
-        $out = \html_writer::start_div('tm-cert-home-dashboard-wrapper aicc-home-wrap aicc-scope');
+        $out = self::shell_toggle_bootstrap_script();
+        $out .= \html_writer::start_div('tm-cert-home-dashboard-wrapper aicc-home-wrap aicc-scope');
         $shellclass = 'aicc-shell aicc-shell--home' . ($collapseddefault === '1' ? ' is-collapsed' : '');
         $out .= \html_writer::start_div($shellclass, [
             'id' => 'aicc-shell-home',
@@ -651,18 +709,12 @@ class dashboard_helper {
         $out .= \html_writer::end_div();
         $out .= self::render_shell_nav($navitems);
         $out .= \html_writer::start_div('aicc-shell__nav-foot');
+        $toggleattrs = self::shell_toggle_button_attrs('aicc-shell-home', $collapseddefault === '1');
+        $toggleattrs['id'] = 'aicc-shell-home-toggle';
         $out .= \html_writer::tag(
             'button',
             \html_writer::span(get_string('aicc_shell_collapse', 'local_tm_certification'), 'aicc-shell__toggle-label'),
-            [
-                'type' => 'button',
-                'class' => 'aicc-shell__toggle',
-                'id' => 'aicc-shell-home-toggle',
-                'aria-expanded' => ($collapseddefault === '1' ? 'false' : 'true'),
-                'aria-controls' => 'aicc-shell-home',
-                'data-label-collapse' => get_string('aicc_shell_collapse', 'local_tm_certification'),
-                'data-label-expand' => get_string('aicc_shell_expand', 'local_tm_certification'),
-            ]
+            $toggleattrs
         );
         $out .= \html_writer::end_div();
         $out .= \html_writer::end_tag('aside');

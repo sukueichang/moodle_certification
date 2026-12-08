@@ -15,7 +15,7 @@
 
 | 項目 | 值 |
 |------|-----|
-| 版本 | `0.18.1-AICC`（`2026120818`） |
+| 版本 | `0.18.2-AICC`（`2026120819`） |
 | 分支 | `feature/aicc-dashboard-ui-preview` |
 | ZIP（唯一／覆寫更新） | `dist/aicc/local_tm_certification_AICC_UI-test-RC.zip` |
 | 合併政策 | Owner 最終驗收前 **不** 合併 `aicc/main`、不打正式 Release Tag、不部署正式站 |

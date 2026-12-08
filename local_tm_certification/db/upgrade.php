@@ -563,5 +563,10 @@ function xmldb_local_tm_certification_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026120818, 'local', 'tm_certification');
     }
 
+    if ($oldversion < 2026120819) {
+        // Hotfix: inline toggle bootstrap + JS cache-bust (0.18.1 insufficient on site).
+        upgrade_plugin_savepoint(true, 2026120819, 'local', 'tm_certification');
+    }
+
     return true;
 }

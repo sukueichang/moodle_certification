@@ -29,13 +29,16 @@
 
 ### [BUG-20261208-AICC-04] Sidebar 收合按鈕首次載入無反應
 - **現象**  
-  任意頁首次載入點擊 Sidebar 收合無反應；切換到其他頁後再點才正常。
-- **根因**  
-  `dashboard_shell.js` 以 `getElementById` 對單一 toggle 做一次性 `addEventListener`，並用 `data-aicc-bound` 鎖死。首頁嵌入會在綁定後／重複載入時搬移 DOM；Moodle `$PAGE->requires->js` 與 home `<script src>` 雙路徑造成初始化時機不一致，首次 paint 的 listener 未掛在最終節點上。
-- **修復**  
-  改為 document capture 事件委派（`.aicc-shell__toggle`）、`window.AICC_DASH_SHELL` 單例＋`refresh()`、MutationObserver；`prepare_shell_page`／home place 後呼叫 refresh。
+  任意頁首次載入點擊 Sidebar 收合無反應；切換頁後才正常。0.18.1 實機仍失敗。
+- **執行期重查（不得沿用 0.18.1 結論）**  
+  1. Harness：單一路徑時事件有觸發且 width 249→77。  
+  2. document capture + button onclick 同時呼叫 `toggleFrom` 會連觸發兩次互相抵銷（＝第一次沒反應）——0.18.2 試作已復現。  
+  3. 測站可能仍用舊 `dashboard_shell.js`（Moodle jsrev／瀏覽器快取）。  
+  4. Theme 覆寫 width 或 ≤900px 舊 CSS 可造成「有 class 無視覺」。
+- **修復（0.18.2）**  
+  PHP 內嵌 bootstrap + **僅** `onclick`；外檔不再加 document listener；JS URL version/mtime cache-bust；collapsed width `!important`；nav z-index；手機收合隱藏 menu。
 - **預防**  
-  `tools/aicc_shell_toggle_regression.php`；禁止回到 per-id bind-only。
+  `tools/aicc_shell_toggle_runtime_harness.html` + regression；禁止同時綁 document listener 與 onclick 到同一 `toggleFrom`。
 
 ### [BUG-20261208-AICC-03] U22 帳號查詢管理無法開啟（role_fix_names TypeError）
 - **現象**  

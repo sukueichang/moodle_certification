@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>AICC shell toggle runtime harness</title>
+<link rel="stylesheet" href="../local_tm_certification/styles_dashboard.css">
+<style>
+  body { font-family: sans-serif; margin: 16px; background: #f3f5f7; }
+  .aicc-shell {
+    --aicc-nav-w: 248px;
+    --aicc-nav-w-collapsed: 76px;
+    --aicc-frame: #0b1c24;
+    --aicc-work: #e4eaee;
+    --aicc-motion: 320ms;
+    --aicc-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  #log { font: 12px/1.4 ui-monospace, Consolas, monospace; white-space: pre-wrap;
+    background: #111; color: #d8ffd8; padding: 12px; max-height: 360px; overflow: auto; }
+  .scenario-box { position: relative; margin: 16px 0; }
+  .fake-overlay {
+    display: none; position: absolute; inset: 0; background: rgba(255,0,0,.12); z-index: 9;
+  }
+</style>
+</head>
+<body>
+<h1>AICC shell toggle runtime harness (0.18.2)</h1>
+<p>Proves first-click collapse with <strong>inline bootstrap only</strong> (no external JS), then with external file.</p>
+
+<div class="scenario-box" id="region-main">
+  <!-- Inline bootstrap (mirrors dashboard_helper::shell_toggle_bootstrap_script) -->
+  <script>
+(function(){if(window.AICC_DASH_SHELL&&window.AICC_DASH_SHELL.version>=2){return;}
+var K='aicc_dash_shell_collapsed';
+function read(){try{var s=localStorage.getItem(K);if(s==='1'||s==='0')return s==='1';}catch(e){}return null;}
+function apply(shell,c){if(!shell)return;if(c)shell.classList.add('is-collapsed');else shell.classList.remove('is-collapsed');var b=shell.querySelector('.aicc-shell__toggle');if(b){b.setAttribute('aria-expanded',c?'false':'true');var lab=c?(b.getAttribute('data-label-expand')||'Expand'):(b.getAttribute('data-label-collapse')||'Collapse');var n=b.querySelector('.aicc-shell__toggle-label');if(n)n.textContent=lab;else b.textContent=lab;}try{localStorage.setItem(K,c?'1':'0');}catch(e){}}
+function sync(){var list=document.querySelectorAll('.aicc-shell');for(var i=0;i<list.length;i++){var st=read();apply(list[i],st!==null?st:list[i].getAttribute('data-collapsed-default')==='1');}}
+function toggleFrom(btn){if(!btn||!btn.closest)return false;var shell=btn.closest('.aicc-shell');if(!shell)return false;apply(shell,!shell.classList.contains('is-collapsed'));return false;}
+window.AICC_DASH_SHELL={version:2,clickBound:'onclick',refresh:sync,toggleFrom:toggleFrom,apply:function(c){var list=document.querySelectorAll('.aicc-shell');for(var i=0;i<list.length;i++)apply(list[i],!!c);}};
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',sync);else sync();
+})();
+  </script>
+
+  <div class="tm-cert-home-dashboard-wrapper aicc-home-wrap" id="home-block">
+    <div class="aicc-shell aicc-shell--home" id="aicc-shell-home" data-collapsed-default="0">
+      <aside class="aicc-shell__nav">
+        <div class="aicc-shell__menu"><a class="aicc-shell__link" href="#"><span class="aicc-shell__link-text">Nav links</span></a></div>
+        <div class="aicc-shell__nav-foot">
+          <button type="button" class="aicc-shell__toggle" id="aicc-shell-home-toggle"
+            data-label-collapse="Collapse" data-label-expand="Expand" aria-expanded="true"
+            onclick="return window.AICC_DASH_SHELL ? window.AICC_DASH_SHELL.toggleFrom(this) : false;">
+            <span class="aicc-shell__toggle-label">Collapse</span>
+          </button>
+        </div>
+      </aside>
+      <div class="aicc-shell__main">Main work area</div>
+    </div>
+  </div>
+  <div class="fake-overlay" id="fake-overlay"></div>
+</div>
+
+<p>
+  <button type="button" id="btn-run">Run automated scenarios</button>
+  <button type="button" id="btn-overlay">Toggle fake overlay</button>
+</p>
+<div id="log"></div>
+
+<script>
+(function () {
+  var logEl = document.getElementById('log');
+  var lines = [];
+  function log(msg) { lines.push(msg); logEl.textContent = lines.join('\n'); }
+  function assert(cond, msg) {
+    log((cond ? 'PASS' : 'FAIL') + ' — ' + msg);
+    return !!cond;
+  }
+  function navWidth(shell) {
+    return Math.round(shell.querySelector('.aicc-shell__nav').getBoundingClientRect().width);
+  }
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+
+  async function clickAndMeasure(toggle) {
+    var shell = toggle.closest('.aicc-shell');
+    var beforeW = navWidth(shell);
+    var beforeC = shell.classList.contains('is-collapsed');
+    toggle.click();
+    await sleep(350);
+    return {
+      beforeW: beforeW,
+      afterW: navWidth(shell),
+      beforeC: beforeC,
+      afterC: shell.classList.contains('is-collapsed'),
+      ls: localStorage.getItem('aicc_dash_shell_collapsed'),
+      label: toggle.textContent.trim()
+    };
+  }
+
+  document.getElementById('btn-overlay').onclick = function () {
+    var o = document.getElementById('fake-overlay');
+    o.style.display = (o.style.display === 'block') ? 'none' : 'block';
+  };
+
+  document.getElementById('btn-run').onclick = async function () {
+    lines = [];
+    localStorage.removeItem('aicc_dash_shell_collapsed');
+    var shell = document.getElementById('aicc-shell-home');
+    var toggle = document.getElementById('aicc-shell-home-toggle');
+    shell.classList.remove('is-collapsed');
+    window.AICC_DASH_SHELL.refresh();
+    await sleep(350);
+
+    assert(window.AICC_DASH_SHELL && window.AICC_DASH_SHELL.version >= 2, 'inline API v2 present BEFORE external JS');
+
+    var r1 = await clickAndMeasure(toggle);
+    assert(r1.afterC === true && r1.beforeC === false, 'A: first click toggles state (event path)');
+    assert(r1.ls === '1', 'A: localStorage=1');
+    if (!window.matchMedia('(max-width: 900px)').matches) {
+      assert(r1.afterW < r1.beforeW - 20, 'A: desktop nav narrows ' + r1.beforeW + '→' + r1.afterW);
+    } else {
+      assert(shell.querySelector('.aicc-shell__menu').offsetParent === null
+        || getComputedStyle(shell.querySelector('.aicc-shell__menu')).display === 'none',
+        'A: mobile collapsed hides menu');
+    }
+
+    var r2 = await clickAndMeasure(toggle);
+    assert(r2.afterC === false, 'B: second click expands');
+
+    // DOM move then first click
+    localStorage.removeItem('aicc_dash_shell_collapsed');
+    shell.classList.remove('is-collapsed');
+    document.getElementById('region-main').insertBefore(document.getElementById('home-block'), document.getElementById('region-main').firstChild);
+    window.AICC_DASH_SHELL.refresh();
+    await sleep(200);
+    var r3 = await clickAndMeasure(toggle);
+    assert(r3.afterC === true, 'C: after DOM move, first click collapses');
+
+    // Load external JS (duplicate) — must remain healthy
+    await new Promise(function (resolve) {
+      var s = document.createElement('script');
+      s.src = '../local_tm_certification/javascript/dashboard_shell.js?v=test';
+      s.onload = resolve;
+      s.onerror = resolve;
+      document.body.appendChild(s);
+    });
+    assert(window.AICC_DASH_SHELL.version >= 2, 'D: external JS keeps API v2');
+    localStorage.removeItem('aicc_dash_shell_collapsed');
+    shell.classList.remove('is-collapsed');
+    window.AICC_DASH_SHELL.refresh();
+    await sleep(200);
+    var r4 = await clickAndMeasure(toggle);
+    assert(r4.afterC === true, 'D: first click still works after external JS load');
+
+    // Overlay diagnosis
+    document.getElementById('fake-overlay').style.display = 'block';
+    var rect = toggle.getBoundingClientRect();
+    var top = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+    assert(top && top !== toggle && !toggle.contains(top), 'E: elementFromPoint detects overlay blocker');
+    document.getElementById('fake-overlay').style.display = 'none';
+
+    log('DONE');
+    window.__AICC_HARNESS_RESULT__ = lines.join('\n');
+  };
+
+  window.addEventListener('load', function () {
+    setTimeout(function () { document.getElementById('btn-run').click(); }, 80);
+  });
+})();
+</script>
+</body>
+</html>

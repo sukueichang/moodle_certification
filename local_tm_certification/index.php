@@ -32,7 +32,7 @@ $PAGE->set_url(new moodle_url('/local/tm_certification/index.php'));
 $PAGE->set_pagelayout('standard');
 $PAGE->add_body_class('aicc-dash-page');
 $PAGE->requires->css(new moodle_url('/local/tm_certification/styles_dashboard.css'));
-$PAGE->requires->js(new moodle_url('/local/tm_certification/javascript/dashboard_shell.js'));
+$PAGE->requires->js(dashboard_helper::shell_js_url());
 $PAGE->requires->js_init_code(
     'if (window.AICC_DASH_SHELL && typeof window.AICC_DASH_SHELL.refresh === "function") {'
     . ' window.AICC_DASH_SHELL.refresh(); }'
@@ -124,6 +124,7 @@ $brand = appearance_manager::brand_copy();
 $collapseddefault = appearance_manager::sidebar_collapsed_default();
 
 echo $OUTPUT->header();
+echo dashboard_helper::shell_toggle_bootstrap_script();
 
 $shellclass = 'aicc-shell aicc-scope' . ($collapseddefault ? ' is-collapsed' : '');
 echo html_writer::start_div($shellclass, [
@@ -142,18 +143,12 @@ echo html_writer::end_div();
 echo dashboard_helper::render_shell_nav($navitems);
 
 echo html_writer::start_div('aicc-shell__nav-foot');
+$toggleattrs = dashboard_helper::shell_toggle_button_attrs('aicc-shell', (bool)$collapseddefault);
+$toggleattrs['id'] = 'aicc-shell-toggle';
 echo html_writer::tag(
     'button',
     html_writer::span(get_string('aicc_shell_collapse', 'local_tm_certification'), 'aicc-shell__toggle-label'),
-    [
-        'type' => 'button',
-        'class' => 'aicc-shell__toggle',
-        'id' => 'aicc-shell-toggle',
-        'aria-expanded' => $collapseddefault ? 'false' : 'true',
-        'aria-controls' => 'aicc-shell',
-        'data-label-collapse' => get_string('aicc_shell_collapse', 'local_tm_certification'),
-        'data-label-expand' => get_string('aicc_shell_expand', 'local_tm_certification'),
-    ]
+    $toggleattrs
 );
 echo html_writer::end_div();
 echo html_writer::end_tag('aside');

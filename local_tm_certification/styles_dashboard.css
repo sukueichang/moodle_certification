@@ -58,9 +58,12 @@ body.aicc-dash-page .aicc-shell,
 }
 
 .aicc-shell__nav {
+  position: relative;
+  z-index: 2; /* stay above .aicc-shell__main if Theme/layout overlaps */
   width: var(--aicc-nav-w);
   flex: 0 0 var(--aicc-nav-w);
-  transition: width var(--aicc-motion, 320ms) var(--aicc-ease), flex-basis var(--aicc-motion, 320ms) var(--aicc-ease);
+  max-width: var(--aicc-nav-w);
+  transition: width var(--aicc-motion, 320ms) var(--aicc-ease), flex-basis var(--aicc-motion, 320ms) var(--aicc-ease), max-width var(--aicc-motion, 320ms) var(--aicc-ease);
   background:
     radial-gradient(120% 60% at 0% 0%, rgba(0, 95, 126, 0.35), transparent 55%),
     linear-gradient(180deg, rgba(116, 180, 42, 0.08), transparent 28%),
@@ -78,11 +81,14 @@ body.aicc-dash-page .aicc-shell,
   min-height: 100%;
   border-right: 1px solid #1e3a46;
   overflow: hidden;
+  pointer-events: auto;
 }
 
+/* !important: beat Theme width rules that otherwise make collapse look like a no-op */
 .aicc-shell.is-collapsed .aicc-shell__nav {
-  width: var(--aicc-nav-w-collapsed);
-  flex-basis: var(--aicc-nav-w-collapsed);
+  width: var(--aicc-nav-w-collapsed) !important;
+  flex: 0 0 var(--aicc-nav-w-collapsed) !important;
+  max-width: var(--aicc-nav-w-collapsed) !important;
 }
 
 .aicc-shell__brand {
@@ -207,6 +213,8 @@ body.aicc-dash-page .aicc-shell,
 }
 
 .aicc-shell__toggle {
+  position: relative;
+  z-index: 3;
   width: 100%;
   min-height: 38px;
   border: 1px solid rgba(255, 255, 255, 0.14);
@@ -216,6 +224,7 @@ body.aicc-dash-page .aicc-shell,
   font-size: 0.8rem;
   font-weight: 700;
   cursor: pointer;
+  pointer-events: auto;
   transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
 }
 
@@ -226,6 +235,8 @@ body.aicc-dash-page .aicc-shell,
 }
 
 .aicc-shell__main {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -669,14 +680,29 @@ body.aicc-dash-page .aicc-shell,
 }
 
 @media (max-width: 900px) {
-  .aicc-shell__nav,
-  .aicc-shell.is-collapsed .aicc-shell__nav {
-    width: 100%;
-    flex-basis: auto;
-  }
-
   .aicc-shell {
     flex-direction: column;
+  }
+
+  .aicc-shell__nav {
+    width: 100% !important;
+    flex: 0 0 auto !important;
+    max-width: none !important;
+  }
+
+  /* Mobile: collapse hides the menu strip (width change is a no-op when nav is 100%) */
+  .aicc-shell.is-collapsed .aicc-shell__nav {
+    width: 100% !important;
+    flex: 0 0 auto !important;
+    max-width: none !important;
+  }
+  .aicc-shell.is-collapsed .aicc-shell__menu {
+    display: none;
+  }
+  .aicc-shell.is-collapsed .aicc-shell__toggle-label {
+    opacity: 1;
+    width: auto;
+    overflow: visible;
   }
 
   .aicc-shell__menu {
