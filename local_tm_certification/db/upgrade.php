@@ -528,5 +528,10 @@ function xmldb_local_tm_certification_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026120811, 'local', 'tm_certification');
     }
 
+    if ($oldversion < 2026120812) {
+        // Phase 3 student UI: my_certificates / my_result / checkin shell (no schema).
+        upgrade_plugin_savepoint(true, 2026120812, 'local', 'tm_certification');
+    }
+
     return true;
 }

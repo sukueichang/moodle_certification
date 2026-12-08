@@ -1,6 +1,6 @@
 <?php
 /**
- * Student session QR self check-in (requires Moodle login).
+ * Student session QR self check-in (U06) — requires Moodle login.
  *
  * @package    local_tm_certification
  */
@@ -9,8 +9,12 @@ require_once(__DIR__ . '/../../config.php');
 require_once(__DIR__ . '/classes/session_manager.php');
 require_once(__DIR__ . '/classes/rollcall_manager.php');
 require_once(__DIR__ . '/classes/candidate_manager.php');
+require_once(__DIR__ . '/classes/dashboard_helper.php');
+require_once(__DIR__ . '/classes/permissions_manager.php');
 
 use local_tm_certification\candidate_manager;
+use local_tm_certification\dashboard_helper;
+use local_tm_certification\permissions_manager;
 use local_tm_certification\rollcall_manager;
 use local_tm_certification\session_manager;
 
@@ -28,6 +32,13 @@ $PAGE->set_title(get_string('rollcall_checkin_title', 'local_tm_certification'))
 $PAGE->set_heading(get_string('rollcall_checkin_title', 'local_tm_certification'));
 
 require_login();
+// Shell assets for logged-in users who can view plugin; still allow page if view-gated fails after login.
+if (permissions_manager::user_can_view_plugin()) {
+    dashboard_helper::prepare_shell_page();
+    $useshell = true;
+} else {
+    $useshell = false;
+}
 
 $session = session_manager::get_session($sessionid);
 $levels = session_manager::level_options();
@@ -85,31 +96,50 @@ if (!empty($result['status']) && isset($statuslabels[$result['status']])) {
     $willlabel = $statuslabels[$result['status']];
 }
 
-echo $OUTPUT->header();
-echo html_writer::start_div('tm-cert-dash tm-cert-checkin');
-
-echo html_writer::start_div('tm-cert-checkin-card');
-echo html_writer::tag('h2', get_string('rollcall_checkin_title', 'local_tm_certification'));
-echo html_writer::div(
-    format_string($session->name) . ' · ' . $levellabel . ' · '
+$sessionlead = format_string($session->name) . ' · ' . $levellabel . ' · '
     . userdate((int)$session->starttime, get_string('strftimedatetimeshort', 'langconfig'))
     . ' – '
-    . userdate((int)$session->endtime, get_string('strftimetime', 'langconfig')),
-    'tm-cert-checkin-lead'
-);
+    . userdate((int)$session->endtime, get_string('strftimetime', 'langconfig'));
+
+echo $OUTPUT->header();
+if ($useshell) {
+    echo dashboard_helper::open_shell(
+        get_string('rollcall_checkin_title', 'local_tm_certification'),
+        $sessionlead,
+        'home'
+    );
+}
+
+echo html_writer::start_div($useshell ? 'aicc-panel' : 'tm-cert-dash tm-cert-checkin');
+if (!$useshell) {
+    echo html_writer::start_div('tm-cert-checkin-card');
+    echo html_writer::tag('h2', get_string('rollcall_checkin_title', 'local_tm_certification'));
+}
+
+echo html_writer::div(s($sessionlead), $useshell ? 'aicc-panel__intro' : 'tm-cert-checkin-lead');
 
 $code = (string)($result['code'] ?? '');
 
+$statusclass = function(string $mod) use ($useshell): string {
+    return $useshell ? ('aicc-checkin-status aicc-checkin-status--' . $mod) : ('tm-cert-checkin-pill ' . $mod);
+};
+
 if ($code === 'bad_token') {
-    echo html_writer::div(get_string('rollcall_checkin_bad_token', 'local_tm_certification'), 'tm-cert-checkin-pill dim');
-    echo html_writer::div(get_string('rollcall_checkin_bad_token_hint', 'local_tm_certification'), 'tm-cert-checkin-lead');
+    echo html_writer::div(get_string('rollcall_checkin_bad_token', 'local_tm_certification'), $statusclass('dim'));
+    echo $useshell
+        ? dashboard_helper::render_alert(get_string('rollcall_checkin_bad_token_hint', 'local_tm_certification'), 'error')
+        : html_writer::div(get_string('rollcall_checkin_bad_token_hint', 'local_tm_certification'), 'tm-cert-checkin-lead');
 } else if ($code === 'not_roster') {
-    echo html_writer::div(get_string('rollcall_checkin_not_roster', 'local_tm_certification'), 'tm-cert-checkin-pill bad');
-    echo html_writer::div(fullname($USER), 'tm-cert-checkin-who');
-    echo html_writer::div(get_string('rollcall_checkin_not_roster_hint', 'local_tm_certification'), 'tm-cert-checkin-lead');
+    echo html_writer::div(get_string('rollcall_checkin_not_roster', 'local_tm_certification'), $statusclass('bad'));
+    echo html_writer::div(s(fullname($USER)), $useshell ? 'aicc-checkin-who' : 'tm-cert-checkin-who');
+    echo $useshell
+        ? dashboard_helper::render_alert(get_string('rollcall_checkin_not_roster_hint', 'local_tm_certification'), 'warn')
+        : html_writer::div(get_string('rollcall_checkin_not_roster_hint', 'local_tm_certification'), 'tm-cert-checkin-lead');
 } else if ($code === 'closed') {
-    echo html_writer::div(get_string('rollcall_checkin_closed', 'local_tm_certification'), 'tm-cert-checkin-pill dim');
-    echo html_writer::div(get_string('rollcall_checkin_closed_hint', 'local_tm_certification'), 'tm-cert-checkin-lead');
+    echo html_writer::div(get_string('rollcall_checkin_closed', 'local_tm_certification'), $statusclass('dim'));
+    echo $useshell
+        ? dashboard_helper::render_alert(get_string('rollcall_checkin_closed_hint', 'local_tm_certification'), 'warn')
+        : html_writer::div(get_string('rollcall_checkin_closed_hint', 'local_tm_certification'), 'tm-cert-checkin-lead');
 } else if ($code === 'already' || $code === 'marked') {
     $pillmod = 'ok';
     if ((string)$result['status'] === rollcall_manager::STATUS_LATE) {
@@ -120,31 +150,33 @@ if ($code === 'bad_token') {
     $title = ($code === 'marked')
         ? get_string('rollcall_checkin_done', 'local_tm_certification')
         : get_string('rollcall_checkin_already', 'local_tm_certification');
-    echo html_writer::div($title, 'tm-cert-checkin-pill ' . $pillmod);
-    echo html_writer::div(fullname($USER), 'tm-cert-checkin-who');
+    echo html_writer::div($title, $statusclass($pillmod));
+    echo html_writer::div(s(fullname($USER)), $useshell ? 'aicc-checkin-who' : 'tm-cert-checkin-who');
     $meta = $willlabel;
     if (!empty($result['row'])) {
         $meta .= ' · ' . rollcall_manager::format_meta_line($result['row']);
     }
-    echo html_writer::div($meta, 'tm-cert-checkin-when');
-    echo html_writer::div(get_string('rollcall_checkin_done_hint', 'local_tm_certification'), 'tm-cert-checkin-lead');
+    echo html_writer::div(s($meta), $useshell ? 'aicc-checkin-meta' : 'tm-cert-checkin-when');
+    echo $useshell
+        ? dashboard_helper::render_alert(get_string('rollcall_checkin_done_hint', 'local_tm_certification'), 'ok')
+        : html_writer::div(get_string('rollcall_checkin_done_hint', 'local_tm_certification'), 'tm-cert-checkin-lead');
 } else if ($code === 'ready') {
     $pillmod = ((string)$result['status'] === rollcall_manager::STATUS_LATE) ? 'late' : 'ok';
     echo html_writer::div(
         get_string('rollcall_checkin_will_be', 'local_tm_certification', $willlabel),
-        'tm-cert-checkin-pill ' . $pillmod
+        $statusclass($pillmod)
     );
     echo html_writer::div(
         get_string('rollcall_checkin_now', 'local_tm_certification',
             userdate(time(), get_string('strftimedatetimeshort', 'langconfig'))),
-        'tm-cert-checkin-lead'
+        $useshell ? 'aicc-checkin-meta' : 'tm-cert-checkin-lead'
     );
-    echo html_writer::div(fullname($USER), 'tm-cert-checkin-who');
+    echo html_writer::div(s(fullname($USER)), $useshell ? 'aicc-checkin-who' : 'tm-cert-checkin-who');
     $sub = get_string('rollcall_checkin_logged_in', 'local_tm_certification');
     if ($cid !== '') {
         $sub = get_string('candidate_id', 'local_tm_certification') . ' ' . $cid . ' · ' . $sub;
     }
-    echo html_writer::div($sub, 'tm-cert-checkin-when');
+    echo html_writer::div(s($sub), $useshell ? 'aicc-checkin-meta aicc-mono' : 'tm-cert-checkin-when');
 
     $confirmurl = new moodle_url('/local/tm_certification/checkin.php', [
         'sessionid' => $sessionid,
@@ -152,10 +184,31 @@ if ($code === 'bad_token') {
         'confirm' => 1,
         'sesskey' => sesskey(),
     ]);
-    echo html_writer::link($confirmurl, get_string('rollcall_checkin_confirm', 'local_tm_certification'),
-        ['class' => 'btn btn-primary']);
+    echo html_writer::div(
+        html_writer::link(
+            $confirmurl,
+            get_string('rollcall_checkin_confirm', 'local_tm_certification'),
+            ['class' => $useshell ? 'aicc-btn aicc-btn--primary' : 'btn btn-primary']
+        ),
+        $useshell ? 'aicc-page-actions' : ''
+    );
 }
 
+if (!$useshell) {
+    echo html_writer::end_div();
+}
 echo html_writer::end_div();
-echo html_writer::end_div();
+
+if ($useshell) {
+    echo html_writer::div(
+        html_writer::link(
+            new moodle_url('/local/tm_certification/index.php'),
+            get_string('nav_dashboard', 'local_tm_certification'),
+            ['class' => 'aicc-btn aicc-btn--ghost aicc-btn--sm']
+        ),
+        'aicc-page-actions'
+    );
+    echo dashboard_helper::close_shell();
+}
+
 echo $OUTPUT->footer();

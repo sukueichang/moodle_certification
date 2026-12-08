@@ -2,20 +2,26 @@
 
 ## 進行中
 
-### 2026-12-08 — AICC 外觀後台 UX（0.14.1-AICC）
+### 2026-12-08 — AICC UI Phase 3 學員介面（0.15.0-AICC）
+
+- U04 `my_certificates.php`、U05 `my_result.php`、U06 `checkin.php` 接入共用 App Shell／DS／外觀 tokens。
+- 共用 `dashboard_helper::open_shell()`；強化空狀態、錯誤提示、手機版表格／按鈕。
+- **不改**業務邏輯／權限；不開 Phase 4。
+- **版本：** `0.15.0-AICC`（`2026120812`）；ZIP `…_UI-test-P3_…`。
+
+### 2026-12-08 — AICC 外觀後台 UX（0.14.1-AICC）**【人工驗收通過】**
 
 - 字體改下拉（僅站內部署字體）；字級／字重／圓角／Sidebar／轉場改 Slider＋數字雙向同步。
 - 雙欄 40/60、Tab 分類、sticky 預覽、三角色切換、固定操作列＋未儲存提示。
 - **僅** `admin/appearance.php` 與其 CSS／JS；不開 Phase 3。
 - **版本：** `0.14.1-AICC`（`2026120811`）。
 
-### 2026-12-08 — AICC UI Phase 1＋2（0.14.0-AICC）
+### 2026-12-08 — AICC UI Phase 1＋2（0.14.0→0.14.1-AICC）**【人工驗收通過】**
 
 - **P1：** 共用 Design System（tokens／元件／站內 WOFF2）、統一 CSS 來源、Dashboard 雙入口接入。
 - **P2：** Admin「外觀與設計系統」後台（即時預覽／套用／原廠／復原／sanitize）；單一 JSON 全角色共用。
-- **文件：** `docs/aicc/DESIGN_SYSTEM.md`、`APPEARANCE_ADMIN.md`、`UI_UX_TRACKING.md`。
-- **隔離：** 分支 `feature/aicc-dashboard-ui-preview`；ZIP `…_UI-test-P1-P2_…`；不覆蓋 V2 ZIP；不併 `aicc/main`。
-- **版本：** `0.14.0-AICC`（`2026120810`）；待 Owner 驗收後再開 Phase 3。
+- **驗收：** Owner 確認 `0.14.1-AICC`／`fddc782`；紀錄見 `docs/aicc/ACCEPTANCE_P1_P2.md`。
+- **隔離：** 分支 `feature/aicc-dashboard-ui-preview`；ZIP 保留；不併 `aicc/main`。
 
 ### 2026-12-08 — AICC 全站 UI/UX 盤點（僅文件）
 

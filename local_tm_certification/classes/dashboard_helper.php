@@ -43,7 +43,7 @@ class dashboard_helper {
      *   icon:string
      * }>
      */
-    public static function shell_nav_for_view(string $view): array {
+    public static function shell_nav_for_view(string $view, string $activekey = 'home'): array {
         require_once(__DIR__ . '/admin_menu.php');
         require_once(__DIR__ . '/permissions_manager.php');
 
@@ -53,7 +53,7 @@ class dashboard_helper {
                 'key' => 'home',
                 'label' => get_string('nav_dashboard', 'local_tm_certification'),
                 'url' => $homeurl,
-                'active' => true,
+                'active' => false,
                 'group' => 'overview',
                 'icon' => 'home',
             ],
@@ -68,7 +68,7 @@ class dashboard_helper {
                 'group' => 'personal',
                 'icon' => 'cert',
             ];
-            return $items;
+            return self::mark_nav_active($items, $activekey);
         }
 
         if ($view === 'instruct') {
@@ -98,7 +98,7 @@ class dashboard_helper {
                     'icon' => 'batch',
                 ];
             }
-            return $items;
+            return self::mark_nav_active($items, $activekey);
         }
 
         $iconmap = [
@@ -149,7 +149,131 @@ class dashboard_helper {
                 'icon' => 'default',
             ];
         }
+        return self::mark_nav_active($items, $activekey);
+    }
+
+    /**
+     * @param array $items
+     * @param string $activekey
+     * @return array
+     */
+    public static function mark_nav_active(array $items, string $activekey): array {
+        $found = false;
+        foreach ($items as &$item) {
+            $on = ((string)($item['key'] ?? '') === $activekey);
+            $item['active'] = $on;
+            if ($on) {
+                $found = true;
+            }
+        }
+        unset($item);
+        if (!$found && !empty($items)) {
+            // Fall back to first item (usually dashboard home).
+            $items[0]['active'] = true;
+        }
         return $items;
+    }
+
+    /**
+     * Shared assets for full AICC shell pages (Dashboard V2 + Design System).
+     */
+    public static function prepare_shell_page(): void {
+        global $PAGE;
+        $PAGE->add_body_class('aicc-dash-page');
+        $PAGE->requires->css(new \moodle_url('/local/tm_certification/styles_dashboard.css'));
+        $PAGE->requires->css(new \moodle_url('/local/tm_certification/styles/student_pages.css'));
+        $PAGE->requires->js(new \moodle_url('/local/tm_certification/javascript/dashboard_shell.js'));
+    }
+
+    /**
+     * Open App Shell (Sidebar + Header). Caller echoes page body, then close_shell().
+     *
+     * @param string $pagetitle Header title
+     * @param string $pagesubtitle Header subtitle / hello line
+     * @param string $activekey Nav key to highlight
+     * @return string
+     */
+    public static function open_shell(string $pagetitle, string $pagesubtitle = '', string $activekey = 'home'): string {
+        global $USER;
+        require_once(__DIR__ . '/appearance_manager.php');
+        require_once(__DIR__ . '/permissions_manager.php');
+
+        $view = permissions_manager::resolve_dashboard_view();
+        if ($view === 'none') {
+            $view = 'examinee';
+        }
+        $brand = appearance_manager::brand_copy();
+        $collapseddefault = appearance_manager::sidebar_collapsed_default();
+        $navitems = self::shell_nav_for_view($view, $activekey);
+        $rolelabel = self::role_label_for_view($view);
+        $fullname = fullname($USER);
+
+        $shellclass = 'aicc-shell aicc-scope' . ($collapseddefault ? ' is-collapsed' : '');
+        $out = \html_writer::start_div($shellclass, [
+            'id' => 'aicc-shell',
+            'data-view' => $view,
+            'data-collapsed-default' => $collapseddefault ? '1' : '0',
+        ]);
+
+        $out .= \html_writer::start_tag('aside', [
+            'class' => 'aicc-shell__nav',
+            'aria-label' => get_string('aicc_shell_nav_label', 'local_tm_certification'),
+        ]);
+        $out .= \html_writer::start_div('aicc-shell__brand');
+        $out .= \html_writer::div(s($brand['mark']), 'aicc-shell__mark');
+        $out .= \html_writer::div(s($brand['sub']), 'aicc-shell__mark-sub');
+        $out .= \html_writer::end_div();
+        $out .= self::render_shell_nav($navitems);
+        $out .= \html_writer::start_div('aicc-shell__nav-foot');
+        $out .= \html_writer::tag('button', get_string('aicc_shell_collapse', 'local_tm_certification'), [
+            'type' => 'button',
+            'class' => 'aicc-shell__toggle',
+            'id' => 'aicc-shell-toggle',
+            'aria-expanded' => $collapseddefault ? 'false' : 'true',
+            'aria-controls' => 'aicc-shell',
+            'data-label-collapse' => get_string('aicc_shell_collapse', 'local_tm_certification'),
+            'data-label-expand' => get_string('aicc_shell_expand', 'local_tm_certification'),
+        ]);
+        $out .= \html_writer::end_div();
+        $out .= \html_writer::end_tag('aside');
+
+        $out .= \html_writer::start_div('aicc-shell__main');
+        $out .= \html_writer::start_tag('header', ['class' => 'aicc-shell__top']);
+        $out .= \html_writer::start_div('aicc-shell__top-text');
+        $out .= \html_writer::div(s($brand['eyebrow']), 'aicc-shell__eyebrow');
+        $out .= \html_writer::tag('h1', s($pagetitle), ['class' => 'aicc-shell__title']);
+        if ($pagesubtitle !== '') {
+            $out .= \html_writer::div(s($pagesubtitle), 'aicc-shell__hello');
+        }
+        $out .= \html_writer::end_div();
+        $out .= \html_writer::start_div('aicc-shell__top-meta');
+        $out .= \html_writer::span(s($rolelabel), 'aicc-shell__role');
+        $out .= \html_writer::span(s($fullname), 'aicc-shell__user');
+        $out .= \html_writer::end_div();
+        $out .= \html_writer::end_tag('header');
+        $out .= \html_writer::start_div('aicc-shell__work aicc-page-work');
+        return $out;
+    }
+
+    /**
+     * Close App Shell opened by open_shell().
+     */
+    public static function close_shell(): string {
+        $out = \html_writer::end_div(); // work
+        $out .= \html_writer::end_div(); // main
+        $out .= \html_writer::end_div(); // shell
+        return $out;
+    }
+
+    /**
+     * Alert / status banner inside shell work area.
+     */
+    public static function render_alert(string $message, string $type = 'info'): string {
+        $allowed = ['info', 'ok', 'warn', 'error'];
+        if (!in_array($type, $allowed, true)) {
+            $type = 'info';
+        }
+        return \html_writer::div(s($message), 'aicc-alert aicc-alert--' . $type);
     }
 
     /**
