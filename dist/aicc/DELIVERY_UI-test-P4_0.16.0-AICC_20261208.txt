@@ -3,6 +3,7 @@ AICC UI test delivery — Phase 4 ops pages
 Date: 2026-12-08
 Version: 0.16.0-AICC (2026120813)
 Branch: feature/aicc-dashboard-ui-preview
+Commit: e8c513047b3d00e366818348ba3be5f745c295e1
 P3 acceptance retained: 0.15.0-AICC / 8ae3110
 
 ZIP:
