@@ -8,7 +8,9 @@
 require_once(__DIR__ . '/../../../config.php');
 require_once(__DIR__ . '/../classes/permissions_manager.php');
 require_once(__DIR__ . '/../classes/legacy_name_migrator.php');
+require_once(__DIR__ . '/../classes/dashboard_helper.php');
 
+use local_tm_certification\dashboard_helper;
 use local_tm_certification\legacy_name_migrator;
 use local_tm_certification\permissions_manager;
 
@@ -20,9 +22,10 @@ if (!permissions_manager::user_can_manage()) {
 $context = context_system::instance();
 $PAGE->set_context($context);
 $PAGE->set_url(new moodle_url('/local/tm_certification/admin/legacy_name_migrate.php'));
-$PAGE->set_pagelayout('admin');
+$PAGE->set_pagelayout('standard');
 $PAGE->set_title(get_string('nav_legacy_migrate', 'local_tm_certification'));
 $PAGE->set_heading(get_string('nav_legacy_migrate', 'local_tm_certification'));
+dashboard_helper::prepare_shell_page();
 
 $action = optional_param('action', '', PARAM_ALPHANUMEXT);
 $resultnotice = null;
@@ -118,9 +121,9 @@ $phase2 = $verify['ok'] ? legacy_name_migrator::scan_phase2() : ['rows' => [], '
  */
 function local_tm_certification_legacy_table(array $headers, array $body): string {
     if (empty($body)) {
-        return html_writer::div(get_string('legacy_migrate_empty_rows', 'local_tm_certification'), 'text-muted mb-3');
+        return html_writer::div(get_string('legacy_migrate_empty_rows', 'local_tm_certification'), 'aicc-panel__intro');
     }
-    $html = html_writer::start_tag('table', ['class' => 'generaltable table-sm mb-3']);
+    $html = html_writer::start_tag('table', ['class' => 'aicc-table aicc-table--dense']);
     $html .= html_writer::start_tag('thead');
     $html .= html_writer::start_tag('tr');
     foreach ($headers as $h) {
@@ -138,7 +141,7 @@ function local_tm_certification_legacy_table(array $headers, array $body): strin
     }
     $html .= html_writer::end_tag('tbody');
     $html .= html_writer::end_tag('table');
-    return $html;
+    return html_writer::div($html, 'aicc-table-wrap');
 }
 
 /**
@@ -208,7 +211,7 @@ function local_tm_certification_legacy_resolve_form(array $row): string {
     ]);
     $html .= html_writer::tag('button', get_string('legacy_migrate_resolve_apply', 'local_tm_certification'), [
         'type' => 'submit',
-        'class' => 'btn btn-sm btn-secondary',
+        'class' => 'aicc-btn aicc-btn--ghost aicc-btn--sm',
     ]);
     $html .= html_writer::end_div();
     $html .= html_writer::tag('p', get_string('legacy_migrate_resolve_pick_hint', 'local_tm_certification'),
@@ -273,19 +276,19 @@ function local_tm_certification_legacy_row_checkbox(int $userid, string $group):
 function local_tm_certification_legacy_select_toolbar(string $group): string {
     $all = html_writer::tag('button', get_string('legacy_migrate_select_all', 'local_tm_certification'), [
         'type' => 'button',
-        'class' => 'btn btn-sm btn-link p-0 mr-2 tm-legacy-select-all',
+        'class' => 'aicc-btn aicc-btn--ghost aicc-btn--sm tm-legacy-select-all',
         'data-tm-group' => $group,
         'data-tm-state' => '1',
     ]);
     $none = html_writer::tag('button', get_string('legacy_migrate_select_none', 'local_tm_certification'), [
         'type' => 'button',
-        'class' => 'btn btn-sm btn-link p-0 tm-legacy-select-all',
+        'class' => 'aicc-btn aicc-btn--ghost aicc-btn--sm tm-legacy-select-all',
         'data-tm-group' => $group,
         'data-tm-state' => '0',
     ]);
     $hint = trim(get_string('legacy_migrate_select_hint', 'local_tm_certification'));
     $label = $hint !== '' ? ($hint . ' ') : '';
-    return html_writer::div($label . $all . $none, 'text-muted small mb-2');
+    return html_writer::div($label . $all . $none, 'aicc-page-actions');
 }
 
 /**
@@ -316,41 +319,55 @@ $statuslabel = static function(string $status): string {
 };
 
 echo $OUTPUT->header();
+echo dashboard_helper::open_shell(
+    get_string('nav_legacy_migrate', 'local_tm_certification'),
+    '',
+    'legacy_migrate'
+);
 
-echo html_writer::tag('p', get_string('legacy_migrate_intro', 'local_tm_certification'), ['class' => 'mb-3']);
+// Stepper (presentation only): summary → phase 1 (save IDs) → phase 2 (split names).
+// Active stage mirrors the existing verify state: phase 2 once phase 1 verification passes.
+echo dashboard_helper::render_stepper([
+    get_string('legacy_migrate_summary', 'local_tm_certification'),
+    get_string('legacy_migrate_phase1_title', 'local_tm_certification'),
+    get_string('legacy_migrate_phase2_title', 'local_tm_certification'),
+], $verify['ok'] ? 2 : 1);
+
+echo html_writer::start_div('aicc-panel');
+echo html_writer::tag('p', get_string('legacy_migrate_intro', 'local_tm_certification'), ['class' => 'aicc-panel__intro']);
 
 // ---- Summary ----
-echo html_writer::tag('h3', get_string('legacy_migrate_summary', 'local_tm_certification'));
-echo html_writer::start_div('mb-4');
-echo html_writer::tag('span',
-    get_string('legacy_migrate_stat_legacy', 'local_tm_certification', $verify['legacy_total']),
-    ['class' => 'badge badge-secondary mr-1']);
-echo html_writer::tag('span',
-    get_string('legacy_migrate_stat_ready', 'local_tm_certification', $verify['ready']),
-    ['class' => 'badge badge-info mr-1']);
-echo html_writer::tag('span',
-    get_string('legacy_migrate_stat_bound', 'local_tm_certification', $verify['already_bound']),
-    ['class' => 'badge badge-success mr-1']);
-echo html_writer::tag('span',
-    get_string('legacy_migrate_stat_conflicts', 'local_tm_certification', $verify['conflicts']),
-    ['class' => 'badge badge-warning mr-1']);
-echo html_writer::end_div();
+echo html_writer::tag('h3', get_string('legacy_migrate_summary', 'local_tm_certification'),
+    ['class' => 'aicc-panel__title']);
+$summaryitems = [
+    ['legacy_migrate_stat_legacy', $verify['legacy_total']],
+    ['legacy_migrate_stat_ready', $verify['ready']],
+    ['legacy_migrate_stat_bound', $verify['already_bound']],
+    ['legacy_migrate_stat_conflicts', $verify['conflicts']],
+];
+$summaryhtml = '';
+foreach ($summaryitems as [$statkey, $statval]) {
+    $summaryhtml .= html_writer::div(
+        html_writer::div(s(get_string($statkey, 'local_tm_certification', $statval)), 'l'),
+        'aicc-summary-box__item'
+    );
+}
+echo html_writer::div($summaryhtml, 'aicc-summary-box');
 
 if ($verify['ok']) {
-    echo $OUTPUT->notification(get_string('legacy_migrate_verify_ok', 'local_tm_certification', $verify['phase2_eligible']),
-        \core\output\notification::NOTIFY_SUCCESS);
+    echo dashboard_helper::render_alert(
+        get_string('legacy_migrate_verify_ok', 'local_tm_certification', $verify['phase2_eligible']), 'ok');
 } else {
-    echo $OUTPUT->notification(get_string('legacy_migrate_verify_pending', 'local_tm_certification', $verify['ready']),
-        \core\output\notification::NOTIFY_INFO);
+    echo dashboard_helper::render_alert(
+        get_string('legacy_migrate_verify_pending', 'local_tm_certification', $verify['ready']), 'info');
 }
 
-echo $OUTPUT->notification(get_string('legacy_migrate_bound_explain', 'local_tm_certification'),
-    \core\output\notification::NOTIFY_INFO);
+echo dashboard_helper::render_alert(get_string('legacy_migrate_bound_explain', 'local_tm_certification'), 'info');
 
 // Prefix breakdown (e.g. 114 / 115).
 $byprefix = legacy_name_migrator::summarize_by_prefix($phase1['rows']);
 if (!empty($byprefix)) {
-    echo html_writer::tag('h4', get_string('legacy_migrate_prefix_title', 'local_tm_certification'));
+    echo html_writer::tag('h4', get_string('legacy_migrate_prefix_title', 'local_tm_certification'), ['class' => 'aicc-panel__title']);
     $prefixbody = [];
     foreach ($byprefix as $prefix => $st) {
         $prefixbody[] = [
@@ -374,10 +391,13 @@ if (!empty($byprefix)) {
         get_string('legacy_migrate_col_bound_via', 'local_tm_certification'),
     ], $prefixbody);
 }
+echo html_writer::end_div(); // Summary panel.
 
 // ---- Phase 1 ----
-echo html_writer::tag('h3', get_string('legacy_migrate_phase1_title', 'local_tm_certification'));
-echo html_writer::tag('p', get_string('legacy_migrate_phase1_desc', 'local_tm_certification'), ['class' => 'text-muted']);
+echo html_writer::start_div('aicc-panel');
+echo html_writer::tag('h3', get_string('legacy_migrate_phase1_title', 'local_tm_certification'),
+    ['class' => 'aicc-panel__title']);
+echo html_writer::tag('p', get_string('legacy_migrate_phase1_desc', 'local_tm_certification'), ['class' => 'aicc-panel__intro']);
 
 $readyrows = [];
 $boundrows = [];
@@ -423,12 +443,12 @@ foreach ($phase1['rows'] as $row) {
 }
 
 echo html_writer::tag('h4', get_string('legacy_migrate_ready_list', 'local_tm_certification', count($readyrows)));
-echo html_writer::tag('p', get_string('legacy_migrate_ready_hint', 'local_tm_certification'), ['class' => 'text-muted']);
+echo html_writer::tag('p', get_string('legacy_migrate_ready_hint', 'local_tm_certification'), ['class' => 'aicc-panel__intro']);
 
 if (!empty($readyrows)) {
     echo html_writer::start_tag('form', [
         'method' => 'post',
-        'class' => 'mb-4 tm-legacy-phase-form',
+        'class' => 'tm-legacy-phase-form',
         'data-tm-group' => 'phase1',
         'data-tm-confirm' => get_string('legacy_migrate_phase1_confirm', 'local_tm_certification'),
         'data-tm-none' => get_string('legacy_migrate_none_selected', 'local_tm_certification'),
@@ -445,18 +465,20 @@ if (!empty($readyrows)) {
         get_string('username'),
         get_string('legacy_migrate_col_status', 'local_tm_certification'),
     ], $readyrows);
+    echo html_writer::start_div('aicc-sticky-actions');
     echo html_writer::tag('button', get_string('legacy_migrate_phase1_run', 'local_tm_certification', count($readyrows)), [
         'type' => 'submit',
-        'class' => 'btn btn-primary tm-legacy-run-btn',
+        'class' => 'aicc-btn aicc-btn--primary tm-legacy-run-btn',
     ]);
+    echo html_writer::end_div();
     echo html_writer::end_tag('form');
 } else {
-    echo html_writer::tag('p', get_string('legacy_migrate_phase1_nothing', 'local_tm_certification'), ['class' => 'text-muted mb-4']);
+    echo dashboard_helper::render_empty_state(get_string('legacy_migrate_phase1_nothing', 'local_tm_certification'));
 }
 
 echo html_writer::start_tag('details', ['class' => 'mb-3']);
 echo html_writer::tag('summary', get_string('legacy_migrate_bound_list', 'local_tm_certification', count($boundrows)));
-echo html_writer::tag('p', get_string('legacy_migrate_bound_list_hint', 'local_tm_certification'), ['class' => 'text-muted']);
+echo html_writer::tag('p', get_string('legacy_migrate_bound_list_hint', 'local_tm_certification'), ['class' => 'aicc-panel__intro']);
 echo local_tm_certification_legacy_table([
     get_string('candidate_id', 'local_tm_certification'),
     get_string('fullname'),
@@ -469,7 +491,7 @@ echo html_writer::end_tag('details');
 echo html_writer::tag('h4', get_string('legacy_migrate_conflict_list', 'local_tm_certification', count($conflictrows)));
 if (!empty($conflictrows)) {
     echo html_writer::tag('p', get_string('legacy_migrate_conflict_hint', 'local_tm_certification'),
-        ['class' => 'text-muted']);
+        ['class' => 'aicc-panel__intro']);
 }
 echo local_tm_certification_legacy_table([
     get_string('candidate_id', 'local_tm_certification'),
@@ -480,14 +502,17 @@ echo local_tm_certification_legacy_table([
     get_string('legacy_migrate_col_holder', 'local_tm_certification'),
     get_string('legacy_migrate_col_decision', 'local_tm_certification'),
 ], $conflictrows);
+echo html_writer::end_div(); // Phase 1 panel.
 
 // ---- Phase 2 ----
-echo html_writer::tag('h3', get_string('legacy_migrate_phase2_title', 'local_tm_certification'));
-echo html_writer::tag('p', get_string('legacy_migrate_phase2_desc', 'local_tm_certification'), ['class' => 'text-muted']);
+echo html_writer::start_div('aicc-panel');
+echo html_writer::tag('h3', get_string('legacy_migrate_phase2_title', 'local_tm_certification'),
+    ['class' => 'aicc-panel__title']);
+echo html_writer::tag('p', get_string('legacy_migrate_phase2_desc', 'local_tm_certification'), ['class' => 'aicc-panel__intro']);
 
 if (!$verify['ok']) {
-    echo $OUTPUT->notification(get_string('legacy_migrate_phase2_blocked', 'local_tm_certification', $verify['ready']),
-        \core\output\notification::NOTIFY_WARNING);
+    echo dashboard_helper::render_alert(
+        get_string('legacy_migrate_phase2_blocked', 'local_tm_certification', $verify['ready']), 'warn');
 } else {
     $p2ready = [];
     $p2short = [];
@@ -519,9 +544,15 @@ if (!$verify['ok']) {
 
     echo html_writer::tag('h4', get_string('legacy_migrate_phase2_ready_list', 'local_tm_certification', count($p2ready)));
     if (!empty($p2ready)) {
+        // Name rewrite is the riskier step: confirm-panel chrome around the unchanged POST form
+        // (sesskey + JS confirm via data-tm-confirm are untouched).
+        echo html_writer::start_div('aicc-confirm-panel');
+        echo html_writer::tag('h4', s(get_string('legacy_migrate_phase2_title', 'local_tm_certification')),
+            ['class' => 'aicc-confirm-panel__title']);
+        echo html_writer::start_div('aicc-confirm-panel__body');
         echo html_writer::start_tag('form', [
             'method' => 'post',
-            'class' => 'mb-4 tm-legacy-phase-form',
+            'class' => 'tm-legacy-phase-form',
             'data-tm-group' => 'phase2',
             'data-tm-confirm' => get_string('legacy_migrate_phase2_confirm', 'local_tm_certification'),
             'data-tm-none' => get_string('legacy_migrate_none_selected', 'local_tm_certification'),
@@ -539,13 +570,17 @@ if (!$verify['ok']) {
             get_string('username'),
             get_string('legacy_migrate_col_status', 'local_tm_certification'),
         ], $p2ready);
+        echo html_writer::start_div('aicc-page-actions');
         echo html_writer::tag('button', get_string('legacy_migrate_phase2_run', 'local_tm_certification', count($p2ready)), [
             'type' => 'submit',
-            'class' => 'btn btn-warning tm-legacy-run-btn',
+            'class' => 'aicc-btn aicc-btn--warn tm-legacy-run-btn',
         ]);
+        echo html_writer::end_div();
         echo html_writer::end_tag('form');
+        echo html_writer::end_div(); // Confirm panel body.
+        echo html_writer::end_div(); // Confirm panel.
     } else {
-        echo html_writer::tag('p', get_string('legacy_migrate_phase2_nothing', 'local_tm_certification'), ['class' => 'text-muted mb-4']);
+        echo dashboard_helper::render_empty_state(get_string('legacy_migrate_phase2_nothing', 'local_tm_certification'));
     }
 
     if (!empty($p2short)) {
@@ -560,6 +595,7 @@ if (!$verify['ok']) {
         ], $p2short);
     }
 }
+echo html_writer::end_div(); // Phase 2 panel.
 
 $js = <<<'JS'
 (function() {
@@ -624,4 +660,5 @@ $js = <<<'JS'
 JS;
 echo html_writer::tag('script', $js);
 
+echo dashboard_helper::close_shell();
 echo $OUTPUT->footer();

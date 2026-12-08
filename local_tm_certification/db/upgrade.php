@@ -543,5 +543,10 @@ function xmldb_local_tm_certification_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026120814, 'local', 'tm_certification');
     }
 
+    if ($oldversion < 2026120815) {
+        // Phase 5 admin tools UI shell (venues/instructors/assess/migrate/query/backfill).
+        upgrade_plugin_savepoint(true, 2026120815, 'local', 'tm_certification');
+    }
+
     return true;
 }

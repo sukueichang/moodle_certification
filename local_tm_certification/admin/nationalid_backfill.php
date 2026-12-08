@@ -9,7 +9,9 @@ require_once(__DIR__ . '/../../../config.php');
 require_once(__DIR__ . '/../classes/permissions_manager.php');
 require_once(__DIR__ . '/../classes/national_id_backfill.php');
 require_once(__DIR__ . '/../classes/national_id_helper.php');
+require_once(__DIR__ . '/../classes/dashboard_helper.php');
 
+use local_tm_certification\dashboard_helper;
 use local_tm_certification\national_id_backfill;
 use local_tm_certification\national_id_helper;
 use local_tm_certification\permissions_manager;
@@ -22,9 +24,10 @@ if (!permissions_manager::user_can_manage()) {
 }
 
 $PAGE->set_url(new moodle_url('/local/tm_certification/admin/nationalid_backfill.php'));
-$PAGE->set_pagelayout('admin');
+$PAGE->set_pagelayout('standard');
 $PAGE->set_title(get_string('nav_nationalid_backfill', 'local_tm_certification'));
 $PAGE->set_heading(get_string('nav_nationalid_backfill', 'local_tm_certification'));
+dashboard_helper::prepare_shell_page();
 
 $action = optional_param('action', '', PARAM_ALPHANUMEXT);
 $notice = null;
@@ -135,16 +138,45 @@ $allroles = permissions_manager::role_options();
 $selected = national_id_backfill::gap_roleids();
 
 echo $OUTPUT->header();
-echo $OUTPUT->heading(get_string('nav_nationalid_backfill', 'local_tm_certification'));
+echo dashboard_helper::open_shell(
+    get_string('nav_nationalid_backfill', 'local_tm_certification'),
+    '',
+    'nationalid_backfill'
+);
+
+// Stepper (presentation only): 1 upload, 2 preview, 3 result.
+if ($preview && !empty($preview['confirmed'])) {
+    $stepactive = 2;
+} else if ($preview) {
+    $stepactive = 1;
+} else {
+    $stepactive = 0;
+}
+echo dashboard_helper::render_stepper([
+    get_string('nationalid_backfill_upload_heading', 'local_tm_certification'),
+    get_string('nationalid_backfill_preview_heading', 'local_tm_certification'),
+    get_string('nationalid_backfill_result_heading', 'local_tm_certification'),
+], $stepactive);
+
 if ($notice) {
-    echo $OUTPUT->notification($notice, $noticetype);
+    $alerttype = 'info';
+    if ($noticetype === \core\output\notification::NOTIFY_SUCCESS) {
+        $alerttype = 'ok';
+    } else if ($noticetype === \core\output\notification::NOTIFY_WARNING) {
+        $alerttype = 'warn';
+    } else if ($noticetype === \core\output\notification::NOTIFY_ERROR) {
+        $alerttype = 'error';
+    }
+    echo dashboard_helper::render_alert($notice, $alerttype);
 }
 
-echo html_writer::tag('p', get_string('nationalid_backfill_intro', 'local_tm_certification'));
-echo $OUTPUT->notification(get_string('nationalid_backfill_format_note', 'local_tm_certification'),
-    \core\output\notification::NOTIFY_INFO);
+echo html_writer::start_div('aicc-panel');
+echo html_writer::tag('p', get_string('nationalid_backfill_intro', 'local_tm_certification'),
+    ['class' => 'aicc-panel__intro']);
+echo dashboard_helper::render_alert(get_string('nationalid_backfill_format_note', 'local_tm_certification'), 'info');
 
-echo html_writer::tag('h3', get_string('nationalid_backfill_upload_heading', 'local_tm_certification'));
+echo html_writer::tag('h3', get_string('nationalid_backfill_upload_heading', 'local_tm_certification'),
+    ['class' => 'aicc-panel__title']);
 echo html_writer::start_tag('form', [
     'method' => 'post',
     'action' => $PAGE->url->out(false),
@@ -152,19 +184,23 @@ echo html_writer::start_tag('form', [
 ]);
 echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()]);
 echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'action', 'value' => 'upload']);
+echo html_writer::start_div('aicc-page-actions');
 echo html_writer::empty_tag('input', ['type' => 'file', 'name' => 'userfile', 'accept' => '.csv,.xlsx,text/csv']);
-echo ' ';
 echo html_writer::empty_tag('input', [
     'type' => 'submit',
-    'class' => 'btn btn-primary',
+    'class' => 'aicc-btn aicc-btn--primary',
     'value' => get_string('nationalid_backfill_preview', 'local_tm_certification'),
 ]);
+echo html_writer::end_div();
 echo html_writer::end_tag('form');
+echo html_writer::end_div(); // Upload panel.
 
 if ($preview) {
+    echo html_writer::start_div('aicc-panel');
     echo html_writer::tag('h3', !empty($preview['confirmed'])
         ? get_string('nationalid_backfill_result_heading', 'local_tm_certification')
-        : get_string('nationalid_backfill_preview_heading', 'local_tm_certification'));
+        : get_string('nationalid_backfill_preview_heading', 'local_tm_certification'),
+        ['class' => 'aicc-panel__title']);
     $table = new html_table();
     $table->head = [
         get_string('nationalid_backfill_col_line', 'local_tm_certification'),
@@ -194,37 +230,62 @@ if ($preview) {
             s($item['message']),
         ];
     }
-    echo html_writer::table($table);
+    echo dashboard_helper::render_data_table($table);
 
     if (empty($preview['confirmed'])) {
-        echo html_writer::start_tag('form', ['method' => 'post', 'action' => $PAGE->url->out(false)]);
-        echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()]);
-        echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'action', 'value' => 'confirm']);
-        echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'token', 'value' => $preview['token']]);
-        echo html_writer::empty_tag('input', [
+        // Dangerous write step: confirm-panel styling around the unchanged POST form (sesskey + token + JS confirm).
+        $confirmform = html_writer::start_tag('form', ['method' => 'post', 'action' => $PAGE->url->out(false)]);
+        $confirmform .= html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()]);
+        $confirmform .= html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'action', 'value' => 'confirm']);
+        $confirmform .= html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'token', 'value' => $preview['token']]);
+        $confirmform .= html_writer::start_div('aicc-page-actions');
+        $confirmform .= html_writer::empty_tag('input', [
             'type' => 'submit',
-            'class' => 'btn btn-success',
+            'class' => 'aicc-btn aicc-btn--warn',
             'value' => get_string('nationalid_backfill_confirm', 'local_tm_certification'),
             'onclick' => 'return confirm(' . json_encode(
                 get_string('nationalid_backfill_confirm_prompt', 'local_tm_certification')
             ) . ');',
         ]);
-        echo html_writer::end_tag('form');
+        $confirmform .= html_writer::end_div();
+        $confirmform .= html_writer::end_tag('form');
+        echo html_writer::div(
+            html_writer::tag('h4', s(get_string('nationalid_backfill_confirm', 'local_tm_certification')),
+                ['class' => 'aicc-confirm-panel__title'])
+            . html_writer::div(
+                html_writer::tag('p', s(get_string('nationalid_backfill_confirm_prompt', 'local_tm_certification'))),
+                'aicc-confirm-panel__body'
+            )
+            . $confirmform,
+            'aicc-confirm-panel'
+        );
     }
 
-    echo html_writer::tag('p', html_writer::link(
+    echo html_writer::div(html_writer::link(
         new moodle_url($PAGE->url, ['action' => 'export_exceptions', 'token' => $preview['token'], 'sesskey' => sesskey()]),
-        get_string('nationalid_backfill_export_exceptions', 'local_tm_certification')
-    ));
+        get_string('nationalid_backfill_export_exceptions', 'local_tm_certification'),
+        ['class' => 'aicc-btn aicc-btn--ghost aicc-btn--sm']
+    ), 'aicc-page-actions');
+    echo html_writer::end_div(); // Preview / result panel.
 }
 
-echo html_writer::tag('h3', get_string('nationalid_gap_heading', 'local_tm_certification'));
-echo html_writer::tag('p',
-    get_string('nationalid_gap_total', 'local_tm_certification', $stats['total']) . ' · '
-    . get_string('nationalid_gap_filled', 'local_tm_certification', $stats['filled']) . ' · '
-    . get_string('nationalid_gap_missing', 'local_tm_certification', $stats['missing']) . ' · '
-    . get_string('nationalid_gap_rate', 'local_tm_certification', $stats['rate'])
-);
+echo html_writer::start_div('aicc-panel');
+echo html_writer::tag('h3', get_string('nationalid_gap_heading', 'local_tm_certification'),
+    ['class' => 'aicc-panel__title']);
+$gapitems = [
+    ['nationalid_gap_total', $stats['total']],
+    ['nationalid_gap_filled', $stats['filled']],
+    ['nationalid_gap_missing', $stats['missing']],
+    ['nationalid_gap_rate', $stats['rate']],
+];
+$gaphtml = '';
+foreach ($gapitems as [$gapkey, $gapval]) {
+    $gaphtml .= html_writer::div(
+        html_writer::div(s(get_string($gapkey, 'local_tm_certification', $gapval)), 'l'),
+        'aicc-summary-box__item'
+    );
+}
+echo html_writer::div($gaphtml, 'aicc-summary-box');
 echo html_writer::start_tag('form', ['method' => 'post', 'action' => $PAGE->url->out(false)]);
 echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()]);
 echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'action', 'value' => 'save_gap_roles']);
@@ -234,15 +295,20 @@ foreach ($allroles as $id => $rolename) {
         html_writer::checkbox('gap_roles[]', $id, in_array($id, $selected, true), ' ' . $rolename)
     );
 }
+echo html_writer::start_div('aicc-page-actions');
 echo html_writer::empty_tag('input', [
     'type' => 'submit',
-    'class' => 'btn btn-secondary',
+    'class' => 'aicc-btn aicc-btn--primary',
     'value' => get_string('savechanges'),
 ]);
-echo html_writer::end_tag('form');
-echo html_writer::tag('p', html_writer::link(
+echo html_writer::link(
     new moodle_url($PAGE->url, ['action' => 'export_missing', 'sesskey' => sesskey()]),
-    get_string('nationalid_gap_export', 'local_tm_certification')
-));
+    get_string('nationalid_gap_export', 'local_tm_certification'),
+    ['class' => 'aicc-btn aicc-btn--ghost']
+);
+echo html_writer::end_div();
+echo html_writer::end_tag('form');
+echo html_writer::end_div(); // Gap panel.
 
+echo dashboard_helper::close_shell();
 echo $OUTPUT->footer();

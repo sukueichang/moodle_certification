@@ -26,9 +26,10 @@ if (!permissions_manager::user_can_manage()) {
 $context = context_system::instance();
 $PAGE->set_context($context);
 $PAGE->set_url(new moodle_url('/local/tm_certification/admin/assess_components.php'));
-$PAGE->set_pagelayout('admin');
+$PAGE->set_pagelayout('standard');
 $PAGE->set_title(get_string('setting_assess_heading', 'local_tm_certification'));
 $PAGE->set_heading(get_string('setting_assess_heading', 'local_tm_certification'));
+dashboard_helper::prepare_shell_page();
 
 assessment_manager::seed_blueprints_from_legacy_config();
 assessment_manager::migrate_level_attendance_into_manuals();
@@ -164,24 +165,31 @@ if ($data = $form->get_data()) {
 $levels = session_manager::level_options();
 
 echo $OUTPUT->header();
+echo dashboard_helper::open_shell(get_string('setting_assess_heading', 'local_tm_certification'), '', 'assess');
+
+echo html_writer::start_div('aicc-panel');
 echo html_writer::div(get_string('assess_components_intro', 'local_tm_certification'), 'tm-cert-hint-info');
 echo html_writer::div(get_string('assess_att_per_comp_hint', 'local_tm_certification'), 'tm-cert-hint-info mb-3');
 
-echo html_writer::tag('h3', get_string('assess_section_components', 'local_tm_certification'));
+echo html_writer::tag('h3', get_string('assess_section_components', 'local_tm_certification'),
+    ['class' => 'aicc-panel__title']);
 echo html_writer::tag('h4', get_string('assess_add_edit', 'local_tm_certification'));
 $form->display();
+echo html_writer::end_div();
 
 foreach ($levels as $level => $levellabel) {
     $rows = assessment_manager::get_components($level, null, false);
-    echo html_writer::tag('h4', $levellabel);
+    echo html_writer::start_div('aicc-panel');
+    echo html_writer::tag('h4', $levellabel, ['class' => 'aicc-panel__title']);
     if (empty($rows)) {
-        echo html_writer::div(get_string('assess_empty_level', 'local_tm_certification'));
+        echo dashboard_helper::render_empty_state(get_string('assess_empty_level', 'local_tm_certification'));
         $seedurl = new moodle_url($PAGE->url, ['reseed' => $level, 'sesskey' => sesskey()]);
         echo html_writer::div(
             html_writer::link($seedurl, get_string('assess_reseed_level', 'local_tm_certification'),
-                ['class' => 'btn btn-secondary btn-sm']),
-            'mb-3'
+                ['class' => 'aicc-btn aicc-btn--ghost aicc-btn--sm']),
+            'aicc-page-actions'
         );
+        echo html_writer::end_div();
         continue;
     }
     $table = new html_table();
@@ -200,12 +208,14 @@ foreach ($levels as $level => $levellabel) {
             ?? s($row->type);
         $ops = html_writer::link(
             new moodle_url($PAGE->url, ['id' => $row->id]),
-            get_string('edit')
+            get_string('edit'),
+            ['class' => 'aicc-btn aicc-btn--ghost aicc-btn--sm']
         );
         if ((int)$row->active === 1) {
-            $ops .= ' | ' . html_writer::link(
+            $ops .= ' ' . html_writer::link(
                 new moodle_url($PAGE->url, ['deactivateid' => $row->id, 'sesskey' => sesskey()]),
-                get_string('assess_deactivate', 'local_tm_certification')
+                get_string('assess_deactivate', 'local_tm_certification'),
+                ['class' => 'aicc-btn aicc-btn--warn aicc-btn--sm']
             );
         }
         $linkdisplay = '—';
@@ -237,7 +247,9 @@ foreach ($levels as $level => $levellabel) {
             $ops,
         ];
     }
-    echo html_writer::table($table);
+    echo dashboard_helper::render_data_table($table);
+    echo html_writer::end_div(); // aicc-panel (level)
 }
 
+echo dashboard_helper::close_shell();
 echo $OUTPUT->footer();

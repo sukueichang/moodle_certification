@@ -10,9 +10,11 @@ require_once(__DIR__ . '/../classes/permissions_manager.php');
 require_once(__DIR__ . '/../classes/session_manager.php');
 require_once(__DIR__ . '/../classes/catalog_manager.php');
 require_once(__DIR__ . '/../classes/course_access_helper.php');
+require_once(__DIR__ . '/../classes/dashboard_helper.php');
 
 use local_tm_certification\catalog_manager;
 use local_tm_certification\course_access_helper;
+use local_tm_certification\dashboard_helper;
 use local_tm_certification\permissions_manager;
 use local_tm_certification\session_manager;
 
@@ -24,9 +26,10 @@ if (!permissions_manager::user_can_manage()) {
 $context = context_system::instance();
 $PAGE->set_context($context);
 $PAGE->set_url(new moodle_url('/local/tm_certification/admin/instructors.php'));
-$PAGE->set_pagelayout('admin');
+$PAGE->set_pagelayout('standard');
 $PAGE->set_title(get_string('nav_instructor_levels', 'local_tm_certification'));
 $PAGE->set_heading(get_string('nav_instructor_levels', 'local_tm_certification'));
+dashboard_helper::prepare_shell_page();
 
 $levels = session_manager::level_options();
 
@@ -74,8 +77,11 @@ $profiles = catalog_manager::get_instructor_cert_profiles(array_map(static funct
 $extendteaching = catalog_manager::instructor_extend_by_teaching();
 
 echo $OUTPUT->header();
+echo dashboard_helper::open_shell(get_string('nav_instructor_levels', 'local_tm_certification'), '', 'instructors');
 
-echo html_writer::tag('h3', get_string('setting_instr_validity_heading', 'local_tm_certification'));
+echo html_writer::start_div('aicc-panel');
+echo html_writer::tag('h3', get_string('setting_instr_validity_heading', 'local_tm_certification'),
+    ['class' => 'aicc-panel__title']);
 echo html_writer::div(get_string('setting_instr_validity_desc', 'local_tm_certification'), 'text-muted mb-3');
 echo html_writer::start_tag('form', [
     'method' => 'post',
@@ -128,30 +134,32 @@ echo html_writer::start_div('col-md-9 offset-md-3');
 echo html_writer::empty_tag('input', [
     'type' => 'submit',
     'value' => get_string('instructor_validity_save', 'local_tm_certification'),
-    'class' => 'btn btn-primary',
+    'class' => 'aicc-btn aicc-btn--primary',
 ]);
 echo html_writer::end_div();
 echo html_writer::end_div();
 echo html_writer::end_tag('form');
+echo html_writer::end_div(); // aicc-panel (validity)
 
-echo html_writer::tag('hr', '');
-echo html_writer::tag('h3', get_string('instructor_levels_section', 'local_tm_certification'));
+echo html_writer::start_div('aicc-panel');
+echo html_writer::tag('h3', get_string('instructor_levels_section', 'local_tm_certification'),
+    ['class' => 'aicc-panel__title']);
 echo html_writer::tag('p', get_string('instructor_levels_intro', 'local_tm_certification'), ['class' => 'text-muted']);
 echo html_writer::tag('p', get_string('instructor_levels_validity_hint', 'local_tm_certification'), ['class' => 'text-muted']);
 foreach ($levels as $lv => $label) {
     $months = catalog_manager::instructor_validity_months($lv);
-    echo html_writer::tag('span',
-        get_string('instructor_levels_validity_item', 'local_tm_certification', (object)[
+    echo dashboard_helper::render_pill([
+        'label' => get_string('instructor_levels_validity_item', 'local_tm_certification', (object)[
             'level' => $label,
             'months' => $months,
         ]),
-        ['class' => 'badge badge-secondary mr-1']
-    );
+        'mod' => 'dim',
+    ]) . ' ';
 }
 echo html_writer::empty_tag('br');
 echo html_writer::empty_tag('br');
 if (empty($users)) {
-    echo $OUTPUT->notification(get_string('instructor_levels_empty', 'local_tm_certification'), 'warning');
+    echo dashboard_helper::render_empty_state(get_string('instructor_levels_empty', 'local_tm_certification'));
 }
 
 foreach ($users as $u) {
@@ -192,10 +200,12 @@ foreach ($users as $u) {
     echo html_writer::end_div();
     echo html_writer::empty_tag('input', [
         'type' => 'submit',
-        'class' => 'btn btn-sm btn-primary ml-2',
+        'class' => 'aicc-btn aicc-btn--primary aicc-btn--sm ml-2',
         'value' => get_string('savechanges'),
     ]);
     echo html_writer::end_tag('form');
 }
+echo html_writer::end_div(); // aicc-panel (levels)
 
+echo dashboard_helper::close_shell();
 echo $OUTPUT->footer();

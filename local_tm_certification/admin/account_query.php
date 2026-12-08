@@ -13,8 +13,10 @@ require_once($CFG->libdir . '/adminlib.php');
 require_once(__DIR__ . '/../classes/permissions_manager.php');
 require_once(__DIR__ . '/../classes/account_query_service.php');
 require_once(__DIR__ . '/../classes/national_id_helper.php');
+require_once(__DIR__ . '/../classes/dashboard_helper.php');
 
 use local_tm_certification\account_query_service;
+use local_tm_certification\dashboard_helper;
 use local_tm_certification\permissions_manager;
 
 require_login();
@@ -23,9 +25,10 @@ require_capability('moodle/site:config', $context);
 
 $PAGE->set_context($context);
 $PAGE->set_url(new moodle_url('/local/tm_certification/admin/account_query.php'));
-$PAGE->set_pagelayout('admin');
+$PAGE->set_pagelayout('standard');
 $PAGE->set_title(get_string('nav_account_query', 'local_tm_certification'));
 $PAGE->set_heading(get_string('nav_account_query', 'local_tm_certification'));
+dashboard_helper::prepare_shell_page();
 
 $action = optional_param('action', '', PARAM_ALPHA);
 
@@ -75,30 +78,32 @@ $logs = $DB->get_records('local_tm_cert_acctqlog', null, 'timecreated DESC', '*'
 $audits = $DB->get_records('local_tm_cert_nidaudit', null, 'timecreated DESC', '*', 0, 50);
 
 echo $OUTPUT->header();
-echo $OUTPUT->heading(get_string('nav_account_query', 'local_tm_certification'));
-
-echo html_writer::div(
-    get_string('acctquery_privacy_banner', 'local_tm_certification'),
-    'alert alert-warning'
+echo dashboard_helper::open_shell(
+    get_string('nav_account_query', 'local_tm_certification'),
+    '',
+    'account_query'
 );
 
+echo dashboard_helper::render_alert(get_string('acctquery_privacy_banner', 'local_tm_certification'), 'warn');
+
 if (!$privacyacked) {
-    echo html_writer::div(
-        get_string('acctquery_privacy_ack_hint', 'local_tm_certification'),
-        'alert alert-info'
-    );
+    echo dashboard_helper::render_alert(get_string('acctquery_privacy_ack_hint', 'local_tm_certification'), 'info');
 }
+
+echo html_writer::start_div('aicc-panel');
 
 echo html_writer::tag('p',
     get_string('acctquery_effective_status', 'local_tm_certification') . ': ' .
     ($status['enabled'] ? get_string('yes') : get_string('no'))
 );
 
-echo html_writer::tag('p',
+echo html_writer::div(
     html_writer::link(
         new moodle_url('/local/tm_certification/admin/nationalid_backfill.php'),
-        get_string('nav_nationalid_backfill', 'local_tm_certification')
-    )
+        get_string('nav_nationalid_backfill', 'local_tm_certification'),
+        ['class' => 'aicc-btn aicc-btn--ghost aicc-btn--sm']
+    ),
+    'aicc-page-actions'
 );
 
 echo html_writer::start_tag('form', ['method' => 'post', 'action' => $PAGE->url->out(false)]);
@@ -137,8 +142,8 @@ echo html_writer::div(get_string('acctquery_rate_per_hour', 'local_tm_certificat
         'value' => (int)$status['ratePerHour'],
     ]));
 
-echo html_writer::tag('h3', get_string('acctquery_roles', 'local_tm_certification'));
-echo html_writer::tag('p', get_string('acctquery_roles_desc', 'local_tm_certification'));
+echo html_writer::tag('h3', get_string('acctquery_roles', 'local_tm_certification'), ['class' => 'aicc-panel__title']);
+echo html_writer::tag('p', get_string('acctquery_roles_desc', 'local_tm_certification'), ['class' => 'aicc-panel__intro']);
 foreach ($allroles as $role) {
     $id = (int)$role->id;
     echo html_writer::div(
@@ -146,14 +151,18 @@ foreach ($allroles as $role) {
     );
 }
 
+echo html_writer::start_div('aicc-page-actions');
 echo html_writer::empty_tag('input', [
     'type' => 'submit',
-    'class' => 'btn btn-primary',
+    'class' => 'aicc-btn aicc-btn--primary',
     'value' => get_string('savechanges'),
 ]);
+echo html_writer::end_div();
 echo html_writer::end_tag('form');
+echo html_writer::end_div(); // Settings panel.
 
-echo html_writer::tag('h3', get_string('acctquery_logs', 'local_tm_certification'));
+echo html_writer::start_div('aicc-panel');
+echo html_writer::tag('h3', get_string('acctquery_logs', 'local_tm_certification'), ['class' => 'aicc-panel__title']);
 $table = new html_table();
 $table->head = ['time', 'ip', 'method', 'query', 'count', 'captcha', 'rate', 'denied'];
 foreach ($logs as $log) {
@@ -168,9 +177,11 @@ foreach ($logs as $log) {
         s((string)$log->deniedreason),
     ];
 }
-echo html_writer::table($table);
+echo dashboard_helper::render_data_table($table);
+echo html_writer::end_div();
 
-echo html_writer::tag('h3', get_string('nationalid_audit_logs', 'local_tm_certification'));
+echo html_writer::start_div('aicc-panel');
+echo html_writer::tag('h3', get_string('nationalid_audit_logs', 'local_tm_certification'), ['class' => 'aicc-panel__title']);
 $atable = new html_table();
 $atable->head = ['time', 'actor', 'target', 'action', 'old', 'new', 'ip'];
 foreach ($audits as $a) {
@@ -184,6 +195,8 @@ foreach ($audits as $a) {
         s((string)$a->ip),
     ];
 }
-echo html_writer::table($atable);
+echo dashboard_helper::render_data_table($atable);
+echo html_writer::end_div();
 
+echo dashboard_helper::close_shell();
 echo $OUTPUT->footer();
