@@ -548,5 +548,10 @@ function xmldb_local_tm_certification_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026120815, 'local', 'tm_certification');
     }
 
+    if ($oldversion < 2026120816) {
+        // Hotfix: account_query role_get_names Moodle 3.10-compatible args.
+        upgrade_plugin_savepoint(true, 2026120816, 'local', 'tm_certification');
+    }
+
     return true;
 }

@@ -71,7 +71,11 @@ $nidraw = (int)get_config('local_tm_certification', account_query_service::CFG_N
 $captcharaw = get_config('local_tm_certification', account_query_service::CFG_CAPTCHA);
 $captcharaw = ($captcharaw === false || $captcharaw === '' || $captcharaw === null) ? true : ((int)$captcharaw === 1);
 
-$allroles = role_fix_names(null, true);
+// Moodle 3.10.4 lib/accesslib.php:
+//   role_get_names(context $context = null, $rolenamedisplay = ROLENAME_ALIAS, $returnmenu = null)
+//   role_fix_names($roleoptions, context $context = null, ...)
+// Never call role_fix_names(null, true) — arg2 must be context|null (TypeError).
+$allroles = role_get_names($context, ROLENAME_ORIGINAL);
 $selected = permissions_manager::parse_roleids((string)get_config('local_tm_certification', account_query_service::CFG_ROLES));
 
 $logs = $DB->get_records('local_tm_cert_acctqlog', null, 'timecreated DESC', '*', 0, 50);

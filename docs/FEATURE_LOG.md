@@ -2,6 +2,12 @@
 
 ## 進行中
 
+### 2026-12-08 — AICC P5 Hotfix U22 role_get_names（0.17.1-AICC）
+
+- 修正 `account_query.php`：`role_fix_names(null, true)` → `role_get_names($context, ROLENAME_ORIGINAL)`。
+- 根因自 0.13.2；非 P5 UI 引入。回歸：`tools/aicc_role_get_names_regression.php`。
+- **版本：** `0.17.1-AICC`（`2026120816`）。
+
 ### 2026-12-08 — AICC UI Phase 5 Admin 管理工具（0.17.0-AICC）
 
 - U10–U12、U21–U23：考場／講師授權／筆試術科／舊帳遷移／帳號查詢／身分證補登 接入 App Shell。

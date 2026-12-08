@@ -26,6 +26,16 @@
 
 ## 2026-12-08
 
+### [BUG-20261208-AICC-03] U22 帳號查詢管理無法開啟（role_fix_names TypeError）
+- **現象**  
+  `admin/account_query.php` 載入失敗：`Argument 2 passed to role_fix_names() must be an instance of context or null, boolean given`。
+- **根因**  
+  自 `0.13.2-AICC`（commit `0d03b4bb`）起誤寫 `role_fix_names(null, true)`。Moodle 3.10.4 中 `role_fix_names($roleoptions, context $context = null, …)` 的第 2 參數必須是 context；`true` 觸發 TypeError。Phase 5 僅改 UI 包裝，**未引入**此錯誤，但 P5 驗收才測到 U22。
+- **修復**  
+  改為 `role_get_names($context, ROLENAME_ORIGINAL)`（與 `permissions_manager::role_options()` 一致）；回傳帶 `localname` 的角色物件，勾選／儲存邏輯不變。
+- **預防**  
+  `tools/aicc_role_get_names_regression.php`；禁止 `role_fix_names(null, true)`／`role_get_names(..., true)` 作 arg2。
+
 ### [BUG-20261208-AICC-02] AICC shell 內 Moodle 圖示變成方框叉叉
 - **現象**  
   申請開課等表單頁：必填標記、日期選擇器日曆圖示顯示為紅／黑色方框叉叉。
