@@ -47,6 +47,12 @@ $string['dashboard_hidden_admin_hint'] = 'The certification dashboard is current
 $string['dash_view_manage'] = 'Management';
 $string['dash_view_instruct'] = 'Instructor';
 $string['dash_view_examinee'] = 'Examinee';
+$string['aicc_shell_brand_mark'] = 'AICC';
+$string['aicc_shell_brand_sub'] = 'TM Academy Certification';
+$string['aicc_shell_eyebrow'] = 'AICC Certification Platform';
+$string['aicc_shell_nav_label'] = 'AICC navigation';
+$string['aicc_shell_collapse'] = 'Collapse';
+$string['aicc_shell_expand'] = 'Expand';
 
 $string['setting_roles_heading'] = 'Logical identity ? Moodle roles';
 $string['setting_roles_intro'] = 'Map Moodle roles to logical identities. Do not hard-code role shortnames in code ? change mappings here. Users also gain access if they already have the matching capability.';

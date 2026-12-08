@@ -1,6 +1,6 @@
 <?php
 /**
- * Certification dashboard (role-dynamic shell).
+ * Certification dashboard (role-dynamic shell — AICC industrial UI preview).
  *
  * @package    local_tm_certification
  */
@@ -29,6 +29,9 @@ $context = context_system::instance();
 $PAGE->set_context($context);
 $PAGE->set_url(new moodle_url('/local/tm_certification/index.php'));
 $PAGE->set_pagelayout('standard');
+$PAGE->add_body_class('aicc-dash-page');
+$PAGE->requires->css(new moodle_url('/local/tm_certification/styles_dashboard.css'));
+$PAGE->requires->js(new moodle_url('/local/tm_certification/javascript/dashboard_shell.js'));
 
 if (!permissions_manager::is_dashboard_globally_enabled() && !permissions_manager::user_can_manage()) {
     redirect(new moodle_url('/'), get_string('error_dashboard_disabled', 'local_tm_certification'),
@@ -54,6 +57,9 @@ $PAGE->set_heading(dashboard_helper::title_for_view($view));
 $cover = dashboard_helper::cover_for_view($view);
 $levels = session_manager::level_options();
 $statusopts = application_manager::status_options();
+$navitems = dashboard_helper::shell_nav_for_view($view);
+$rolelabel = dashboard_helper::role_label_for_view($view);
+$fullname = fullname($USER);
 
 /**
  * Render session action ops for manage / instruct rows.
@@ -98,7 +104,7 @@ $render_session_row = static function(\stdClass $s) use ($levels, $render_sessio
     $subparts = array_filter([$when, $venue !== '' ? s($venue) : null, $people]);
     $sub = implode(' · ', $subparts) . ' · ' . dashboard_helper::session_status_pill($s);
 
-    $html = html_writer::start_div('tm-cert-row');
+    $html = html_writer::start_div('tm-cert-row aicc-data-row');
     $html .= html_writer::start_div();
     $html .= html_writer::div(format_string($s->name), 'tm-cert-row-name');
     $html .= html_writer::div($sub, 'tm-cert-row-sub');
@@ -110,32 +116,79 @@ $render_session_row = static function(\stdClass $s) use ($levels, $render_sessio
 
 echo $OUTPUT->header();
 
-echo html_writer::start_div('tm-cert-dash');
+echo html_writer::start_div('aicc-shell', [
+    'id' => 'aicc-shell',
+    'data-view' => $view,
+]);
 
-// Cover / head.
-echo html_writer::start_div('tm-cert-head');
-echo html_writer::start_div();
-echo html_writer::tag('h2', s($cover['title']));
-if (!empty($cover['subtitle'])) {
-    echo html_writer::div(s($cover['subtitle']), 'tm-cert-head-subtitle');
+// ——— Left nav (collapsible) ———
+echo html_writer::start_tag('aside', ['class' => 'aicc-shell__nav', 'aria-label' => get_string('aicc_shell_nav_label', 'local_tm_certification')]);
+echo html_writer::start_div('aicc-shell__brand');
+echo html_writer::div(get_string('aicc_shell_brand_mark', 'local_tm_certification'), 'aicc-shell__mark');
+echo html_writer::div(get_string('aicc_shell_brand_sub', 'local_tm_certification'), 'aicc-shell__mark-sub');
+echo html_writer::end_div();
+
+echo html_writer::start_tag('nav', ['class' => 'aicc-shell__menu']);
+foreach ($navitems as $item) {
+    $classes = 'aicc-shell__link';
+    if (!empty($item['active'])) {
+        $classes .= ' is-active';
+    }
+    echo html_writer::link($item['url'], s($item['label']), [
+        'class' => $classes,
+        'title' => $item['label'],
+    ]);
 }
+echo html_writer::end_tag('nav');
+
+echo html_writer::start_div('aicc-shell__nav-foot');
+echo html_writer::tag('button', get_string('aicc_shell_collapse', 'local_tm_certification'), [
+    'type' => 'button',
+    'class' => 'aicc-shell__toggle',
+    'id' => 'aicc-shell-toggle',
+    'aria-expanded' => 'true',
+    'aria-controls' => 'aicc-shell',
+    'data-label-collapse' => get_string('aicc_shell_collapse', 'local_tm_certification'),
+    'data-label-expand' => get_string('aicc_shell_expand', 'local_tm_certification'),
+]);
+echo html_writer::end_div();
+echo html_writer::end_tag('aside');
+
+// ——— Main column ———
+echo html_writer::start_div('aicc-shell__main');
+
+echo html_writer::start_tag('header', ['class' => 'aicc-shell__top']);
+echo html_writer::start_div('aicc-shell__top-text');
+echo html_writer::div(get_string('aicc_shell_eyebrow', 'local_tm_certification'), 'aicc-shell__eyebrow');
+echo html_writer::tag('h1', s($cover['title']), ['class' => 'aicc-shell__title']);
+$hello = !empty($cover['subtitle']) ? $cover['subtitle'] : get_string('dash_hello', 'local_tm_certification', $fullname);
+echo html_writer::div(s($hello), 'aicc-shell__hello');
+echo html_writer::end_div();
+
+echo html_writer::start_div('aicc-shell__top-meta');
+echo html_writer::span(s($rolelabel), 'aicc-shell__role');
+echo html_writer::span(s($fullname), 'aicc-shell__user');
 if (!empty($cover['badges'])) {
-    echo html_writer::start_div('tm-cert-facts');
+    echo html_writer::start_div('tm-cert-facts aicc-shell__facts');
     foreach ($cover['badges'] as $badge) {
         echo dashboard_helper::render_pill($badge);
     }
     echo html_writer::end_div();
 }
 if (!empty($cover['meta'])) {
-    $metacls = 'tm-cert-deadline';
+    $metacls = 'tm-cert-deadline aicc-shell__deadline';
     if (!empty($cover['meta_urgent'])) {
         $metacls .= ' urgent';
     }
     echo html_writer::div(s($cover['meta']), $metacls);
 }
 echo html_writer::end_div();
+echo html_writer::end_tag('header');
 
-echo html_writer::start_div('tm-cert-head-actions');
+echo html_writer::start_div('aicc-shell__work tm-cert-dash');
+
+// Quick actions strip.
+echo html_writer::start_div('aicc-actions');
 if ($view === 'manage') {
     echo html_writer::link(
         new moodle_url('/local/tm_certification/admin/edit_session.php'),
@@ -179,7 +232,6 @@ if (permissions_manager::user_can_batch_download_certs()
     );
 }
 echo html_writer::end_div();
-echo html_writer::end_div();
 
 if ($view === 'manage') {
     $pending = application_manager::get_applications(['status' => application_manager::STATUS_PENDING]);
@@ -187,27 +239,27 @@ if ($view === 'manage') {
     $openonly = session_manager::get_sessions(['status' => session_manager::STATUS_OPEN]);
     $weekcount = dashboard_helper::count_enrols_since(time() - (7 * DAYSECS));
 
-    echo html_writer::start_div('tm-cert-kpis');
+    echo html_writer::start_div('tm-cert-kpis aicc-kpis');
     echo html_writer::div(
         html_writer::div((string)count($pending), 'n')
         . html_writer::div(get_string('dash_kpi_pending', 'local_tm_certification'), 'l'),
-        'tm-cert-kpi'
+        'tm-cert-kpi aicc-kpi'
     );
     echo html_writer::div(
         html_writer::div((string)count($openonly), 'n')
         . html_writer::div(get_string('dash_kpi_open', 'local_tm_certification'), 'l'),
-        'tm-cert-kpi'
+        'tm-cert-kpi aicc-kpi'
     );
     echo html_writer::div(
         html_writer::div((string)$weekcount, 'n')
         . html_writer::div(get_string('dash_kpi_week', 'local_tm_certification'), 'l'),
-        'tm-cert-kpi'
+        'tm-cert-kpi aicc-kpi'
     );
     echo html_writer::end_div();
 
     // Pending applications.
-    echo html_writer::start_div('tm-cert-panel');
-    echo html_writer::start_div('tm-cert-ph');
+    echo html_writer::start_div('tm-cert-panel aicc-panel');
+    echo html_writer::start_div('tm-cert-ph aicc-panel__head');
     echo html_writer::tag('h3', get_string('dash_section_pending', 'local_tm_certification'));
     echo html_writer::link(
         new moodle_url('/local/tm_certification/admin/review.php'),
@@ -234,7 +286,6 @@ if ($view === 'manage') {
             }
             $level = $levels[$app->certlevel] ?? $app->certlevel;
             $sessionlabel = '[' . $level . ']' . get_string('session_name_suffix', 'local_tm_certification');
-            // Prefer stored display if present; otherwise level + venue/time.
             $when = userdate((int)$app->starttime, get_string('strftimedatetimeshort', 'langconfig'));
             $sub = $when . ($venue !== '' ? ' · ' . s($venue) : '');
             $ops = html_writer::start_div('tm-cert-ops');
@@ -277,8 +328,8 @@ if ($view === 'manage') {
     echo html_writer::end_div();
 
     // Sessions.
-    echo html_writer::start_div('tm-cert-panel');
-    echo html_writer::start_div('tm-cert-ph');
+    echo html_writer::start_div('tm-cert-panel aicc-panel');
+    echo html_writer::start_div('tm-cert-ph aicc-panel__head');
     echo html_writer::tag('h3', get_string('dash_section_sessions_manage', 'local_tm_certification'));
     echo html_writer::end_div();
     if (empty($opensessions)) {
@@ -298,8 +349,8 @@ if ($view === 'manage') {
     ]);
     $myapps = application_manager::get_applications(['applicantid' => (int)$USER->id]);
 
-    echo html_writer::start_div('tm-cert-panel');
-    echo html_writer::start_div('tm-cert-ph');
+    echo html_writer::start_div('tm-cert-panel aicc-panel');
+    echo html_writer::start_div('tm-cert-ph aicc-panel__head');
     echo html_writer::tag('h3', get_string('dash_section_my_sessions', 'local_tm_certification'));
     echo html_writer::end_div();
     if (empty($mysessions)) {
@@ -313,8 +364,8 @@ if ($view === 'manage') {
     }
     echo html_writer::end_div();
 
-    echo html_writer::start_div('tm-cert-panel');
-    echo html_writer::start_div('tm-cert-ph');
+    echo html_writer::start_div('tm-cert-panel aicc-panel');
+    echo html_writer::start_div('tm-cert-ph aicc-panel__head');
     echo html_writer::tag('h3', get_string('dash_section_my_applications', 'local_tm_certification'));
     echo html_writer::end_div();
     if (empty($myapps)) {
@@ -341,7 +392,7 @@ if ($view === 'manage') {
             $anote = trim((string)($app->applicantnote ?? ''));
             $mnote = trim((string)($app->managernote ?? ''));
 
-            echo html_writer::start_div('tm-cert-row');
+            echo html_writer::start_div('tm-cert-row aicc-data-row');
             echo html_writer::start_div();
             echo html_writer::div(s($name), 'tm-cert-row-name');
             echo html_writer::div($sub, 'tm-cert-row-sub');
@@ -391,7 +442,7 @@ if ($view === 'manage') {
         [$opshtml, $hint] = dashboard_helper::examinee_session_actions($s);
         $ops = html_writer::start_div('tm-cert-ops') . $opshtml . html_writer::end_div();
 
-        $html = html_writer::start_div('tm-cert-row');
+        $html = html_writer::start_div('tm-cert-row aicc-data-row');
         $html .= html_writer::start_div();
         $html .= html_writer::div(format_string($s->name), 'tm-cert-row-name');
         $html .= html_writer::div($sub, 'tm-cert-row-sub');
@@ -404,8 +455,8 @@ if ($view === 'manage') {
         return $html;
     };
 
-    echo html_writer::start_div('tm-cert-panel');
-    echo html_writer::start_div('tm-cert-ph');
+    echo html_writer::start_div('tm-cert-panel aicc-panel aicc-panel--accent');
+    echo html_writer::start_div('tm-cert-ph aicc-panel__head');
     echo html_writer::tag('h3', get_string('dash_section_upcoming_exams', 'local_tm_certification'));
     echo html_writer::end_div();
     if (empty($opensessions)) {
@@ -419,8 +470,8 @@ if ($view === 'manage') {
     }
     echo html_writer::end_div();
 
-    echo html_writer::start_div('tm-cert-panel');
-    echo html_writer::start_div('tm-cert-ph');
+    echo html_writer::start_div('tm-cert-panel aicc-panel');
+    echo html_writer::start_div('tm-cert-ph aicc-panel__head');
     echo html_writer::tag('h3', get_string('dash_section_past_exams', 'local_tm_certification'));
     echo html_writer::end_div();
     if (empty($endedsessions)) {
@@ -435,5 +486,8 @@ if ($view === 'manage') {
     echo html_writer::end_div();
 }
 
-echo html_writer::end_div();
+echo html_writer::end_div(); // work
+echo html_writer::end_div(); // main
+echo html_writer::end_div(); // shell
+
 echo $OUTPUT->footer();

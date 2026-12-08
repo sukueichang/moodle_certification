@@ -1,6 +1,34 @@
 ﻿# FEATURE_LOG — 檢定外掛
 
+## 進行中
+
+### 2026-12-08 — AICC Dashboard 首頁 UI 測試版（0.13.5-AICC）
+
+- **範圍：** 僅 `index.php` 登入後完整 Dashboard；其他頁面 UI／登入頁／業務邏輯不動。
+- **決策對齊：** 架構 A、導覽 C（可收合左欄）、視覺 B 工業科技風、深色框架＋淺灰工作區、字體暫定 B（Noto Sans TC / Geist / Geist Mono）。
+- **作法：** Dashboard 專屬 shell（`.aicc-shell`）＋`styles_dashboard.css`／`javascript/dashboard_shell.js`；角色內容差異維持 manage／instruct／examinee。
+- **隔離：** 分支 `feature/aicc-dashboard-ui-preview`；ZIP 明確標示 dashboard-preview，勿當正式候選版。
+- **版本／狀態：** `0.13.5-AICC`（`2026120800`）；待 Owner 預覽驗收。
+
 ## 規劃中（規格已鎖定）
+
+### 2026-12-08 — API Contract Approved + 測站安裝就緒（僅文件）
+
+- Grok 確認契約 v1.0.0／外掛 0.13.4-AICC；Theme 0.2.2 已切正式 Adapter。
+- 契約標 **Approved（2026-12-08）**；現有 ZIP 與契約一致，**不重打包**。
+- 測站外掛仍 0.12.11 → Owner 安裝 `dist/aicc/…0.13.4…zip` 後進行 C8／G7。
+
+### 2026-12-08 — Owner 確認補充規格 #36（方案 A，僅文件）
+
+- Email 查詢最多 50 筆；達標時前端提示可能未完整；不提高上限、不分頁。
+- 正式補充原規格 #2；契約 §4.3／`GROK_CONTRACT_DELTA`／追蹤矩陣已更新；移除 DECISION_NEEDED。
+- 契約仍 **PROPOSED**（待 Grok）；無程式／升版／ZIP。
+
+### 2026-12-08 — AICC API 契約對齊 Grok Mock（僅文件）
+
+- 以 Cursor `API_INTERFACE_CONTRACT.md`（v1.0.0／0.13.4-AICC）為準；新增 `GROK_CONTRACT_DELTA.md`。
+- §4.3 初稿釐清 #2 與 LIMIT 50（後由 #36 方案 A 定案）。
+- 契約仍 **PROPOSED**；無外掛升版、無重新打包。
 
 ### 2026-12-07 — AICC P1 RC2 契約交叉審查修正（0.13.4-AICC）
 

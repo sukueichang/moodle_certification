@@ -19,6 +19,98 @@ class dashboard_helper {
     }
 
     /**
+     * Human-readable role label for the active dashboard view.
+     */
+    public static function role_label_for_view(string $view): string {
+        if ($view === 'instruct') {
+            return get_string('dash_view_instruct', 'local_tm_certification');
+        }
+        if ($view === 'examinee') {
+            return get_string('dash_view_examinee', 'local_tm_certification');
+        }
+        return get_string('dash_view_manage', 'local_tm_certification');
+    }
+
+    /**
+     * Collapsible shell nav items for the full dashboard page only.
+     *
+     * @return array<int,array{key:string,label:string,url:\moodle_url,active:bool}>
+     */
+    public static function shell_nav_for_view(string $view): array {
+        require_once(__DIR__ . '/admin_menu.php');
+        require_once(__DIR__ . '/permissions_manager.php');
+
+        $homeurl = new \moodle_url('/local/tm_certification/index.php');
+        $items = [
+            [
+                'key' => 'home',
+                'label' => get_string('nav_dashboard', 'local_tm_certification'),
+                'url' => $homeurl,
+                'active' => true,
+            ],
+        ];
+
+        if ($view === 'examinee') {
+            $items[] = [
+                'key' => 'certs',
+                'label' => get_string('nav_my_certificates', 'local_tm_certification'),
+                'url' => new \moodle_url('/local/tm_certification/my_certificates.php'),
+                'active' => false,
+            ];
+            return $items;
+        }
+
+        if ($view === 'instruct') {
+            $items[] = [
+                'key' => 'apply',
+                'label' => get_string('dash_action_apply', 'local_tm_certification'),
+                'url' => new \moodle_url('/local/tm_certification/apply.php'),
+                'active' => false,
+            ];
+            $items[] = [
+                'key' => 'certs',
+                'label' => get_string('nav_my_certificates', 'local_tm_certification'),
+                'url' => new \moodle_url('/local/tm_certification/my_certificates.php'),
+                'active' => false,
+            ];
+            if (permissions_manager::user_can_batch_download_certs()) {
+                $items[] = [
+                    'key' => 'cert_batch',
+                    'label' => get_string('dash_action_cert_batch', 'local_tm_certification'),
+                    'url' => new \moodle_url('/local/tm_certification/admin/cert_batch_site.php'),
+                    'active' => false,
+                ];
+            }
+            return $items;
+        }
+
+        // Management / approve shell: reuse admin_menu visibility rules.
+        foreach (admin_menu::items() as $menuitem) {
+            if (($menuitem['group'] ?? '') !== admin_menu::GROUP_OPS) {
+                continue;
+            }
+            if (!admin_menu::user_can_see($menuitem)) {
+                continue;
+            }
+            $items[] = [
+                'key' => (string)$menuitem['key'],
+                'label' => get_string((string)$menuitem['labelkey'], 'local_tm_certification'),
+                'url' => $menuitem['url'],
+                'active' => false,
+            ];
+        }
+        if (permissions_manager::user_can_batch_download_certs()) {
+            $items[] = [
+                'key' => 'cert_batch',
+                'label' => get_string('dash_action_cert_batch', 'local_tm_certification'),
+                'url' => new \moodle_url('/local/tm_certification/admin/cert_batch_site.php'),
+                'active' => false,
+            ];
+        }
+        return $items;
+    }
+
+    /**
      * Cover summary for manage / instruct / examinee views.
      *
      * @return array{
@@ -153,7 +245,7 @@ class dashboard_helper {
 
         return [
             'title' => self::title_for_view('manage'),
-            'subtitle' => '',
+            'subtitle' => get_string('dash_hello', 'local_tm_certification', $fullname),
             'badges' => [
                 [
                     'label' => get_string('dash_badge_kpi_pending', 'local_tm_certification', $pendingn),

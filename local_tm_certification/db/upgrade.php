@@ -490,5 +490,10 @@ function xmldb_local_tm_certification_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026120704, 'local', 'tm_certification');
     }
 
+    if ($oldversion < 2026120800) {
+        // AICC Dashboard industrial UI preview (index.php shell only; no schema).
+        upgrade_plugin_savepoint(true, 2026120800, 'local', 'tm_certification');
+    }
+
     return true;
 }

@@ -62,6 +62,12 @@ $string['dashboard_hidden_admin_hint'] = '检定仪表板目前对一般使用�
 $string['dash_view_manage'] = '管理';
 $string['dash_view_instruct'] = '讲师';
 $string['dash_view_examinee'] = '学员';
+$string['aicc_shell_brand_mark'] = 'AICC';
+$string['aicc_shell_brand_sub'] = 'TM Academy 检定';
+$string['aicc_shell_eyebrow'] = 'AICC 检定平台';
+$string['aicc_shell_nav_label'] = 'AICC 导览';
+$string['aicc_shell_collapse'] = '收合';
+$string['aicc_shell_expand'] = '展开';
 
 $string['setting_roles_heading'] = '逻辑身份 ↔ Moodle 角色';
 $string['setting_roles_intro'] = '将站台上的 Moodle 角色对应到逻辑身份。请勿在程式写死角色短名——在此调整对应即可。使用者若已具备对应 capability，亦视为拥有该身份。';
