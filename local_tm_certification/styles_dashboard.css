@@ -28,10 +28,9 @@ body.aicc-dash-page #region-main > .card-body {
   padding-right: 0;
 }
 
+/* Do NOT use .aicc-shell * { font-family } — it overrides Moodle Font Awesome icons. */
 body.aicc-dash-page .aicc-shell,
-body.aicc-dash-page .aicc-shell *,
-.aicc-home-wrap .aicc-shell,
-.aicc-home-wrap .aicc-shell * {
+.aicc-home-wrap .aicc-shell {
   font-family: var(--aicc-font);
 }
 

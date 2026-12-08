@@ -2,7 +2,13 @@
 
 ## 進行中
 
-### 2026-12-08 — AICC UI Phase 4 講師／營運介面（0.16.0-AICC）
+### 2026-12-08 — AICC P4 Hotfix 圖示字體（0.16.1-AICC）
+
+- 移除 `.aicc-shell * { font-family }`；DS 恢復 `.fa`／`.icon` 之 Font Awesome stack。
+- 外觀切換文字字體不再污染 Moodle 原生圖示；見 BUG-20261208-AICC-02。
+- **版本：** `0.16.1-AICC`（`2026120814`）；ZIP `…_UI-test-P4-Hotfix_…`。
+
+### 2026-12-08 — AICC UI Phase 4 講師／營運介面（0.16.0-AICC）**【人工驗收通過；圖示 Hotfix 見 0.16.1】**
 
 - U03、U07–U09、U13–U20：申請／場次／審核／單筆＋批次報名／名冊確認／術科成績／QR／證書批次 接入 App Shell＋ops CSS。
 - Stepper／Confirm panel／dense table／sticky actions；靜態回歸 `tools/aicc_p4_ui_static_regression.php`。

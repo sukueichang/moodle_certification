@@ -20,10 +20,21 @@
 - [ ] SQL `sql_like`／`sql_concat`：變數名稱與傳入欄位一致（見 BUG-20260827-01）
 - [ ] 公開密碼復原：必須 session 綁定 opaque token + 原生 `core_login_process_password_reset`（見 BUG-20261207-AICC-01）
 - [ ] 公開個資總開關：必須搭配可驗證隱私 ack；CAPTCHA／頻率限制不可取代
+- [ ] AICC CSS：禁止 `.aicc-shell *`／`.aicc-scope *` 設定 `font-family`（會毀 Moodle／FA 圖示；見 BUG-20261208-AICC-02）
 
 ---
 
 ## 2026-12-08
+
+### [BUG-20261208-AICC-02] AICC shell 內 Moodle 圖示變成方框叉叉
+- **現象**  
+  申請開課等表單頁：必填標記、日期選擇器日曆圖示顯示為紅／黑色方框叉叉。
+- **根因**  
+  `styles_dashboard.css` 使用 `.aicc-shell * { font-family: var(--aicc-font) }`，覆寫 Font Awesome（`.fa` 繼承文字字體後 `:before` 無法顯示圖示碼點）。外觀後台切換 `--aicc-font` 時同樣會污染圖示。
+- **修復**  
+  移除萬用 `*` 字體規則；於 `design_system.css` 對 `.fa`／`.icon` 等恢復 icon font stack（`!important`）。
+- **預防**  
+  禁止對 `.aicc-shell *`／`.aicc-scope *` 設定 `font-family`；文字字體只落在容器或明確文字元件。
 
 ### [BUG-20261208-AICC-01] Moodle 上傳外掛 ZIP 驗證失敗（空 tools/）
 - **現象**  

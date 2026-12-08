@@ -538,5 +538,10 @@ function xmldb_local_tm_certification_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026120813, 'local', 'tm_certification');
     }
 
+    if ($oldversion < 2026120814) {
+        // Hotfix: stop DS font-family from overriding Moodle/FA icons.
+        upgrade_plugin_savepoint(true, 2026120814, 'local', 'tm_certification');
+    }
+
     return true;
 }

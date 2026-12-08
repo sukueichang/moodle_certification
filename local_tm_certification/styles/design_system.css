@@ -44,6 +44,67 @@ body.aicc-dash-page {
   color: var(--aicc-ink);
 }
 
+/*
+ * Protect Moodle / Font Awesome icons from Design System text fonts.
+ * Appearance admin may change --aicc-font; icons must keep icon font stacks.
+ * Never use ".aicc-shell *" with font-family.
+ */
+.aicc-scope .fa,
+.aicc-scope .fas,
+.aicc-scope .far,
+.aicc-scope .fab,
+.aicc-scope .fal,
+.aicc-scope .fad,
+.aicc-scope .icon,
+.aicc-scope i.icon,
+.aicc-scope .icon-no-margin,
+.aicc-scope .action-icon,
+.aicc-scope .fp-icon,
+.aicc-scope .loading-icon,
+.aicc-scope .form-control-feedback,
+.aicc-shell .fa,
+.aicc-shell .fas,
+.aicc-shell .far,
+.aicc-shell .fab,
+.aicc-shell .fal,
+.aicc-shell .fad,
+.aicc-shell .icon,
+.aicc-shell i.icon,
+.aicc-shell .icon-no-margin,
+.aicc-shell .action-icon,
+.aicc-shell .fp-icon,
+.aicc-shell .loading-icon,
+.aicc-shell .form-control-feedback,
+.aicc-home-wrap .fa,
+.aicc-home-wrap .icon,
+.aicc-home-wrap i.icon,
+body.aicc-dash-page .fa,
+body.aicc-dash-page .icon,
+body.aicc-dash-page i.icon {
+  /* Restore icon font only; leave weight/style to Moodle / FA rules. */
+  font-family: FontAwesome, "Font Awesome 5 Free", "Font Awesome 5 Brands",
+    "Font Awesome 6 Free", "Font Awesome 6 Brands", fontawesome !important;
+}
+
+.aicc-scope .fa:before,
+.aicc-scope .fas:before,
+.aicc-scope .far:before,
+.aicc-scope .fab:before,
+.aicc-scope .icon:before,
+.aicc-scope i.icon:before,
+.aicc-shell .fa:before,
+.aicc-shell .fas:before,
+.aicc-shell .far:before,
+.aicc-shell .fab:before,
+.aicc-shell .icon:before,
+.aicc-shell i.icon:before,
+.aicc-home-wrap .fa:before,
+.aicc-home-wrap .icon:before,
+body.aicc-dash-page .fa:before,
+body.aicc-dash-page .icon:before {
+  font-family: inherit !important;
+}
+
 /* Buttons */
 .aicc-scope .aicc-btn,
 .aicc-shell .aicc-btn {

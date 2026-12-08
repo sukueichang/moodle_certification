@@ -1,0 +1,15 @@
+AICC UI test delivery — Phase 4 Hotfix (icon fonts)
+====================================================
+Date: 2026-12-08
+Version: 0.16.1-AICC (2026120814)
+Branch: feature/aicc-dashboard-ui-preview
+Bug: BUG-20261208-AICC-02 (FA icons broken by .aicc-shell * font-family)
+
+ZIP:
+  dist/aicc/local_tm_certification_AICC_UI-test-P4-Hotfix_v0.16.1-AICC_20261208.zip
+SHA-256:
+  724c38454c0d00496c169c2365f72fd178c7528c953d0ffa9aa27daae4409119
+
+Fix: remove universal font-family; restore FontAwesome for .fa/.icon.
+Regression: tools/aicc_p4_icon_font_regression.php
+Prior P4 ZIP retained. No Phase 5. No merge to aicc/main.
