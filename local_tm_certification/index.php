@@ -14,6 +14,7 @@ require_once(__DIR__ . '/classes/enrolment_manager.php');
 require_once(__DIR__ . '/classes/assessment_manager.php');
 require_once(__DIR__ . '/classes/course_access_helper.php');
 
+use local_tm_certification\appearance_manager;
 use local_tm_certification\application_manager;
 use local_tm_certification\assessment_manager;
 use local_tm_certification\course_access_helper;
@@ -114,18 +115,24 @@ $render_session_row = static function(\stdClass $s) use ($levels, $render_sessio
     return $html;
 };
 
+require_once(__DIR__ . '/classes/appearance_manager.php');
+$brand = appearance_manager::brand_copy();
+$collapseddefault = appearance_manager::sidebar_collapsed_default();
+
 echo $OUTPUT->header();
 
-echo html_writer::start_div('aicc-shell', [
+$shellclass = 'aicc-shell aicc-scope' . ($collapseddefault ? ' is-collapsed' : '');
+echo html_writer::start_div($shellclass, [
     'id' => 'aicc-shell',
     'data-view' => $view,
+    'data-collapsed-default' => $collapseddefault ? '1' : '0',
 ]);
 
 // ——— Left nav (collapsible) ———
 echo html_writer::start_tag('aside', ['class' => 'aicc-shell__nav', 'aria-label' => get_string('aicc_shell_nav_label', 'local_tm_certification')]);
 echo html_writer::start_div('aicc-shell__brand');
-echo html_writer::div(get_string('aicc_shell_brand_mark', 'local_tm_certification'), 'aicc-shell__mark');
-echo html_writer::div(get_string('aicc_shell_brand_sub', 'local_tm_certification'), 'aicc-shell__mark-sub');
+echo html_writer::div(s($brand['mark']), 'aicc-shell__mark');
+echo html_writer::div(s($brand['sub']), 'aicc-shell__mark-sub');
 echo html_writer::end_div();
 
 echo dashboard_helper::render_shell_nav($navitems);
@@ -135,7 +142,7 @@ echo html_writer::tag('button', get_string('aicc_shell_collapse', 'local_tm_cert
     'type' => 'button',
     'class' => 'aicc-shell__toggle',
     'id' => 'aicc-shell-toggle',
-    'aria-expanded' => 'true',
+    'aria-expanded' => $collapseddefault ? 'false' : 'true',
     'aria-controls' => 'aicc-shell',
     'data-label-collapse' => get_string('aicc_shell_collapse', 'local_tm_certification'),
     'data-label-expand' => get_string('aicc_shell_expand', 'local_tm_certification'),
@@ -148,7 +155,7 @@ echo html_writer::start_div('aicc-shell__main');
 
 echo html_writer::start_tag('header', ['class' => 'aicc-shell__top']);
 echo html_writer::start_div('aicc-shell__top-text');
-echo html_writer::div(get_string('aicc_shell_eyebrow', 'local_tm_certification'), 'aicc-shell__eyebrow');
+echo html_writer::div(s($brand['eyebrow']), 'aicc-shell__eyebrow');
 echo html_writer::tag('h1', s($cover['title']), ['class' => 'aicc-shell__title']);
 $hello = !empty($cover['subtitle']) ? $cover['subtitle'] : get_string('dash_hello', 'local_tm_certification', $fullname);
 echo html_writer::div(s($hello), 'aicc-shell__hello');

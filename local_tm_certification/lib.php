@@ -36,23 +36,32 @@ function local_tm_certification_before_standard_html_head(): string {
         return '';
     }
     require_once(__DIR__ . '/classes/permissions_manager.php');
+    require_once(__DIR__ . '/classes/appearance_manager.php');
     if (!\local_tm_certification\permissions_manager::user_can_view_plugin()) {
         return '';
     }
-    // Always load both sheets for plugin viewers. Do NOT gate styles_dashboard.css on
-    // $PAGE->pagelayout here — head runs before layout is reliable on site home.
-    $href = (new moodle_url('/local/tm_certification/styles.css'))->out(false);
-    $dashhref = (new moodle_url('/local/tm_certification/styles_dashboard.css'))->out(false);
-    return html_writer::empty_tag('link', [
+    // Design System + legacy + dashboard shell. Scoped rules; no Moodle/Theme pollution.
+    $sheets = [
+        '/local/tm_certification/styles/fonts.css',
+        '/local/tm_certification/styles/design_system.css',
+        '/local/tm_certification/styles.css',
+        '/local/tm_certification/styles_dashboard.css',
+    ];
+    $out = '';
+    foreach ($sheets as $path) {
+        $href = (new moodle_url($path))->out(false);
+        $out .= html_writer::empty_tag('link', [
             'rel' => 'stylesheet',
             'type' => 'text/css',
             'href' => $href,
-        ])
-        . html_writer::empty_tag('link', [
-            'rel' => 'stylesheet',
-            'type' => 'text/css',
-            'href' => $dashhref,
         ]);
+    }
+    $out .= html_writer::tag(
+        'style',
+        \local_tm_certification\appearance_manager::css_variables_block(),
+        ['id' => 'aicc-appearance-vars']
+    );
+    return $out;
 }
 
 /**

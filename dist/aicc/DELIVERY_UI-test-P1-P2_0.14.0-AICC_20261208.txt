@@ -1,0 +1,26 @@
+AICC UI test delivery — Phase 1 + Phase 2
+========================================
+Date: 2026-12-08
+Version: 0.14.0-AICC (2026120810)
+Branch: feature/aicc-dashboard-ui-preview
+Baseline preserved: Dashboard V2 commit b7e6339 / V2 ZIP untouched
+
+ZIP:
+  dist/aicc/local_tm_certification_AICC_UI-test-P1-P2_v0.14.0-AICC_20261208.zip
+SHA-256:
+  963743f49d576793e7f58d0e6d471329be1203e9b1343c71a2bf278eaeb1f748
+Packager: tar.exe (forward-slash paths; no empty tools/)
+
+Scope:
+  P1 Design System (tokens, components, self-hosted fonts)
+  P2 Admin appearance settings (preview/apply/reset/undo)
+  Dashboard dual-entry wired to DS
+  Other business pages NOT remodeled (Phase 3+)
+
+Docs:
+  docs/aicc/DESIGN_SYSTEM.md
+  docs/aicc/APPEARANCE_ADMIN.md
+  docs/aicc/UI_UX_TRACKING.md
+  docs/aicc/TEST_EVIDENCE_P1_P2.md
+
+Do NOT merge to aicc/main. Do NOT create release tag.

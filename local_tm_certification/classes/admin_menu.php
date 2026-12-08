@@ -104,6 +104,15 @@ class admin_menu {
                 'section' => 'local_tm_certification_nationalid_backfill_ext',
             ],
             [
+                'key' => 'appearance',
+                'group' => self::GROUP_SETTINGS,
+                'labelkey' => 'nav_appearance',
+                'url' => new \moodle_url('/local/tm_certification/admin/appearance.php'),
+                'caps' => ['manage', 'siteconfig'],
+                'kind' => 'external',
+                'section' => 'local_tm_certification_appearance_ext',
+            ],
+            [
                 'key' => 'dashboard',
                 'group' => self::GROUP_SETTINGS,
                 'labelkey' => 'setting_dashboard_heading',

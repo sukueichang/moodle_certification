@@ -138,6 +138,17 @@ class dashboard_helper {
                 'icon' => 'batch',
             ];
         }
+        if (permissions_manager::user_can_manage()
+                || has_capability('moodle/site:config', \context_system::instance())) {
+            $items[] = [
+                'key' => 'appearance',
+                'label' => get_string('nav_appearance', 'local_tm_certification'),
+                'url' => new \moodle_url('/local/tm_certification/admin/appearance.php'),
+                'active' => false,
+                'group' => 'settings',
+                'icon' => 'default',
+            ];
+        }
         return $items;
     }
 
@@ -157,6 +168,7 @@ class dashboard_helper {
             'personal' => get_string('aicc_nav_group_personal', 'local_tm_certification'),
             'ops' => get_string('aicc_nav_group_ops', 'local_tm_certification'),
             'certs' => get_string('aicc_nav_group_certs', 'local_tm_certification'),
+            'settings' => get_string('aicc_nav_group_settings', 'local_tm_certification'),
         ];
 
         $out = \html_writer::start_tag('nav', ['class' => 'aicc-shell__menu']);
@@ -396,10 +408,16 @@ class dashboard_helper {
             ? $cover['subtitle']
             : get_string('dash_hello', 'local_tm_certification', $fullname);
 
-        $out = \html_writer::start_div('tm-cert-home-dashboard-wrapper aicc-home-wrap');
-        $out .= \html_writer::start_div('aicc-shell aicc-shell--home', [
+        require_once(__DIR__ . '/appearance_manager.php');
+        $brand = appearance_manager::brand_copy();
+        $collapseddefault = appearance_manager::sidebar_collapsed_default() ? '1' : '0';
+
+        $out = \html_writer::start_div('tm-cert-home-dashboard-wrapper aicc-home-wrap aicc-scope');
+        $shellclass = 'aicc-shell aicc-shell--home' . ($collapseddefault === '1' ? ' is-collapsed' : '');
+        $out .= \html_writer::start_div($shellclass, [
             'id' => 'aicc-shell-home',
             'data-view' => $view,
+            'data-collapsed-default' => $collapseddefault,
         ]);
 
         // Left nav.
@@ -408,8 +426,8 @@ class dashboard_helper {
             'aria-label' => get_string('aicc_shell_nav_label', 'local_tm_certification'),
         ]);
         $out .= \html_writer::start_div('aicc-shell__brand');
-        $out .= \html_writer::div(get_string('aicc_shell_brand_mark', 'local_tm_certification'), 'aicc-shell__mark');
-        $out .= \html_writer::div(get_string('aicc_shell_brand_sub', 'local_tm_certification'), 'aicc-shell__mark-sub');
+        $out .= \html_writer::div(s($brand['mark']), 'aicc-shell__mark');
+        $out .= \html_writer::div(s($brand['sub']), 'aicc-shell__mark-sub');
         $out .= \html_writer::end_div();
         $out .= self::render_shell_nav($navitems);
         $out .= \html_writer::start_div('aicc-shell__nav-foot');
@@ -417,7 +435,7 @@ class dashboard_helper {
             'type' => 'button',
             'class' => 'aicc-shell__toggle',
             'id' => 'aicc-shell-home-toggle',
-            'aria-expanded' => 'true',
+            'aria-expanded' => ($collapseddefault === '1' ? 'false' : 'true'),
             'aria-controls' => 'aicc-shell-home',
             'data-label-collapse' => get_string('aicc_shell_collapse', 'local_tm_certification'),
             'data-label-expand' => get_string('aicc_shell_expand', 'local_tm_certification'),
@@ -429,7 +447,7 @@ class dashboard_helper {
         $out .= \html_writer::start_div('aicc-shell__main');
         $out .= \html_writer::start_tag('header', ['class' => 'aicc-shell__top']);
         $out .= \html_writer::start_div('aicc-shell__top-text');
-        $out .= \html_writer::div(get_string('aicc_shell_eyebrow', 'local_tm_certification'), 'aicc-shell__eyebrow');
+        $out .= \html_writer::div(s($brand['eyebrow']), 'aicc-shell__eyebrow');
         $out .= \html_writer::tag('h2', s($cover['title']), ['class' => 'aicc-shell__title']);
         $out .= \html_writer::div(s($hello), 'aicc-shell__hello');
         $out .= \html_writer::end_div();

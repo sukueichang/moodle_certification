@@ -33,8 +33,20 @@
         try {
             window.localStorage.setItem(STORAGE_KEY, collapsed ? '1' : '0');
         } catch (e) {
-            // Ignore storage failures (private mode / blocked).
+            // Ignore storage failures.
         }
+    }
+
+    function readInitialCollapsed(shell) {
+        try {
+            var stored = window.localStorage.getItem(STORAGE_KEY);
+            if (stored === '1' || stored === '0') {
+                return stored === '1';
+            }
+        } catch (e) {
+            // fall through
+        }
+        return shell.getAttribute('data-collapsed-default') === '1';
     }
 
     function bindShell(shellId, toggleId) {
@@ -44,13 +56,7 @@
             return;
         }
 
-        var collapsed = false;
-        try {
-            collapsed = window.localStorage.getItem(STORAGE_KEY) === '1';
-        } catch (e) {
-            collapsed = false;
-        }
-        applyCollapsed(shell, toggle, collapsed);
+        applyCollapsed(shell, toggle, readInitialCollapsed(shell));
 
         if (!toggle.getAttribute('data-aicc-bound')) {
             toggle.setAttribute('data-aicc-bound', '1');
@@ -66,7 +72,6 @@
     }
 
     ready(init);
-    // Home injection may move DOM after first paint.
     setTimeout(init, 300);
     setTimeout(init, 900);
 })();

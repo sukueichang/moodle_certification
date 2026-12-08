@@ -2,7 +2,7 @@
 
 | 欄位 | 內容 |
 |------|------|
-| 文件狀態 | **盤點完成，待 Owner 確認改版範圍** |
+| 文件狀態 | **規格已鎖定；P1＋P2 開發中／見 UI_UX_TRACKING.md** |
 | 盤點基準程式 | 分支 `feature/aicc-dashboard-ui-preview`／Commit `b7e6339` |
 | 設計基準 UI | Dashboard Preview **V2**（`0.13.8-AICC`／`2026120803`） |
 | 基準 ZIP | `dist/aicc/local_tm_certification_AICC_dashboard-preview-V2_v0.13.8-AICC_20261208.zip` |

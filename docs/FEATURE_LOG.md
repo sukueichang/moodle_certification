@@ -2,6 +2,14 @@
 
 ## 進行中
 
+### 2026-12-08 — AICC UI Phase 1＋2（0.14.0-AICC）
+
+- **P1：** 共用 Design System（tokens／元件／站內 WOFF2）、統一 CSS 來源、Dashboard 雙入口接入。
+- **P2：** Admin「外觀與設計系統」後台（即時預覽／套用／原廠／復原／sanitize）；單一 JSON 全角色共用。
+- **文件：** `docs/aicc/DESIGN_SYSTEM.md`、`APPEARANCE_ADMIN.md`、`UI_UX_TRACKING.md`。
+- **隔離：** 分支 `feature/aicc-dashboard-ui-preview`；ZIP `…_UI-test-P1-P2_…`；不覆蓋 V2 ZIP；不併 `aicc/main`。
+- **版本：** `0.14.0-AICC`（`2026120810`）；待 Owner 驗收後再開 Phase 3。
+
 ### 2026-12-08 — AICC 全站 UI/UX 盤點（僅文件）
 
 - Owner 接受 Dashboard V2 為設計基準；產出 `docs/aicc/UI_UX_INVENTORY.md`（20 外掛頁＋子介面／DS／分期／Grok 邊界）。

@@ -510,5 +510,18 @@ function xmldb_local_tm_certification_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026120803, 'local', 'tm_certification');
     }
 
+    if ($oldversion < 2026120810) {
+        // P1 Design System + P2 appearance admin (config JSON; no schema).
+        if (get_config('local_tm_certification', 'appearance_settings') === false) {
+            require_once(__DIR__ . '/../classes/appearance_manager.php');
+            set_config(
+                'appearance_settings',
+                json_encode(\local_tm_certification\appearance_manager::defaults()),
+                'local_tm_certification'
+            );
+        }
+        upgrade_plugin_savepoint(true, 2026120810, 'local', 'tm_certification');
+    }
+
     return true;
 }
