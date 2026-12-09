@@ -993,6 +993,7 @@ $string['appearance_density_comfortable'] = 'Comfortable';
 $string['appearance_density_compact'] = 'Compact';
 $string['appearance_motion'] = 'Enable motion / transitions';
 $string['appearance_motion_ms'] = 'Transition duration (ms)';
+$string['appearance_btn_replay_motion'] = 'Replay animation';
 $string['appearance_btn_apply'] = 'Apply settings';
 $string['appearance_btn_reset'] = 'Restore factory defaults';
 $string['appearance_btn_undo'] = 'Undo last change';

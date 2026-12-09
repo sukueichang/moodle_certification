@@ -308,7 +308,83 @@ body.aicc-login-page {
   margin-top: 1rem;
   display: flex;
   flex-wrap: wrap;
+  align-items: stretch;
   gap: 0.45rem;
+}
+
+/* Unify query (button) + forgot (anchor) — identical type, size, chrome, states */
+.aicc-login__links .aicc-btn,
+.aicc-login__links a.aicc-btn,
+.aicc-login__links button.aicc-btn {
+  box-sizing: border-box !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-height: 34px !important;
+  height: 34px !important;
+  padding: 0 12px !important;
+  margin: 0 !important;
+  border-radius: var(--aicc-radius, 10px) !important;
+  border: 1px solid #b7c9d1 !important;
+  background: #fff !important;
+  color: var(--aicc-blue, #005f7e) !important;
+  font-family: inherit !important;
+  font-size: 0.82rem !important;
+  font-weight: var(--aicc-fw-bold, 700) !important;
+  line-height: 1.2 !important;
+  letter-spacing: normal !important;
+  text-decoration: none !important;
+  text-align: center !important;
+  white-space: nowrap;
+  box-shadow: none !important;
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  cursor: pointer;
+  transition: background var(--aicc-motion, 320ms) var(--aicc-ease, ease),
+    border-color var(--aicc-motion, 320ms) var(--aicc-ease, ease),
+    color var(--aicc-motion, 320ms) var(--aicc-ease, ease);
+}
+
+.aicc-login__links .aicc-btn:hover,
+.aicc-login__links .aicc-btn:focus,
+.aicc-login__links a.aicc-btn:hover,
+.aicc-login__links a.aicc-btn:focus,
+.aicc-login__links button.aicc-btn:hover,
+.aicc-login__links button.aicc-btn:focus {
+  border-color: var(--aicc-blue, #005f7e) !important;
+  background: #eef6f9 !important;
+  color: var(--aicc-blue-deep, #00485f) !important;
+  text-decoration: none !important;
+  outline: none;
+}
+
+.aicc-login__links .aicc-btn:focus-visible,
+.aicc-login__links a.aicc-btn:focus-visible,
+.aicc-login__links button.aicc-btn:focus-visible {
+  outline: 2px solid var(--aicc-blue-mid, #0a7a9c);
+  outline-offset: 2px;
+}
+
+.aicc-login__links .aicc-btn:disabled,
+.aicc-login__links .aicc-btn[disabled] {
+  opacity: 0.55;
+  cursor: default;
+  pointer-events: none;
+}
+
+@media (max-width: 480px) {
+  .aicc-login__links {
+    flex-direction: column;
+  }
+
+  .aicc-login__links .aicc-btn,
+  .aicc-login__links a.aicc-btn,
+  .aicc-login__links button.aicc-btn {
+    width: 100%;
+    min-height: 40px !important;
+    height: 40px !important;
+    font-size: 0.86rem !important;
+  }
 }
 
 .aicc-login__footer {

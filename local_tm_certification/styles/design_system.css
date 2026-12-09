@@ -147,6 +147,22 @@ body.aicc-dash-page .icon:before {
   border-color: #b7c9d1 !important;
   color: var(--aicc-blue) !important;
 }
+.aicc-scope .aicc-btn--ghost:hover,
+.aicc-scope .aicc-btn--ghost:focus,
+.aicc-shell .aicc-btn--ghost:hover,
+.aicc-shell .aicc-btn--ghost:focus,
+.aicc-scope a.aicc-btn--ghost:hover,
+.aicc-scope a.aicc-btn--ghost:focus {
+  border-color: var(--aicc-blue) !important;
+  background: #eef6f9 !important;
+  color: var(--aicc-blue-deep) !important;
+  text-decoration: none !important;
+}
+.aicc-scope .aicc-btn--ghost:focus-visible,
+.aicc-shell .aicc-btn--ghost:focus-visible {
+  outline: 2px solid var(--aicc-blue-mid);
+  outline-offset: 2px;
+}
 .aicc-scope .aicc-btn--warn,
 .aicc-shell .aicc-btn--warn {
   background: #fff8ef !important;

@@ -991,6 +991,7 @@ $string['appearance_density_comfortable'] = '舒適';
 $string['appearance_density_compact'] = '緊湊';
 $string['appearance_motion'] = '啟用轉場動畫';
 $string['appearance_motion_ms'] = '轉場時間（ms）';
+$string['appearance_btn_replay_motion'] = '重播動畫';
 $string['appearance_btn_apply'] = '確認套用';
 $string['appearance_btn_reset'] = '恢復原廠預設';
 $string['appearance_btn_undo'] = '復原上一次設定';

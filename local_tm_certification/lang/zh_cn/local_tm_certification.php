@@ -977,6 +977,7 @@ $string['appearance_density_comfortable'] = '舒适';
 $string['appearance_density_compact'] = '紧凑';
 $string['appearance_motion'] = '启用转场动画';
 $string['appearance_motion_ms'] = '转场时间（ms）';
+$string['appearance_btn_replay_motion'] = '重播动画';
 $string['appearance_btn_apply'] = '确认套用';
 $string['appearance_btn_reset'] = '恢复原厂预设';
 $string['appearance_btn_undo'] = '复原上一次设定';

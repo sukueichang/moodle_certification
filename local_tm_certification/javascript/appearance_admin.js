@@ -296,7 +296,19 @@
 
         var galleries = preview.querySelectorAll('[data-pv-cert-gallery]');
         for (var gi = 0; gi < galleries.length; gi++) {
-            galleries[gi].style.display = certsOn ? '' : 'none';
+            galleries[gi].style.setProperty('--aicc-cert-thumb-w', certThumb + 'px');
+            if (certsOn) {
+                galleries[gi].style.removeProperty('display');
+                galleries[gi].removeAttribute('hidden');
+                galleries[gi].classList.remove('is-hidden');
+            } else {
+                galleries[gi].style.display = 'none';
+            }
+            var cards = galleries[gi].querySelectorAll('.aicc-cert-gallery__card');
+            for (var ci = 0; ci < cards.length; ci++) {
+                cards[ci].style.maxWidth = certThumb + 'px';
+                cards[ci].style.width = '100%';
+            }
         }
 
         var mark = $('pv-mark');
@@ -313,6 +325,40 @@
         }
 
         applyLoginPreview();
+
+        // Auto-replay when motion settings change so Admin sees duration live.
+        var motionKey = (motionOn ? '1' : '0') + ':' + motionMs;
+        if (typeof applyPreview._lastMotionKey !== 'undefined' && applyPreview._lastMotionKey !== motionKey) {
+            replayMotionPreview();
+        }
+        applyPreview._lastMotionKey = motionKey;
+    }
+
+    function replayMotionPreview() {
+        var preview = $('aicc-appearance-preview');
+        var mode = $('aicc-appearance-preview-mode');
+        if (!preview || !mode) {
+            return;
+        }
+        // Motion preview runs on dashboard chrome; switch if needed.
+        if (!mode.classList.contains('is-dash')) {
+            setPreviewMode('dash');
+        }
+        preview.classList.remove('is-motion-replay');
+        // Force reflow so re-adding the class restarts CSS animations.
+        void preview.offsetWidth;
+        preview.classList.add('is-motion-replay');
+        var ms = parseInt(val('ap_motion_ms', '320'), 10);
+        if (isNaN(ms) || ms < 0) {
+            ms = 320;
+        }
+        if (val('ap_motion_enabled', '1') !== '1') {
+            ms = 0;
+        }
+        window.clearTimeout(replayMotionPreview._timer);
+        replayMotionPreview._timer = window.setTimeout(function () {
+            preview.classList.remove('is-motion-replay');
+        }, Math.max(120, ms + Math.round(ms * 0.4) + 80));
     }
 
     function shadowCss(name) {
@@ -551,6 +597,12 @@
                 if (key === 'login') {
                     applyLoginPreview();
                 }
+                if (key === 'certs') {
+                    setPreviewRole('examinee');
+                }
+                if (key === 'motion') {
+                    replayMotionPreview();
+                }
             });
         }
     }
@@ -688,6 +740,14 @@
         form.addEventListener('input', refresh);
         form.addEventListener('change', refresh);
         refresh();
+
+        var replayBtn = $('aicc-appearance-replay-motion');
+        if (replayBtn) {
+            replayBtn.addEventListener('click', function (ev) {
+                ev.preventDefault();
+                replayMotionPreview();
+            });
+        }
 
         var resetBtn = $('aicc-appearance-reset');
         if (resetBtn) {

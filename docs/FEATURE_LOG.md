@@ -2,6 +2,15 @@
 
 ## 進行中
 
+### 2026-12-09 — AICC Phase 9 UI/UX 收斂＋正式命名 ZIP（0.21.4-AICC）**【進行中・未結案】**
+
+- 登入頁「查詢我的帳號／忘記密碼」按鈕樣式統一（button／anchor）。
+- Appearance 移除「開啟儀表板」；保留套用／重置／復原／dirty。
+- 我的證書即時預覽：縮圖寬度、啟停、示範證書、切分頁自動學員預覽。
+- 動畫即時預覽＋「重播動畫」；與 `--aicc-motion` 共用參數。
+- 正式 ZIP：`local_tm_certification_AICC_v0.21.4.zip`；清理舊開發 ZIP，暫留 Login-Rollback。
+- **版本：** `0.21.4-AICC`（`2026120914`）。不合併 aicc/main、不建正式 Tag、不宣告結案。
+
 ### 2026-12-09 — AICC Phase 9 忘記密碼獨立＋語系 Session 同步（0.21.3-AICC）**【進行中・未結案】**
 
 - 「查詢我的帳號」仍受 U22；「忘記密碼」改連 Moodle `/login/forgot_password.php`，U22 關閉時仍顯示。

@@ -133,7 +133,6 @@ if ($action !== '' && confirm_sesskey()) {
 
 $loginstatus = login_page_manager::status();
 
-$dashurl = dashboard_helper::dashboard_landing_url();
 $hasprev = appearance_manager::get_previous_settings() !== null;
 $fontcatalog = appearance_manager::font_catalog_for_js();
 $resetconfirm = get_string('appearance_reset_confirm', 'local_tm_certification');
@@ -289,10 +288,6 @@ if ($hasprev) {
         'id' => 'aicc-appearance-undo',
     ]);
 }
-echo html_writer::link($dashurl, get_string('appearance_open_dashboard', 'local_tm_certification'), [
-    'class' => 'aicc-btn aicc-btn--ghost aicc-btn--sm',
-    'target' => '_blank',
-]);
 echo html_writer::end_div();
 
 // Hidden reset / undo forms (toolbar buttons target via form=).
@@ -700,6 +695,13 @@ echo html_writer::end_div();
 echo html_writer::end_div();
 echo $sliderfield('motion_ms', get_string('appearance_motion_ms', 'local_tm_certification'),
     (int)$settings['motion_ms'], 0, 800, 20);
+echo html_writer::start_div('aicc-appearance-field');
+echo html_writer::tag('button', get_string('appearance_btn_replay_motion', 'local_tm_certification'), [
+    'type' => 'button',
+    'class' => 'aicc-btn aicc-btn--ghost aicc-btn--sm',
+    'id' => 'aicc-appearance-replay-motion',
+]);
+echo html_writer::end_div();
 echo html_writer::end_div();
 
 echo html_writer::end_tag('form');
@@ -859,14 +861,27 @@ foreach ($rolepanels as $role => $panel) {
         echo html_writer::div(get_string('dash_certs_gallery_heading', 'local_tm_certification'),
             'tm-cert-home-section-label aicc-cert-gallery__heading');
         echo html_writer::start_div('aicc-cert-gallery__grid');
-        foreach ([
-            [get_string('level_basic', 'local_tm_certification'), '2026-01-12'],
-            [get_string('level_intermediate', 'local_tm_certification'), '2026-06-03'],
-        ] as $sample) {
+        $demosamples = [
+            [get_string('level_basic', 'local_tm_certification'), '2026-01-12', '#005f7e'],
+            [get_string('level_intermediate', 'local_tm_certification'), '2026-06-03', '#74b42a'],
+        ];
+        foreach ($demosamples as $sample) {
+            $demotitle = s($sample[0]);
+            $democolor = $sample[2];
+            // Decorative sample only — no personal data.
+            $demosvg = '<svg class="aicc-cert-gallery__demo" viewBox="0 0 400 283" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Demo">'
+                . '<rect width="400" height="283" fill="#f4f7f9"/>'
+                . '<rect x="14" y="14" width="372" height="255" fill="none" stroke="' . $democolor . '" stroke-width="3"/>'
+                . '<rect x="22" y="22" width="356" height="239" fill="none" stroke="#c2d0d7" stroke-width="1"/>'
+                . '<text x="200" y="58" text-anchor="middle" font-size="13" fill="#4f646e" font-family="sans-serif">SAMPLE CERTIFICATE</text>'
+                . '<text x="200" y="108" text-anchor="middle" font-size="22" fill="' . $democolor . '" font-family="sans-serif" font-weight="700">' . $demotitle . '</text>'
+                . '<text x="200" y="140" text-anchor="middle" font-size="12" fill="#102028" font-family="sans-serif">Demo Candidate</text>'
+                . '<line x1="120" y1="168" x2="280" y2="168" stroke="#c2d0d7" stroke-width="1"/>'
+                . '<circle cx="200" cy="210" r="22" fill="none" stroke="' . $democolor . '" stroke-width="2"/>'
+                . '<text x="200" y="214" text-anchor="middle" font-size="9" fill="' . $democolor . '" font-family="sans-serif">DEMO</text>'
+                . '</svg>';
             echo html_writer::start_div('aicc-cert-gallery__card');
-            echo html_writer::div('', 'aicc-cert-gallery__media aicc-cert-gallery__img-fallback pv-cert-silhouette', [
-                'aria-hidden' => 'true',
-            ]);
+            echo html_writer::div($demosvg, 'aicc-cert-gallery__media', ['aria-hidden' => 'true']);
             echo html_writer::div(
                 html_writer::div(s($sample[0]), 'aicc-cert-gallery__level')
                 . html_writer::div(s($sample[1]), 'aicc-cert-gallery__date'),
