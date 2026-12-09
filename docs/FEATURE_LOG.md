@@ -2,6 +2,14 @@
 
 ## 進行中
 
+### 2026-12-09 — AICC Phase 8 Hotfix：Ghostscript CLI 縮圖備援（0.19.1-AICC）
+
+- Owner VM：CentOS 8／PHP 7.2／無 Imagick／GS 9.25 於 `/bin/gs`。
+- 保留 Imagick；不可用時備援固定路徑 GS CLI（`-dSAFER`、timeout、暫存清理、15 MiB、失敗 TTL 快取）。
+- 不以「9.25 存在」判定安全；診斷讀 RPM RELEASE 並提示 CESA/RHSA。
+- CLI：`local/tm_certification/cli/diagnose_cert_thumbnails.php`（含 `--probe-pdf`／`--issueid`）。
+- **版本：** `0.19.1-AICC`（`2026120901`）；覆寫 RC ZIP。不改 VM／不安裝套件。
+
 ### 2026-12-08 — AICC UI Phase 8「我的證書」儀表板展示（0.19.0-AICC）
 
 - 學員／講師儀表板：已核發證書卡片（等級＋核發日）；點擊→`my_certificates.php`；零張不渲染。
