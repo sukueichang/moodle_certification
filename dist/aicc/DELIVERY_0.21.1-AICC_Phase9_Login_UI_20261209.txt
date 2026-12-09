@@ -1,6 +1,7 @@
 AICC Phase 9 — Login UI / Appearance fix (NOT Phase 9 closed)
 
 Branch:  feature/aicc-login-phase9
+Commit:  fea9ee2c679139bd4dfce52914e7b20f408a8a77
 Restore: tag aicc-pre-phase9-0.20.0
 
 Plugin Login-RC (updated):
