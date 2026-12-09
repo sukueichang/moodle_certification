@@ -1,6 +1,7 @@
 ﻿適用站台: AICC
 說明: Phase 9 最終 UI/UX（登入按鈕一致、Appearance 儀表板捷徑移除、證書／動畫即時預覽）。正式命名 ZIP；非正式 Release。
 外掛版本: 0.21.4-AICC (2026120914)
+外掛程式 Commit: 474a0015b7bbc4fc2c198ecefcbc55daecb2a8ba
 ZIP: local_tm_certification_AICC_v0.21.4.zip
 路徑: C:\Users\waylon.su\Desktop\tm_course_registration\Moodle certification plugin\dist\aicc\local_tm_certification_AICC_v0.21.4.zip
 大小: 3542775 bytes

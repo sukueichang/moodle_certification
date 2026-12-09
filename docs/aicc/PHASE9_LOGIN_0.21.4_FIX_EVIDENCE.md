@@ -30,3 +30,8 @@ Both `查詢我的帳號` (BUTTON) and `忘記密碼` (A): height 34px, padding 
 - SHA-256: 030ef925d76a8f86da7171e9e3774faedcc8b052e0edfb8fdf99a10d29bdeea1
 - Size: 3542775
 - BACKSLASH_ENTRIES: 0
+
+## Commit
+
+474a0015b7bbc4fc2c198ecefcbc55daecb2a8ba
+
