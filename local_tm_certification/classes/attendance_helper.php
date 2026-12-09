@@ -289,17 +289,24 @@ class attendance_helper {
         $DB->set_field('attendance_sessions', 'lasttakenby', $takenby, ['id' => $attsessid]);
         $DB->set_field('attendance_sessions', 'timemodified', $now, ['id' => $attsessid]);
 
-        self::sync_attendance_gradebook($attendanceid, $userid);
+        self::sync_binary_attendance_grade_for_user($attendanceid, $userid);
 
         $out['ok'] = true;
         return $out;
     }
 
     /**
-     * Recalculate mod_attendance gradebook row for one user (best-effort).
-     * Mirrors the post-save step in mod_attendance when staff take attendance in the UI.
+     * Binary grade sync after log write: ≥1 semantic Present on this activity → Full marks;
+     * otherwise → 0. Writes the existing Attendance grade item via grade_update.
+     * Does not use attendance_update_users_grade (native averaging).
+     *
+     * @param int $courseid Optional; 0 = read from attendance.course
      */
-    public static function sync_attendance_gradebook(int $attendanceid, int $userid): void {
+    public static function sync_binary_attendance_grade_for_user(
+        int $attendanceid,
+        int $userid,
+        int $courseid = 0
+    ): void {
         global $CFG, $DB;
 
         if ($attendanceid <= 0 || $userid <= 0) {
@@ -307,29 +314,97 @@ class attendance_helper {
         }
 
         $attendance = $DB->get_record('attendance', ['id' => $attendanceid]);
-        if (!$attendance || empty($attendance->grade)) {
+        if (!$attendance) {
             return;
         }
 
-        $locallib = $CFG->dirroot . '/mod/attendance/locallib.php';
-        if (!is_readable($locallib)) {
-            debugging('local_tm_certification: mod/attendance/locallib.php missing; gradebook not synced',
-                DEBUG_DEVELOPER);
+        $raw = self::compute_binary_attendance_rawgrade($attendance, $userid);
+        if ($raw === null) {
             return;
         }
-        require_once($locallib);
 
-        if (!function_exists('attendance_update_users_grade')) {
-            debugging('local_tm_certification: attendance_update_users_grade() missing; gradebook not synced',
-                DEBUG_DEVELOPER);
+        if ($courseid <= 0) {
+            $courseid = (int)$attendance->course;
+        }
+        if ($courseid <= 0) {
             return;
         }
+
+        require_once($CFG->libdir . '/gradelib.php');
+
+        $grade = (object)[
+            'userid' => $userid,
+            'rawgrade' => $raw,
+        ];
 
         try {
-            attendance_update_users_grade($attendance, [$userid]);
+            grade_update(
+                'mod/attendance',
+                $courseid,
+                'mod',
+                'attendance',
+                $attendanceid,
+                0,
+                [$userid => $grade]
+            );
         } catch (\Throwable $e) {
-            debugging('local_tm_certification attendance grade sync: ' . $e->getMessage(), DEBUG_DEVELOPER);
+            debugging('local_tm_certification binary attendance grade: ' . $e->getMessage(), DEBUG_DEVELOPER);
         }
+    }
+
+    /**
+     * Full marks (attendance.grade) or 0.0, or null when activity has no numeric grade.
+     *
+     * @param \stdClass $attendance Row from {attendance}
+     * @return float|null
+     */
+    public static function compute_binary_attendance_rawgrade(\stdClass $attendance, int $userid): ?float {
+        $max = isset($attendance->grade) ? (float)$attendance->grade : 0.0;
+        if ($max <= 0) {
+            return null;
+        }
+        $aid = (int)$attendance->id;
+        if ($aid <= 0 || $userid <= 0) {
+            return null;
+        }
+        return self::user_has_present_on_attendance_activity($aid, $userid) ? $max : 0.0;
+    }
+
+    /**
+     * Whether the learner currently has ≥1 semantic 〔參〕/Present log on this attendance instance.
+     */
+    public static function user_has_present_on_attendance_activity(int $attendanceid, int $userid): bool {
+        global $DB;
+
+        if ($attendanceid <= 0 || $userid <= 0) {
+            return false;
+        }
+
+        $presentids = self::present_status_ids($attendanceid);
+        if (empty($presentids)) {
+            return false;
+        }
+
+        list($insql, $params) = $DB->get_in_or_equal($presentids, SQL_PARAMS_NAMED, 'st');
+        $params['userid'] = $userid;
+        $params['aid'] = $attendanceid;
+
+        return $DB->record_exists_sql(
+            "SELECT 1
+               FROM {attendance_log} l
+               JOIN {attendance_sessions} s ON s.id = l.sessionid
+              WHERE l.studentid = :userid
+                AND s.attendanceid = :aid
+                AND l.statusid {$insql}",
+            $params
+        );
+    }
+
+    /**
+     * @deprecated Use sync_binary_attendance_grade_for_user. Kept as alias for callers.
+     */
+    public static function sync_attendance_gradebook(int $attendanceid, int $userid): void {
+        self::sync_binary_attendance_grade_for_user($attendanceid, $userid);
     }
 
     /**
@@ -453,53 +528,89 @@ class attendance_helper {
      * @return int[]
      */
     public static function present_status_ids(int $attendanceid): array {
+        return self::status_ids_for_semantic($attendanceid, true);
+    }
+
+    /**
+     * All status ids that count as 〔缺〕/Absent for an attendance activity.
+     *
+     * @return int[]
+     */
+    public static function absent_status_ids(int $attendanceid): array {
+        return self::status_ids_for_semantic($attendanceid, false);
+    }
+
+    /**
+     * Whether a status row is semantic Present (〔參〕).
+     * Target Status Set confirmed: 〔參〕／〔缺〕 only.
+     */
+    public static function status_row_is_present(\stdClass $row): bool {
+        $acronym = trim((string)($row->acronym ?? ''));
+        foreach (['參', 'PR', 'Pr', 'P', 'Present', '出席'] as $want) {
+            if (strcasecmp($acronym, $want) === 0) {
+                return true;
+            }
+        }
+        $desc = trim((string)($row->description ?? ''));
+        $descl = \core_text::strtolower($desc);
+        return $desc === '出席' || $desc === '參' || $descl === 'present'
+            || strpos($desc, '〔參〕') !== false;
+    }
+
+    /**
+     * Whether a status row is semantic Absent (〔缺〕).
+     */
+    public static function status_row_is_absent(\stdClass $row): bool {
+        $acronym = trim((string)($row->acronym ?? ''));
+        foreach (['缺', 'Ab', 'Absent', 'A', '缺席'] as $want) {
+            if (strcasecmp($acronym, $want) === 0) {
+                return true;
+            }
+        }
+        $desc = trim((string)($row->description ?? ''));
+        $descl = \core_text::strtolower($desc);
+        return $desc === '缺席' || $desc === '缺' || $descl === 'absent'
+            || strpos($desc, '〔缺〕') !== false;
+    }
+
+    /**
+     * @return int[]
+     */
+    private static function status_ids_for_semantic(int $attendanceid, bool $present): array {
         global $DB;
 
         if ($attendanceid <= 0) {
             return [];
         }
 
-        $ids = [];
-
         $rows = $DB->get_records('attendance_statuses', [
             'attendanceid' => $attendanceid,
             'deleted' => 0,
         ]);
         if (empty($rows)) {
-            return $ids;
+            return [];
         }
 
-        $acronyms = ['參', 'PR', 'Pr', 'P', 'Present', '出席'];
+        $ids = [];
         foreach ($rows as $row) {
-            $acronym = trim((string)($row->acronym ?? ''));
-            foreach ($acronyms as $want) {
-                if (strcasecmp($acronym, $want) === 0) {
-                    $ids[] = (int)$row->id;
-                    continue 2;
-                }
-            }
-            $desc = trim((string)($row->description ?? ''));
-            $descl = \core_text::strtolower($desc);
-            if ($desc === '出席' || $desc === '參' || $descl === 'present'
-                    || strpos($desc, '〔參〕') !== false) {
+            if ($present ? self::status_row_is_present($row) : self::status_row_is_absent($row)) {
                 $ids[] = (int)$row->id;
             }
         }
-
         return array_values(array_unique($ids));
     }
 
     /**
-     * Resolve Present/Absent status id (supports 〔參〕／〔缺〕 and EN acronyms).
+     * Resolve Present/Absent status id via central Status Mapping (〔參〕／〔缺〕).
      */
     public static function resolve_status_id(int $attendanceid, bool $present): int {
         global $DB;
 
-        if ($present) {
-            $ids = self::present_status_ids($attendanceid);
-            if (!empty($ids)) {
-                return (int)$ids[0];
-            }
+        $ids = $present
+            ? self::present_status_ids($attendanceid)
+            : self::absent_status_ids($attendanceid);
+        if (!empty($ids)) {
+            return (int)$ids[0];
         }
 
         $rows = $DB->get_records('attendance_statuses', [
@@ -508,29 +619,6 @@ class attendance_helper {
         ]);
         if (empty($rows)) {
             return 0;
-        }
-
-        $acronyms = $present
-            ? ['參', 'PR', 'Pr', 'P', 'Present', '出席']
-            : ['缺', 'Ab', 'Absent', 'A', '缺席'];
-        foreach ($acronyms as $acronym) {
-            foreach ($rows as $row) {
-                if (strcasecmp(trim((string)($row->acronym ?? '')), $acronym) === 0) {
-                    return (int)$row->id;
-                }
-            }
-        }
-
-        foreach ($rows as $row) {
-            $desc = trim((string)($row->description ?? ''));
-            $descl = \core_text::strtolower($desc);
-            if ($present) {
-                if ($desc === '出席' || $desc === '參' || $descl === 'present' || strpos($desc, '〔參〕') !== false) {
-                    return (int)$row->id;
-                }
-            } else if ($desc === '缺席' || $desc === '缺' || $descl === 'absent' || strpos($desc, '〔缺〕') !== false) {
-                return (int)$row->id;
-            }
         }
 
         // Fallback: present = highest grade; absent = unmarked or lowest grade.
