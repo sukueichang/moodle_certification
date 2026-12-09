@@ -257,9 +257,10 @@ function local_tm_certification_extend_navigation(global_navigation $nav): void 
         return;
     }
 
+    require_once(__DIR__ . '/classes/dashboard_helper.php');
     $node = $nav->add(
         get_string('nav_main', 'local_tm_certification'),
-        new moodle_url('/local/tm_certification/index.php'),
+        \local_tm_certification\dashboard_helper::dashboard_landing_url(),
         navigation_node::TYPE_CUSTOM,
         null,
         'tm_certification',
@@ -298,9 +299,10 @@ function local_tm_certification_extend_settings_navigation(settings_navigation $
         return;
     }
 
+    require_once(__DIR__ . '/classes/dashboard_helper.php');
     $node = $settingsnav->add(
         get_string('nav_main', 'local_tm_certification'),
-        new moodle_url('/local/tm_certification/index.php'),
+        \local_tm_certification\dashboard_helper::dashboard_landing_url(),
         navigation_node::TYPE_SETTING,
         null,
         'tm_certification_fp_manage',

@@ -1,4 +1,4 @@
-<?php
+﻿<?php
 /**
  * Examinee view: own scores for a rostered session (U05).
  *
@@ -202,7 +202,7 @@ if ($certdownloadurl) {
     );
 }
 echo html_writer::link(
-    new moodle_url('/local/tm_certification/index.php'),
+    dashboard_helper::dashboard_landing_url(),
     get_string('result_back', 'local_tm_certification'),
     ['class' => 'aicc-btn aicc-btn--ghost']
 );

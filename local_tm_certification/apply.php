@@ -1,4 +1,4 @@
-<?php
+﻿<?php
 /**
  * Instructor: apply to open a certification course (session only, no roster).
  *
@@ -44,7 +44,7 @@ if (empty($applylevels) && !permissions_manager::user_can_manage()) {
     echo dashboard_helper::render_alert(get_string('error_app_no_qualified_level', 'local_tm_certification'), 'warn');
     echo html_writer::div(
         html_writer::link(
-            new moodle_url('/local/tm_certification/index.php'),
+            dashboard_helper::dashboard_landing_url(),
             get_string('nav_dashboard', 'local_tm_certification'),
             ['class' => 'aicc-btn aicc-btn--ghost aicc-btn--sm']
         ),
@@ -111,7 +111,7 @@ $mform->set_data([
 ]);
 
 if ($mform->is_cancelled()) {
-    redirect(new moodle_url('/local/tm_certification/index.php'));
+    redirect(dashboard_helper::dashboard_landing_url());
 }
 
 if ($data = $mform->get_data()) {
@@ -127,7 +127,7 @@ if ($data = $mform->get_data()) {
         ];
         $appid = application_manager::submit($payload);
         redirect(
-            new moodle_url('/local/tm_certification/index.php'),
+            dashboard_helper::dashboard_landing_url(),
             get_string('app_submit_success', 'local_tm_certification', $appid),
             null,
             \core\output\notification::NOTIFY_SUCCESS

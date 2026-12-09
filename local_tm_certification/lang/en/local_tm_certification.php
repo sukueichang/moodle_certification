@@ -28,7 +28,7 @@ $string['setting_plugin_version'] = 'Installed version';
 $string['setting_plugin_version_desc'] = 'Current local_tm_certification release: <strong>{$a}</strong>';
 
 $string['setting_dashboard_heading'] = 'Dashboard visibility';
-$string['setting_dashboard_where'] = 'The dashboard appears on: (1) Moodle <strong>site home</strong> / <strong>My home</strong>; (2) navigation ?Certification?; (3) <code>/local/tm_certification/index.php</code>. If missing, map roles under Logical identity settings and purge caches.';
+$string['setting_dashboard_where'] = 'The full certification dashboard appears on Moodle <strong>site home</strong> / <strong>My home</strong> (Sidebar “Certification dashboard” also opens site home). Legacy <code>/local/tm_certification/index.php</code> redirects there. If missing, map roles under Logical identity settings and purge caches.';
 $string['setting_dashboard_enabled'] = 'Enable certification dashboard';
 $string['setting_dashboard_enabled_desc'] = 'When disabled, the dashboard block/entry is hidden for most users (managers can still open admin settings).';
 $string['setting_dashboard_show_manage'] = 'Show management dashboard view';

@@ -90,7 +90,7 @@ if ($action !== '' && confirm_sesskey()) {
     }
 }
 
-$dashurl = new moodle_url('/local/tm_certification/index.php');
+$dashurl = dashboard_helper::dashboard_landing_url();
 $hasprev = appearance_manager::get_previous_settings() !== null;
 $fontcatalog = appearance_manager::font_catalog_for_js();
 $resetconfirm = get_string('appearance_reset_confirm', 'local_tm_certification');

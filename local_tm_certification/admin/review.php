@@ -1,4 +1,4 @@
-<?php
+﻿<?php
 /**
  * Review course-opening applications.
  *
@@ -286,7 +286,7 @@ if (empty($apps)) {
 
 echo html_writer::div(
     html_writer::link(
-        new moodle_url('/local/tm_certification/index.php'),
+        dashboard_helper::dashboard_landing_url(),
         get_string('nav_dashboard', 'local_tm_certification'),
         ['class' => 'aicc-btn aicc-btn--ghost aicc-btn--sm']
     ),

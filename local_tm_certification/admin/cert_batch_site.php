@@ -39,7 +39,7 @@ $action = optional_param('action', '', PARAM_ALPHA);
 $q = trim(optional_param('q', '', PARAM_RAW_TRIMMED));
 $showsummary = optional_param('summary', 0, PARAM_INT);
 
-$dashurl = new moodle_url('/local/tm_certification/index.php');
+$dashurl = dashboard_helper::dashboard_landing_url();
 $baseurl = new moodle_url('/local/tm_certification/admin/cert_batch_site.php');
 
 $cart_key = static function(int $userid, string $level): string {

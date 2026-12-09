@@ -50,7 +50,7 @@ $action = optional_param('action', '', PARAM_ALPHANUMEXT);
 $canremove = $canmanage || $caninstruct;
 $rosterurl = new moodle_url('/local/tm_certification/admin/roster.php', ['sessionid' => $sessionid]);
 $enrolurl = new moodle_url('/local/tm_certification/admin/enrol.php', ['sessionid' => $sessionid]);
-$dashurl = new moodle_url('/local/tm_certification/index.php');
+$dashurl = dashboard_helper::dashboard_landing_url();
 $qrurl = new moodle_url('/local/tm_certification/admin/rollcall_qr.php', ['sessionid' => $sessionid]);
 $certbatchurl = new moodle_url('/local/tm_certification/admin/cert_batch.php', ['sessionid' => $sessionid]);
 

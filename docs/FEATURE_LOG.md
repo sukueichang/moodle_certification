@@ -2,6 +2,13 @@
 
 ## 進行中
 
+### 2026-12-09 — AICC Dashboard 首頁／完整版整併（0.20.0-AICC）
+
+- Moodle 首頁注入完整儀表板（與原 index 同套 `render_dashboard_work`）；移除「完整儀表板」連結與內容區重複「我的證書」按鈕。
+- Sidebar「檢定儀表板」→ 網站首頁；`index.php` 相容轉址（無迴圈）；Header 等級／考生編號只呈現一次。
+- 證書縮圖納入統一儀表板；保留收合 onclick-only、角色權限與業務邏輯。
+- **版本：** `0.20.0-AICC`（`2026120902`）；覆寫 RC ZIP。不合併／不正式發布。
+
 ### 2026-12-09 — AICC Phase 8 Hotfix：Ghostscript CLI 縮圖備援（0.19.1-AICC）
 
 - Owner VM：CentOS 8／PHP 7.2／無 Imagick／GS 9.25 於 `/bin/gs`。

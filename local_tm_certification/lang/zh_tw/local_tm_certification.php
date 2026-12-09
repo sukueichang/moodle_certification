@@ -35,7 +35,7 @@ $string['setting_plugin_version'] = '已安裝版本';
 $string['setting_plugin_version_desc'] = '目前 local_tm_certification 版本：<strong>{$a}</strong>';
 
 $string['setting_dashboard_heading'] = 'Dashboard 顯示';
-$string['setting_dashboard_where'] = '儀表板會出現在：① Moodle<strong>網站首頁</strong>／<strong>我的首頁</strong>區塊；② 左側導覽「檢定管理」；③ 直接開啟 <code>/local/tm_certification/index.php</code>。若仍看不到，請至「邏輯身分 ↔ Moodle 角色」指派角色，並清除快取。';
+$string['setting_dashboard_where'] = '完整檢定儀表板呈現於 Moodle<strong>網站首頁</strong>／<strong>我的首頁</strong>（Sidebar「檢定儀表板」亦導向網站首頁）。舊網址 <code>/local/tm_certification/index.php</code> 會轉往首頁。若仍看不到，請至「邏輯身分 ↔ Moodle 角色」指派角色，並清除快取。';
 $string['setting_dashboard_enabled'] = '啟用檢定儀表板';
 $string['setting_dashboard_enabled_desc'] = '關閉後，多數使用者看不到儀表板入口（管理者仍可進入外掛設定）。';
 $string['setting_dashboard_show_manage'] = '顯示管理儀表板視圖';

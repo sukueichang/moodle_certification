@@ -1,0 +1,23 @@
+AICC Dashboard home/full unification
+
+Plugin:  local_tm_certification
+Release: 0.20.0-AICC
+Version: 2026120902
+Branch:  feature/aicc-dashboard-ui-preview
+
+ZIP (fixed test RC, overwritten):
+  dist/aicc/local_tm_certification_AICC_UI-test-RC.zip
+SHA-256:
+  d2165026341d0db41e2a0ba3c2b4eb3031bd9ad2ef716b9588b35ce6c23c9f2f
+
+Static regression:
+  php tools/aicc_dashboard_unify_static_check.php → ALL PASS
+
+Notes:
+  - Site home / My home inject full dashboard via render_home_panel → render_dashboard_work
+  - Sidebar dashboard → /
+  - index.php redirects to / (compat, no loop)
+  - Removed full-dashboard header link + content-area My certificates button
+  - Cert gallery integrated; header facts once; shell toggle remains onclick-only
+
+Not merged / not tagged / not production-deployed.
