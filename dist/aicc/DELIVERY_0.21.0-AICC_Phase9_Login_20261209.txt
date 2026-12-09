@@ -1,6 +1,7 @@
 AICC Phase 9 — Custom login page (plugin-scoped)
 
 Branch:  feature/aicc-login-phase9
+Commit:  54ca18cd3e7d3dbf2fe484d130aacca1b4ac590e
 Restore: tag aicc-pre-phase9-0.20.0
 
 Plugin Login-RC:
