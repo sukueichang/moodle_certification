@@ -4,6 +4,7 @@ Plugin:  local_tm_certification
 Release: 0.20.0-AICC
 Version: 2026120902
 Branch:  feature/aicc-dashboard-ui-preview
+Commit:  d3aaf6e572a13ca5d6621f9154ccfac510776ed8
 
 ZIP (fixed test RC, overwritten):
   dist/aicc/local_tm_certification_AICC_UI-test-RC.zip
