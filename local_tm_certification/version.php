@@ -12,8 +12,8 @@
 
 defined('MOODLE_INTERNAL') || die();
 
-$plugin->version   = 2026120911;
-$plugin->release   = '0.21.1-AICC';
+$plugin->version   = 2026120912;
+$plugin->release   = '0.21.2-AICC';
 $plugin->requires  = 2020060900; // Moodle 3.9+.
 $plugin->component = 'local_tm_certification';
 $plugin->maturity  = MATURITY_ALPHA;

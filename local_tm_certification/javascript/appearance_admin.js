@@ -418,18 +418,25 @@
 
     function setPreviewMode(mode) {
         var host = $('aicc-appearance-preview-mode');
-        var hintDash = $('aicc-appearance-preview-hint-dash');
-        var hintLogin = $('aicc-appearance-preview-hint-login');
         if (!host) {
             return;
         }
-        host.classList.toggle('is-login', mode === 'login');
-        host.classList.toggle('is-dash', mode !== 'login');
-        if (hintDash) {
-            hintDash.style.display = mode === 'login' ? 'none' : '';
-        }
-        if (hintLogin) {
-            hintLogin.style.display = mode === 'login' ? '' : 'none';
+        var isLogin = mode === 'login';
+        host.classList.toggle('is-login', isLogin);
+        host.classList.toggle('is-dash', !isLogin);
+
+        // Clear any leftover inline display so CSS class rules control visibility.
+        ['aicc-appearance-login-preview-wrap', 'aicc-appearance-device-switch',
+            'aicc-appearance-preview-hint-login', 'aicc-appearance-preview-hint-dash',
+            'aicc-appearance-preview', 'aicc-appearance-role-switch'].forEach(function (id) {
+            var el = $(id);
+            if (el) {
+                el.style.removeProperty('display');
+            }
+        });
+
+        if (isLogin) {
+            applyLoginPreview();
         }
     }
 

@@ -2,6 +2,12 @@
 
 ## 進行中
 
+### 2026-12-09 — AICC Phase 9 預覽／語言／帳號查詢閘（0.21.2-AICC）**【進行中・未結案】**
+
+- 根因：登入預覽容器 inline `display:none` 蓋過 CSS → 右側只剩說明文字。
+- 修正預覽顯示（`!important`＋清 inline）；登入預設 `zh_tw`（session 保留手動 English）；U22 未啟用則不顯示查詢／忘記密碼入口。
+- **版本：** `0.21.2-AICC`（`2026120912`）。覆寫 Login-RC。Phase 9 未結案。
+
 ### 2026-12-09 — AICC Phase 9 登入 UI／外觀修正（0.21.1-AICC）**【進行中・未結案】**
 
 - Owner 初驗：接管成功；全螢幕／手機／Appearance／即時預覽未過。

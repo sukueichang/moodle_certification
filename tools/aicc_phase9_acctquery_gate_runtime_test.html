@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <title>Phase 9 — Account query gate runtime test</title>
+  <link rel="stylesheet" href="../local_tm_certification/styles/design_system.css" />
+  <link rel="stylesheet" href="../local_tm_certification/styles/login.css" />
+  <style>
+    body { font-family: "Noto Sans TC", sans-serif; margin: 16px; }
+    #results li.pass { color: #1b6b2a; }
+    #results li.fail { color: #a12020; font-weight: 700; }
+    .card { max-width: 420px; background: #fff; padding: 16px; border-radius: 12px; border: 1px solid #c2d0d7; margin-bottom: 16px; }
+  </style>
+</head>
+<body>
+  <h1>Account query entry gate — synthetic E2E</h1>
+  <ol id="results"></ol>
+
+  <section class="card">
+    <h2>Harness</h2>
+    <div class="aicc-login__links" id="links">
+      <button type="button" class="aicc-btn aicc-btn--ghost aicc-btn--sm" id="aicc-login-open-query">查詢我的帳號</button>
+      <button type="button" class="aicc-btn aicc-btn--ghost aicc-btn--sm" id="aicc-login-forgot">忘記密碼？</button>
+    </div>
+    <div class="aicc-login-modal" id="aicc-login-modal" hidden></div>
+  </section>
+
+  <script src="../local_tm_certification/javascript/aicc_login.js"></script>
+  <script>
+    (function () {
+      var out = document.getElementById('results');
+      function assert(name, ok, detail) {
+        var li = document.createElement('li');
+        li.className = ok ? 'pass' : 'fail';
+        li.textContent = (ok ? 'PASS' : 'FAIL') + ' — ' + name + (detail ? ' (' + detail + ')' : '');
+        out.appendChild(li);
+        return ok;
+      }
+
+      var statusPayload = {
+        enabled: false, emailEnabled: false, nationalIdEnabled: false, captchaEnabled: false,
+        sesskey: 'synth', endpoints: { captcha: '/c', accountQuery: '/a', passwordReset: '/p' }
+      };
+
+      window.fetch = function (url) {
+        if (String(url).indexOf('mock-status') >= 0) {
+          return Promise.resolve({ status: 200, json: function () { return Promise.resolve(statusPayload); } });
+        }
+        return Promise.reject(new Error('unexpected ' + url));
+      };
+
+      var strings = {
+        queryTitle: '帳號查詢', close: '關閉', privacy: '隱私', queryHint: '提示',
+        featureOff: 'off', methodEmail: 'Email', methodNid: 'NID', methodLabel: '方式',
+        queryValue: '內容', captcha: 'C', refreshCaptcha: 'R', search: '查詢',
+        showPassword: '顯示', hidePassword: '隱藏', forgot: '重設',
+        resetConfirm: '?', resetAccepted: 'ok', suspended: 's', certs: 'c',
+        noCerts: 'n', incomplete50: '50', empty: 'empty'
+      };
+
+      window.AICC_LOGIN = { statusUrl: '/mock-status', queryEnabled: false, strings: strings };
+      window.AICC_LOGIN_BOOT();
+
+      setTimeout(function () {
+        var links = document.getElementById('links');
+        assert('A: entry hidden when disabled', links.style.display === 'none', links.style.display);
+        document.getElementById('aicc-login-open-query').click();
+        assert('A: modal stays closed', document.getElementById('aicc-login-modal').hidden === true);
+
+        // Enable U22 synthetically
+        statusPayload = {
+          enabled: true, emailEnabled: true, nationalIdEnabled: false, captchaEnabled: false,
+          sesskey: 'synth', endpoints: { captcha: '/c', accountQuery: '/a', passwordReset: '/p' }
+        };
+        links.style.display = '';
+        window.AICC_LOGIN.queryEnabled = true;
+        window.AICC_LOGIN_BOOT();
+
+        setTimeout(function () {
+          document.getElementById('aicc-login-open-query').click();
+          setTimeout(function () {
+            var modal = document.getElementById('aicc-login-modal');
+            assert('B: modal opens', modal && modal.hidden === false);
+            var body = document.getElementById('aicc-lq-body');
+            assert('B: lookup form rendered', !!body && body.innerHTML.indexOf('aicc-lq-method') >= 0);
+            var opts = body ? Array.prototype.slice.call(body.querySelectorAll('#aicc-lq-method option')) : [];
+            assert('B: email method present', opts.some(function (o) { return o.value === 'email'; }));
+            assert('B: nationalId absent per Admin', !opts.some(function (o) { return o.value === 'nationalid'; }));
+            assert('B: no captcha block when captchaEnabled=false', !document.getElementById('aicc-lq-captcha-input'));
+
+            var fails = out.querySelectorAll('li.fail').length;
+            document.title = (fails ? 'FAIL:' + fails : 'PASS') + ' acctquery gate';
+          }, 120);
+        }, 40);
+      }, 40);
+    })();
+  </script>
+</body>
+</html>

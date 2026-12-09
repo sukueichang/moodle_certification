@@ -15,18 +15,51 @@ require_once(__DIR__ . '/classes/login_page_manager.php');
 require_once(__DIR__ . '/classes/appearance_manager.php');
 require_once(__DIR__ . '/classes/dashboard_helper.php');
 require_once(__DIR__ . '/classes/login_view.php');
+require_once(__DIR__ . '/classes/account_query_service.php');
 
+use local_tm_certification\account_query_service;
 use local_tm_certification\appearance_manager;
 use local_tm_certification\dashboard_helper;
 use local_tm_certification\login_page_manager;
 use local_tm_certification\login_view;
 
-// Already logged in → site home (avoid login loop).
+// Already logged in → site home (avoid login loop). Does not alter logged-in lang prefs.
 if (isloggedin() && !isguestuser()) {
     redirect(dashboard_helper::dashboard_landing_url());
 }
 
+// Guest/login-only language: default zh_tw; keep manual choice for this browser session.
+$langparam = optional_param('lang', null, PARAM_ALPHANUMEXT);
+if ($langparam === 'en' || $langparam === 'zh_tw') {
+    $SESSION->aicc_login_lang = $langparam;
+} else if (empty($SESSION->aicc_login_lang)) {
+    $SESSION->aicc_login_lang = 'zh_tw';
+}
+$wantlang = (string)$SESSION->aicc_login_lang;
+if ($wantlang !== 'en' && $wantlang !== 'zh_tw') {
+    $wantlang = 'zh_tw';
+    $SESSION->aicc_login_lang = 'zh_tw';
+}
+if (current_language() !== $wantlang) {
+    $SESSION->lang = $wantlang;
+    // GET only — never bounce a login POST away for language.
+    if ($_SERVER['REQUEST_METHOD'] !== 'POST' && ($langparam === null || $langparam === '')) {
+        $redirectparams = ['lang' => $wantlang];
+        $u = optional_param('username', '', PARAM_RAW);
+        if ($u !== '') {
+            $redirectparams['username'] = $u;
+        }
+        $ec = optional_param('errorcode', 0, PARAM_INT);
+        if ($ec) {
+            $redirectparams['errorcode'] = $ec;
+        }
+        redirect(new moodle_url(login_page_manager::login_url(), $redirectparams));
+    }
+}
+
 $customenabled = login_page_manager::is_enabled();
+$querystatus = account_query_service::status();
+$showqueryentry = !empty($querystatus['enabled']);
 
 $context = context_system::instance();
 $PAGE->set_context($context);
@@ -106,6 +139,9 @@ $dir = right_to_left() ? 'rtl' : 'ltr';
 $title = get_string('aicc_login_page_title', 'local_tm_certification');
 $boot = 'window.AICC_LOGIN = ' . json_encode([
     'statusUrl' => $apistatusurl,
+    'queryEnabled' => $showqueryentry,
+    'emailEnabled' => !empty($querystatus['emailEnabled']),
+    'nationalIdEnabled' => !empty($querystatus['nationalIdEnabled']),
     'strings' => [
         'queryTitle' => get_string('aicc_login_query_title', 'local_tm_certification'),
         'queryHint' => get_string('aicc_login_query_hint', 'local_tm_certification'),
@@ -142,6 +178,7 @@ $body = login_view::render([
     'username' => $frm->username,
     'customenabled' => $customenabled,
     'logintoken' => $logintoken,
+    'showqueryentry' => $showqueryentry,
 ]);
 
 @header('Content-Type: text/html; charset=utf-8');

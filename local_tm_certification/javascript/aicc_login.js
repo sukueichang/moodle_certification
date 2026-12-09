@@ -84,6 +84,12 @@
         if (!modal) {
             return;
         }
+        // Do not open when U22 public lookup is off (entry should already be hidden).
+        if (cfg().queryEnabled === false) {
+            return;
+        }
+        // Always refresh status when opening (privacy ack / master switch may change).
+        state.status = null;
         modal.hidden = false;
         modal.innerHTML =
             '<div class="aicc-login-modal__panel">' +
@@ -102,15 +108,33 @@
         };
         ensureStatus().then(function (st) {
             if (!st.enabled) {
-                $('aicc-lq-body').innerHTML = '<div class="aicc-alert aicc-alert--warn">' +
-                    escapeHtml(str('featureOff')) + '</div>';
-                return;
+                // Safety net: hide entry; do not invite bypass messaging as a primary UX.
+                closeModal();
+                hideQueryEntry();
+                return null;
             }
             renderForm();
-            return issueCaptcha();
+            if (st.captchaEnabled) {
+                return issueCaptcha();
+            }
+            return st;
         }).catch(function () {
-            $('aicc-lq-body').innerHTML = '<div class="aicc-alert aicc-alert--error">API error</div>';
+            var body = $('aicc-lq-body');
+            if (body) {
+                body.innerHTML = '<div class="aicc-alert aicc-alert--error">API error</div>';
+            }
         });
+    }
+
+    function hideQueryEntry() {
+        var q = $('aicc-login-open-query');
+        var f = $('aicc-login-forgot');
+        if (q && q.parentNode) {
+            q.parentNode.style.display = 'none';
+        }
+        if (f) {
+            f.style.display = 'none';
+        }
     }
 
     function closeModal() {
@@ -287,12 +311,27 @@
 
     window.AICC_LOGIN_BOOT = function () {
         var btn = $('aicc-login-open-query');
-        if (btn) {
-            btn.onclick = openModal;
-        }
         var forgot = $('aicc-login-forgot');
-        if (forgot) {
-            forgot.onclick = openModal;
+        if (cfg().queryEnabled === false) {
+            hideQueryEntry();
+        } else {
+            if (btn) {
+                btn.onclick = openModal;
+            }
+            if (forgot) {
+                forgot.onclick = openModal;
+            }
+            // Re-check live status (privacy ack / master switch may change without page rebuild).
+            ensureStatus().then(function (st) {
+                if (!st || !st.enabled) {
+                    hideQueryEntry();
+                    window.AICC_LOGIN.queryEnabled = false;
+                } else {
+                    window.AICC_LOGIN.queryEnabled = true;
+                    window.AICC_LOGIN.emailEnabled = !!st.emailEnabled;
+                    window.AICC_LOGIN.nationalIdEnabled = !!st.nationalIdEnabled;
+                }
+            }).catch(function () { /* keep server-rendered gate */ });
         }
         bindPasswordToggle(document);
     };

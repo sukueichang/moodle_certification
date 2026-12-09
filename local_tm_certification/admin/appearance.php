@@ -727,7 +727,6 @@ foreach ([
 echo html_writer::end_div();
 echo html_writer::start_div('aicc-appearance-role-switch', [
     'id' => 'aicc-appearance-device-switch',
-    'style' => 'display:none',
 ]);
 foreach ([
     'desktop' => get_string('aicc_login_device_desktop', 'local_tm_certification'),
@@ -748,10 +747,9 @@ echo html_writer::div(get_string('appearance_preview_hint', 'local_tm_certificat
 ]);
 echo html_writer::div(get_string('aicc_login_preview_hint', 'local_tm_certification'), 'aicc-alert aicc-alert--info', [
     'id' => 'aicc-appearance-preview-hint-login',
-    'style' => 'display:none',
 ]);
 
-echo html_writer::start_div('', ['id' => 'aicc-appearance-login-preview-wrap', 'style' => 'display:none']);
+echo html_writer::start_div('', ['id' => 'aicc-appearance-login-preview-wrap']);
 echo html_writer::start_div('aicc-appearance-login-frame', [
     'id' => 'aicc-appearance-login-frame',
     'data-device' => 'desktop',
@@ -760,6 +758,8 @@ echo login_view::render([
     'settings' => $settings,
     'preview' => true,
     'customenabled' => true,
+    'queryenabled' => true,
+    'showqueryentry' => true,
 ]);
 echo html_writer::end_div();
 echo html_writer::end_div();

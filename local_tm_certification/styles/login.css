@@ -501,18 +501,24 @@ body.aicc-login-page {
   -webkit-overflow-scrolling: touch;
 }
 
+/* Preview visibility — use !important so class rules beat leftover inline styles */
 .aicc-appearance-preview-mode.is-login #aicc-appearance-preview,
 .aicc-appearance-preview-mode.is-login #aicc-appearance-role-switch,
+.aicc-appearance-preview-mode.is-login #aicc-appearance-preview-hint-dash,
 .aicc-appearance-preview-mode.is-dash #aicc-appearance-login-preview-wrap,
-.aicc-appearance-preview-mode.is-dash #aicc-appearance-device-switch {
+.aicc-appearance-preview-mode.is-dash #aicc-appearance-device-switch,
+.aicc-appearance-preview-mode.is-dash #aicc-appearance-preview-hint-login {
   display: none !important;
 }
 
-.aicc-appearance-preview-mode.is-login #aicc-appearance-login-preview-wrap,
-.aicc-appearance-preview-mode.is-login #aicc-appearance-device-switch {
-  display: block;
+.aicc-appearance-preview-mode.is-login #aicc-appearance-login-preview-wrap {
+  display: block !important;
 }
 
 .aicc-appearance-preview-mode.is-login #aicc-appearance-device-switch {
-  display: inline-flex;
+  display: inline-flex !important;
+}
+
+.aicc-appearance-preview-mode.is-login #aicc-appearance-preview-hint-login {
+  display: block !important;
 }
