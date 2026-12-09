@@ -2,6 +2,12 @@
 
 ## 進行中
 
+### 2026-12-09 — AICC Phase 9 忘記密碼獨立＋語系 Session 同步（0.21.3-AICC）**【進行中・未結案】**
+
+- 「查詢我的帳號」仍受 U22；「忘記密碼」改連 Moodle `/login/forgot_password.php`，U22 關閉時仍顯示。
+- 登入語系改以 Moodle `$SESSION->lang`；`complete_user_login` 後重套用（對齊 core 會 unset SESSION->lang 的行為）；不寫 user.lang。
+- **版本：** `0.21.3-AICC`（`2026120913`）。Phase 9 未結案。
+
 ### 2026-12-09 — AICC Phase 9 預覽／語言／帳號查詢閘（0.21.2-AICC）**【進行中・未結案】**
 
 - 根因：登入預覽容器 inline `display:none` 蓋過 CSS → 右側只剩說明文字。

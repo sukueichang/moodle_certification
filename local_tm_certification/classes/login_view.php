@@ -22,12 +22,15 @@ class login_view {
      *   customenabled?: bool,
      *   logintoken?: string,
      *   formaction?: string,
-     *   showqueryentry?: bool,  // account lookup + forgot-password entry
+     *   showqueryentry?: bool,   // U22 public account lookup only
+     *   showforgotentry?: bool,  // Moodle native forgot-password (independent of U22)
+     *   forgoturl?: string,
      * }
      * @return string
      */
     public static function render(array $opts = []): string {
         require_once(__DIR__ . '/appearance_manager.php');
+        global $CFG;
 
         $settings = $opts['settings'] ?? appearance_manager::get_settings();
         $preview = !empty($opts['preview']);
@@ -38,10 +41,21 @@ class login_view {
             : login_page_manager::is_enabled();
         $logintoken = (string)($opts['logintoken'] ?? '');
         $formaction = (string)($opts['formaction'] ?? login_page_manager::login_url()->out(false));
-        // U22: hide lookup entry unless public query is effectively enabled (or preview sandbox).
+        // U22: account lookup only (privacy ack + master switch).
         $showqueryentry = array_key_exists('showqueryentry', $opts)
             ? !empty($opts['showqueryentry'])
             : false;
+        // Forgot password is independent of U22 — Moodle native recovery.
+        $showforgotentry = array_key_exists('showforgotentry', $opts)
+            ? !empty($opts['showforgotentry'])
+            : true;
+        if (!empty($opts['forgoturl'])) {
+            $forgoturl = (string)$opts['forgoturl'];
+        } else if (!empty($CFG->forgottenpasswordurl)) {
+            $forgoturl = (string)$CFG->forgottenpasswordurl;
+        } else {
+            $forgoturl = (new \moodle_url('/login/forgot_password.php'))->out(false);
+        }
 
         $brand = appearance_manager::login_brand_copy($settings);
         $logo = appearance_manager::login_logo_url($settings);
@@ -205,24 +219,39 @@ class login_view {
         $html .= \html_writer::tag('button', get_string('login'), $submitattrs);
         $html .= \html_writer::end_tag('form');
 
-        if ($showqueryentry) {
-            $queryattrs = [
-                'type' => 'button',
-                'class' => 'aicc-btn aicc-btn--ghost aicc-btn--sm',
-                'id' => $preview ? 'aicc-login-open-query-pv' : 'aicc-login-open-query',
-            ];
-            $forgotattrs = [
-                'type' => 'button',
-                'class' => 'aicc-btn aicc-btn--ghost aicc-btn--sm',
-                'id' => $preview ? 'aicc-login-forgot-pv' : 'aicc-login-forgot',
-            ];
-            if ($preview) {
-                $queryattrs['disabled'] = 'disabled';
-                $forgotattrs['disabled'] = 'disabled';
-            }
+        if ($showqueryentry || $showforgotentry) {
             $html .= \html_writer::start_div('aicc-login__links');
-            $html .= \html_writer::tag('button', get_string('aicc_login_open_query', 'local_tm_certification'), $queryattrs);
-            $html .= \html_writer::tag('button', get_string('aicc_login_forgot_entry', 'local_tm_certification'), $forgotattrs);
+            if ($showqueryentry) {
+                $queryattrs = [
+                    'type' => 'button',
+                    'class' => 'aicc-btn aicc-btn--ghost aicc-btn--sm',
+                    'id' => $preview ? 'aicc-login-open-query-pv' : 'aicc-login-open-query',
+                ];
+                if ($preview) {
+                    $queryattrs['disabled'] = 'disabled';
+                }
+                $html .= \html_writer::tag(
+                    'button',
+                    get_string('aicc_login_open_query', 'local_tm_certification'),
+                    $queryattrs
+                );
+            }
+            if ($showforgotentry) {
+                if ($preview) {
+                    $html .= \html_writer::tag('button', get_string('aicc_login_forgot_entry', 'local_tm_certification'), [
+                        'type' => 'button',
+                        'class' => 'aicc-btn aicc-btn--ghost aicc-btn--sm',
+                        'id' => 'aicc-login-forgot-pv',
+                        'disabled' => 'disabled',
+                    ]);
+                } else {
+                    // Native Moodle recovery — not the U22 account-query modal.
+                    $html .= \html_writer::link($forgoturl, get_string('aicc_login_forgot_entry', 'local_tm_certification'), [
+                        'class' => 'aicc-btn aicc-btn--ghost aicc-btn--sm',
+                        'id' => 'aicc-login-forgot',
+                    ]);
+                }
+            }
             $html .= \html_writer::end_div();
         }
         $html .= \html_writer::end_div(); // card

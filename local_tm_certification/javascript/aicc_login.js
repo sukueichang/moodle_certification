@@ -127,13 +127,10 @@
     }
 
     function hideQueryEntry() {
+        // Only hide U22 account-lookup control — forgot-password stays (Moodle native).
         var q = $('aicc-login-open-query');
-        var f = $('aicc-login-forgot');
-        if (q && q.parentNode) {
-            q.parentNode.style.display = 'none';
-        }
-        if (f) {
-            f.style.display = 'none';
+        if (q) {
+            q.style.display = 'none';
         }
     }
 
@@ -311,16 +308,11 @@
 
     window.AICC_LOGIN_BOOT = function () {
         var btn = $('aicc-login-open-query');
-        var forgot = $('aicc-login-forgot');
+        // Forgot-password is a normal link to Moodle /login/forgot_password.php — do not bind modal.
         if (cfg().queryEnabled === false) {
             hideQueryEntry();
-        } else {
-            if (btn) {
-                btn.onclick = openModal;
-            }
-            if (forgot) {
-                forgot.onclick = openModal;
-            }
+        } else if (btn) {
+            btn.onclick = openModal;
             // Re-check live status (privacy ack / master switch may change without page rebuild).
             ensureStatus().then(function (st) {
                 if (!st || !st.enabled) {
@@ -330,6 +322,9 @@
                     window.AICC_LOGIN.queryEnabled = true;
                     window.AICC_LOGIN.emailEnabled = !!st.emailEnabled;
                     window.AICC_LOGIN.nationalIdEnabled = !!st.nationalIdEnabled;
+                    if (btn) {
+                        btn.style.display = '';
+                    }
                 }
             }).catch(function () { /* keep server-rendered gate */ });
         }

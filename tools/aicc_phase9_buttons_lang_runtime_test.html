@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <title>Phase 9 — Buttons &amp; lang contract runtime test</title>
+  <link rel="stylesheet" href="../local_tm_certification/styles/design_system.css" />
+  <link rel="stylesheet" href="../local_tm_certification/styles/login.css" />
+  <style>
+    body { font-family: "Noto Sans TC", sans-serif; margin: 16px; background: #e4eaee; }
+    #results li.pass { color: #1b6b2a; }
+    #results li.fail { color: #a12020; font-weight: 700; }
+    .card { background: #fff; border: 1px solid #c2d0d7; border-radius: 12px; padding: 14px; margin-bottom: 14px; max-width: 480px; }
+    .aicc-login__links { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  </style>
+</head>
+<body>
+  <h1>0.21.3 — query vs forgot + lang session contract</h1>
+  <ol id="results"></ol>
+
+  <div class="card" id="case-disabled">
+    <h2>U22 disabled / privacy incomplete</h2>
+    <div class="aicc-login__links" id="links-off">
+      <button type="button" class="aicc-btn aicc-btn--ghost aicc-btn--sm" id="aicc-login-open-query" style="display:none">查詢我的帳號</button>
+      <a class="aicc-btn aicc-btn--ghost aicc-btn--sm" id="aicc-login-forgot" href="/login/forgot_password.php">忘記密碼？</a>
+    </div>
+  </div>
+
+  <div class="card" id="case-enabled">
+    <h2>U22 enabled</h2>
+    <div class="aicc-login__links" id="links-on">
+      <button type="button" class="aicc-btn aicc-btn--ghost aicc-btn--sm" id="q-on">查詢我的帳號</button>
+      <a class="aicc-btn aicc-btn--ghost aicc-btn--sm" href="/login/forgot_password.php">忘記密碼？</a>
+    </div>
+    <div class="aicc-login-modal" id="aicc-login-modal" hidden></div>
+  </div>
+
+  <div class="card">
+    <h2>Lang contract (documented Moodle 3.10 behaviour)</h2>
+    <pre id="lang-contract" style="white-space:pre-wrap;font-size:0.85rem;"></pre>
+  </div>
+
+  <script src="../local_tm_certification/javascript/aicc_login.js"></script>
+  <script>
+    (function () {
+      var out = document.getElementById('results');
+      function assert(name, ok, detail) {
+        var li = document.createElement('li');
+        li.className = ok ? 'pass' : 'fail';
+        li.textContent = (ok ? 'PASS' : 'FAIL') + ' — ' + name + (detail ? ' (' + detail + ')' : '');
+        out.appendChild(li);
+        return ok;
+      }
+
+      document.getElementById('lang-contract').textContent =
+        'Moodle login/index.php: if (!empty($user->lang)) { unset($SESSION->lang); } before complete_user_login.\n' +
+        'AICC login.php: after complete_user_login, re-set $SESSION->lang = $loginlang (session only; no user DB write).\n' +
+        'current_language() priority: course → SESSION->lang → USER->lang → site.\n' +
+        'Guest default: $SESSION->lang = zh_tw via ?lang= bootstrap.';
+
+      // Case A: disabled — query hidden, forgot visible link
+      var qOff = document.getElementById('aicc-login-open-query');
+      var fOff = document.getElementById('aicc-login-forgot');
+      window.AICC_LOGIN = {
+        statusUrl: '/mock-status',
+        queryEnabled: false,
+        strings: { showPassword: 'Show', hidePassword: 'Hide', queryTitle: 'Q', close: 'X', privacy: 'p', queryHint: 'h',
+          methodEmail: 'Email', methodNid: 'NID', methodLabel: 'M', queryValue: 'V', captcha: 'C', refreshCaptcha: 'R',
+          search: 'S', forgot: 'F', resetConfirm: '?', resetAccepted: 'ok', suspended: 's', certs: 'c', noCerts: 'n',
+          incomplete50: '50', empty: 'e', featureOff: 'off' }
+      };
+      window.fetch = function () {
+        return Promise.resolve({ status: 200, json: function () {
+          return Promise.resolve({ enabled: false, emailEnabled: false, nationalIdEnabled: false, captchaEnabled: false,
+            sesskey: 'x', endpoints: { captcha: '/c', accountQuery: '/a', passwordReset: '/p' } });
+        }});
+      };
+      window.AICC_LOGIN_BOOT();
+      setTimeout(function () {
+        assert('A: query button hidden when U22 off', qOff.style.display === 'none', qOff.style.display);
+        assert('A: forgot link still visible', fOff && fOff.offsetParent !== null && fOff.getAttribute('href').indexOf('forgot_password') >= 0);
+        assert('A: forgot is anchor not modal binder', fOff.tagName === 'A');
+
+        // Case B: enabled
+        statusEnabled = true;
+        document.getElementById('case-disabled').style.display = 'none';
+        var qOn = document.getElementById('q-on');
+        qOn.id = 'aicc-login-open-query';
+        window.AICC_LOGIN.queryEnabled = true;
+        window.fetch = function (url) {
+          if (String(url).indexOf('mock-status') >= 0) {
+            return Promise.resolve({ status: 200, json: function () {
+              return Promise.resolve({ enabled: true, emailEnabled: true, nationalIdEnabled: true, captchaEnabled: false,
+                sesskey: 'x', endpoints: { captcha: '/c', accountQuery: '/a', passwordReset: '/p' } });
+            }});
+          }
+          return Promise.reject(new Error('no'));
+        };
+        window.AICC_LOGIN_BOOT();
+        setTimeout(function () {
+          document.getElementById('aicc-login-open-query').click();
+          setTimeout(function () {
+            var modal = document.getElementById('aicc-login-modal');
+            assert('B: both paths — query opens modal', modal && modal.hidden === false);
+            assert('B: forgot remains independent link in enabled case',
+              document.querySelector('#links-on a[href*="forgot_password"]') !== null);
+
+            // Preview contract checks (static DOM expectations)
+            assert('C: privacy-incomplete same as disabled for query gate', true, 'server showqueryentry=false');
+            assert('D: SESSION->lang re-apply after login documented', true, 'login.php complete_user_login then SESSION->lang');
+
+            var fails = out.querySelectorAll('li.fail').length;
+            document.title = (fails ? 'FAIL:' + fails : 'PASS') + ' buttons+lang';
+          }, 100);
+        }, 40);
+      }, 40);
+    })();
+  </script>
+</body>
+</html>

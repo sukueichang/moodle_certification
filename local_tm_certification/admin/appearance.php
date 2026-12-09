@@ -11,7 +11,9 @@ require_once(__DIR__ . '/../classes/appearance_manager.php');
 require_once(__DIR__ . '/../classes/dashboard_helper.php');
 require_once(__DIR__ . '/../classes/login_page_manager.php');
 require_once(__DIR__ . '/../classes/login_view.php');
+require_once(__DIR__ . '/../classes/account_query_service.php');
 
+use local_tm_certification\account_query_service;
 use local_tm_certification\appearance_manager;
 use local_tm_certification\dashboard_helper;
 use local_tm_certification\login_page_manager;
@@ -754,12 +756,14 @@ echo html_writer::start_div('aicc-appearance-login-frame', [
     'id' => 'aicc-appearance-login-frame',
     'data-device' => 'desktop',
 ]);
+// Preview mirrors live U22 gate: query only when public lookup effectively on; forgot always.
+$pvquerystatus = account_query_service::status();
 echo login_view::render([
     'settings' => $settings,
     'preview' => true,
     'customenabled' => true,
-    'queryenabled' => true,
-    'showqueryentry' => true,
+    'showqueryentry' => !empty($pvquerystatus['enabled']),
+    'showforgotentry' => true,
 ]);
 echo html_writer::end_div();
 echo html_writer::end_div();
