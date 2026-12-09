@@ -2,6 +2,15 @@
 
 ## 進行中
 
+### 2026-12-09 — AICC Phase 9 自訂登入頁（0.21.0-AICC）
+
+- 分支 `feature/aicc-login-phase9`；還原點 tag `aicc-pre-phase9-0.20.0`。
+- 外掛 `login.php` + `login_page_manager`（`alternateloginurl`，預設關）；沿用 `api/v1` 查詢／CAPTCHA／reset。
+- Appearance「登入頁」啟停＋頁尾／連結；CLI `emergency_restore_login.php`。
+- 交付 **Login-RC**／**Login-Rollback** 兩 ZIP（不覆蓋 UI-test-RC）。
+- 規格矩陣／PoC／安全／SOP：`docs/aicc/PHASE9_LOGIN_*.md`。
+- **版本：** `0.21.0-AICC`（`2026120910`）。不合併 aicc/main、不部正式站。
+
 ### 2026-12-09 — AICC Dashboard 首頁／完整版整併（0.20.0-AICC）
 
 - Moodle 首頁注入完整儀表板（與原 index 同套 `render_dashboard_work`）；移除「完整儀表板」連結與內容區重複「我的證書」按鈕。

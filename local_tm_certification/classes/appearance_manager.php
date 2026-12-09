@@ -120,6 +120,11 @@ class appearance_manager {
             'logo_dataurl' => '',
             'dash_certs_enabled' => 1,
             'dash_certs_thumb_width' => 220,
+            // Phase 9 login appearance (custom login page still OFF until login_page_manager enable).
+            'login_footer_text' => '',
+            'login_privacy_url' => '',
+            'login_contact_url' => '',
+            'login_bg_dataurl' => '',
         ];
     }
 
@@ -295,10 +300,69 @@ class appearance_manager {
             (int)$d['dash_certs_thumb_width']
         );
 
+        // Empty footer allowed (login.php falls back to brand + year).
+        if (array_key_exists('login_footer_text', $input)) {
+            $ft = trim((string)$input['login_footer_text']);
+            if ($ft === '') {
+                $out['login_footer_text'] = '';
+            } else {
+                $out['login_footer_text'] = self::clamp_string($ft, 200, '');
+            }
+        } else {
+            $out['login_footer_text'] = (string)($d['login_footer_text'] ?? '');
+        }
+
+        $out['login_privacy_url'] = self::clamp_http_url($input['login_privacy_url'] ?? $d['login_privacy_url'], $collecterrors, $errors);
+        $out['login_contact_url'] = self::clamp_http_url($input['login_contact_url'] ?? $d['login_contact_url'], $collecterrors, $errors);
+
+        $loginbg = isset($input['login_bg_dataurl']) ? trim((string)$input['login_bg_dataurl']) : '';
+        if ($loginbg !== '' && strpos($loginbg, 'data:image/') !== 0) {
+            if ($collecterrors) {
+                $errors[] = 'login_bg_dataurl';
+            }
+            $loginbg = '';
+        }
+        if (strlen($loginbg) > 400000) {
+            if ($collecterrors) {
+                $errors[] = 'login_bg_dataurl';
+            }
+            $loginbg = '';
+        }
+        // Preserve previous bg when form omits (empty) unless explicitly cleared later.
+        if ($loginbg === '' && !$collecterrors && !empty($d['login_bg_dataurl'])) {
+            $loginbg = (string)$d['login_bg_dataurl'];
+        }
+        if ($collecterrors && array_key_exists('login_bg_dataurl', $input) && trim((string)$input['login_bg_dataurl']) === '') {
+            $loginbg = '';
+        }
+        $out['login_bg_dataurl'] = $loginbg;
+
         if ($collecterrors) {
             $out['_errors'] = $errors;
         }
         return $out;
+    }
+
+    /**
+     * Allow empty or http(s) URL only.
+     *
+     * @param mixed $v
+     * @param bool $collecterrors
+     * @param string[] $errors
+     * @return string
+     */
+    private static function clamp_http_url($v, bool $collecterrors, array &$errors): string {
+        $s = trim((string)$v);
+        if ($s === '') {
+            return '';
+        }
+        if (!preg_match('#^https?://#i', $s) || core_text::strlen($s) > 255) {
+            if ($collecterrors) {
+                $errors[] = 'url';
+            }
+            return '';
+        }
+        return $s;
     }
 
     /**

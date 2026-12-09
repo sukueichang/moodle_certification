@@ -1,0 +1,232 @@
+/* AICC custom login — consumes Design System / appearance CSS variables. */
+
+body.aicc-login-page #region-main > .card,
+body.aicc-login-page #region-main > .card-body {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+
+.aicc-login {
+  --aicc-login-bg: linear-gradient(145deg, #0b1c24 0%, #005f7e 48%, #0a7a9c 100%);
+  min-height: 70vh;
+  margin: 0 -0.5rem 1rem;
+  padding: 1.25rem 1rem 2rem;
+  background: var(--aicc-login-bg);
+  background-size: cover;
+  background-position: center;
+  color: #f5f8fa;
+  border-radius: var(--aicc-radius, 10px);
+  font-family: var(--aicc-font);
+  position: relative;
+}
+
+.aicc-login__lang {
+  display: flex;
+  gap: 0.75rem;
+  justify-content: flex-end;
+  margin-bottom: 1rem;
+}
+
+.aicc-login__lang-link {
+  color: rgba(255, 255, 255, 0.85);
+  text-decoration: none;
+  font-size: 0.9rem;
+}
+
+.aicc-login__lang-link.is-active {
+  color: #fff;
+  font-weight: 700;
+  border-bottom: 2px solid var(--aicc-green, #74b42a);
+}
+
+.aicc-login__stage {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.5rem;
+  max-width: 960px;
+  margin: 0 auto;
+}
+
+@media (min-width: 860px) {
+  .aicc-login__stage {
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+  }
+}
+
+.aicc-login__brand {
+  padding: 0.5rem;
+}
+
+.aicc-login__logo {
+  max-width: 120px;
+  height: auto;
+  margin-bottom: 0.75rem;
+}
+
+.aicc-login__mark {
+  font-size: 2.4rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.aicc-login__sub {
+  margin-top: 0.35rem;
+  font-size: 1.05rem;
+  opacity: 0.92;
+}
+
+.aicc-login__eyebrow {
+  margin-top: 0.75rem;
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.75;
+}
+
+.aicc-login__card {
+  background: #fff;
+  color: var(--aicc-ink, #102028);
+  border-radius: var(--aicc-radius, 10px);
+  box-shadow: var(--aicc-shadow, 0 12px 32px rgba(8, 24, 32, 0.2));
+  padding: 1.35rem 1.25rem 1.5rem;
+}
+
+.aicc-login__title {
+  margin: 0 0 1rem;
+  font-size: 1.35rem;
+  font-weight: 800;
+}
+
+.aicc-login__field {
+  margin-bottom: 0.85rem;
+}
+
+.aicc-login__field label {
+  display: block;
+  margin-bottom: 0.3rem;
+  font-size: 0.85rem;
+  color: var(--aicc-muted, #4f646e);
+}
+
+.aicc-login__input {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid #c2d0d7;
+  border-radius: calc(var(--aicc-radius, 10px) - 2px);
+  padding: 0.55rem 0.7rem;
+  font: inherit;
+}
+
+.aicc-login__submit {
+  width: 100%;
+  margin-top: 0.35rem;
+}
+
+.aicc-login__links {
+  margin-top: 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.aicc-login__footer {
+  max-width: 960px;
+  margin: 1.75rem auto 0;
+  padding-top: 1rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.2);
+  font-size: 0.85rem;
+  opacity: 0.9;
+}
+
+.aicc-login__footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-top: 0.5rem;
+}
+
+.aicc-login__footer-links a {
+  color: #fff;
+}
+
+.aicc-login-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 12000;
+  background: rgba(8, 20, 28, 0.55);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 8vh 1rem 2rem;
+  overflow: auto;
+}
+
+.aicc-login-modal[hidden] {
+  display: none !important;
+}
+
+.aicc-login-modal__panel {
+  width: min(560px, 100%);
+  background: #fff;
+  color: var(--aicc-ink, #102028);
+  border-radius: var(--aicc-radius, 10px);
+  box-shadow: var(--aicc-shadow);
+  padding: 1rem 1.1rem 1.25rem;
+}
+
+.aicc-login-modal__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.5rem;
+}
+
+.aicc-login-modal__head h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.aicc-login-modal__hint {
+  margin: 0 0 0.65rem;
+  font-size: 0.86rem;
+  color: var(--aicc-muted, #4f646e);
+}
+
+.aicc-login-captcha {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.4rem;
+}
+
+.aicc-login-captcha img {
+  max-height: 48px;
+  background: #eef3f6;
+  border-radius: 4px;
+}
+
+.aicc-login-result-card {
+  border: 1px solid #c2d0d7;
+  border-radius: var(--aicc-radius, 10px);
+  padding: 0.75rem 0.85rem;
+  margin-top: 0.65rem;
+  background: #f7fafb;
+}
+
+.aicc-login-result-card__name {
+  font-weight: 750;
+}
+
+.aicc-login-result-card__email {
+  font-size: 0.9rem;
+  color: var(--aicc-muted, #4f646e);
+  margin: 0.2rem 0 0.45rem;
+}
+
+.aicc-login-result-card__certs {
+  font-size: 0.86rem;
+  margin-bottom: 0.5rem;
+}

@@ -9,9 +9,11 @@ require_once(__DIR__ . '/../../../config.php');
 require_once(__DIR__ . '/../classes/permissions_manager.php');
 require_once(__DIR__ . '/../classes/appearance_manager.php');
 require_once(__DIR__ . '/../classes/dashboard_helper.php');
+require_once(__DIR__ . '/../classes/login_page_manager.php');
 
 use local_tm_certification\appearance_manager;
 use local_tm_certification\dashboard_helper;
+use local_tm_certification\login_page_manager;
 use local_tm_certification\permissions_manager;
 
 require_login();
@@ -66,6 +68,10 @@ if ($action !== '' && confirm_sesskey()) {
             'logo_dataurl' => '',
             'dash_certs_enabled' => optional_param('dash_certs_enabled', 0, PARAM_INT),
             'dash_certs_thumb_width' => optional_param('dash_certs_thumb_width', 220, PARAM_INT),
+            'login_footer_text' => optional_param('login_footer_text', '', PARAM_TEXT),
+            'login_privacy_url' => optional_param('login_privacy_url', '', PARAM_RAW_TRIMMED),
+            'login_contact_url' => optional_param('login_contact_url', '', PARAM_RAW_TRIMMED),
+            'login_bg_dataurl' => '',
         ];
         $result = appearance_manager::save_settings($input);
         $settings = $result['settings'];
@@ -87,8 +93,20 @@ if ($action !== '' && confirm_sesskey()) {
             $notice = get_string('appearance_undo_empty', 'local_tm_certification');
             $noticetype = 'warning';
         }
+    } else if ($action === 'enablelogin') {
+        $en = login_page_manager::enable();
+        $notice = get_string('aicc_login_enabled_ok', 'local_tm_certification');
+        if (!$en['ok']) {
+            $notice = $en['detail'];
+            $noticetype = 'warning';
+        }
+    } else if ($action === 'disablelogin') {
+        login_page_manager::disable();
+        $notice = get_string('aicc_login_disabled_ok', 'local_tm_certification');
     }
 }
+
+$loginstatus = login_page_manager::status();
 
 $dashurl = dashboard_helper::dashboard_landing_url();
 $hasprev = appearance_manager::get_previous_settings() !== null;
@@ -275,6 +293,24 @@ if ($hasprev) {
 
 echo html_writer::start_tag('form', [
     'method' => 'post',
+    'id' => 'aicc-appearance-login-enable',
+    'class' => 'aicc-appearance-aux-form',
+]);
+echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()]);
+echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'action', 'value' => 'enablelogin']);
+echo html_writer::end_tag('form');
+
+echo html_writer::start_tag('form', [
+    'method' => 'post',
+    'id' => 'aicc-appearance-login-disable',
+    'class' => 'aicc-appearance-aux-form',
+]);
+echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()]);
+echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'action', 'value' => 'disablelogin']);
+echo html_writer::end_tag('form');
+
+echo html_writer::start_tag('form', [
+    'method' => 'post',
     'action' => (new moodle_url('/local/tm_certification/admin/appearance.php'))->out(false),
     'class' => 'aicc-appearance-form',
     'id' => 'aicc-appearance-form',
@@ -288,6 +324,7 @@ $tabs = [
     'colors' => get_string('appearance_tab_colors', 'local_tm_certification'),
     'layout' => get_string('appearance_tab_layout', 'local_tm_certification'),
     'certs' => get_string('appearance_tab_certs', 'local_tm_certification'),
+    'login' => get_string('appearance_tab_login', 'local_tm_certification'),
     'motion' => get_string('appearance_tab_motion', 'local_tm_certification'),
 ];
 echo html_writer::start_div('aicc-appearance-tabs', ['role' => 'tablist']);
@@ -425,6 +462,44 @@ $rastermsg = !empty($raster['available'])
     ? get_string('appearance_certs_raster_ok', 'local_tm_certification', $raster['detail'])
     : get_string('appearance_certs_raster_missing', 'local_tm_certification', $raster['detail']);
 echo html_writer::div(s($rastermsg), 'aicc-alert ' . (!empty($raster['available']) ? 'aicc-alert--info' : 'aicc-alert--warning'));
+echo html_writer::end_div();
+
+// Tab: login page
+echo html_writer::start_div('aicc-appearance-tabpanel', ['data-tabpanel' => 'login', 'role' => 'tabpanel']);
+echo html_writer::div(get_string('aicc_login_admin_hint', 'local_tm_certification'), 'aicc-alert aicc-alert--info');
+$stline = get_string('aicc_login_status_line', 'local_tm_certification', (object)[
+    'enabled' => !empty($loginstatus['enabled']) ? get_string('yes') : get_string('no'),
+    'pointing' => !empty($loginstatus['pointingHere']) ? get_string('yes') : get_string('no'),
+    'url' => $loginstatus['loginUrl'],
+]);
+echo html_writer::div(s($stline), 'aicc-alert aicc-alert--' . (!empty($loginstatus['enabled']) ? 'warn' : 'info'));
+echo html_writer::start_div('aicc-page-actions');
+if (empty($loginstatus['enabled'])) {
+    echo html_writer::tag('button', get_string('aicc_login_enable_btn', 'local_tm_certification'), [
+        'type' => 'submit',
+        'form' => 'aicc-appearance-login-enable',
+        'class' => 'aicc-btn aicc-btn--primary aicc-btn--sm',
+    ]);
+} else {
+    echo html_writer::tag('button', get_string('aicc_login_disable_btn', 'local_tm_certification'), [
+        'type' => 'submit',
+        'form' => 'aicc-appearance-login-disable',
+        'class' => 'aicc-btn aicc-btn--warn aicc-btn--sm',
+    ]);
+}
+echo html_writer::link($loginstatus['loginUrl'], get_string('aicc_login_preview_link', 'local_tm_certification'), [
+    'class' => 'aicc-btn aicc-btn--ghost aicc-btn--sm',
+    'target' => '_blank',
+    'rel' => 'noopener',
+]);
+echo html_writer::end_div();
+echo $textfield('login_footer_text', get_string('aicc_login_footer_text', 'local_tm_certification'), 'text',
+    $settings['login_footer_text'], ['maxlength' => 200]);
+echo $textfield('login_privacy_url', get_string('aicc_login_privacy_url', 'local_tm_certification'), 'text',
+    $settings['login_privacy_url'], ['maxlength' => 255]);
+echo $textfield('login_contact_url', get_string('aicc_login_contact_url', 'local_tm_certification'), 'text',
+    $settings['login_contact_url'], ['maxlength' => 255]);
+echo html_writer::div(get_string('aicc_login_bg_hint', 'local_tm_certification'), 'aicc-alert aicc-alert--info');
 echo html_writer::end_div();
 
 // Tab: motion
