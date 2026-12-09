@@ -369,7 +369,7 @@ JS;
         $rolelabel = self::role_label_for_view($view);
         $fullname = fullname($USER);
 
-        $shellclass = 'aicc-shell aicc-scope' . ($collapseddefault ? ' is-collapsed' : '');
+        $shellclass = 'aicc-shell aicc-scope aicc-motion-play' . ($collapseddefault ? ' is-collapsed' : '');
         // Inline bootstrap before shell markup — not subject to external JS file cache.
         $out = self::shell_toggle_bootstrap_script();
         $out .= \html_writer::start_div($shellclass, [
@@ -704,7 +704,7 @@ JS;
 
         $out = self::shell_toggle_bootstrap_script();
         $out .= \html_writer::start_div('tm-cert-home-dashboard-wrapper aicc-home-wrap aicc-scope');
-        $shellclass = 'aicc-shell aicc-shell--home' . ($collapseddefault === '1' ? ' is-collapsed' : '');
+        $shellclass = 'aicc-shell aicc-shell--home aicc-motion-play' . ($collapseddefault === '1' ? ' is-collapsed' : '');
         $out .= \html_writer::start_div($shellclass, [
             'id' => 'aicc-shell-home',
             'data-view' => $view,

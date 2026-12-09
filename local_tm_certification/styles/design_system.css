@@ -23,7 +23,7 @@ body.aicc-dash-page {
   --aicc-radius: 10px;
   --aicc-shadow: 0 12px 32px rgba(8, 24, 32, 0.2);
   --aicc-pad: 16px;
-  --aicc-motion: 320ms;
+  --aicc-motion: 280ms;
   --aicc-content-max: none;
   --aicc-font-size: 16px;
   --aicc-fw-body: 400;
@@ -33,6 +33,54 @@ body.aicc-dash-page {
   --aicc-font-num: "Geist", "Noto Sans TC", sans-serif;
   --aicc-font-mono: "Geist Mono", ui-monospace, Consolas, monospace;
   --aicc-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Shared entrance — Dashboard + Appearance preview (replay uses same class). */
+@keyframes aicc-enter-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.aicc-shell.aicc-motion-play .aicc-kpi,
+.aicc-shell.aicc-motion-play .tm-cert-kpi,
+.aicc-shell.aicc-motion-play .tm-cert-home-kpi,
+.aicc-shell.aicc-motion-play .aicc-cert-gallery__card {
+  animation: aicc-enter-rise var(--aicc-motion, 280ms) var(--aicc-ease, cubic-bezier(0.22, 1, 0.36, 1)) both;
+}
+
+.aicc-shell.aicc-motion-play .aicc-kpis > :nth-child(2),
+.aicc-shell.aicc-motion-play .tm-cert-home-kpis > :nth-child(2),
+.aicc-shell.aicc-motion-play .aicc-cert-gallery__grid > :nth-child(2) {
+  animation-delay: calc(var(--aicc-motion, 280ms) * 0.12);
+}
+
+.aicc-shell.aicc-motion-play .aicc-kpis > :nth-child(3),
+.aicc-shell.aicc-motion-play .tm-cert-home-kpis > :nth-child(3),
+.aicc-shell.aicc-motion-play .aicc-cert-gallery__grid > :nth-child(3) {
+  animation-delay: calc(var(--aicc-motion, 280ms) * 0.24);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aicc-scope,
+  .aicc-shell,
+  .aicc-home-wrap,
+  body.aicc-dash-page,
+  .aicc-login {
+    --aicc-motion: 0ms !important;
+  }
+
+  .aicc-shell.aicc-motion-play .aicc-kpi,
+  .aicc-shell.aicc-motion-play .tm-cert-kpi,
+  .aicc-shell.aicc-motion-play .tm-cert-home-kpi,
+  .aicc-shell.aicc-motion-play .aicc-cert-gallery__card {
+    animation: none !important;
+  }
 }
 
 .aicc-scope,

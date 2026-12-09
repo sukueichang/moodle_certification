@@ -183,10 +183,10 @@ function local_tm_certification_before_standard_top_of_body_html(): string {
  */
 function local_tm_certification_aicc_shell_critical_css(): string {
     return <<<'CSS'
-.aicc-home-wrap,.aicc-shell{--aicc-blue:#005f7e;--aicc-blue-mid:#0a7a9c;--aicc-green:#74b42a;--aicc-frame:#0b1c24;--aicc-work:#e4eaee;--aicc-work-card:#f5f8fa;--aicc-ink:#102028;--aicc-muted:#4f646e;--aicc-line:#c2d0d7;--aicc-font:"Noto Sans TC","Segoe UI",sans-serif;--aicc-font-en:Geist,"Noto Sans TC","Segoe UI",sans-serif;--aicc-nav-w:248px;--aicc-nav-w-collapsed:76px;--aicc-ease:cubic-bezier(.22,1,.36,1)}
+.aicc-home-wrap,.aicc-shell{--aicc-blue:#005f7e;--aicc-blue-mid:#0a7a9c;--aicc-green:#74b42a;--aicc-frame:#0b1c24;--aicc-work:#e4eaee;--aicc-work-card:#f5f8fa;--aicc-ink:#102028;--aicc-muted:#4f646e;--aicc-line:#c2d0d7;--aicc-font:"Noto Sans TC","Segoe UI",sans-serif;--aicc-font-en:Geist,"Noto Sans TC","Segoe UI",sans-serif;--aicc-nav-w:248px;--aicc-nav-w-collapsed:76px;--aicc-motion:280ms;--aicc-ease:cubic-bezier(.22,1,.36,1)}
 .aicc-home-wrap{margin:0 0 1.25rem}
 .aicc-shell{display:flex!important;align-items:stretch;min-height:74vh;margin:0 0 1.5rem;border:1px solid #1a3340;border-radius:12px;overflow:hidden;background:var(--aicc-work);box-shadow:0 12px 32px rgba(8,24,32,.2);color:var(--aicc-ink);font-family:var(--aicc-font)}
-.aicc-shell__nav{width:var(--aicc-nav-w);flex:0 0 var(--aicc-nav-w);transition:width .32s var(--aicc-ease),flex-basis .32s var(--aicc-ease);background:radial-gradient(120% 60% at 0% 0%,rgba(0,95,126,.35),transparent 55%),var(--aicc-frame);color:#d7e6ec;display:flex;flex-direction:column;border-right:1px solid #1e3a46;overflow:hidden}
+.aicc-shell__nav{width:var(--aicc-nav-w);flex:0 0 var(--aicc-nav-w);transition:width var(--aicc-motion,280ms) var(--aicc-ease),flex-basis var(--aicc-motion,280ms) var(--aicc-ease);background:radial-gradient(120% 60% at 0% 0%,rgba(0,95,126,.35),transparent 55%),var(--aicc-frame);color:#d7e6ec;display:flex;flex-direction:column;border-right:1px solid #1e3a46;overflow:hidden}
 .aicc-shell.is-collapsed .aicc-shell__nav{width:var(--aicc-nav-w-collapsed);flex-basis:var(--aicc-nav-w-collapsed)}
 .aicc-shell__brand{padding:20px 16px 16px;border-bottom:1px solid rgba(255,255,255,.07)}
 .aicc-shell__mark{font-family:var(--aicc-font-en);font-size:1.2rem;font-weight:800;letter-spacing:.1em;color:#fff}

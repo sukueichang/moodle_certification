@@ -232,7 +232,7 @@
         var radius = val('ap_radius', '10');
         var size = val('ap_font_size_base', '16');
         var motionOn = val('ap_motion_enabled', '1') === '1';
-        var motionMs = val('ap_motion_ms', '320');
+        var motionMs = val('ap_motion_ms', '280');
         var shadow = val('ap_shadow', 'medium');
         var density = val('ap_density', 'comfortable');
         var fontZh = val('ap_font_zh', 'Noto Sans TC');
@@ -340,25 +340,25 @@
         if (!preview || !mode) {
             return;
         }
-        // Motion preview runs on dashboard chrome; switch if needed.
+        // Same class as live Dashboard shell (.aicc-motion-play + aicc-enter-rise).
         if (!mode.classList.contains('is-dash')) {
             setPreviewMode('dash');
         }
-        preview.classList.remove('is-motion-replay');
-        // Force reflow so re-adding the class restarts CSS animations.
+        preview.classList.remove('aicc-motion-play');
         void preview.offsetWidth;
-        preview.classList.add('is-motion-replay');
-        var ms = parseInt(val('ap_motion_ms', '320'), 10);
+        preview.classList.add('aicc-motion-play');
+        var ms = parseInt(val('ap_motion_ms', '280'), 10);
         if (isNaN(ms) || ms < 0) {
-            ms = 320;
+            ms = 280;
         }
         if (val('ap_motion_enabled', '1') !== '1') {
             ms = 0;
         }
+        // Keep aicc-motion-play on (matches live pages); no separate replay-only class.
         window.clearTimeout(replayMotionPreview._timer);
         replayMotionPreview._timer = window.setTimeout(function () {
-            preview.classList.remove('is-motion-replay');
-        }, Math.max(120, ms + Math.round(ms * 0.4) + 80));
+            /* no-op: class stays so hover transitions remain under --aicc-motion */
+        }, Math.max(80, ms + Math.round(ms * 0.4) + 40));
     }
 
     function shadowCss(name) {
@@ -403,7 +403,7 @@
             '--aicc-fw-body': val('ap_font_weight_body', '400'),
             '--aicc-fw-bold': val('ap_font_weight_bold', '700'),
             '--aicc-motion': val('ap_login_motion_enabled', '1') === '1'
-                ? (val('ap_motion_ms', '320') + 'ms') : '0ms'
+                ? (val('ap_motion_ms', '280') + 'ms') : '0ms'
         };
         Object.keys(map).forEach(function (k) {
             root.style.setProperty(k, map[k]);

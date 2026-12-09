@@ -63,7 +63,7 @@ body.aicc-dash-page .aicc-shell,
   width: var(--aicc-nav-w);
   flex: 0 0 var(--aicc-nav-w);
   max-width: var(--aicc-nav-w);
-  transition: width var(--aicc-motion, 320ms) var(--aicc-ease), flex-basis var(--aicc-motion, 320ms) var(--aicc-ease), max-width var(--aicc-motion, 320ms) var(--aicc-ease);
+  transition: width var(--aicc-motion, 280ms) var(--aicc-ease), flex-basis var(--aicc-motion, 280ms) var(--aicc-ease), max-width var(--aicc-motion, 280ms) var(--aicc-ease);
   background:
     radial-gradient(120% 60% at 0% 0%, rgba(0, 95, 126, 0.35), transparent 55%),
     linear-gradient(180deg, rgba(116, 180, 42, 0.08), transparent 28%),
@@ -111,7 +111,7 @@ body.aicc-dash-page .aicc-shell,
   color: #8eb8c6;
   letter-spacing: 0.03em;
   white-space: nowrap;
-  transition: opacity 0.2s ease;
+  transition: opacity var(--aicc-motion, 280ms) var(--aicc-ease, ease);
 }
 
 .aicc-shell.is-collapsed .aicc-shell__mark-sub,
@@ -146,7 +146,7 @@ body.aicc-dash-page .aicc-shell,
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: #6f93a2;
-  transition: opacity 0.2s ease;
+  transition: opacity var(--aicc-motion, 280ms) var(--aicc-ease, ease);
 }
 
 .aicc-shell__link {
@@ -160,7 +160,10 @@ body.aicc-dash-page .aicc-shell,
   font-size: 0.92rem;
   font-weight: 600;
   border-left: 2px solid transparent;
-  transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
+  transition: background var(--aicc-motion, 280ms) var(--aicc-ease, ease),
+    color var(--aicc-motion, 280ms) var(--aicc-ease, ease),
+    border-color var(--aicc-motion, 280ms) var(--aicc-ease, ease),
+    transform var(--aicc-motion, 280ms) var(--aicc-ease, ease);
 }
 
 .aicc-shell__link:hover {
@@ -198,7 +201,7 @@ body.aicc-dash-page .aicc-shell,
 .aicc-shell__link-text {
   flex: 1 1 auto;
   min-width: 0;
-  transition: opacity 0.2s ease;
+  transition: opacity var(--aicc-motion, 280ms) var(--aicc-ease, ease);
 }
 
 .aicc-shell.is-collapsed .aicc-shell__link {
@@ -225,7 +228,9 @@ body.aicc-dash-page .aicc-shell,
   font-weight: 700;
   cursor: pointer;
   pointer-events: auto;
-  transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+  transition: background var(--aicc-motion, 280ms) var(--aicc-ease, ease),
+    border-color var(--aicc-motion, 280ms) var(--aicc-ease, ease),
+    color var(--aicc-motion, 280ms) var(--aicc-ease, ease);
 }
 
 .aicc-shell__toggle:hover {
@@ -319,7 +324,8 @@ body.aicc-dash-page .aicc-shell,
   color: #9fc0cc !important;
   text-decoration: none !important;
   border-bottom: 1px solid transparent;
-  transition: color 0.15s ease, border-color 0.15s ease;
+  transition: color var(--aicc-motion, 280ms) var(--aicc-ease, ease),
+    border-color var(--aicc-motion, 280ms) var(--aicc-ease, ease);
 }
 
 .aicc-shell__full-link:hover {
@@ -377,7 +383,11 @@ body.aicc-dash-page .aicc-shell,
   text-decoration: none !important;
   border: 1px solid transparent !important;
   box-shadow: none !important;
-  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.16s ease, box-shadow 0.16s ease;
+  transition: background var(--aicc-motion, 280ms) var(--aicc-ease, ease),
+    border-color var(--aicc-motion, 280ms) var(--aicc-ease, ease),
+    color var(--aicc-motion, 280ms) var(--aicc-ease, ease),
+    transform var(--aicc-motion, 280ms) var(--aicc-ease, ease),
+    box-shadow var(--aicc-motion, 280ms) var(--aicc-ease, ease);
   cursor: pointer;
 }
 
@@ -462,7 +472,9 @@ body.aicc-dash-page .aicc-shell,
   padding: 16px 16px 14px;
   position: relative;
   overflow: hidden;
-  transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+  transition: border-color var(--aicc-motion, 280ms) var(--aicc-ease, ease),
+    box-shadow var(--aicc-motion, 280ms) var(--aicc-ease, ease),
+    transform var(--aicc-motion, 280ms) var(--aicc-ease, ease);
 }
 
 .aicc-shell .aicc-kpi:hover,
@@ -578,7 +590,9 @@ body.aicc-dash-page .aicc-shell,
   border-radius: 10px;
   background: #fff;
   border-bottom: 1px solid var(--aicc-line);
-  transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
+  transition: border-color var(--aicc-motion, 280ms) var(--aicc-ease, ease),
+    box-shadow var(--aicc-motion, 280ms) var(--aicc-ease, ease),
+    transform var(--aicc-motion, 280ms) var(--aicc-ease, ease);
 }
 
 .aicc-shell .aicc-session-card:hover,
@@ -773,9 +787,9 @@ a.aicc-cert-gallery__card,
   border: 1px solid var(--aicc-line, #c2d0d7);
   border-radius: var(--aicc-radius, 10px);
   overflow: hidden;
-  transition: border-color var(--aicc-motion, 320ms) var(--aicc-ease, ease),
-    box-shadow var(--aicc-motion, 320ms) var(--aicc-ease, ease),
-    transform var(--aicc-motion, 320ms) var(--aicc-ease, ease);
+  transition: border-color var(--aicc-motion, 280ms) var(--aicc-ease, ease),
+    box-shadow var(--aicc-motion, 280ms) var(--aicc-ease, ease),
+    transform var(--aicc-motion, 280ms) var(--aicc-ease, ease);
 }
 
 a.aicc-cert-gallery__card:hover,
@@ -839,37 +853,4 @@ a.aicc-cert-gallery__card:focus {
   background: #f7fafb;
 }
 
-.aicc-appearance-preview.is-motion-replay .aicc-kpi,
-.aicc-appearance-preview.is-motion-replay .aicc-cert-gallery__card,
-.aicc-appearance-preview.is-motion-replay .aicc-btn {
-  animation: aicc-pv-rise var(--aicc-motion, 320ms) var(--aicc-ease, cubic-bezier(0.22, 1, 0.36, 1)) both;
-}
-
-.aicc-appearance-preview.is-motion-replay .aicc-kpi:nth-child(2),
-.aicc-appearance-preview.is-motion-replay .aicc-cert-gallery__card:nth-child(2) {
-  animation-delay: calc(var(--aicc-motion, 320ms) * 0.12);
-}
-
-.aicc-appearance-preview.is-motion-replay .aicc-kpi:nth-child(3),
-.aicc-appearance-preview.is-motion-replay .aicc-cert-gallery__card:nth-child(3) {
-  animation-delay: calc(var(--aicc-motion, 320ms) * 0.24);
-}
-
-@keyframes aicc-pv-rise {
-  from {
-    opacity: 0;
-    transform: translateY(12px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .aicc-appearance-preview.is-motion-replay .aicc-kpi,
-  .aicc-appearance-preview.is-motion-replay .aicc-cert-gallery__card,
-  .aicc-appearance-preview.is-motion-replay .aicc-btn {
-    animation: none;
-  }
-}
+/* Entrance animation lives in design_system.css (.aicc-shell.aicc-motion-play). */

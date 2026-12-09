@@ -66,7 +66,7 @@ if ($action !== '' && confirm_sesskey()) {
             'shadow' => optional_param('shadow', 'medium', PARAM_ALPHA),
             'density' => optional_param('density', 'comfortable', PARAM_ALPHA),
             'motion_enabled' => optional_param('motion_enabled', 0, PARAM_INT),
-            'motion_ms' => optional_param('motion_ms', 320, PARAM_INT),
+            'motion_ms' => optional_param('motion_ms', 280, PARAM_INT),
             'brand_mark' => optional_param('brand_mark', '', PARAM_TEXT),
             'brand_sub' => optional_param('brand_sub', '', PARAM_TEXT),
             'brand_eyebrow' => optional_param('brand_eyebrow', '', PARAM_TEXT),
@@ -770,7 +770,7 @@ echo login_view::render([
 echo html_writer::end_div();
 echo html_writer::end_div();
 
-echo html_writer::start_div('aicc-shell aicc-shell--home aicc-appearance-preview', [
+echo html_writer::start_div('aicc-shell aicc-shell--home aicc-appearance-preview aicc-motion-play', [
     'id' => 'aicc-appearance-preview',
 ]);
 

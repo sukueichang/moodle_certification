@@ -113,7 +113,7 @@ class appearance_manager {
             'shadow' => 'medium',
             'density' => 'comfortable',
             'motion_enabled' => 1,
-            'motion_ms' => 320,
+            'motion_ms' => 280,
             'brand_mark' => 'AICC',
             'brand_sub' => 'TM Academy 檢定',
             'brand_eyebrow' => 'AICC 檢定平台',

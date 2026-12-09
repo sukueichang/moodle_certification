@@ -1,0 +1,12 @@
+﻿適用站台: AICC
+說明: Design System 動畫一致性（實際頁／預覽共用 aicc-motion-play；預設 280ms；--aicc-motion 統一）。非正式 Release。
+外掛版本: 0.21.5-AICC (2026120915)
+ZIP: local_tm_certification_AICC_v0.21.5.zip
+路徑: C:\Users\waylon.su\Desktop\tm_course_registration\Moodle certification plugin\dist\aicc\local_tm_certification_AICC_v0.21.5.zip
+大小: 3543070 bytes
+SHA-256: 1f0e4af7cdd4e1fd1ba1c4b8bbb8d49e019daac7c3feae90cf87258d0855aad9
+ZIP_ROOTS: local_tm_certification/
+BACKSLASH_ENTRIES: 0
+保留: Login-Rollback
+已刪除: local_tm_certification_AICC_v0.21.4.zip
+不合併 aicc/main、不建立正式 Release Tag、不宣告 Phase 9 結案。

@@ -2,6 +2,14 @@
 
 ## 進行中
 
+### 2026-12-09 — AICC Design System 動畫一致性（0.21.5-AICC）**【進行中・未結案】**
+
+- 實際 Dashboard 與 Admin 預覽共用 `.aicc-motion-play` + `aicc-enter-rise`（KPI／證書卡片）。
+- 硬編碼 150–200ms 轉場改為 `--aicc-motion`；預設 280ms（保留已儲存設定）。
+- 登入頁獨立 `login_motion_enabled`；Modal 淡入／卡片進場保留。
+- `prefers-reduced-motion` → `--aicc-motion: 0ms` 並停用進場動畫。
+- **版本：** `0.21.5-AICC`（`2026120915`）。不合併 aicc/main、不建正式 Tag。
+
 ### 2026-12-09 — AICC Phase 9 UI/UX 收斂＋正式命名 ZIP（0.21.4-AICC）**【進行中・未結案】**
 
 - 登入頁「查詢我的帳號／忘記密碼」按鈕樣式統一（button／anchor）。
