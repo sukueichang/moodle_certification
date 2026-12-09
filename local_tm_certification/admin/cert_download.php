@@ -39,9 +39,10 @@ if (!$canmanage && !$caninstruct) {
     throw new moodle_exception('error_view_access_denied', 'local_tm_certification');
 }
 
-$enrol = $DB->get_record('local_tm_cert_enrols', ['id' => $enrolid], '*', MUST_EXIST);
-if ((int)$enrol->sessionid !== $sessionid
+$enrol = $DB->get_record('local_tm_cert_enrols', ['id' => $enrolid], '*', IGNORE_MISSING);
+if (!$enrol || (int)$enrol->sessionid !== $sessionid
         || (int)$enrol->status === enrolment_manager::ENROL_CANCELLED) {
+    error_log('local_tm_certification: invalid enrolid=' . $enrolid . ' sessionid=' . $sessionid . ' userid=' . (int)$USER->id);
     throw new moodle_exception('error_view_access_denied', 'local_tm_certification');
 }
 

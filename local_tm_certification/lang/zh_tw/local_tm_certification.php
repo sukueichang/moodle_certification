@@ -292,6 +292,7 @@ $string['session_list_hint'] = '結束時間到後自動變成「已結束」：
 $string['session_ended_no_enrol_hint'] = '此場次已結束，無法再新增學員（手動或批次）。仍可查看名單與輸入成績。';
 $string['session_ended_no_enrol_hint_short'] = '場次已結束，無法再新增學員。';
 $string['error_session_ended_no_enrol'] = '此場次已結束，無法再加入學員。';
+$string['error_session_not_found'] = '找不到指定的檢定場次，該場次可能已刪除或您無權存取。';
 $string['session_saved'] = '場次已儲存。';
 $string['session_empty'] = '尚無場次，請先建立一筆。';
 
@@ -396,8 +397,8 @@ $string['batch_csv_lastname'] = '姓';
 $string['batch_csv_firstname'] = '名';
 $string['batch_csv_email'] = '信箱';
 $string['batch_csv_institution'] = '學校名';
-$string['batch_upload_intro'] = '請上傳公版 CSV（欄位：姓、名、信箱、學校名）。新帳號的「帳號」=考生編號。預覽分三種情境，確認後才寫入。';
-$string['batch_upload_intro_short'] = 'CSV 欄位：姓、名、信箱、學校名。帳號＝考生編號；寫入時密碼重設為「Tmai」+編號。確認預覽後才寫入。';
+$string['batch_upload_intro'] = '請上傳 UTF-8 CSV／TXT 公版檔案。必填欄位：姓、名、信箱；選填欄位：學校名、身分證字號（選填）。新帳號的「帳號」=考生編號；既有帳號若已有不同身分證字號不會自動覆寫。預覽確認後才寫入。';
+$string['batch_upload_intro_short'] = 'CSV／TXT 欄位：姓、名、信箱（必填）、學校名（選填）、身分證字號（選填）。帳號＝考生編號；寫入時密碼重設為「Tmai」+編號；既有不同身分證字號不自動覆寫。確認預覽後才寫入。';
 $string['batch_upload_file'] = '學員 CSV';
 $string['batch_download_template'] = '下載 CSV 公版';
 $string['batch_preview'] = '預覽上傳';
@@ -418,7 +419,7 @@ $string['batch_commit_result'] = '批次完成：成功 {$a->ok}、失敗 {$a->f
 $string['batch_commit_skipped'] = '已略過不符合條件 {$a} 人。';
 $string['batch_preview_eligible'] = '可加入 {$a}';
 $string['batch_preview_blocked'] = '不符合 {$a}';
-$string['batch_upload_intro_prereq'] = '中／高級不新建帳：以 Email 查找既有學員，並檢查是否已通過前一等級（筆試若必要＋術科：外掛成績或對照出缺席之〔參〕）。寫入時密碼重設為「Tmai」+編號。預覽確認後只寫入符合條件者。';
+$string['batch_upload_intro_prereq'] = '中／高級不新建帳（CSV／TXT 欄位：姓、名、信箱，選填：學校名、身分證字號（選填））：以 Email 查找既有學員，並檢查是否已通過前一等級（筆試若必要＋術科：外掛成績或對照出缺席之〔參〕）。寫入時密碼重設為「Tmai」+編號；既有不同身分證字號不自動覆寫。預覽確認後只寫入符合條件者。';
 $string['batch_password_reset_hint'] = '確認寫入後，可加入者密碼皆會重設為「Tmai」+考生編號；請下載學員名單取得完整帳密。';
 $string['batch_commit_passwords_note'] = '密碼已重設為預設規則。';
 $string['batch_commit_keep_auth_note'] = '外部登入帳號（如 LDAP）密碼未改，請用原公司帳密簽到。';
@@ -931,6 +932,14 @@ $string['nationalid_roster_saved'] = '已儲存身分證字號。';
 $string['nationalid_roster_unchanged'] = '身分證字號未變更。';
 $string['nationalid_roster_placeholder'] = 'A123456789';
 $string['nationalid_roster_noclear_hint'] = '留空表示維持現值；僅管理員可清除。';
+$string['enrol_nid_status_ready'] = '驗證通過，可寫入';
+$string['enrol_nid_status_same'] = '與既有字號相同，不異動';
+$string['enrol_nid_status_conflict'] = '衝突：既有帳號已有不同身分證字號，不自動覆寫';
+$string['enrol_nid_preview_issues_alert'] = '有 {$a} 筆身分證字號發生衝突或重複。符合資格之學員仍可加入名冊，但異常的身分證字號將不會寫入。';
+$string['enrol_nid_result_written'] = '身分證字號已寫入。';
+$string['enrol_nid_result_same'] = '身分證字號與既有資料相同，未異動。';
+$string['enrol_nid_result_failed'] = '但身分證字號未寫入：{$a}';
+$string['batch_commit_nid_summary'] = '身分證寫入結果：已寫入 {$a->written}、未異動 {$a->same}、未寫入／失敗 {$a->failed}。';
 
 // AICC appearance / design system (P1-P2)
 $string['nav_appearance'] = '外觀與設計系統';

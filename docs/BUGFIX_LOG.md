@@ -25,6 +25,24 @@
 
 ---
 
+## 2026-12-09
+
+### [BUG-20261209-AICC-01] 0.21.6-AICC 集中 Hotfix（DEF-01／02／04／05＋身分證一致性）
+- **現象**  
+  1. DEF-01：`admin/review.php` 於 ≤1440px 時 Actions 欄被裁切需橫向捲動。  
+  2. DEF-02：無效 `sessionid` 經 `session_manager::get_session()` 觸發 `MUST_EXIST` 例外並暴露表名 `local_tm_cert_sessions`。  
+  3. DEF-04：`admin/enrol.php` 單筆新增／加入既有學員表單缺少身分證字號欄位，且單筆與 CSV 批次對既有不同身分證會自動覆寫，失敗時單筆亦未降級為警告。  
+  4. DEF-05：批次匯入說明漏列選填身分證與 CSV／TXT 規格，與範本不一致。
+- **修復（0.21.6-AICC / `2026120916`）**  
+  1. `admin/review.php`＋`styles/ops_pages.css`：固定欄寬百分比（1920／1440／1280 零橫向捲動）並於 ≤1120px 改為帶標籤卡片式排列（1024／768／390 零橫向捲動）。  
+  2. `session_manager::get_session()`／`reopen_session()`、`rollcall_manager.php`、`admin/cert_download.php`：改用 `IGNORE_MISSING`＋後端 `error_log`＋友善 `moodle_exception('error_session_not_found')`（不暴露表名／SQL／路徑，原權限檢查不放寬）。  
+  3. `admin/enrol.php`＋`classes/batch_helper.php`：單筆表單補齊 `nationalid`（選填）並與 CSV 共用 `national_id_manager`；統一預覽與寫入規則（留空不清除、空白可補登、相同不異動、不同提示衝突不自動覆寫、重複拒絕、預覽與結果分離顯示並以 `NOTIFY_WARNING` 呈現失敗）；`admin/roster.php` 人工修正權限／遮蔽／稽核保留不變。  
+  4. `lang/{en,zh_tw,zh_cn}` 同步更新批次說明與新增字串。
+- **驗證**  
+  PHP 7.2.34 & 7.4.33 語法檢查 84／84 PASS；真實瀏覽器＋PHP 7.2.34 Moodle E2E（含登入頁身分證查詢啟用→實測→還原及檢定主路徑回歸）34／34 PASS（見 `docs/aicc/qa/HOTFIX_0.21.6_REPORT.md`）。
+
+---
+
 ## 2026-12-08
 
 ### [BUG-20261208-AICC-04] Sidebar 收合按鈕首次載入無反應

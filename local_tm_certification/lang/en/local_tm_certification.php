@@ -264,6 +264,7 @@ $string['session_list_hint'] = 'After end time, status becomes Ended: instructor
 $string['session_ended_no_enrol_hint'] = 'This session has ended. You cannot add examinees (manual or batch). Roster and scores remain available.';
 $string['session_ended_no_enrol_hint_short'] = 'Session ended — cannot add examinees.';
 $string['error_session_ended_no_enrol'] = 'This session has ended; examinees can no longer be added.';
+$string['error_session_not_found'] = 'The requested certification session was not found, has been deleted, or you do not have permission to access it.';
 $string['session_saved'] = 'Session saved.';
 $string['session_empty'] = 'No sessions yet. Create one to get started.';
 
@@ -397,8 +398,8 @@ $string['batch_csv_lastname'] = 'lastname';
 $string['batch_csv_firstname'] = 'firstname';
 $string['batch_csv_email'] = 'email';
 $string['batch_csv_institution'] = 'institution';
-$string['batch_upload_intro'] = 'Upload the public CSV template (lastname, firstname, email, institution). New accounts use username = candidate ID. Preview classifies each row, then confirm to write.';
-$string['batch_upload_intro_short'] = 'CSV columns: lastname, firstname, email, institution. Username = candidate ID; password resets to Tmai + ID on write. Confirm preview before writing.';
+$string['batch_upload_intro'] = 'Upload a UTF-8 CSV/TXT file using the public template. Required columns: lastname, firstname, email; optional columns: institution, National ID (optional). New accounts use username = candidate ID. Existing accounts with a different National ID will not be auto-overwritten. Confirm preview before writing.';
+$string['batch_upload_intro_short'] = 'CSV/TXT columns: lastname, firstname, email (required), institution (optional), National ID (optional). Username = candidate ID; password resets to Tmai + ID on write. Existing different National IDs are not auto-overwritten. Confirm preview before writing.';
 $string['batch_upload_file'] = 'Examinee CSV';
 $string['batch_download_template'] = 'Download CSV template';
 $string['batch_preview'] = 'Preview upload';
@@ -419,7 +420,7 @@ $string['batch_commit_result'] = 'Batch done: {$a->ok} ok, {$a->failed} failed.'
 $string['batch_commit_skipped'] = 'Skipped {$a} not eligible.';
 $string['batch_preview_eligible'] = 'Eligible {$a}';
 $string['batch_preview_blocked'] = 'Blocked {$a}';
-$string['batch_upload_intro_prereq'] = 'Intermediate/advanced never create accounts. Lookup by email and require previous-level pass (written if required + practical: plugin score or 〔參〕 on mapped attendance). Password resets to Tmai + ID on write. Only eligible rows are written after confirm.';
+$string['batch_upload_intro_prereq'] = 'Intermediate/advanced never create accounts (CSV/TXT columns: lastname, firstname, email; optional: institution, National ID (optional)). Lookup by email and require previous-level pass (written if required + practical: plugin score or 〔參〕 on mapped attendance). Password resets to Tmai + ID on write. Existing different National IDs are not auto-overwritten. Only eligible rows are written after confirm.';
 $string['batch_password_reset_hint'] = 'On confirm, eligible examinees have their password reset to Tmai + candidate ID. Download the roster sheet for full login credentials.';
 $string['batch_commit_passwords_note'] = 'Passwords were reset to the default rule.';
 $string['batch_commit_keep_auth_note'] = 'External-auth accounts (e.g. LDAP) were not password-reset; use company credentials for check-in.';
@@ -933,6 +934,14 @@ $string['nationalid_roster_saved'] = 'National ID saved.';
 $string['nationalid_roster_unchanged'] = 'National ID unchanged.';
 $string['nationalid_roster_placeholder'] = 'A123456789';
 $string['nationalid_roster_noclear_hint'] = 'Leave blank to keep the current value. Only admins can clear.';
+$string['enrol_nid_status_ready'] = 'Validated, ready to write';
+$string['enrol_nid_status_same'] = 'Same as existing, no change';
+$string['enrol_nid_status_conflict'] = 'Conflict: existing account already has a different National ID; will not auto-overwrite';
+$string['enrol_nid_preview_issues_alert'] = '{$a} row(s) have National ID conflicts or duplicates. Eligible learners can still be added to the roster, but those National IDs will not be written.';
+$string['enrol_nid_result_written'] = 'National ID written.';
+$string['enrol_nid_result_same'] = 'National ID matches existing record; no change made.';
+$string['enrol_nid_result_failed'] = 'National ID was not written: {$a}';
+$string['batch_commit_nid_summary'] = 'National ID result: {$a->written} written, {$a->same} unchanged, {$a->failed} not written/failed.';
 
 // AICC appearance / design system (P1-P2)
 $string['nav_appearance'] = 'Appearance & design system';

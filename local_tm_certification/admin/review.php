@@ -199,7 +199,7 @@ if (empty($apps)) {
     echo dashboard_helper::render_empty_state(get_string('app_empty_list', 'local_tm_certification'));
 } else {
     $table = new html_table();
-    $table->attributes['class'] = 'aicc-table';
+    $table->attributes['class'] = 'aicc-table aicc-table--dense aicc-review-table';
     $table->head = [
         get_string('app_col_id', 'local_tm_certification'),
         get_string('app_col_applicant', 'local_tm_certification'),
@@ -230,7 +230,7 @@ if (empty($apps)) {
                 ]),
                 get_string('app_action_approve', 'local_tm_certification'),
                 ['class' => 'aicc-btn aicc-btn--accent aicc-btn--sm']
-            ) . ' ';
+            );
             $actions .= html_writer::link(
                 new moodle_url('/local/tm_certification/admin/review.php', [
                     'action' => 'reject',
@@ -246,7 +246,7 @@ if (empty($apps)) {
                     new moodle_url('/local/tm_certification/admin/roster.php', ['sessionid' => $app->sessionid]),
                     get_string('dash_action_roster', 'local_tm_certification'),
                     ['class' => 'aicc-btn aicc-btn--ghost aicc-btn--sm']
-                ) . ' ';
+                );
             }
             if ($canmanage && !$deleted) {
                 $actions .= html_writer::link(
@@ -264,11 +264,12 @@ if (empty($apps)) {
                 );
             }
         }
+        $actionshtml = $actions !== '' ? html_writer::div($actions, 'aicc-ops-row aicc-review-actions') : '—';
         $statuslabel = $statusopts[(int)$app->status] ?? (string)$app->status;
         if ($deleted) {
             $statuslabel .= ' · ' . get_string('app_status_deleted', 'local_tm_certification');
         }
-        $table->data[] = [
+        $values = [
             (int)$app->id,
             fullname($app->applicant),
             fullname($app->instructor),
@@ -278,8 +279,18 @@ if (empty($apps)) {
             $applicantnote !== '' ? format_text($applicantnote, FORMAT_PLAIN) : '—',
             $managernote !== '' ? format_text($managernote, FORMAT_PLAIN) : '—',
             $statuslabel,
-            $actions,
+            $actionshtml,
         ];
+        $cells = [];
+        foreach ($values as $idx => $val) {
+            $cell = new html_table_cell($val);
+            $cell->attributes['data-label'] = (string)($table->head[$idx] ?? '');
+            if ($idx === 9) {
+                $cell->attributes['class'] = 'aicc-review-actions-cell';
+            }
+            $cells[] = $cell;
+        }
+        $table->data[] = new html_table_row($cells);
     }
     echo dashboard_helper::render_data_table($table);
 }
