@@ -1,84 +1,195 @@
-/* AICC custom login — consumes Design System / appearance CSS variables. */
+/* AICC custom login — full viewport shell (no Moodle chrome). */
 
-body.aicc-login-page #region-main > .card,
-body.aicc-login-page #region-main > .card-body {
-  background: transparent;
-  border: 0;
-  box-shadow: none;
+html.aicc-login-html,
+body.aicc-login-page {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 100%;
+  min-height: 100dvh;
+  background: #0b1c24;
+  overflow-x: hidden;
+}
+
+body.aicc-login-page {
+  font-family: var(--aicc-font, "Noto Sans TC", "Geist", sans-serif);
 }
 
 .aicc-login {
-  --aicc-login-bg: linear-gradient(145deg, #0b1c24 0%, #005f7e 48%, #0a7a9c 100%);
-  min-height: 70vh;
-  margin: 0 -0.5rem 1rem;
-  padding: 1.25rem 1rem 2rem;
-  background: var(--aicc-login-bg);
-  background-size: cover;
-  background-position: center;
+  --aicc-login-bg-gradient: linear-gradient(145deg, #0b1c24 0%, #005f7e 48%, #0a7a9c 100%);
+  --aicc-login-bg-image: none;
+  --aicc-login-bg-size: cover;
+  --aicc-login-bg-pos: center;
+  --aicc-login-overlay: 0.45;
+  --aicc-login-logo-h: 72px;
+  --aicc-login-card-w: 400px;
+  --aicc-login-card-radius: 12px;
+  --aicc-login-card-shadow: 0 12px 32px rgba(8, 24, 32, 0.2);
+  --aicc-login-card-bg: #ffffff;
+  box-sizing: border-box;
+  /* True full-viewport shell — independent of Moodle page chrome height */
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 100%;
+  min-height: 100dvh;
+  overflow: auto;
+  -webkit-overflow-scrolling: touch;
+  display: flex;
+  flex-direction: column;
   color: #f5f8fa;
-  border-radius: var(--aicc-radius, 10px);
+  background: var(--aicc-login-bg-gradient);
   font-family: var(--aicc-font);
+  font-size: var(--aicc-font-size, 16px);
+  padding:
+    max(0.75rem, env(safe-area-inset-top))
+    max(1rem, env(safe-area-inset-right))
+    max(0.75rem, env(safe-area-inset-bottom))
+    max(1rem, env(safe-area-inset-left));
+}
+
+/* Preview inside Appearance admin must not escape its frame */
+.aicc-login--preview,
+.aicc-appearance-login-frame .aicc-login {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+
+.aicc-login::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: var(--aicc-login-bg-image);
+  background-size: var(--aicc-login-bg-size);
+  background-position: var(--aicc-login-bg-pos);
+  background-repeat: no-repeat;
+  opacity: 1;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.aicc-login::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(8, 20, 28, var(--aicc-login-overlay));
+  pointer-events: none;
+  z-index: 1;
+}
+
+.aicc-login > * {
   position: relative;
+  z-index: 2;
 }
 
 .aicc-login__lang {
   display: flex;
-  gap: 0.75rem;
+  gap: 0.85rem;
   justify-content: flex-end;
-  margin-bottom: 1rem;
+  flex: 0 0 auto;
+  margin-bottom: 0.5rem;
 }
 
 .aicc-login__lang-link {
-  color: rgba(255, 255, 255, 0.85);
+  color: rgba(255, 255, 255, 0.82);
   text-decoration: none;
   font-size: 0.9rem;
+  font-weight: 600;
+  padding-bottom: 2px;
+  border-bottom: 2px solid transparent;
+  background: none;
+  border-top: 0;
+  border-left: 0;
+  border-right: 0;
+  cursor: pointer;
 }
 
 .aicc-login__lang-link.is-active {
   color: #fff;
-  font-weight: 700;
-  border-bottom: 2px solid var(--aicc-green, #74b42a);
+  border-bottom-color: var(--aicc-green, #74b42a);
+}
+
+.aicc-login__viewport {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 0;
 }
 
 .aicc-login__stage {
   display: grid;
   grid-template-columns: 1fr;
   gap: 1.5rem;
-  max-width: 960px;
+  width: min(960px, 100%);
+  max-width: 100%;
   margin: 0 auto;
+  align-items: center;
+  box-sizing: border-box;
+}
+
+.aicc-login--align-left .aicc-login__stage {
+  margin-left: 0;
+  margin-right: auto;
+}
+
+.aicc-login--align-right .aicc-login__stage {
+  margin-left: auto;
+  margin-right: 0;
 }
 
 @media (min-width: 860px) {
   .aicc-login__stage {
-    grid-template-columns: 1fr 1fr;
-    align-items: center;
+    grid-template-columns: 1.05fr 0.95fr;
+    gap: 2rem;
+  }
+
+  .aicc-login--align-left .aicc-login__stage {
+    grid-template-columns: minmax(0, var(--aicc-login-card-w)) 1fr;
+  }
+
+  .aicc-login--align-left .aicc-login__brand {
+    order: 2;
+  }
+
+  .aicc-login--align-right .aicc-login__stage {
+    grid-template-columns: 1fr minmax(0, var(--aicc-login-card-w));
   }
 }
 
 .aicc-login__brand {
-  padding: 0.5rem;
+  padding: 0.25rem 0.15rem;
 }
 
 .aicc-login__logo {
-  max-width: 120px;
-  height: auto;
-  margin-bottom: 0.75rem;
+  display: block;
+  height: var(--aicc-login-logo-h);
+  width: auto;
+  max-width: min(220px, 70vw);
+  object-fit: contain;
+  margin-bottom: 0.85rem;
 }
 
 .aicc-login__mark {
-  font-size: 2.4rem;
-  font-weight: 800;
+  font-size: clamp(1.85rem, 4vw, 2.55rem);
+  font-weight: var(--aicc-fw-bold, 700);
   letter-spacing: 0.04em;
+  line-height: 1.15;
 }
 
 .aicc-login__sub {
-  margin-top: 0.35rem;
+  margin-top: 0.4rem;
   font-size: 1.05rem;
   opacity: 0.92;
 }
 
 .aicc-login__eyebrow {
-  margin-top: 0.75rem;
+  margin-top: 0.7rem;
   font-size: 0.8rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -86,17 +197,54 @@ body.aicc-login-page #region-main > .card-body {
 }
 
 .aicc-login__card {
-  background: #fff;
+  width: min(100%, var(--aicc-login-card-w));
+  max-width: 100%;
+  box-sizing: border-box;
+  justify-self: stretch;
+  background: var(--aicc-login-card-bg);
   color: var(--aicc-ink, #102028);
-  border-radius: var(--aicc-radius, 10px);
-  box-shadow: var(--aicc-shadow, 0 12px 32px rgba(8, 24, 32, 0.2));
-  padding: 1.35rem 1.25rem 1.5rem;
+  border-radius: var(--aicc-login-card-radius);
+  box-shadow: var(--aicc-login-card-shadow);
+  padding: 1.35rem 1.25rem 1.4rem;
+}
+
+@media (min-width: 860px) {
+  .aicc-login__card {
+    justify-self: end;
+  }
+
+  .aicc-login--align-left .aicc-login__card {
+    justify-self: start;
+  }
+
+  .aicc-login--align-center .aicc-login__card {
+    justify-self: end;
+  }
+}
+
+.aicc-login--motion .aicc-login__card {
+  animation: aicc-login-rise var(--aicc-motion, 320ms) var(--aicc-ease, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+@keyframes aicc-login-rise {
+  from {
+    transform: translateY(10px);
+  }
+  to {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aicc-login--motion .aicc-login__card {
+    animation: none;
+  }
 }
 
 .aicc-login__title {
   margin: 0 0 1rem;
   font-size: 1.35rem;
-  font-weight: 800;
+  font-weight: var(--aicc-fw-bold, 700);
 }
 
 .aicc-login__field {
@@ -108,47 +256,130 @@ body.aicc-login-page #region-main > .card-body {
   margin-bottom: 0.3rem;
   font-size: 0.85rem;
   color: var(--aicc-muted, #4f646e);
+  font-weight: 600;
 }
 
 .aicc-login__input {
   width: 100%;
   box-sizing: border-box;
   border: 1px solid #c2d0d7;
-  border-radius: calc(var(--aicc-radius, 10px) - 2px);
-  padding: 0.55rem 0.7rem;
+  border-radius: calc(var(--aicc-login-card-radius) - 2px);
+  padding: 0.65rem 0.75rem;
   font: inherit;
+  background: #fff;
+  color: var(--aicc-ink, #102028);
+}
+
+.aicc-login__input:focus {
+  outline: 2px solid var(--aicc-blue-mid, #0a7a9c);
+  outline-offset: 1px;
+}
+
+.aicc-login__password-wrap {
+  position: relative;
+}
+
+.aicc-login__input--password {
+  padding-right: 5.5rem;
+}
+
+.aicc-login__toggle-pw {
+  position: absolute;
+  right: 0.35rem;
+  top: 50%;
+  transform: translateY(-50%);
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--aicc-blue, #005f7e);
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 0.35rem 0.45rem;
 }
 
 .aicc-login__submit {
   width: 100%;
   margin-top: 0.35rem;
+  border-radius: calc(var(--aicc-login-card-radius) - 2px);
 }
 
 .aicc-login__links {
   margin-top: 1rem;
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: 0.45rem;
 }
 
 .aicc-login__footer {
-  max-width: 960px;
-  margin: 1.75rem auto 0;
-  padding-top: 1rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.2);
-  font-size: 0.85rem;
-  opacity: 0.9;
+  flex: 0 0 auto;
+  width: min(960px, 100%);
+  margin: 1.25rem auto 0;
+  padding-top: 0.85rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.18);
+  font-size: 0.82rem;
+  opacity: 0.92;
 }
 
 .aicc-login__footer-links {
   display: flex;
   flex-wrap: wrap;
   gap: 1rem;
-  margin-top: 0.5rem;
+  margin-top: 0.45rem;
 }
 
-.aicc-login__footer-links a {
+.aicc-login__footer-links a,
+.aicc-login__footer-ghost {
   color: #fff;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.aicc-login__footer-ghost {
+  opacity: 0.55;
+  text-decoration: none;
+}
+
+/* Mobile: fill visible height; avoid large empty white bands */
+@media (max-width: 859px) {
+  .aicc-login {
+    justify-content: flex-start;
+  }
+
+  .aicc-login__viewport {
+    justify-content: flex-start;
+    padding-top: 4vh;
+    padding-bottom: 1rem;
+  }
+
+  .aicc-login__card {
+    width: 100%;
+  }
+
+  .aicc-login__brand {
+    text-align: left;
+  }
+
+  .aicc-login__footer {
+    margin-top: auto;
+    padding-bottom: 0.25rem;
+  }
+}
+
+/* Landscape phones / short viewports */
+@media (max-height: 560px) and (orientation: landscape) {
+  .aicc-login__viewport {
+    padding-top: 0.5rem;
+    justify-content: flex-start;
+  }
+
+  .aicc-login__stage {
+    gap: 1rem;
+  }
+
+  .aicc-login__mark {
+    font-size: 1.6rem;
+  }
 }
 
 .aicc-login-modal {
@@ -159,7 +390,7 @@ body.aicc-login-page #region-main > .card-body {
   display: flex;
   align-items: flex-start;
   justify-content: center;
-  padding: 8vh 1rem 2rem;
+  padding: max(6vh, env(safe-area-inset-top)) 1rem max(2rem, env(safe-area-inset-bottom));
   overflow: auto;
 }
 
@@ -171,8 +402,8 @@ body.aicc-login-page #region-main > .card-body {
   width: min(560px, 100%);
   background: #fff;
   color: var(--aicc-ink, #102028);
-  border-radius: var(--aicc-radius, 10px);
-  box-shadow: var(--aicc-shadow);
+  border-radius: var(--aicc-login-card-radius, 12px);
+  box-shadow: var(--aicc-login-card-shadow);
   padding: 1rem 1.1rem 1.25rem;
 }
 
@@ -229,4 +460,59 @@ body.aicc-login-page #region-main > .card-body {
 .aicc-login-result-card__certs {
   font-size: 0.86rem;
   margin-bottom: 0.5rem;
+}
+
+/* Appearance admin preview host */
+.aicc-login--preview {
+  min-height: 100%;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.aicc-appearance-login-frame {
+  position: relative;
+  border: 1px solid #c2d0d7;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #0b1c24;
+  margin: 0 auto;
+  transition: width 180ms ease, height 180ms ease;
+}
+
+.aicc-appearance-login-frame[data-device="desktop"] {
+  width: 100%;
+  height: 520px;
+}
+
+.aicc-appearance-login-frame[data-device="tablet"] {
+  width: min(768px, 100%);
+  height: 560px;
+}
+
+.aicc-appearance-login-frame[data-device="phone"] {
+  width: min(440px, 100%);
+  height: 640px;
+}
+
+.aicc-appearance-login-frame .aicc-login {
+  min-height: 100%;
+  height: 100%;
+  overflow: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.aicc-appearance-preview-mode.is-login #aicc-appearance-preview,
+.aicc-appearance-preview-mode.is-login #aicc-appearance-role-switch,
+.aicc-appearance-preview-mode.is-dash #aicc-appearance-login-preview-wrap,
+.aicc-appearance-preview-mode.is-dash #aicc-appearance-device-switch {
+  display: none !important;
+}
+
+.aicc-appearance-preview-mode.is-login #aicc-appearance-login-preview-wrap,
+.aicc-appearance-preview-mode.is-login #aicc-appearance-device-switch {
+  display: block;
+}
+
+.aicc-appearance-preview-mode.is-login #aicc-appearance-device-switch {
+  display: inline-flex;
 }

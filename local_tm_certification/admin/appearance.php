@@ -10,10 +10,12 @@ require_once(__DIR__ . '/../classes/permissions_manager.php');
 require_once(__DIR__ . '/../classes/appearance_manager.php');
 require_once(__DIR__ . '/../classes/dashboard_helper.php');
 require_once(__DIR__ . '/../classes/login_page_manager.php');
+require_once(__DIR__ . '/../classes/login_view.php');
 
 use local_tm_certification\appearance_manager;
 use local_tm_certification\dashboard_helper;
 use local_tm_certification\login_page_manager;
+use local_tm_certification\login_view;
 use local_tm_certification\permissions_manager;
 
 require_login();
@@ -30,6 +32,7 @@ $PAGE->set_title(get_string('appearance_page_title', 'local_tm_certification'));
 $PAGE->set_heading(get_string('appearance_page_title', 'local_tm_certification'));
 dashboard_helper::prepare_shell_page();
 $PAGE->requires->css(new moodle_url('/local/tm_certification/styles/appearance_admin.css'));
+$PAGE->requires->css(new moodle_url('/local/tm_certification/styles/login.css'));
 $PAGE->requires->js(new moodle_url('/local/tm_certification/javascript/appearance_admin.js'));
 
 $action = optional_param('action', '', PARAM_ALPHA);
@@ -65,13 +68,33 @@ if ($action !== '' && confirm_sesskey()) {
             'brand_mark' => optional_param('brand_mark', '', PARAM_TEXT),
             'brand_sub' => optional_param('brand_sub', '', PARAM_TEXT),
             'brand_eyebrow' => optional_param('brand_eyebrow', '', PARAM_TEXT),
-            'logo_dataurl' => '',
+            'logo_dataurl' => optional_param('logo_dataurl', '', PARAM_RAW),
+            'logo_clear' => optional_param('logo_clear', 0, PARAM_INT),
             'dash_certs_enabled' => optional_param('dash_certs_enabled', 0, PARAM_INT),
             'dash_certs_thumb_width' => optional_param('dash_certs_thumb_width', 220, PARAM_INT),
             'login_footer_text' => optional_param('login_footer_text', '', PARAM_TEXT),
             'login_privacy_url' => optional_param('login_privacy_url', '', PARAM_RAW_TRIMMED),
             'login_contact_url' => optional_param('login_contact_url', '', PARAM_RAW_TRIMMED),
-            'login_bg_dataurl' => '',
+            'login_bg_dataurl' => optional_param('login_bg_dataurl', '', PARAM_RAW),
+            'login_logo_dataurl' => optional_param('login_logo_dataurl', '', PARAM_RAW),
+            'login_logo_clear' => optional_param('login_logo_clear', 0, PARAM_INT),
+            'login_bg_clear' => optional_param('login_bg_clear', 0, PARAM_INT),
+            'login_logo_height' => optional_param('login_logo_height', 72, PARAM_INT),
+            'login_bg_size' => optional_param('login_bg_size', 'cover', PARAM_ALPHA),
+            'login_bg_position' => optional_param('login_bg_position', 'center', PARAM_ALPHA),
+            'login_bg_overlay' => optional_param('login_bg_overlay', 45, PARAM_INT),
+            'login_bg_color' => optional_param('login_bg_color', '', PARAM_TEXT),
+            'login_bg_gradient_to' => optional_param('login_bg_gradient_to', '', PARAM_TEXT),
+            'login_brand_mark' => optional_param('login_brand_mark', '', PARAM_TEXT),
+            'login_brand_sub' => optional_param('login_brand_sub', '', PARAM_TEXT),
+            'login_brand_eyebrow' => optional_param('login_brand_eyebrow', '', PARAM_TEXT),
+            'login_heading' => optional_param('login_heading', '', PARAM_TEXT),
+            'login_card_align' => optional_param('login_card_align', 'center', PARAM_ALPHA),
+            'login_card_width' => optional_param('login_card_width', 400, PARAM_INT),
+            'login_card_radius' => optional_param('login_card_radius', 12, PARAM_INT),
+            'login_card_shadow' => optional_param('login_card_shadow', 'medium', PARAM_ALPHA),
+            'login_card_bg' => optional_param('login_card_bg', '', PARAM_TEXT),
+            'login_motion_enabled' => optional_param('login_motion_enabled', 0, PARAM_INT),
         ];
         $result = appearance_manager::save_settings($input);
         $settings = $result['settings'];
@@ -314,17 +337,30 @@ echo html_writer::start_tag('form', [
     'action' => (new moodle_url('/local/tm_certification/admin/appearance.php'))->out(false),
     'class' => 'aicc-appearance-form',
     'id' => 'aicc-appearance-form',
+    'enctype' => 'multipart/form-data',
 ]);
 echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()]);
 echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'action', 'value' => 'apply', 'id' => 'aicc-appearance-action']);
+echo html_writer::empty_tag('input', [
+    'type' => 'hidden',
+    'name' => 'login_logo_dataurl',
+    'id' => 'ap_login_logo_dataurl',
+    'value' => '',
+]);
+echo html_writer::empty_tag('input', [
+    'type' => 'hidden',
+    'name' => 'login_bg_dataurl',
+    'id' => 'ap_login_bg_dataurl',
+    'value' => '',
+]);
 
 $tabs = [
     'brand' => get_string('appearance_tab_brand', 'local_tm_certification'),
+    'login' => get_string('appearance_tab_login', 'local_tm_certification'),
     'fonts' => get_string('appearance_tab_fonts', 'local_tm_certification'),
     'colors' => get_string('appearance_tab_colors', 'local_tm_certification'),
     'layout' => get_string('appearance_tab_layout', 'local_tm_certification'),
     'certs' => get_string('appearance_tab_certs', 'local_tm_certification'),
-    'login' => get_string('appearance_tab_login', 'local_tm_certification'),
     'motion' => get_string('appearance_tab_motion', 'local_tm_certification'),
 ];
 echo html_writer::start_div('aicc-appearance-tabs', ['role' => 'tablist']);
@@ -467,18 +503,18 @@ echo html_writer::end_div();
 // Tab: login page
 echo html_writer::start_div('aicc-appearance-tabpanel', ['data-tabpanel' => 'login', 'role' => 'tabpanel']);
 echo html_writer::div(get_string('aicc_login_admin_hint', 'local_tm_certification'), 'aicc-alert aicc-alert--info');
-$stline = get_string('aicc_login_status_line', 'local_tm_certification', (object)[
-    'enabled' => !empty($loginstatus['enabled']) ? get_string('yes') : get_string('no'),
-    'pointing' => !empty($loginstatus['pointingHere']) ? get_string('yes') : get_string('no'),
-    'url' => $loginstatus['loginUrl'],
-]);
-echo html_writer::div(s($stline), 'aicc-alert aicc-alert--' . (!empty($loginstatus['enabled']) ? 'warn' : 'info'));
+$statusclass = !empty($loginstatus['enabled']) ? 'aicc-alert--warn' : 'aicc-alert--info';
+$statusmsg = !empty($loginstatus['enabled'])
+    ? get_string('aicc_login_status_on', 'local_tm_certification')
+    : get_string('aicc_login_status_off', 'local_tm_certification');
+echo html_writer::div(s($statusmsg), 'aicc-alert ' . $statusclass);
 echo html_writer::start_div('aicc-page-actions');
 if (empty($loginstatus['enabled'])) {
     echo html_writer::tag('button', get_string('aicc_login_enable_btn', 'local_tm_certification'), [
         'type' => 'submit',
         'form' => 'aicc-appearance-login-enable',
         'class' => 'aicc-btn aicc-btn--primary aicc-btn--sm',
+        'onclick' => 'return confirm(' . json_encode(get_string('aicc_login_enable_confirm', 'local_tm_certification')) . ');',
     ]);
 } else {
     echo html_writer::tag('button', get_string('aicc_login_disable_btn', 'local_tm_certification'), [
@@ -493,13 +529,158 @@ echo html_writer::link($loginstatus['loginUrl'], get_string('aicc_login_preview_
     'rel' => 'noopener',
 ]);
 echo html_writer::end_div();
+
+echo html_writer::tag('h3', get_string('aicc_login_section_brand', 'local_tm_certification'), ['class' => 'aicc-form-section__title']);
+echo $textfield('login_brand_mark', get_string('aicc_login_brand_mark', 'local_tm_certification'), 'text',
+    $settings['login_brand_mark'], ['maxlength' => 40, 'placeholder' => $settings['brand_mark']]);
+echo $textfield('login_brand_sub', get_string('aicc_login_brand_sub', 'local_tm_certification'), 'text',
+    $settings['login_brand_sub'], ['maxlength' => 80, 'placeholder' => $settings['brand_sub']]);
+echo $textfield('login_brand_eyebrow', get_string('aicc_login_brand_eyebrow', 'local_tm_certification'), 'text',
+    $settings['login_brand_eyebrow'], ['maxlength' => 80, 'placeholder' => $settings['brand_eyebrow']]);
+echo $textfield('login_heading', get_string('aicc_login_heading_label', 'local_tm_certification'), 'text',
+    $settings['login_heading'], ['maxlength' => 60]);
+
+echo html_writer::tag('h3', get_string('aicc_login_section_logo', 'local_tm_certification'), ['class' => 'aicc-form-section__title']);
+echo html_writer::start_div('aicc-appearance-field');
+echo html_writer::tag('label', get_string('aicc_login_logo_file', 'local_tm_certification'), [
+    'for' => 'ap_login_logo_file',
+    'class' => 'aicc-appearance-label',
+]);
+echo html_writer::empty_tag('input', [
+    'type' => 'file',
+    'name' => 'login_logo_file',
+    'id' => 'ap_login_logo_file',
+    'class' => 'aicc-appearance-input',
+    'accept' => 'image/png,image/jpeg,image/gif,image/webp',
+]);
+echo html_writer::div(get_string('aicc_login_logo_hint', 'local_tm_certification'), 'aicc-appearance-help');
+if (!empty($settings['login_has_logo_file']) || appearance_manager::login_logo_url($settings) !== '') {
+    echo html_writer::start_div('aicc-appearance-check');
+    echo html_writer::checkbox('login_logo_clear', 1, false, get_string('aicc_login_logo_remove', 'local_tm_certification'), [
+        'id' => 'ap_login_logo_clear',
+    ]);
+    echo html_writer::end_div();
+}
+echo html_writer::end_div();
+echo $sliderfield('login_logo_height', get_string('aicc_login_logo_height', 'local_tm_certification'),
+    (int)$settings['login_logo_height'], 40, 160, 2);
+
+echo html_writer::tag('h3', get_string('aicc_login_section_bg', 'local_tm_certification'), ['class' => 'aicc-form-section__title']);
+echo $textfield('login_bg_color', get_string('aicc_login_bg_color', 'local_tm_certification'), 'color', $settings['login_bg_color']);
+echo $textfield('login_bg_gradient_to', get_string('aicc_login_bg_gradient', 'local_tm_certification'), 'color', $settings['login_bg_gradient_to']);
+echo html_writer::start_div('aicc-appearance-field');
+echo html_writer::tag('label', get_string('aicc_login_bg_file', 'local_tm_certification'), [
+    'for' => 'ap_login_bg_file',
+    'class' => 'aicc-appearance-label',
+]);
+echo html_writer::empty_tag('input', [
+    'type' => 'file',
+    'name' => 'login_bg_file',
+    'id' => 'ap_login_bg_file',
+    'class' => 'aicc-appearance-input',
+    'accept' => 'image/png,image/jpeg,image/gif,image/webp',
+]);
+echo html_writer::div(get_string('aicc_login_bg_hint', 'local_tm_certification'), 'aicc-appearance-help');
+if (!empty($settings['login_has_bg_file']) || appearance_manager::login_bg_url($settings) !== '') {
+    echo html_writer::start_div('aicc-appearance-check');
+    echo html_writer::checkbox('login_bg_clear', 1, false, get_string('aicc_login_bg_remove', 'local_tm_certification'), [
+        'id' => 'ap_login_bg_clear',
+    ]);
+    echo html_writer::end_div();
+}
+echo html_writer::end_div();
+echo html_writer::start_div('aicc-appearance-field');
+echo html_writer::tag('label', get_string('aicc_login_bg_size', 'local_tm_certification'), [
+    'for' => 'ap_login_bg_size', 'class' => 'aicc-appearance-label',
+]);
+echo html_writer::select(
+    [
+        'cover' => get_string('aicc_login_bg_size_cover', 'local_tm_certification'),
+        'contain' => get_string('aicc_login_bg_size_contain', 'local_tm_certification'),
+    ],
+    'login_bg_size',
+    $settings['login_bg_size'],
+    false,
+    ['id' => 'ap_login_bg_size', 'class' => 'aicc-appearance-input']
+);
+echo html_writer::end_div();
+echo html_writer::start_div('aicc-appearance-field');
+echo html_writer::tag('label', get_string('aicc_login_bg_position', 'local_tm_certification'), [
+    'for' => 'ap_login_bg_position', 'class' => 'aicc-appearance-label',
+]);
+echo html_writer::select(
+    [
+        'center' => get_string('aicc_login_pos_center', 'local_tm_certification'),
+        'top' => get_string('aicc_login_pos_top', 'local_tm_certification'),
+        'bottom' => get_string('aicc_login_pos_bottom', 'local_tm_certification'),
+        'left' => get_string('aicc_login_pos_left', 'local_tm_certification'),
+        'right' => get_string('aicc_login_pos_right', 'local_tm_certification'),
+    ],
+    'login_bg_position',
+    $settings['login_bg_position'],
+    false,
+    ['id' => 'ap_login_bg_position', 'class' => 'aicc-appearance-input']
+);
+echo html_writer::end_div();
+echo $sliderfield('login_bg_overlay', get_string('aicc_login_bg_overlay', 'local_tm_certification'),
+    (int)$settings['login_bg_overlay'], 0, 80, 1);
+
+echo html_writer::tag('h3', get_string('aicc_login_section_card', 'local_tm_certification'), ['class' => 'aicc-form-section__title']);
+echo html_writer::start_div('aicc-appearance-field');
+echo html_writer::tag('label', get_string('aicc_login_card_align', 'local_tm_certification'), [
+    'for' => 'ap_login_card_align', 'class' => 'aicc-appearance-label',
+]);
+echo html_writer::select(
+    [
+        'center' => get_string('aicc_login_pos_center', 'local_tm_certification'),
+        'left' => get_string('aicc_login_pos_left', 'local_tm_certification'),
+        'right' => get_string('aicc_login_pos_right', 'local_tm_certification'),
+    ],
+    'login_card_align',
+    $settings['login_card_align'],
+    false,
+    ['id' => 'ap_login_card_align', 'class' => 'aicc-appearance-input']
+);
+echo html_writer::end_div();
+echo $sliderfield('login_card_width', get_string('aicc_login_card_width', 'local_tm_certification'),
+    (int)$settings['login_card_width'], 300, 520, 4);
+echo $sliderfield('login_card_radius', get_string('aicc_login_card_radius', 'local_tm_certification'),
+    (int)$settings['login_card_radius'], 0, 24, 1);
+echo $textfield('login_card_bg', get_string('aicc_login_card_bg', 'local_tm_certification'), 'color', $settings['login_card_bg']);
+echo html_writer::start_div('aicc-appearance-field');
+echo html_writer::tag('label', get_string('aicc_login_card_shadow', 'local_tm_certification'), [
+    'for' => 'ap_login_card_shadow', 'class' => 'aicc-appearance-label',
+]);
+echo html_writer::select(
+    [
+        'none' => get_string('appearance_shadow_none', 'local_tm_certification'),
+        'soft' => get_string('appearance_shadow_soft', 'local_tm_certification'),
+        'medium' => get_string('appearance_shadow_medium', 'local_tm_certification'),
+    ],
+    'login_card_shadow',
+    $settings['login_card_shadow'],
+    false,
+    ['id' => 'ap_login_card_shadow', 'class' => 'aicc-appearance-input']
+);
+echo html_writer::end_div();
+echo html_writer::start_div('aicc-appearance-field');
+echo html_writer::tag('label', get_string('aicc_login_motion', 'local_tm_certification'), [
+    'for' => 'ap_login_motion_enabled', 'class' => 'aicc-appearance-label',
+]);
+echo html_writer::start_div('aicc-appearance-check');
+echo html_writer::checkbox('login_motion_enabled', 1, !empty($settings['login_motion_enabled']), '', [
+    'id' => 'ap_login_motion_enabled',
+]);
+echo html_writer::end_div();
+echo html_writer::end_div();
+
+echo html_writer::tag('h3', get_string('aicc_login_section_footer', 'local_tm_certification'), ['class' => 'aicc-form-section__title']);
 echo $textfield('login_footer_text', get_string('aicc_login_footer_text', 'local_tm_certification'), 'text',
     $settings['login_footer_text'], ['maxlength' => 200]);
-echo $textfield('login_privacy_url', get_string('aicc_login_privacy_url', 'local_tm_certification'), 'text',
+echo $textfield('login_privacy_url', get_string('aicc_login_privacy_url', 'local_tm_certification'), 'url',
     $settings['login_privacy_url'], ['maxlength' => 255]);
-echo $textfield('login_contact_url', get_string('aicc_login_contact_url', 'local_tm_certification'), 'text',
+echo $textfield('login_contact_url', get_string('aicc_login_contact_url', 'local_tm_certification'), 'url',
     $settings['login_contact_url'], ['maxlength' => 255]);
-echo html_writer::div(get_string('aicc_login_bg_hint', 'local_tm_certification'), 'aicc-alert aicc-alert--info');
 echo html_writer::end_div();
 
 // Tab: motion
@@ -523,7 +704,9 @@ echo html_writer::end_tag('form');
 echo html_writer::end_div(); // settings pane
 
 // ——— Right: sticky preview ———
-echo html_writer::start_div('aicc-appearance-pane--preview');
+echo html_writer::start_div('aicc-appearance-pane--preview aicc-appearance-preview-mode is-dash', [
+    'id' => 'aicc-appearance-preview-mode',
+]);
 echo html_writer::start_div('aicc-appearance-preview-sticky');
 
 echo html_writer::start_div('aicc-appearance-preview-bar');
@@ -542,8 +725,44 @@ foreach ([
     ]);
 }
 echo html_writer::end_div();
+echo html_writer::start_div('aicc-appearance-role-switch', [
+    'id' => 'aicc-appearance-device-switch',
+    'style' => 'display:none',
+]);
+foreach ([
+    'desktop' => get_string('aicc_login_device_desktop', 'local_tm_certification'),
+    'tablet' => get_string('aicc_login_device_tablet', 'local_tm_certification'),
+    'phone' => get_string('aicc_login_device_phone', 'local_tm_certification'),
+] as $device => $label) {
+    $cls = 'aicc-appearance-role-btn' . ($device === 'desktop' ? ' is-active' : '');
+    echo html_writer::tag('button', s($label), [
+        'type' => 'button',
+        'class' => $cls,
+        'data-preview-device' => $device,
+    ]);
+}
 echo html_writer::end_div();
-echo html_writer::div(get_string('appearance_preview_hint', 'local_tm_certification'), 'aicc-alert aicc-alert--info');
+echo html_writer::end_div();
+echo html_writer::div(get_string('appearance_preview_hint', 'local_tm_certification'), 'aicc-alert aicc-alert--info', [
+    'id' => 'aicc-appearance-preview-hint-dash',
+]);
+echo html_writer::div(get_string('aicc_login_preview_hint', 'local_tm_certification'), 'aicc-alert aicc-alert--info', [
+    'id' => 'aicc-appearance-preview-hint-login',
+    'style' => 'display:none',
+]);
+
+echo html_writer::start_div('', ['id' => 'aicc-appearance-login-preview-wrap', 'style' => 'display:none']);
+echo html_writer::start_div('aicc-appearance-login-frame', [
+    'id' => 'aicc-appearance-login-frame',
+    'data-device' => 'desktop',
+]);
+echo login_view::render([
+    'settings' => $settings,
+    'preview' => true,
+    'customenabled' => true,
+]);
+echo html_writer::end_div();
+echo html_writer::end_div();
 
 echo html_writer::start_div('aicc-shell aicc-shell--home aicc-appearance-preview', [
     'id' => 'aicc-appearance-preview',

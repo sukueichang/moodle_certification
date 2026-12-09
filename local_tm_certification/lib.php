@@ -337,11 +337,39 @@ function local_tm_certification_before_footer(): string {
  */
 function local_tm_certification_pluginfile($course, $cm, $context, $filearea, $args, $forcedownload, array $options = []) {
     require_once(__DIR__ . '/classes/certificate_thumbnail_service.php');
-    require_login();
+    require_once(__DIR__ . '/classes/appearance_manager.php');
 
     if ($context->contextlevel !== CONTEXT_SYSTEM) {
         return false;
     }
+
+    // Login brand assets must be readable by guests (custom login page).
+    $publicareas = [
+        \local_tm_certification\appearance_manager::FILEAREA_LOGIN_LOGO,
+        \local_tm_certification\appearance_manager::FILEAREA_LOGIN_BG,
+    ];
+    if (in_array($filearea, $publicareas, true)) {
+        if (empty($args) || count($args) < 2) {
+            return false;
+        }
+        $itemid = (int)array_shift($args);
+        $filename = array_pop($args);
+        $filepath = $args ? '/' . implode('/', $args) . '/' : '/';
+        if ($itemid !== \local_tm_certification\appearance_manager::LOGIN_FILE_ITEMID) {
+            send_file_not_found();
+        }
+        $fs = get_file_storage();
+        $file = $fs->get_file($context->id, 'local_tm_certification', $filearea, $itemid, $filepath, $filename);
+        if (!$file || $file->is_directory()) {
+            send_file_not_found();
+        }
+        // Cache briefly; public brand art only.
+        send_stored_file($file, 60 * 60, 0, $forcedownload, $options);
+        return true;
+    }
+
+    require_login();
+
     if ($filearea !== \local_tm_certification\certificate_thumbnail_service::FILEAREA) {
         return false;
     }

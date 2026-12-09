@@ -119,6 +119,9 @@
         if (out.dash_certs_enabled === undefined) {
             out.dash_certs_enabled = '0';
         }
+        if (out.login_motion_enabled === undefined) {
+            out.login_motion_enabled = '0';
+        }
         return out;
     }
 
@@ -133,17 +136,28 @@
             'sidebar_width', 'sidebar_collapsed_default', 'content_max_width',
             'radius', 'shadow', 'density', 'motion_enabled', 'motion_ms',
             'brand_mark', 'brand_sub', 'brand_eyebrow',
-            'dash_certs_enabled', 'dash_certs_thumb_width'
+            'dash_certs_enabled', 'dash_certs_thumb_width',
+            'login_footer_text', 'login_privacy_url', 'login_contact_url',
+            'login_logo_height', 'login_bg_size', 'login_bg_position', 'login_bg_overlay',
+            'login_bg_color', 'login_bg_gradient_to',
+            'login_brand_mark', 'login_brand_sub', 'login_brand_eyebrow', 'login_heading',
+            'login_card_align', 'login_card_width', 'login_card_radius',
+            'login_card_shadow', 'login_card_bg', 'login_motion_enabled'
         ];
+        var boolKeys = {
+            sidebar_collapsed_default: 1,
+            motion_enabled: 1,
+            dash_certs_enabled: 1,
+            login_motion_enabled: 1
+        };
         for (var i = 0; i < watch.length; i++) {
             var k = watch[i];
             var a = cur.hasOwnProperty(k) ? String(cur[k]) : '0';
-            if (k !== 'sidebar_collapsed_default' && k !== 'motion_enabled'
-                    && k !== 'dash_certs_enabled' && !cur.hasOwnProperty(k)) {
+            if (!boolKeys[k] && !cur.hasOwnProperty(k)) {
                 a = '';
             }
             var b = base.hasOwnProperty(k) ? String(base[k]) : '';
-            if (k.indexOf('color_') === 0) {
+            if (k.indexOf('color_') === 0 || k === 'login_bg_color' || k === 'login_bg_gradient_to' || k === 'login_card_bg') {
                 a = a.toLowerCase();
                 b = b.toLowerCase();
             }
@@ -297,6 +311,162 @@
         if (eye) {
             eye.textContent = val('ap_brand_eyebrow', '');
         }
+
+        applyLoginPreview();
+    }
+
+    function shadowCss(name) {
+        if (name === 'none') {
+            return 'none';
+        }
+        if (name === 'soft') {
+            return '0 6px 18px rgba(8,24,32,.12)';
+        }
+        return '0 12px 32px rgba(8,24,32,.2)';
+    }
+
+    function applyLoginPreview() {
+        var root = $('aicc-login-preview-root');
+        if (!root) {
+            return;
+        }
+        var brandMark = val('ap_login_brand_mark', '') || val('ap_brand_mark', 'AICC');
+        var brandSub = val('ap_login_brand_sub', '') || val('ap_brand_sub', '');
+        var brandEye = val('ap_login_brand_eyebrow', '') || val('ap_brand_eyebrow', '');
+        var heading = val('ap_login_heading', '');
+        var overlay = (parseInt(val('ap_login_bg_overlay', '45'), 10) || 0) / 100;
+        var from = val('ap_login_bg_color', '#0b1c24');
+        var to = val('ap_login_bg_gradient_to', '#0a7a9c');
+        var map = {
+            '--aicc-login-logo-h': val('ap_login_logo_height', '72') + 'px',
+            '--aicc-login-bg-size': val('ap_login_bg_size', 'cover'),
+            '--aicc-login-bg-pos': val('ap_login_bg_position', 'center'),
+            '--aicc-login-overlay': String(overlay),
+            '--aicc-login-bg-color': from,
+            '--aicc-login-bg-gradient': 'linear-gradient(145deg,' + from + ' 0%,' + to + ' 100%)',
+            '--aicc-login-card-w': val('ap_login_card_width', '400') + 'px',
+            '--aicc-login-card-radius': val('ap_login_card_radius', '12') + 'px',
+            '--aicc-login-card-shadow': shadowCss(val('ap_login_card_shadow', 'medium')),
+            '--aicc-login-card-bg': val('ap_login_card_bg', '#ffffff'),
+            '--aicc-blue': val('ap_color_primary', '#005f7e'),
+            '--aicc-blue-mid': val('ap_color_primary_mid', '#0a7a9c'),
+            '--aicc-green': val('ap_color_accent', '#74b42a'),
+            '--aicc-ink': val('ap_color_ink', '#102028'),
+            '--aicc-muted': val('ap_color_muted', '#4f646e'),
+            '--aicc-font-size': val('ap_font_size_base', '16') + 'px',
+            '--aicc-fw-body': val('ap_font_weight_body', '400'),
+            '--aicc-fw-bold': val('ap_font_weight_bold', '700'),
+            '--aicc-motion': val('ap_login_motion_enabled', '1') === '1'
+                ? (val('ap_motion_ms', '320') + 'ms') : '0ms'
+        };
+        Object.keys(map).forEach(function (k) {
+            root.style.setProperty(k, map[k]);
+        });
+
+        var draftBg = val('ap_login_bg_dataurl', '');
+        if (draftBg) {
+            root.style.setProperty('--aicc-login-bg-image', 'url("' + draftBg + '")');
+        }
+
+        root.classList.toggle('aicc-login--motion', val('ap_login_motion_enabled', '1') === '1');
+        root.classList.remove('aicc-login--align-center', 'aicc-login--align-left', 'aicc-login--align-right');
+        root.classList.add('aicc-login--align-' + (val('ap_login_card_align', 'center') || 'center'));
+
+        var markEl = root.querySelector('.aicc-login__mark');
+        var subEl = root.querySelector('.aicc-login__sub');
+        var eyeEl = root.querySelector('.aicc-login__eyebrow');
+        var titleEl = root.querySelector('.aicc-login__title');
+        var footerEl = root.querySelector('.aicc-login__footer-text');
+        if (markEl) {
+            markEl.textContent = brandMark;
+        }
+        if (subEl) {
+            subEl.textContent = brandSub;
+        }
+        if (eyeEl) {
+            eyeEl.textContent = brandEye;
+        }
+        if (titleEl && heading) {
+            titleEl.textContent = heading;
+        }
+        if (footerEl) {
+            var ft = val('ap_login_footer_text', '');
+            if (ft) {
+                footerEl.textContent = ft;
+            }
+        }
+
+        var logo = root.querySelector('.aicc-login__logo');
+        var draftLogo = val('ap_login_logo_dataurl', '');
+        if (draftLogo) {
+            if (!logo) {
+                logo = document.createElement('img');
+                logo.className = 'aicc-login__logo';
+                logo.alt = brandMark;
+                var brand = root.querySelector('.aicc-login__brand');
+                if (brand) {
+                    brand.insertBefore(logo, brand.firstChild);
+                }
+            }
+            logo.src = draftLogo;
+            logo.style.display = '';
+        }
+        if (logo && $('ap_login_logo_clear') && $('ap_login_logo_clear').checked) {
+            logo.style.display = 'none';
+        }
+    }
+
+    function setPreviewMode(mode) {
+        var host = $('aicc-appearance-preview-mode');
+        var hintDash = $('aicc-appearance-preview-hint-dash');
+        var hintLogin = $('aicc-appearance-preview-hint-login');
+        if (!host) {
+            return;
+        }
+        host.classList.toggle('is-login', mode === 'login');
+        host.classList.toggle('is-dash', mode !== 'login');
+        if (hintDash) {
+            hintDash.style.display = mode === 'login' ? 'none' : '';
+        }
+        if (hintLogin) {
+            hintLogin.style.display = mode === 'login' ? '' : 'none';
+        }
+    }
+
+    function setPreviewDevice(device) {
+        var frame = $('aicc-appearance-login-frame');
+        if (frame) {
+            frame.setAttribute('data-device', device);
+        }
+        var btns = document.querySelectorAll('[data-preview-device]');
+        for (var i = 0; i < btns.length; i++) {
+            btns[i].classList.toggle('is-active', btns[i].getAttribute('data-preview-device') === device);
+        }
+    }
+
+    function readFileAsDataUrl(file, maxBytes, hiddenId, onDone) {
+        if (!file) {
+            return;
+        }
+        if (file.size > maxBytes) {
+            window.alert('File too large');
+            return;
+        }
+        if (!/^image\/(png|jpeg|gif|webp)$/i.test(file.type)) {
+            window.alert('Unsupported image type');
+            return;
+        }
+        var reader = new FileReader();
+        reader.onload = function () {
+            var hidden = $(hiddenId);
+            if (hidden) {
+                hidden.value = String(reader.result || '');
+            }
+            if (onDone) {
+                onDone();
+            }
+        };
+        reader.readAsDataURL(file);
     }
 
     function renderNavForActiveRole() {
@@ -369,6 +539,10 @@
                 }
                 for (var p = 0; p < panels.length; p++) {
                     panels[p].classList.toggle('is-active', panels[p].getAttribute('data-tabpanel') === key);
+                }
+                setPreviewMode(key === 'login' ? 'login' : 'dash');
+                if (key === 'login') {
+                    applyLoginPreview();
                 }
             });
         }
@@ -470,6 +644,34 @@
             });
         }
         setPreviewRole('manage');
+        setPreviewDevice('desktop');
+
+        var deviceSwitch = $('aicc-appearance-device-switch');
+        if (deviceSwitch) {
+            deviceSwitch.addEventListener('click', function (ev) {
+                var btn = ev.target;
+                while (btn && btn !== deviceSwitch && (!btn.getAttribute || !btn.getAttribute('data-preview-device'))) {
+                    btn = btn.parentNode;
+                }
+                if (!btn || btn === deviceSwitch) {
+                    return;
+                }
+                setPreviewDevice(btn.getAttribute('data-preview-device'));
+            });
+        }
+
+        var logoFile = $('ap_login_logo_file');
+        if (logoFile) {
+            logoFile.addEventListener('change', function () {
+                readFileAsDataUrl(logoFile.files && logoFile.files[0], 512000, 'ap_login_logo_dataurl', refresh);
+            });
+        }
+        var bgFile = $('ap_login_bg_file');
+        if (bgFile) {
+            bgFile.addEventListener('change', function () {
+                readFileAsDataUrl(bgFile.files && bgFile.files[0], 1572864, 'ap_login_bg_dataurl', refresh);
+            });
+        }
 
         function refresh() {
             applyPreview(catalog);

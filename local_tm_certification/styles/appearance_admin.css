@@ -158,6 +158,24 @@
   gap: 8px;
 }
 
+.aicc-appearance-help {
+  margin-top: 6px;
+  font-size: 0.78rem;
+  color: #4f646e;
+  line-height: 1.35;
+}
+
+.aicc-form-section__title {
+  margin: 18px 0 10px;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #102028;
+}
+
+.aicc-appearance-tabs {
+  max-height: none;
+}
+
 .aicc-appearance-preview-sticky {
   position: sticky;
   top: 8px;

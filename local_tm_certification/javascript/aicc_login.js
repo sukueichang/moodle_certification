@@ -136,9 +136,9 @@
             return;
         }
         $('aicc-lq-body').innerHTML =
-            '<div class="aicc-login__field"><label for="aicc-lq-method">Method</label>' +
+            '<div class="aicc-login__field"><label for="aicc-lq-method">' + escapeHtml(str('methodLabel')) + '</label>' +
             '<select id="aicc-lq-method" class="aicc-login__input">' + methods.join('') + '</select></div>' +
-            '<div class="aicc-login__field"><label for="aicc-lq-value">Query</label>' +
+            '<div class="aicc-login__field"><label for="aicc-lq-value">' + escapeHtml(str('queryValue')) + '</label>' +
             '<input id="aicc-lq-value" class="aicc-login__input" type="text" autocomplete="off" /></div>' +
             (st.captchaEnabled
                 ? ('<div class="aicc-login__field"><label>' + escapeHtml(str('captcha')) + '</label>' +
@@ -265,11 +265,36 @@
         return escapeHtml(s).replace(/`/g, '');
     }
 
+    function bindPasswordToggle(root) {
+        var scope = root || document;
+        var buttons = scope.querySelectorAll('[data-aicc-toggle-pw]');
+        for (var i = 0; i < buttons.length; i++) {
+            (function (btn) {
+                btn.addEventListener('click', function () {
+                    var id = btn.getAttribute('data-aicc-toggle-pw');
+                    var input = $(id);
+                    if (!input) {
+                        return;
+                    }
+                    var show = input.type === 'password';
+                    input.type = show ? 'text' : 'password';
+                    btn.setAttribute('aria-pressed', show ? 'true' : 'false');
+                    btn.textContent = show ? str('hidePassword') : str('showPassword');
+                });
+            })(buttons[i]);
+        }
+    }
+
     window.AICC_LOGIN_BOOT = function () {
         var btn = $('aicc-login-open-query');
         if (btn) {
             btn.onclick = openModal;
         }
+        var forgot = $('aicc-login-forgot');
+        if (forgot) {
+            forgot.onclick = openModal;
+        }
+        bindPasswordToggle(document);
     };
 
     if (document.readyState === 'loading') {

@@ -120,13 +120,39 @@ class appearance_manager {
             'logo_dataurl' => '',
             'dash_certs_enabled' => 1,
             'dash_certs_thumb_width' => 220,
-            // Phase 9 login appearance (custom login page still OFF until login_page_manager enable).
+            // Phase 9 login appearance (isolated from dashboard layout tokens).
             'login_footer_text' => '',
             'login_privacy_url' => '',
             'login_contact_url' => '',
             'login_bg_dataurl' => '',
+            'login_logo_dataurl' => '',
+            'login_logo_height' => 72,
+            'login_bg_size' => 'cover',
+            'login_bg_position' => 'center',
+            'login_bg_overlay' => 45,
+            'login_bg_color' => '#0b1c24',
+            'login_bg_gradient_to' => '#0a7a9c',
+            'login_brand_mark' => '',
+            'login_brand_sub' => '',
+            'login_brand_eyebrow' => '',
+            'login_heading' => '',
+            'login_card_align' => 'center',
+            'login_card_width' => 400,
+            'login_card_radius' => 12,
+            'login_card_shadow' => 'medium',
+            'login_card_bg' => '#ffffff',
+            'login_motion_enabled' => 1,
+            'login_has_logo_file' => 0,
+            'login_has_bg_file' => 0,
         ];
     }
+
+    /** Public brand file areas (guest-readable via pluginfile). */
+    const FILEAREA_LOGIN_LOGO = 'login_logo';
+    const FILEAREA_LOGIN_BG = 'login_bg';
+    const LOGIN_FILE_ITEMID = 1;
+    const LOGIN_LOGO_MAX_BYTES = 512000;
+    const LOGIN_BG_MAX_BYTES = 1572864;
 
     /**
      * @return array<string,mixed>
@@ -167,11 +193,33 @@ class appearance_manager {
      * @return array{ok:bool,settings:array,errors:string[]}
      */
     public static function save_settings(array $input): array {
+        $current = self::get_settings();
+        // Preserve binary/media fields when the form omits them (unless clear flags set).
+        if (empty($input['logo_clear']) && trim((string)($input['logo_dataurl'] ?? '')) === '') {
+            $input['logo_dataurl'] = $current['logo_dataurl'];
+        }
+        if (empty($input['login_logo_clear']) && trim((string)($input['login_logo_dataurl'] ?? '')) === '') {
+            $input['login_logo_dataurl'] = $current['login_logo_dataurl'];
+        }
+        if (empty($input['login_bg_clear']) && trim((string)($input['login_bg_dataurl'] ?? '')) === '') {
+            $input['login_bg_dataurl'] = $current['login_bg_dataurl'];
+        }
+        if (!array_key_exists('login_has_logo_file', $input)) {
+            $input['login_has_logo_file'] = $current['login_has_logo_file'];
+        }
+        if (!array_key_exists('login_has_bg_file', $input)) {
+            $input['login_has_bg_file'] = $current['login_has_bg_file'];
+        }
+
         $sanitized = self::sanitize($input, true);
         $errors = $sanitized['_errors'] ?? [];
         unset($sanitized['_errors']);
-        // Always persist sanitized values (invalid fields fall back); surface warnings to UI.
-        $current = self::get_settings();
+
+        // File uploads (Moodle file API) — after sanitize so invalid fields are already clamped.
+        $fileresult = self::process_login_uploads($input, $sanitized);
+        $sanitized = $fileresult['settings'];
+        $errors = array_merge($errors, $fileresult['errors']);
+
         set_config(self::CONFIG_PREV, json_encode($current), 'local_tm_certification');
         set_config(self::CONFIG_KEY, json_encode($sanitized), 'local_tm_certification');
         return [
@@ -190,6 +238,8 @@ class appearance_manager {
         $current = self::get_settings();
         set_config(self::CONFIG_PREV, json_encode($current), 'local_tm_certification');
         $defaults = self::defaults();
+        self::delete_login_area(self::FILEAREA_LOGIN_LOGO);
+        self::delete_login_area(self::FILEAREA_LOGIN_BG);
         set_config(self::CONFIG_KEY, json_encode($defaults), 'local_tm_certification');
         return $defaults;
     }
@@ -272,20 +322,23 @@ class appearance_manager {
         $out['brand_sub'] = self::clamp_string($input['brand_sub'] ?? $d['brand_sub'], 80, (string)$d['brand_sub']);
         $out['brand_eyebrow'] = self::clamp_string($input['brand_eyebrow'] ?? $d['brand_eyebrow'], 80, (string)$d['brand_eyebrow']);
 
-        $logo = isset($input['logo_dataurl']) ? trim((string)$input['logo_dataurl']) : '';
-        if ($logo !== '' && strpos($logo, 'data:image/') !== 0) {
-            if ($collecterrors) {
-                $errors[] = 'logo_dataurl';
+        // Preserve existing dashboard logo unless a new data URL or clear flag is supplied.
+        $prevlogo = (string)($d['logo_dataurl'] ?? '');
+        if (!empty($input['logo_clear'])) {
+            $out['logo_dataurl'] = '';
+        } else {
+            $logo = isset($input['logo_dataurl']) ? trim((string)$input['logo_dataurl']) : '';
+            if ($logo === '') {
+                $out['logo_dataurl'] = $prevlogo;
+            } else if (strpos($logo, 'data:image/') !== 0 || strlen($logo) > 200000) {
+                if ($collecterrors) {
+                    $errors[] = 'logo_dataurl';
+                }
+                $out['logo_dataurl'] = $prevlogo;
+            } else {
+                $out['logo_dataurl'] = $logo;
             }
-            $logo = '';
         }
-        if (strlen($logo) > 200000) {
-            if ($collecterrors) {
-                $errors[] = 'logo_dataurl';
-            }
-            $logo = '';
-        }
-        $out['logo_dataurl'] = $logo;
 
         // Phase 8: dashboard "My certificates" gallery.
         if (array_key_exists('dash_certs_enabled', $input)) {
@@ -315,32 +368,439 @@ class appearance_manager {
         $out['login_privacy_url'] = self::clamp_http_url($input['login_privacy_url'] ?? $d['login_privacy_url'], $collecterrors, $errors);
         $out['login_contact_url'] = self::clamp_http_url($input['login_contact_url'] ?? $d['login_contact_url'], $collecterrors, $errors);
 
-        $loginbg = isset($input['login_bg_dataurl']) ? trim((string)$input['login_bg_dataurl']) : '';
-        if ($loginbg !== '' && strpos($loginbg, 'data:image/') !== 0) {
+        $out['login_logo_dataurl'] = self::clamp_image_dataurl(
+            $input['login_logo_dataurl'] ?? ($d['login_logo_dataurl'] ?? ''),
+            200000,
+            !empty($input['login_logo_clear']),
+            $collecterrors,
+            $errors,
+            'login_logo_dataurl'
+        );
+        $out['login_bg_dataurl'] = self::clamp_image_dataurl(
+            $input['login_bg_dataurl'] ?? ($d['login_bg_dataurl'] ?? ''),
+            400000,
+            !empty($input['login_bg_clear']),
+            $collecterrors,
+            $errors,
+            'login_bg_dataurl'
+        );
+
+        $out['login_logo_height'] = self::clamp_int($input['login_logo_height'] ?? $d['login_logo_height'], 40, 160, (int)$d['login_logo_height']);
+        $bgsize = (string)($input['login_bg_size'] ?? $d['login_bg_size']);
+        if (!in_array($bgsize, ['cover', 'contain'], true)) {
+            $bgsize = (string)$d['login_bg_size'];
             if ($collecterrors) {
-                $errors[] = 'login_bg_dataurl';
+                $errors[] = 'login_bg_size';
             }
-            $loginbg = '';
         }
-        if (strlen($loginbg) > 400000) {
+        $out['login_bg_size'] = $bgsize;
+        $bgpos = (string)($input['login_bg_position'] ?? $d['login_bg_position']);
+        if (!in_array($bgpos, ['center', 'top', 'bottom', 'left', 'right'], true)) {
+            $bgpos = (string)$d['login_bg_position'];
             if ($collecterrors) {
-                $errors[] = 'login_bg_dataurl';
+                $errors[] = 'login_bg_position';
             }
-            $loginbg = '';
         }
-        // Preserve previous bg when form omits (empty) unless explicitly cleared later.
-        if ($loginbg === '' && !$collecterrors && !empty($d['login_bg_dataurl'])) {
-            $loginbg = (string)$d['login_bg_dataurl'];
+        $out['login_bg_position'] = $bgpos;
+        $out['login_bg_overlay'] = self::clamp_int($input['login_bg_overlay'] ?? $d['login_bg_overlay'], 0, 80, (int)$d['login_bg_overlay']);
+
+        foreach (['login_bg_color', 'login_bg_gradient_to', 'login_card_bg'] as $ck) {
+            $val = isset($input[$ck]) ? (string)$input[$ck] : (string)$d[$ck];
+            if (!self::is_hex_color($val)) {
+                if ($collecterrors) {
+                    $errors[] = $ck;
+                }
+                $val = (string)$d[$ck];
+            }
+            $out[$ck] = strtolower($val);
         }
-        if ($collecterrors && array_key_exists('login_bg_dataurl', $input) && trim((string)$input['login_bg_dataurl']) === '') {
-            $loginbg = '';
+
+        // Login-only copy — empty means fall back to dashboard brand_* at render time.
+        $out['login_brand_mark'] = self::clamp_string_allow_empty($input['login_brand_mark'] ?? $d['login_brand_mark'], 40);
+        $out['login_brand_sub'] = self::clamp_string_allow_empty($input['login_brand_sub'] ?? $d['login_brand_sub'], 80);
+        $out['login_brand_eyebrow'] = self::clamp_string_allow_empty($input['login_brand_eyebrow'] ?? $d['login_brand_eyebrow'], 80);
+        $out['login_heading'] = self::clamp_string_allow_empty($input['login_heading'] ?? $d['login_heading'], 60);
+
+        $align = (string)($input['login_card_align'] ?? $d['login_card_align']);
+        if (!in_array($align, ['center', 'left', 'right'], true)) {
+            $align = (string)$d['login_card_align'];
+            if ($collecterrors) {
+                $errors[] = 'login_card_align';
+            }
         }
-        $out['login_bg_dataurl'] = $loginbg;
+        $out['login_card_align'] = $align;
+        $out['login_card_width'] = self::clamp_int($input['login_card_width'] ?? $d['login_card_width'], 300, 520, (int)$d['login_card_width']);
+        $out['login_card_radius'] = self::clamp_int($input['login_card_radius'] ?? $d['login_card_radius'], 0, 24, (int)$d['login_card_radius']);
+        $lshadow = (string)($input['login_card_shadow'] ?? $d['login_card_shadow']);
+        if (!in_array($lshadow, ['none', 'soft', 'medium'], true)) {
+            $lshadow = (string)$d['login_card_shadow'];
+            if ($collecterrors) {
+                $errors[] = 'login_card_shadow';
+            }
+        }
+        $out['login_card_shadow'] = $lshadow;
+        $out['login_motion_enabled'] = !empty($input['login_motion_enabled']) ? 1 : 0;
+        $out['login_has_logo_file'] = !empty($input['login_has_logo_file']) ? 1 : 0;
+        $out['login_has_bg_file'] = !empty($input['login_has_bg_file']) ? 1 : 0;
 
         if ($collecterrors) {
             $out['_errors'] = $errors;
         }
         return $out;
+    }
+
+    /**
+     * @param mixed $v
+     * @param int $maxlen
+     * @return string
+     */
+    private static function clamp_string_allow_empty($v, int $maxlen): string {
+        $s = trim((string)$v);
+        if ($s === '') {
+            return '';
+        }
+        if (\core_text::strlen($s) > $maxlen) {
+            $s = \core_text::substr($s, 0, $maxlen);
+        }
+        return $s;
+    }
+
+    /**
+     * @param mixed $v
+     * @param int $maxbytes
+     * @param bool $clear
+     * @param bool $collecterrors
+     * @param string[] $errors
+     * @param string $errkey
+     * @return string
+     */
+    private static function clamp_image_dataurl($v, int $maxbytes, bool $clear, bool $collecterrors, array &$errors, string $errkey): string {
+        if ($clear) {
+            return '';
+        }
+        $s = trim((string)$v);
+        if ($s === '') {
+            return '';
+        }
+        if (strpos($s, 'data:image/') !== 0 || strlen($s) > $maxbytes) {
+            if ($collecterrors) {
+                $errors[] = $errkey;
+            }
+            return '';
+        }
+        return $s;
+    }
+
+    /**
+     * Store uploaded login logo / background via Moodle file API.
+     *
+     * @param array $input
+     * @param array $settings
+     * @return array{settings:array,errors:string[]}
+     */
+    public static function process_login_uploads(array $input, array $settings): array {
+        $errors = [];
+        $context = \context_system::instance();
+
+        if (!empty($input['login_logo_clear'])) {
+            self::delete_login_area(self::FILEAREA_LOGIN_LOGO);
+            $settings['login_has_logo_file'] = 0;
+            $settings['login_logo_dataurl'] = '';
+        } else if (!empty($_FILES['login_logo_file']['tmp_name']) && is_uploaded_file($_FILES['login_logo_file']['tmp_name'])) {
+            $stored = self::store_login_image(
+                self::FILEAREA_LOGIN_LOGO,
+                $_FILES['login_logo_file'],
+                self::LOGIN_LOGO_MAX_BYTES,
+                ['image/png', 'image/jpeg', 'image/gif', 'image/webp']
+            );
+            if ($stored['ok']) {
+                $settings['login_has_logo_file'] = 1;
+                $settings['login_logo_dataurl'] = '';
+            } else {
+                $errors[] = 'login_logo_file';
+            }
+        } else if (trim((string)($settings['login_logo_dataurl'] ?? '')) !== '') {
+            // Optional data-URL path (preview Apply without multipart).
+            $stored = self::store_login_image_from_dataurl(
+                self::FILEAREA_LOGIN_LOGO,
+                (string)$settings['login_logo_dataurl'],
+                self::LOGIN_LOGO_MAX_BYTES
+            );
+            if ($stored['ok']) {
+                $settings['login_has_logo_file'] = 1;
+                $settings['login_logo_dataurl'] = '';
+            }
+        }
+
+        if (!empty($input['login_bg_clear'])) {
+            self::delete_login_area(self::FILEAREA_LOGIN_BG);
+            $settings['login_has_bg_file'] = 0;
+            $settings['login_bg_dataurl'] = '';
+        } else if (!empty($_FILES['login_bg_file']['tmp_name']) && is_uploaded_file($_FILES['login_bg_file']['tmp_name'])) {
+            $stored = self::store_login_image(
+                self::FILEAREA_LOGIN_BG,
+                $_FILES['login_bg_file'],
+                self::LOGIN_BG_MAX_BYTES,
+                ['image/png', 'image/jpeg', 'image/gif', 'image/webp']
+            );
+            if ($stored['ok']) {
+                $settings['login_has_bg_file'] = 1;
+                $settings['login_bg_dataurl'] = '';
+            } else {
+                $errors[] = 'login_bg_file';
+            }
+        } else if (trim((string)($settings['login_bg_dataurl'] ?? '')) !== '') {
+            $stored = self::store_login_image_from_dataurl(
+                self::FILEAREA_LOGIN_BG,
+                (string)$settings['login_bg_dataurl'],
+                self::LOGIN_BG_MAX_BYTES
+            );
+            if ($stored['ok']) {
+                $settings['login_has_bg_file'] = 1;
+                $settings['login_bg_dataurl'] = '';
+            }
+        }
+
+        // Refresh flags from storage truth.
+        $settings['login_has_logo_file'] = self::login_area_has_file(self::FILEAREA_LOGIN_LOGO) ? 1 : 0;
+        $settings['login_has_bg_file'] = self::login_area_has_file(self::FILEAREA_LOGIN_BG) ? 1 : 0;
+
+        return ['settings' => $settings, 'errors' => $errors];
+    }
+
+    /**
+     * @param string $filearea
+     * @return void
+     */
+    public static function delete_login_area(string $filearea): void {
+        $fs = get_file_storage();
+        $context = \context_system::instance();
+        $fs->delete_area_files($context->id, 'local_tm_certification', $filearea, self::LOGIN_FILE_ITEMID);
+    }
+
+    /**
+     * @param string $filearea
+     * @return bool
+     */
+    public static function login_area_has_file(string $filearea): bool {
+        return self::get_login_stored_file($filearea) !== null;
+    }
+
+    /**
+     * @param string $filearea
+     * @return \stored_file|null
+     */
+    public static function get_login_stored_file(string $filearea) {
+        $fs = get_file_storage();
+        $context = \context_system::instance();
+        $files = $fs->get_area_files(
+            $context->id,
+            'local_tm_certification',
+            $filearea,
+            self::LOGIN_FILE_ITEMID,
+            'itemid, filepath, filename',
+            false
+        );
+        foreach ($files as $file) {
+            if (!$file->is_directory()) {
+                return $file;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * @param array $file
+     * @param string $filearea
+     * @param int $maxbytes
+     * @param string[] $mimes
+     * @return array{ok:bool}
+     */
+    private static function store_login_image(string $filearea, array $file, int $maxbytes, array $mimes): array {
+        $size = (int)($file['size'] ?? 0);
+        if ($size <= 0 || $size > $maxbytes) {
+            return ['ok' => false];
+        }
+        $tmp = (string)$file['tmp_name'];
+        $finfo = finfo_open(FILEINFO_MIME_TYPE);
+        $mime = $finfo ? finfo_file($finfo, $tmp) : '';
+        if ($finfo) {
+            finfo_close($finfo);
+        }
+        if (!in_array($mime, $mimes, true)) {
+            return ['ok' => false];
+        }
+        $extmap = [
+            'image/png' => 'png',
+            'image/jpeg' => 'jpg',
+            'image/gif' => 'gif',
+            'image/webp' => 'webp',
+        ];
+        $ext = $extmap[$mime] ?? 'bin';
+        $filename = $filearea . '.' . $ext;
+
+        self::delete_login_area($filearea);
+        $fs = get_file_storage();
+        $context = \context_system::instance();
+        $record = [
+            'contextid' => $context->id,
+            'component' => 'local_tm_certification',
+            'filearea' => $filearea,
+            'itemid' => self::LOGIN_FILE_ITEMID,
+            'filepath' => '/',
+            'filename' => $filename,
+        ];
+        $fs->create_file_from_pathname($record, $tmp);
+        return ['ok' => true];
+    }
+
+    /**
+     * @param string $filearea
+     * @param string $dataurl
+     * @param int $maxbytes
+     * @return array{ok:bool}
+     */
+    private static function store_login_image_from_dataurl(string $filearea, string $dataurl, int $maxbytes): array {
+        if (!preg_match('#^data:(image/(png|jpeg|jpg|gif|webp));base64,#i', $dataurl, $m)) {
+            return ['ok' => false];
+        }
+        $mime = strtolower($m[1]);
+        if ($mime === 'image/jpg') {
+            $mime = 'image/jpeg';
+        }
+        $raw = base64_decode(substr($dataurl, strpos($dataurl, ',') + 1), true);
+        if ($raw === false || strlen($raw) > $maxbytes) {
+            return ['ok' => false];
+        }
+        $extmap = [
+            'image/png' => 'png',
+            'image/jpeg' => 'jpg',
+            'image/gif' => 'gif',
+            'image/webp' => 'webp',
+        ];
+        $ext = $extmap[$mime] ?? 'bin';
+        $filename = $filearea . '.' . $ext;
+        self::delete_login_area($filearea);
+        $fs = get_file_storage();
+        $context = \context_system::instance();
+        $record = [
+            'contextid' => $context->id,
+            'component' => 'local_tm_certification',
+            'filearea' => $filearea,
+            'itemid' => self::LOGIN_FILE_ITEMID,
+            'filepath' => '/',
+            'filename' => $filename,
+        ];
+        $fs->create_file_from_string($record, $raw);
+        return ['ok' => true];
+    }
+
+    /**
+     * Public pluginfile URL or data-URL fallback for login logo.
+     *
+     * @param array|null $settings
+     * @return string
+     */
+    public static function login_logo_url(?array $settings = null): string {
+        $s = $settings ?? self::get_settings();
+        $file = self::get_login_stored_file(self::FILEAREA_LOGIN_LOGO);
+        if ($file) {
+            return \moodle_url::make_pluginfile_url(
+                $file->get_contextid(),
+                $file->get_component(),
+                $file->get_filearea(),
+                $file->get_itemid(),
+                $file->get_filepath(),
+                $file->get_filename()
+            )->out(false) . '?t=' . $file->get_timemodified();
+        }
+        $data = trim((string)($s['login_logo_dataurl'] ?? ''));
+        if ($data !== '') {
+            return $data;
+        }
+        // Do not fall back to dashboard logo_dataurl — login assets stay isolated.
+        return '';
+    }
+
+    /**
+     * @param array|null $settings
+     * @return string
+     */
+    public static function login_bg_url(?array $settings = null): string {
+        $s = $settings ?? self::get_settings();
+        $file = self::get_login_stored_file(self::FILEAREA_LOGIN_BG);
+        if ($file) {
+            return \moodle_url::make_pluginfile_url(
+                $file->get_contextid(),
+                $file->get_component(),
+                $file->get_filearea(),
+                $file->get_itemid(),
+                $file->get_filepath(),
+                $file->get_filename()
+            )->out(false) . '?t=' . $file->get_timemodified();
+        }
+        return trim((string)($s['login_bg_dataurl'] ?? ''));
+    }
+
+    /**
+     * Login brand copy — uses login_* overrides when set, else dashboard brand_*.
+     *
+     * @param array|null $settings
+     * @return array{mark:string,sub:string,eyebrow:string}
+     */
+    public static function login_brand_copy(?array $settings = null): array {
+        $s = $settings ?? self::get_settings();
+        $mark = trim((string)($s['login_brand_mark'] ?? ''));
+        $sub = trim((string)($s['login_brand_sub'] ?? ''));
+        $eye = trim((string)($s['login_brand_eyebrow'] ?? ''));
+        return [
+            'mark' => $mark !== '' ? $mark : (string)$s['brand_mark'],
+            'sub' => $sub !== '' ? $sub : (string)$s['brand_sub'],
+            'eyebrow' => $eye !== '' ? $eye : (string)$s['brand_eyebrow'],
+        ];
+    }
+
+    /**
+     * CSS custom properties for the login root (does not touch dashboard shell vars).
+     *
+     * @param array|null $settings
+     * @return string
+     */
+    public static function login_inline_style_vars(?array $settings = null): string {
+        $s = $settings ?? self::get_settings();
+        $shadow = '0 12px 32px rgba(8, 24, 32, 0.2)';
+        if ($s['login_card_shadow'] === 'none') {
+            $shadow = 'none';
+        } else if ($s['login_card_shadow'] === 'soft') {
+            $shadow = '0 6px 18px rgba(8, 24, 32, 0.12)';
+        }
+        $overlay = max(0, min(80, (int)$s['login_bg_overlay'])) / 100;
+        $from = (string)$s['login_bg_color'];
+        $to = (string)$s['login_bg_gradient_to'];
+        $parts = [
+            '--aicc-login-logo-h:' . (int)$s['login_logo_height'] . 'px',
+            '--aicc-login-bg-size:' . $s['login_bg_size'],
+            '--aicc-login-bg-pos:' . $s['login_bg_position'],
+            '--aicc-login-overlay:' . $overlay,
+            '--aicc-login-bg-color:' . $from,
+            '--aicc-login-bg-gradient:linear-gradient(145deg,' . $from . ' 0%,' . $to . ' 100%)',
+            '--aicc-login-card-w:' . (int)$s['login_card_width'] . 'px',
+            '--aicc-login-card-radius:' . (int)$s['login_card_radius'] . 'px',
+            '--aicc-login-card-shadow:' . $shadow,
+            '--aicc-login-card-bg:' . $s['login_card_bg'],
+            '--aicc-blue:' . $s['color_primary'],
+            '--aicc-blue-mid:' . $s['color_primary_mid'],
+            '--aicc-green:' . $s['color_accent'],
+            '--aicc-ink:' . $s['color_ink'],
+            '--aicc-muted:' . $s['color_muted'],
+            '--aicc-radius:' . (int)$s['radius'] . 'px',
+            '--aicc-font:"' . addcslashes((string)$s['font_zh'], '"') . '","' . addcslashes((string)$s['font_en'], '"') . '",sans-serif',
+            '--aicc-font-size:' . (int)$s['font_size_base'] . 'px',
+            '--aicc-fw-body:' . (int)$s['font_weight_body'],
+            '--aicc-fw-bold:' . (int)$s['font_weight_bold'],
+            '--aicc-motion:' . (!empty($s['login_motion_enabled']) ? ((int)$s['motion_ms'] . 'ms') : '0ms'),
+        ];
+        return implode(';', $parts);
     }
 
     /**
@@ -405,7 +865,8 @@ class appearance_manager {
             '--aicc-cert-thumb-w:' . (int)$s['dash_certs_thumb_width'] . 'px',
         ];
         $body = implode(';', $lines) . ';';
-        return '.aicc-scope,.aicc-shell,.aicc-home-wrap,body.aicc-dash-page{' . $body . '}';
+        // Login page consumes colour/font tokens only; layout nav width stays dashboard-scoped.
+        return '.aicc-scope,.aicc-shell,.aicc-home-wrap,body.aicc-dash-page,body.aicc-login-page .aicc-login{' . $body . '}';
     }
 
     /**

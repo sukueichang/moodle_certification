@@ -1,9 +1,10 @@
 <?php
 /**
- * AICC custom login page (plugin-scoped).
+ * AICC custom login page (plugin-scoped, full-viewport shell).
  *
  * Activated only when login_page_manager::is_enabled() sets alternateloginurl.
  * Uses Moodle core authenticate_user_login + logintoken — does not rewrite auth.
+ * Renders a standalone HTML document (no Moodle theme chrome / footer).
  *
  * @package    local_tm_certification
  */
@@ -13,13 +14,14 @@ require_once($CFG->libdir . '/authlib.php');
 require_once(__DIR__ . '/classes/login_page_manager.php');
 require_once(__DIR__ . '/classes/appearance_manager.php');
 require_once(__DIR__ . '/classes/dashboard_helper.php');
+require_once(__DIR__ . '/classes/login_view.php');
 
 use local_tm_certification\appearance_manager;
 use local_tm_certification\dashboard_helper;
 use local_tm_certification\login_page_manager;
+use local_tm_certification\login_view;
 
-// Already logged in → site home (avoid login loop). Custom page remains
-// reachable when disabled (preview); only alternateloginurl takeover when enabled.
+// Already logged in → site home (avoid login loop).
 if (isloggedin() && !isguestuser()) {
     redirect(dashboard_helper::dashboard_landing_url());
 }
@@ -29,16 +31,10 @@ $customenabled = login_page_manager::is_enabled();
 $context = context_system::instance();
 $PAGE->set_context($context);
 $PAGE->set_url(login_page_manager::login_url());
-$PAGE->set_pagelayout('login');
+$PAGE->set_pagelayout('embedded');
 $PAGE->set_title(get_string('aicc_login_page_title', 'local_tm_certification'));
-$PAGE->add_body_class('aicc-login-page');
-$PAGE->requires->css(new moodle_url('/local/tm_certification/styles/fonts.css'));
-$PAGE->requires->css(new moodle_url('/local/tm_certification/styles/design_system.css'));
-$PAGE->requires->css(new moodle_url('/local/tm_certification/styles_dashboard.css'));
-$PAGE->requires->css(new moodle_url('/local/tm_certification/styles/login.css'));
 
 $settings = appearance_manager::get_settings();
-$brand = appearance_manager::brand_copy();
 
 $errorcode = optional_param('errorcode', 0, PARAM_INT);
 $errormsg = '';
@@ -56,13 +52,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && confirm_sesskey()) {
     if ($username === 'guest' && empty($CFG->guestloginbutton)) {
         $errormsg = get_string('aicc_login_error_guest', 'local_tm_certification');
     } else {
-        // Core auth — do not replace password engine.
         $user = authenticate_user_login($username, $password, false, $autherror, $logintoken);
     }
 
     if ($user) {
         complete_user_login($user);
-        // Prevent bounce back to this login URL.
         if (!empty($SESSION->wantsurl)) {
             $wants = $SESSION->wantsurl;
             $loginout = login_page_manager::login_url()->out(false);
@@ -81,7 +75,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && confirm_sesskey()) {
 }
 
 if ($errorcode && $errormsg === '') {
-    // Map common Moodle login error codes without inventing new auth rules.
     switch ($errorcode) {
         case 1:
             $errormsg = get_string('invalidlogin');
@@ -92,9 +85,6 @@ if ($errorcode && $errormsg === '') {
         case 3:
             $errormsg = get_string('cookiesnotenabled');
             break;
-        case 4:
-            $errormsg = get_string('invalidlogin'); // Force password change path handled by core post-login.
-            break;
         default:
             $errormsg = get_string('invalidlogin');
             break;
@@ -104,173 +94,77 @@ if ($errorcode && $errormsg === '') {
 $logintoken = \core\session\manager::get_login_token();
 $apistatusurl = (new moodle_url('/local/tm_certification/api/v1/status.php'))->out(false);
 
-$PAGE->requires->js(new moodle_url('/local/tm_certification/javascript/aicc_login.js'), true);
-$PAGE->requires->js_init_code(
-    'window.AICC_LOGIN = ' . json_encode([
-        'statusUrl' => $apistatusurl,
-        'strings' => [
-            'queryTitle' => get_string('aicc_login_query_title', 'local_tm_certification'),
-            'queryHint' => get_string('aicc_login_query_hint', 'local_tm_certification'),
-            'methodEmail' => get_string('aicc_login_method_email', 'local_tm_certification'),
-            'methodNid' => get_string('aicc_login_method_nid', 'local_tm_certification'),
-            'captcha' => get_string('aicc_login_captcha', 'local_tm_certification'),
-            'refreshCaptcha' => get_string('aicc_login_captcha_refresh', 'local_tm_certification'),
-            'search' => get_string('aicc_login_search', 'local_tm_certification'),
-            'close' => get_string('aicc_login_close', 'local_tm_certification'),
-            'resetConfirm' => get_string('aicc_login_reset_confirm', 'local_tm_certification'),
-            'resetSend' => get_string('aicc_login_reset_send', 'local_tm_certification'),
-            'resetCancel' => get_string('aicc_login_reset_cancel', 'local_tm_certification'),
-            'resetAccepted' => get_string('aicc_login_reset_accepted', 'local_tm_certification'),
-            'suspended' => get_string('aicc_login_account_suspended', 'local_tm_certification'),
-            'certs' => get_string('aicc_login_certs', 'local_tm_certification'),
-            'noCerts' => get_string('aicc_login_no_certs', 'local_tm_certification'),
-            'incomplete50' => get_string('aicc_login_results_incomplete', 'local_tm_certification'),
-            'featureOff' => get_string('aicc_login_query_disabled', 'local_tm_certification'),
-            'privacy' => get_string('aicc_login_privacy_notice', 'local_tm_certification'),
-            'empty' => get_string('aicc_login_query_empty', 'local_tm_certification'),
-            'forgot' => get_string('aicc_login_forgot', 'local_tm_certification'),
-        ],
-    ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . ';'
-    . 'if (window.AICC_LOGIN_BOOT) { window.AICC_LOGIN_BOOT(); }'
-);
+$cssfiles = [
+    '/local/tm_certification/styles/fonts.css',
+    '/local/tm_certification/styles/design_system.css',
+    '/local/tm_certification/styles_dashboard.css',
+    '/local/tm_certification/styles/login.css',
+];
 
-$cssvars = appearance_manager::css_variables_block($settings);
-$bg = !empty($settings['login_bg_dataurl']) ? (string)$settings['login_bg_dataurl'] : '';
-$logo = !empty($settings['logo_dataurl']) ? (string)$settings['logo_dataurl'] : '';
+$lang = current_language();
+$dir = right_to_left() ? 'rtl' : 'ltr';
+$title = get_string('aicc_login_page_title', 'local_tm_certification');
+$boot = 'window.AICC_LOGIN = ' . json_encode([
+    'statusUrl' => $apistatusurl,
+    'strings' => [
+        'queryTitle' => get_string('aicc_login_query_title', 'local_tm_certification'),
+        'queryHint' => get_string('aicc_login_query_hint', 'local_tm_certification'),
+        'methodEmail' => get_string('aicc_login_method_email', 'local_tm_certification'),
+        'methodNid' => get_string('aicc_login_method_nid', 'local_tm_certification'),
+        'captcha' => get_string('aicc_login_captcha', 'local_tm_certification'),
+        'refreshCaptcha' => get_string('aicc_login_captcha_refresh', 'local_tm_certification'),
+        'search' => get_string('aicc_login_search', 'local_tm_certification'),
+        'close' => get_string('aicc_login_close', 'local_tm_certification'),
+        'resetConfirm' => get_string('aicc_login_reset_confirm', 'local_tm_certification'),
+        'resetSend' => get_string('aicc_login_reset_send', 'local_tm_certification'),
+        'resetCancel' => get_string('aicc_login_reset_cancel', 'local_tm_certification'),
+        'resetAccepted' => get_string('aicc_login_reset_accepted', 'local_tm_certification'),
+        'suspended' => get_string('aicc_login_account_suspended', 'local_tm_certification'),
+        'certs' => get_string('aicc_login_certs', 'local_tm_certification'),
+        'noCerts' => get_string('aicc_login_no_certs', 'local_tm_certification'),
+        'incomplete50' => get_string('aicc_login_results_incomplete', 'local_tm_certification'),
+        'featureOff' => get_string('aicc_login_query_disabled', 'local_tm_certification'),
+        'privacy' => get_string('aicc_login_privacy_notice', 'local_tm_certification'),
+        'empty' => get_string('aicc_login_query_empty', 'local_tm_certification'),
+        'forgot' => get_string('aicc_login_forgot', 'local_tm_certification'),
+        'showPassword' => get_string('aicc_login_show_password', 'local_tm_certification'),
+        'hidePassword' => get_string('aicc_login_hide_password', 'local_tm_certification'),
+        'methodLabel' => get_string('aicc_login_method_label', 'local_tm_certification'),
+        'queryValue' => get_string('aicc_login_query_value', 'local_tm_certification'),
+    ],
+], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . ';'
+    . 'if (window.AICC_LOGIN_BOOT) { window.AICC_LOGIN_BOOT(); }';
 
-echo $OUTPUT->header();
-echo html_writer::tag('style', $cssvars);
-
-$loginattrs = ['id' => 'aicc-login'];
-if ($bg !== '') {
-    // data URL already validated as image/* in appearance sanitize.
-    $loginattrs['style'] = '--aicc-login-bg:url("' . $bg . '")';
-}
-echo html_writer::start_div('aicc-login aicc-scope', $loginattrs);
-
-echo html_writer::start_div('aicc-login__lang');
-$langs = get_string_manager()->get_list_of_translations();
-$currentlang = current_language();
-foreach (['zh_tw', 'en'] as $want) {
-    if (!isset($langs[$want])) {
-        continue;
-    }
-    $url = new moodle_url($PAGE->url, ['lang' => $want]);
-    $cls = 'aicc-login__lang-link' . ($currentlang === $want ? ' is-active' : '');
-    echo html_writer::link($url, s($langs[$want]), ['class' => $cls]);
-}
-echo html_writer::end_div();
-
-echo html_writer::start_div('aicc-login__stage');
-echo html_writer::start_div('aicc-login__brand');
-if ($logo !== '') {
-    echo html_writer::empty_tag('img', [
-        'src' => $logo,
-        'alt' => s($brand['mark']),
-        'class' => 'aicc-login__logo',
-    ]);
-}
-echo html_writer::div(s($brand['mark']), 'aicc-login__mark');
-echo html_writer::div(s($brand['sub']), 'aicc-login__sub');
-echo html_writer::div(s($brand['eyebrow']), 'aicc-login__eyebrow');
-echo html_writer::end_div();
-
-echo html_writer::start_div('aicc-login__card');
-echo html_writer::tag('h1', get_string('aicc_login_heading', 'local_tm_certification'), ['class' => 'aicc-login__title']);
-if (!$customenabled) {
-    echo html_writer::div(get_string('aicc_login_preview_only', 'local_tm_certification'), 'aicc-alert aicc-alert--info');
-}
-
-if ($errormsg !== '') {
-    echo html_writer::div(s($errormsg), 'aicc-alert aicc-alert--error');
-}
-
-echo html_writer::start_tag('form', [
-    'method' => 'post',
-    'action' => login_page_manager::login_url()->out(false),
-    'class' => 'aicc-login__form',
-    'id' => 'aicc-login-form',
-    'autocomplete' => 'on',
-]);
-echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()]);
-echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'logintoken', 'value' => $logintoken]);
-
-echo html_writer::start_div('aicc-login__field');
-echo html_writer::tag('label', get_string('username'), ['for' => 'aicc-username']);
-echo html_writer::empty_tag('input', [
-    'type' => 'text',
-    'name' => 'username',
-    'id' => 'aicc-username',
-    'class' => 'aicc-login__input',
-    'value' => s($frm->username),
-    'autocapitalize' => 'none',
-    'autocorrect' => 'off',
-    'required' => 'required',
-]);
-echo html_writer::end_div();
-
-echo html_writer::start_div('aicc-login__field');
-echo html_writer::tag('label', get_string('password'), ['for' => 'aicc-password']);
-echo html_writer::empty_tag('input', [
-    'type' => 'password',
-    'name' => 'password',
-    'id' => 'aicc-password',
-    'class' => 'aicc-login__input',
-    'required' => 'required',
-]);
-echo html_writer::end_div();
-
-echo html_writer::tag('button', get_string('login'), [
-    'type' => 'submit',
-    'class' => 'aicc-btn aicc-btn--primary aicc-login__submit',
-]);
-echo html_writer::end_tag('form');
-
-echo html_writer::start_div('aicc-login__links');
-echo html_writer::tag('button', get_string('aicc_login_open_query', 'local_tm_certification'), [
-    'type' => 'button',
-    'class' => 'aicc-btn aicc-btn--ghost aicc-btn--sm',
-    'id' => 'aicc-login-open-query',
-]);
-echo html_writer::end_div();
-echo html_writer::end_div(); // card
-echo html_writer::end_div(); // stage
-
-// Footer
-$footer = (string)($settings['login_footer_text'] ?? '');
-$privacyurl = trim((string)($settings['login_privacy_url'] ?? ''));
-$contacturl = trim((string)($settings['login_contact_url'] ?? ''));
-echo html_writer::start_tag('footer', ['class' => 'aicc-login__footer']);
-if ($footer !== '') {
-    echo html_writer::div(s($footer), 'aicc-login__footer-text');
-} else {
-    echo html_writer::div(s($brand['mark'] . ' · ' . get_string('aicc_login_copyright', 'local_tm_certification', date('Y'))),
-        'aicc-login__footer-text');
-}
-echo html_writer::start_div('aicc-login__footer-links');
-if ($privacyurl !== '') {
-    echo html_writer::link($privacyurl, get_string('aicc_login_privacy_link', 'local_tm_certification'), [
-        'target' => '_blank',
-        'rel' => 'noopener noreferrer',
-    ]);
-}
-if ($contacturl !== '') {
-    echo html_writer::link($contacturl, get_string('aicc_login_contact_link', 'local_tm_certification'), [
-        'target' => '_blank',
-        'rel' => 'noopener noreferrer',
-    ]);
-}
-echo html_writer::end_div();
-echo html_writer::end_tag('footer');
-
-// Account query modal shell (filled by JS).
-echo html_writer::div('', 'aicc-login-modal', [
-    'id' => 'aicc-login-modal',
-    'hidden' => 'hidden',
-    'role' => 'dialog',
-    'aria-modal' => 'true',
-    'aria-labelledby' => 'aicc-login-modal-title',
+$body = login_view::render([
+    'settings' => $settings,
+    'preview' => false,
+    'errormsg' => $errormsg,
+    'username' => $frm->username,
+    'customenabled' => $customenabled,
+    'logintoken' => $logintoken,
 ]);
 
-echo html_writer::end_div(); // aicc-login
-echo $OUTPUT->footer();
+@header('Content-Type: text/html; charset=utf-8');
+@header('X-Frame-Options: sameorigin');
+
+echo '<!DOCTYPE html>' . "\n";
+echo '<html lang="' . s($lang) . '" dir="' . $dir . '">' . "\n";
+echo '<head>' . "\n";
+echo '<meta charset="utf-8" />' . "\n";
+echo '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />' . "\n";
+echo '<meta name="robots" content="noindex" />' . "\n";
+echo '<title>' . s($title) . '</title>' . "\n";
+foreach ($cssfiles as $path) {
+    $href = (new moodle_url($path))->out(false);
+    echo '<link rel="stylesheet" href="' . s($href) . '" />' . "\n";
+}
+echo '<style>' . appearance_manager::css_variables_block($settings) . '</style>' . "\n";
+echo '</head>' . "\n";
+echo '<body class="aicc-login-page">' . "\n";
+echo $body;
+$jsurl = (new moodle_url('/local/tm_certification/javascript/aicc_login.js'))->out(false);
+echo '<script src="' . s($jsurl) . '"></script>' . "\n";
+echo '<script>' . $boot . '</script>' . "\n";
+echo '</body>' . "\n";
+echo '</html>';
+exit;

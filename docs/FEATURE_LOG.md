@@ -2,6 +2,14 @@
 
 ## 進行中
 
+### 2026-12-09 — AICC Phase 9 登入 UI／外觀修正（0.21.1-AICC）**【進行中・未結案】**
+
+- Owner 初驗：接管成功；全螢幕／手機／Appearance／即時預覽未過。
+- 獨立 HTML 全螢幕登入殼（無 Moodle chrome）；密碼顯示切換；語系僅「繁體中文／English」。
+- Appearance 登入分頁：Logo／背景 File API、漸層、遮罩、登入框、頁尾；右側切換登入預覽＋桌面／平板／手機。
+- 登入設定與 Dashboard 版面隔離；Admin 文案精簡。
+- **版本：** `0.21.1-AICC`（`2026120911`）。覆寫 Login-RC；保留 UI-test-RC／Rollback。不宣告 Phase 9 結案。
+
 ### 2026-12-09 — AICC Phase 9 自訂登入頁（0.21.0-AICC）
 
 - 分支 `feature/aicc-login-phase9`；還原點 tag `aicc-pre-phase9-0.20.0`。

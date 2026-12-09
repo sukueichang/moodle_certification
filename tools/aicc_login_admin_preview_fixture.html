@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AICC Appearance — Login tab preview fixture</title>
+  <link rel="stylesheet" href="../local_tm_certification/styles/fonts.css" />
+  <link rel="stylesheet" href="../local_tm_certification/styles/design_system.css" />
+  <link rel="stylesheet" href="../local_tm_certification/styles/appearance_admin.css" />
+  <link rel="stylesheet" href="../local_tm_certification/styles/login.css" />
+  <style>
+    body { margin: 0; background: #e4eaee; font-family: "Noto Sans TC", sans-serif; }
+    .wrap { display: grid; grid-template-columns: 340px 1fr; gap: 16px; padding: 16px; max-width: 1200px; margin: 0 auto; }
+    .pane { background: #fff; border: 1px solid #c2d0d7; border-radius: 10px; padding: 14px; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+    .tab { border: 1px solid #c2d0d7; border-radius: 999px; padding: 7px 12px; font-size: 0.82rem; font-weight: 700; background: #fff; color: #4f646e; }
+    .tab.is-active { background: #005f7e; border-color: #003d52; color: #fff; }
+    h1 { font-size: 1.2rem; margin: 0 0 8px; }
+    .hint { font-size: 0.85rem; color: #4f646e; margin-bottom: 12px; }
+    label { display: block; font-size: 0.8rem; font-weight: 700; color: #4f646e; margin: 10px 0 4px; }
+    input, select { width: 100%; min-height: 36px; border: 1px solid #c2d0d7; border-radius: 8px; padding: 0 10px; box-sizing: border-box; }
+    .devices { display: inline-flex; gap: 4px; padding: 3px; background: #e4eaee; border-radius: 999px; margin-bottom: 10px; }
+    .devices button { border: 0; background: transparent; border-radius: 999px; padding: 6px 12px; font-size: 0.78rem; font-weight: 700; cursor: pointer; color: #4f646e; }
+    .devices button.is-active { background: #fff; color: #005f7e; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="pane">
+      <h1>外觀設定</h1>
+      <p class="hint">調整檢定外掛的品牌與版面。按「套用」後才會生效。</p>
+      <div class="tabs">
+        <span class="tab">品牌</span>
+        <span class="tab is-active">登入頁</span>
+        <span class="tab">字體</span>
+        <span class="tab">色彩</span>
+        <span class="tab">版面</span>
+        <span class="tab">證書</span>
+        <span class="tab">動態</span>
+      </div>
+      <div class="aicc-alert aicc-alert--info" style="padding:8px 10px;background:#eef6fa;border-radius:8px;font-size:0.85rem;">升級後預設不接管登入。確認預覽無誤後再開啟。</div>
+      <div class="aicc-alert aicc-alert--info" style="padding:8px 10px;background:#eef6fa;border-radius:8px;font-size:0.85rem;margin-top:8px;">自訂登入未啟用，訪客仍使用 Moodle 原生登入。</div>
+      <label>登入頁標題（選填）</label>
+      <input value="AICC" />
+      <label>登入框寬度</label>
+      <input type="range" min="300" max="520" value="400" />
+      <label>遮罩透明度</label>
+      <input type="range" min="0" max="80" value="45" />
+      <label>頁尾文字</label>
+      <input value="" placeholder="AICC · © 2026" />
+      <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="aicc-btn aicc-btn--primary aicc-btn--sm" style="appearance:none;border:0;background:#005f7e;color:#fff;border-radius:8px;padding:8px 12px;font-weight:700;">確認套用</button>
+        <button style="appearance:none;border:1px solid #c2d0d7;background:#fff;border-radius:8px;padding:8px 12px;font-weight:700;">恢復原廠預設</button>
+      </div>
+    </div>
+    <div class="pane">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+        <strong>即時預覽</strong>
+        <div class="devices" id="devices">
+          <button type="button" class="is-active" data-d="desktop">桌面</button>
+          <button type="button" data-d="tablet">平板</button>
+          <button type="button" data-d="phone">手機</button>
+        </div>
+      </div>
+      <p class="hint">登入預覽會隨編輯更新；按「確認套用」後才套用到正式登入頁。此區不會真實登入。</p>
+      <div class="aicc-appearance-login-frame" id="frame" data-device="desktop">
+        <div class="aicc-login aicc-scope aicc-login--motion aicc-login--align-center aicc-login--preview" style="--aicc-login-overlay:0.45;--aicc-login-card-w:400px;--aicc-login-card-radius:12px;--aicc-blue:#005f7e;--aicc-green:#74b42a;--aicc-ink:#102028;--aicc-muted:#4f646e;--aicc-font:'Noto Sans TC',sans-serif;">
+          <div class="aicc-login__lang">
+            <span class="aicc-login__lang-link is-active">繁體中文</span>
+            <span class="aicc-login__lang-link">English</span>
+          </div>
+          <div class="aicc-login__viewport">
+            <div class="aicc-login__stage">
+              <div class="aicc-login__brand">
+                <div class="aicc-login__mark">AICC</div>
+                <div class="aicc-login__sub">TM Academy 檢定</div>
+                <div class="aicc-login__eyebrow">AICC 檢定平台</div>
+              </div>
+              <div class="aicc-login__card">
+                <h1 class="aicc-login__title">登入</h1>
+                <div class="aicc-alert aicc-alert--info" style="padding:8px;background:#eef6fa;border-radius:8px;font-size:0.82rem;margin-bottom:10px;">預覽模式：不會送出登入或查詢請求。</div>
+                <div class="aicc-login__field"><label>帳號</label><input class="aicc-login__input" readonly /></div>
+                <div class="aicc-login__field"><label>密碼</label><input class="aicc-login__input" type="password" readonly /></div>
+                <button type="button" class="aicc-btn aicc-btn--primary aicc-login__submit" disabled style="width:100%;appearance:none;border:0;background:#005f7e;color:#fff;border-radius:8px;padding:10px;font-weight:700;">登入</button>
+                <div class="aicc-login__links">
+                  <button type="button" class="aicc-btn aicc-btn--ghost aicc-btn--sm" disabled style="appearance:none;border:1px solid #c2d0d7;background:#fff;border-radius:8px;padding:6px 10px;">查詢我的帳號</button>
+                  <button type="button" class="aicc-btn aicc-btn--ghost aicc-btn--sm" disabled style="appearance:none;border:1px solid #c2d0d7;background:#fff;border-radius:8px;padding:6px 10px;">忘記密碼？</button>
+                </div>
+              </div>
+            </div>
+            <footer class="aicc-login__footer">
+              <div class="aicc-login__footer-text">AICC · © 2026</div>
+              <div class="aicc-login__footer-links"><span class="aicc-login__footer-ghost">隱私權政策</span><span class="aicc-login__footer-ghost">聯絡我們</span></div>
+            </footer>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    document.getElementById('devices').addEventListener('click', function (e) {
+      var b = e.target.closest('button[data-d]');
+      if (!b) return;
+      [].forEach.call(this.querySelectorAll('button'), function (x) { x.classList.toggle('is-active', x === b); });
+      document.getElementById('frame').setAttribute('data-device', b.getAttribute('data-d'));
+    });
+  </script>
+</body>
+</html>
