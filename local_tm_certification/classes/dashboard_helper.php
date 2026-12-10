@@ -118,6 +118,7 @@ class dashboard_helper {
             'legacy_migrate' => 'migrate',
             'account_query' => 'search',
             'nationalid_backfill' => 'id',
+            'migration_import' => 'default',
             'settings_center' => 'default',
             'appearance' => 'default',
             'dashboard' => 'default',

@@ -104,6 +104,15 @@ class admin_menu {
                 'section' => 'local_tm_certification_nationalid_backfill_ext',
             ],
             [
+                'key' => 'migration_import',
+                'group' => self::GROUP_OPS,
+                'labelkey' => 'nav_migration_import',
+                'url' => new \moodle_url('/local/tm_certification/admin/migration_import.php'),
+                'caps' => ['siteadmin'],
+                'kind' => 'external',
+                'section' => 'local_tm_certification_mig_import_ext',
+            ],
+            [
                 'key' => 'settings_center',
                 'group' => self::GROUP_SETTINGS,
                 'labelkey' => 'nav_settings_center',
@@ -190,6 +199,9 @@ class admin_menu {
     public static function user_can_see(array $item): bool {
         $caps = $item['caps'] ?? [];
         foreach ($caps as $cap) {
+            if ($cap === 'siteadmin' && is_siteadmin()) {
+                return true;
+            }
             if ($cap === 'siteconfig' && has_capability('moodle/site:config', \context_system::instance())) {
                 return true;
             }
