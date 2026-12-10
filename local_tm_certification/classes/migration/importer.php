@@ -989,16 +989,7 @@ class importer {
                 }
 
                 $targetuser = $byuser ? $byuser : $byemail;
-                $srchash = preview_engine::canonical_hash([
-                    'firstname' => (string)($u['firstname'] ?? ''),
-                    'lastname' => (string)($u['lastname'] ?? ''),
-                    'email' => (string)($u['email'] ?? ''),
-                    'institution' => (string)($u['institution'] ?? ''),
-                    'department' => (string)($u['department'] ?? ''),
-                    'phone1' => (string)($u['phone1'] ?? ''),
-                    'phone2' => (string)($u['phone2'] ?? ''),
-                    'suspended' => (int)($u['suspended'] ?? 0),
-                ]);
+                $srchash = preview_engine::hash_user($u);
 
                 if (!$targetuser) {
                     $now = time();
@@ -1040,16 +1031,7 @@ class importer {
                     $staged[] = ['users', 'added'];
                 } else {
                     $targetuid = (int)$targetuser->id;
-                    $tgthash = preview_engine::canonical_hash([
-                        'firstname' => (string)$targetuser->firstname,
-                        'lastname' => (string)$targetuser->lastname,
-                        'email' => (string)$targetuser->email,
-                        'institution' => (string)$targetuser->institution,
-                        'department' => (string)$targetuser->department,
-                        'phone1' => (string)$targetuser->phone1,
-                        'phone2' => (string)$targetuser->phone2,
-                        'suspended' => (int)$targetuser->suspended,
-                    ]);
+                    $tgthash = preview_engine::hash_user((array)$targetuser);
                     $fresh = preview_engine::check_freshness(
                         'user',
                         $ukey,
@@ -1347,13 +1329,7 @@ class importer {
                         $existing = $DB->get_record('local_tm_cert_venues', ['name' => $name, 'certlevel' => $lv]);
                     }
 
-                    $sh = preview_engine::canonical_hash([
-                        'venuecode' => $code,
-                        'name' => $name,
-                        'certlevel' => $lv,
-                        'passedat' => isset($v['passedat']) ? (int)$v['passedat'] : 0,
-                        'active' => isset($v['active']) ? (int)$v['active'] : 1,
-                    ]);
+                    $sh = preview_engine::hash_venue($v);
 
                     if (!$existing) {
                         $now = time();
@@ -1377,13 +1353,7 @@ class importer {
                         $staged[] = ['venues', 'added'];
                     } else {
                         $tvid = (int)$existing->id;
-                        $th = preview_engine::canonical_hash([
-                            'venuecode' => trim((string)($existing->venuecode ?? '')),
-                            'name' => (string)$existing->name,
-                            'certlevel' => (string)$existing->certlevel,
-                            'passedat' => isset($existing->passedat) ? (int)$existing->passedat : 0,
-                            'active' => (int)$existing->active,
-                        ]);
+                        $th = preview_engine::hash_venue((array)$existing);
                         $fresh = preview_engine::check_freshness(
                             'venue',
                             $vkey,
@@ -1459,9 +1429,7 @@ class importer {
                     $ilkey = $ukey . '|' . $lv;
 
                     $existing = $DB->get_record('local_tm_cert_instlvl', ['userid' => $tuid, 'certlevel' => $lv]);
-                    $sh = preview_engine::canonical_hash([
-                        'active' => isset($il['active']) ? (int)$il['active'] : 1,
-                    ]);
+                    $sh = preview_engine::hash_instlvl($il);
 
                     if (!$existing) {
                         $now = time();
@@ -1480,7 +1448,7 @@ class importer {
                         self::upsert_mig_map('instlvl', $ilkey, $silid, $tid, $exporttime, (int)$after->timemodified, $sh, $importid);
                         $staged[] = ['instlvl', 'added'];
                     } else {
-                        $th = preview_engine::canonical_hash(['active' => (int)$existing->active]);
+                        $th = preview_engine::hash_instlvl((array)$existing);
                         $fresh = preview_engine::check_freshness(
                             'instlvl',
                             $ilkey,
@@ -1553,10 +1521,7 @@ class importer {
                         ? (int)$ic['renewedat']
                         : null;
 
-                    $sh = preview_engine::canonical_hash([
-                        'certifiedat' => $certifiedat !== null ? $certifiedat : 0,
-                        'renewedat' => $renewedat !== null ? $renewedat : 0,
-                    ]);
+                    $sh = preview_engine::hash_instrcert($ic);
 
                     if (!$existing) {
                         $now = time();
@@ -1575,10 +1540,7 @@ class importer {
                         self::upsert_mig_map('instrcert', $ukey, $sicid, $tid, $exporttime, (int)$after->timemodified, $sh, $importid);
                         $staged[] = ['instrcert', 'added'];
                     } else {
-                        $th = preview_engine::canonical_hash([
-                            'certifiedat' => isset($existing->certifiedat) ? (int)$existing->certifiedat : 0,
-                            'renewedat' => isset($existing->renewedat) ? (int)$existing->renewedat : 0,
-                        ]);
+                        $th = preview_engine::hash_instrcert((array)$existing);
                         $fresh = preview_engine::check_freshness(
                             'instrcert',
                             $ukey,
@@ -1660,15 +1622,7 @@ class importer {
                     $active = isset($comp['active']) ? (int)$comp['active'] : 1;
 
                     $existing = $DB->get_record('local_tm_cert_assess_comp', ['certlevel' => $lv, 'code' => $code]);
-                    $sh = preview_engine::canonical_hash([
-                        'type' => $type,
-                        'label' => $label,
-                        'passscore' => number_format($passscore, 2, '.', ''),
-                        'required' => $required,
-                        'sortorder' => $sortorder,
-                        'quizcmid' => $mappedqcm,
-                        'active' => $active,
-                    ]);
+                    $sh = preview_engine::hash_assess_comp($comp, $mappedqcm);
 
                     if (!$existing) {
                         $now = time();
@@ -1692,15 +1646,7 @@ class importer {
                         $staged[] = ['assess_comp', 'added'];
                     } else {
                         $tcid = (int)$existing->id;
-                        $th = preview_engine::canonical_hash([
-                            'type' => (string)$existing->type,
-                            'label' => (string)$existing->label,
-                            'passscore' => number_format((float)$existing->passscore, 2, '.', ''),
-                            'required' => (int)$existing->required,
-                            'sortorder' => (int)$existing->sortorder,
-                            'quizcmid' => (int)$existing->quizcmid,
-                            'active' => (int)$existing->active,
-                        ]);
+                        $th = preview_engine::hash_assess_comp((array)$existing, (int)$existing->quizcmid);
                         $fresh = preview_engine::check_freshness(
                             'assess_comp',
                             $ckey,
@@ -1911,13 +1857,7 @@ class importer {
                     );
                 }
 
-                $sh = preview_engine::canonical_hash([
-                    'courseid' => $tcourseid,
-                    'name' => $sname,
-                    'venue' => (string)$venuetext,
-                    'status' => $sstatus,
-                    'attendancecmid' => $tattcmid !== null ? $tattcmid : 0,
-                ]);
+                $sh = preview_engine::hash_session($s, $tcourseid, $tattcmid !== null ? $tattcmid : 0);
 
                 if (!$existing) {
                     $now = time();
@@ -1945,13 +1885,11 @@ class importer {
                     $staged[] = ['sessions', 'added'];
                 } else {
                     $tsid = (int)$existing->id;
-                    $th = preview_engine::canonical_hash([
-                        'courseid' => (int)$existing->courseid,
-                        'name' => (string)$existing->name,
-                        'venue' => (string)($existing->venue ?? ''),
-                        'status' => (int)$existing->status,
-                        'attendancecmid' => isset($existing->attendancecmid) ? (int)$existing->attendancecmid : 0,
-                    ]);
+                    $th = preview_engine::hash_session(
+                        (array)$existing,
+                        (int)$existing->courseid,
+                        isset($existing->attendancecmid) ? (int)$existing->attendancecmid : 0
+                    );
                     $fresh = preview_engine::check_freshness(
                         'session',
                         $skey,
@@ -2005,11 +1943,7 @@ class importer {
                         $ppass = isset($e['practicalpass']) ? (int)$e['practicalpass'] : 0;
                         $estatus = isset($e['status']) ? (int)$e['status'] : 1;
 
-                        $esh = preview_engine::canonical_hash([
-                            'status' => $estatus,
-                            'practicalscore' => $pscore !== null ? number_format($pscore, 2, '.', '') : '',
-                            'practicalpass' => $ppass,
-                        ]);
+                        $esh = preview_engine::hash_enrol($e);
 
                         if (!$existinge) {
                             $now = time();
@@ -2031,13 +1965,7 @@ class importer {
                             $staged[] = ['enrols', 'added'];
                         } else {
                             $teid = (int)$existinge->id;
-                            $eth = preview_engine::canonical_hash([
-                                'status' => (int)$existinge->status,
-                                'practicalscore' => ($existinge->practicalscore !== null)
-                                    ? number_format((float)$existinge->practicalscore, 2, '.', '')
-                                    : '',
-                                'practicalpass' => (int)$existinge->practicalpass,
-                            ]);
+                            $eth = preview_engine::hash_enrol((array)$existinge);
                             $fresh = preview_engine::check_freshness(
                                 'enrol',
                                 $ekey,
@@ -2098,11 +2026,7 @@ class importer {
                         $rcsource = (string)($rc['source'] ?? 'staff');
                         $rctimemarked = isset($rc['timemarked']) ? (int)$rc['timemarked'] : 0;
 
-                        $rcsh = preview_engine::canonical_hash([
-                            'status' => $rcstatus,
-                            'source' => $rcsource,
-                            'timemarked' => $rctimemarked,
-                        ]);
+                        $rcsh = preview_engine::hash_rollcall($rc);
 
                         if (!$existingrc) {
                             $now = time();
@@ -2125,11 +2049,7 @@ class importer {
                             $staged[] = ['rollcall', 'added'];
                         } else {
                             $trcid = (int)$existingrc->id;
-                            $rcth = preview_engine::canonical_hash([
-                                'status' => (string)$existingrc->status,
-                                'source' => (string)$existingrc->source,
-                                'timemarked' => (int)$existingrc->timemarked,
-                            ]);
+                            $rcth = preview_engine::hash_rollcall((array)$existingrc);
                             $fresh = preview_engine::check_freshness(
                                 'rollcall',
                                 $rckey,
@@ -2191,10 +2111,7 @@ class importer {
                                 : null;
                             $arpassed = isset($ar['passed']) ? (int)$ar['passed'] : 0;
 
-                            $arsh = preview_engine::canonical_hash([
-                                'score' => $arscore !== null ? number_format($arscore, 2, '.', '') : '',
-                                'passed' => $arpassed,
-                            ]);
+                            $arsh = preview_engine::hash_assess_res($ar);
 
                             if (!$existingar) {
                                 $now = time();
@@ -2214,12 +2131,7 @@ class importer {
                                 $staged[] = ['assess_res', 'added'];
                             } else {
                                 $tarid = (int)$existingar->id;
-                                $arth = preview_engine::canonical_hash([
-                                    'score' => ($existingar->score !== null)
-                                        ? number_format((float)$existingar->score, 2, '.', '')
-                                        : '',
-                                    'passed' => (int)$existingar->passed,
-                                ]);
+                                $arth = preview_engine::hash_assess_res((array)$existingar);
                                 $fresh = preview_engine::check_freshness(
                                     'assess_res',
                                     $arkey,
@@ -2397,13 +2309,7 @@ class importer {
                     );
                 }
 
-                $sh = preview_engine::canonical_hash([
-                    'status' => $astatus,
-                    'sessionid' => $tsessid !== null ? $tsessid : 0,
-                    'applicantnote' => (string)($app['applicantnote'] ?? ''),
-                    'managernote' => (string)($app['managernote'] ?? ''),
-                    'timedeleted' => $timedeleted,
-                ]);
+                $sh = preview_engine::hash_app($app, $tsessid !== null ? $tsessid : 0);
 
                 if (!$existing) {
                     $now = time();
@@ -2432,13 +2338,7 @@ class importer {
                     $staged[] = ['apps', 'added'];
                 } else {
                     $tappid = (int)$existing->id;
-                    $th = preview_engine::canonical_hash([
-                        'status' => (int)$existing->status,
-                        'sessionid' => isset($existing->sessionid) ? (int)$existing->sessionid : 0,
-                        'applicantnote' => (string)($existing->applicantnote ?? ''),
-                        'managernote' => (string)($existing->managernote ?? ''),
-                        'timedeleted' => (int)$existing->timedeleted,
-                    ]);
+                    $th = preview_engine::hash_app((array)$existing, isset($existing->sessionid) ? (int)$existing->sessionid : 0);
                     $fresh = preview_engine::check_freshness(
                         'app',
                         $akey,

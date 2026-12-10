@@ -107,6 +107,215 @@ class preview_engine {
     }
 
     /**
+     * Shared canonical hashes across preview_engine and importer (0.22.2-AICC).
+     * Guarantees preview and execution always compare identical business fields.
+     */
+    public static function hash_user(array $row): string {
+        return self::canonical_hash([
+            'firstname' => (string)($row['firstname'] ?? ''),
+            'lastname' => (string)($row['lastname'] ?? ''),
+            'email' => (string)($row['email'] ?? ''),
+            'institution' => (string)($row['institution'] ?? ''),
+            'department' => (string)($row['department'] ?? ''),
+            'phone1' => (string)($row['phone1'] ?? ''),
+            'phone2' => (string)($row['phone2'] ?? ''),
+            'suspended' => (int)($row['suspended'] ?? 0),
+        ]);
+    }
+
+    public static function hash_venue(array $row): string {
+        return self::canonical_hash([
+            'venuecode' => trim((string)($row['venuecode'] ?? '')),
+            'name' => (string)($row['name'] ?? ''),
+            'certlevel' => (string)($row['certlevel'] ?? 'basic'),
+            'passedat' => (isset($row['passedat']) && $row['passedat'] !== null && $row['passedat'] !== '')
+                ? (int)$row['passedat']
+                : 0,
+            'active' => isset($row['active']) ? (int)$row['active'] : 1,
+        ]);
+    }
+
+    public static function hash_instlvl(array $row): string {
+        return self::canonical_hash([
+            'active' => isset($row['active']) ? (int)$row['active'] : 1,
+        ]);
+    }
+
+    public static function hash_instrcert(array $row): string {
+        return self::canonical_hash([
+            'certifiedat' => (isset($row['certifiedat']) && $row['certifiedat'] !== null && $row['certifiedat'] !== '')
+                ? (int)$row['certifiedat']
+                : 0,
+            'renewedat' => (isset($row['renewedat']) && $row['renewedat'] !== null && $row['renewedat'] !== '')
+                ? (int)$row['renewedat']
+                : 0,
+        ]);
+    }
+
+    public static function hash_assess_comp(array $row, int $mappedquizcmid): string {
+        $code = (string)($row['code'] ?? '');
+        $type = (string)($row['type'] ?? ($row['comptype'] ?? 'manual'));
+        $label = (string)($row['label'] ?? ($row['name'] ?? $code));
+        $passscore = isset($row['passscore'])
+            ? (float)$row['passscore']
+            : (isset($row['passmark']) ? (float)$row['passmark'] : 0.0);
+        return self::canonical_hash([
+            'type' => $type,
+            'label' => $label,
+            'passscore' => number_format($passscore, 2, '.', ''),
+            'required' => isset($row['required']) ? (int)$row['required'] : 1,
+            'sortorder' => isset($row['sortorder']) ? (int)$row['sortorder'] : 0,
+            'quizcmid' => $mappedquizcmid,
+            'active' => isset($row['active']) ? (int)$row['active'] : 1,
+        ]);
+    }
+
+    public static function hash_session(array $row, int $targetcourseid, int $mappedattcmid): string {
+        return self::canonical_hash([
+            'courseid' => $targetcourseid,
+            'name' => (string)($row['name'] ?? ($row['sessionname'] ?? '')),
+            'venue' => (string)($row['venue'] ?? ''),
+            'status' => isset($row['status']) ? (int)$row['status'] : 1,
+            'attendancecmid' => $mappedattcmid,
+        ]);
+    }
+
+    public static function hash_enrol(array $row): string {
+        $pscore = (isset($row['practicalscore']) && $row['practicalscore'] !== null && $row['practicalscore'] !== '')
+            ? number_format((float)$row['practicalscore'], 2, '.', '')
+            : '';
+        return self::canonical_hash([
+            'status' => isset($row['status']) ? (int)$row['status'] : 1,
+            'practicalscore' => $pscore,
+            'practicalpass' => isset($row['practicalpass']) ? (int)$row['practicalpass'] : 0,
+        ]);
+    }
+
+    public static function hash_rollcall(array $row): string {
+        return self::canonical_hash([
+            'status' => (string)($row['status'] ?? 'present'),
+            'source' => (string)($row['source'] ?? 'staff'),
+            'timemarked' => isset($row['timemarked']) ? (int)$row['timemarked'] : 0,
+        ]);
+    }
+
+    public static function hash_assess_res(array $row): string {
+        $score = (isset($row['score']) && $row['score'] !== null && $row['score'] !== '')
+            ? number_format((float)$row['score'], 2, '.', '')
+            : '';
+        return self::canonical_hash([
+            'score' => $score,
+            'passed' => isset($row['passed']) ? (int)$row['passed'] : 0,
+        ]);
+    }
+
+    public static function hash_app(array $row, int $mappedsessionid): string {
+        return self::canonical_hash([
+            'status' => isset($row['status']) ? (int)$row['status'] : 0,
+            'sessionid' => $mappedsessionid,
+            'applicantnote' => (string)($row['applicantnote'] ?? ''),
+            'managernote' => (string)($row['managernote'] ?? ''),
+            'timedeleted' => isset($row['timedeleted']) ? (int)$row['timedeleted'] : 0,
+        ]);
+    }
+
+    public static function hash_quiz_attempt(array $row): string {
+        return self::canonical_hash([
+            'state' => (string)($row['state'] ?? ''),
+            'sumgrades' => (string)($row['sumgrades'] ?? ''),
+            'timefinish' => (int)($row['timefinish'] ?? 0),
+        ]);
+    }
+
+    public static function hash_quiz_grade(array $row): string {
+        return self::canonical_hash([
+            'grade' => (string)($row['grade'] ?? ''),
+        ]);
+    }
+
+    public static function hash_grade_grade(array $row): string {
+        return self::canonical_hash([
+            'rawgrade' => (string)($row['rawgrade'] ?? ''),
+            'finalgrade' => (string)($row['finalgrade'] ?? ''),
+            'overridden' => (int)($row['overridden'] ?? 0),
+        ]);
+    }
+
+    public static function hash_attendance_log(array $row, int $targetstatusid): string {
+        return self::canonical_hash([
+            'statusid' => $targetstatusid,
+            'remarks' => (string)($row['remarks'] ?? ''),
+            'timetaken' => (int)($row['timetaken'] ?? 0),
+        ]);
+    }
+
+    public static function hash_customcert_issue(array $row): string {
+        return self::canonical_hash([
+            'code' => trim((string)($row['code'] ?? '')),
+            'timecreated' => (int)($row['timecreated'] ?? 0),
+        ]);
+    }
+
+    /**
+     * Find an existing target attendance_sessions row by full composite key:
+     * (attendanceid, groupid, sessdate, duration, description).
+     * Never merges sessions that share only a date or name.
+     *
+     * @param int    $targetattid
+     * @param int    $groupid
+     * @param int    $sessdate
+     * @param int    $duration
+     * @param string $desc
+     * @return \stdClass|false
+     */
+    public static function find_existing_attendance_session(
+        int $targetattid,
+        int $groupid,
+        int $sessdate,
+        int $duration,
+        string $desc
+    ) {
+        global $DB;
+        $dbman = $DB->get_manager();
+        if (!$dbman->table_exists('attendance_sessions')) {
+            return false;
+        }
+        $candidates = $DB->get_records('attendance_sessions', [
+            'attendanceid' => $targetattid,
+            'groupid' => $groupid,
+            'sessdate' => $sessdate,
+        ]);
+        foreach ($candidates as $cand) {
+            if ((int)$cand->duration === $duration && (string)$cand->description === $desc) {
+                return $cand;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Check whether the package export_time is strictly older than the last imported
+     * export_time recorded in local_tm_cert_mig_map for (entitytype, naturalkey).
+     *
+     * @param string $entitytype
+     * @param string $naturalkey
+     * @param int    $pkgexporttime
+     * @return bool
+     */
+    public static function is_package_older_than_map(string $entitytype, string $naturalkey, int $pkgexporttime): bool {
+        global $DB;
+        $dbman = $DB->get_manager();
+        if (!$dbman->table_exists('local_tm_cert_mig_map')) {
+            return false;
+        }
+        $map = $DB->get_record('local_tm_cert_mig_map', [
+            'entitytype' => $entitytype,
+            'naturalkey' => substr($naturalkey, 0, 191),
+        ]);
+        return ($map && $pkgexporttime < (int)$map->lastexporttime);
+    }
+
+    /**
      * Evaluate freshness and content equality for an existing target record (#8, T19).
      *
      * @param string $entitytype
@@ -324,26 +533,8 @@ class preview_engine {
                 $summary['users']['add']++;
             } else {
                 $usertargetmap[$suid] = (int)$targetuser->id;
-                $srchash = self::canonical_hash([
-                    'firstname' => (string)($u['firstname'] ?? ''),
-                    'lastname' => (string)($u['lastname'] ?? ''),
-                    'email' => (string)($u['email'] ?? ''),
-                    'institution' => (string)($u['institution'] ?? ''),
-                    'department' => (string)($u['department'] ?? ''),
-                    'phone1' => (string)($u['phone1'] ?? ''),
-                    'phone2' => (string)($u['phone2'] ?? ''),
-                    'suspended' => (int)($u['suspended'] ?? 0),
-                ]);
-                $tgthash = self::canonical_hash([
-                    'firstname' => (string)$targetuser->firstname,
-                    'lastname' => (string)$targetuser->lastname,
-                    'email' => (string)$targetuser->email,
-                    'institution' => (string)$targetuser->institution,
-                    'department' => (string)$targetuser->department,
-                    'phone1' => (string)$targetuser->phone1,
-                    'phone2' => (string)$targetuser->phone2,
-                    'suspended' => (int)$targetuser->suspended,
-                ]);
+                $srchash = self::hash_user($u);
+                $tgthash = self::hash_user((array)$targetuser);
                 $fresh = self::check_freshness(
                     'user',
                     $ukey,
@@ -576,18 +767,8 @@ class preview_engine {
                 $summary['venues']['add']++;
             } else {
                 $venuetargetmap[$svid] = (int)$existing->id;
-                $sh = self::canonical_hash([
-                    'name' => (string)($v['name'] ?? ''),
-                    'address' => (string)($v['address'] ?? ''),
-                    'capacity' => (int)($v['capacity'] ?? 0),
-                    'active' => (int)($v['active'] ?? 1),
-                ]);
-                $th = self::canonical_hash([
-                    'name' => (string)$existing->name,
-                    'address' => (string)$existing->address,
-                    'capacity' => (int)$existing->capacity,
-                    'active' => (int)$existing->active,
-                ]);
+                $sh = self::hash_venue($v);
+                $th = self::hash_venue((array)$existing);
                 $fresh = self::check_freshness(
                     'venue',
                     $vkey,
@@ -615,11 +796,29 @@ class preview_engine {
                 continue;
             }
             $tuid = isset($usertargetmap[$suid]) ? (int)$usertargetmap[$suid] : 0;
-            if ($tuid > 0 && $dbman->table_exists('local_tm_cert_instlvl')
-                    && $DB->record_exists('local_tm_cert_instlvl', ['userid' => $tuid, 'certlevel' => $lv])) {
-                $summary['instlvl']['skip']++;
-            } else {
+            $existing = ($tuid > 0 && $dbman->table_exists('local_tm_cert_instlvl'))
+                ? $DB->get_record('local_tm_cert_instlvl', ['userid' => $tuid, 'certlevel' => $lv])
+                : false;
+            if (!$existing) {
                 $summary['instlvl']['add']++;
+            } else {
+                $ilkey = $ukey . '|' . $lv;
+                $sh = self::hash_instlvl($il);
+                $th = self::hash_instlvl((array)$existing);
+                $fresh = self::check_freshness(
+                    'instlvl',
+                    $ilkey,
+                    $pkgexporttime,
+                    (int)($il['timemodified'] ?? 0),
+                    (int)($existing->timemodified ?? 0),
+                    $sh,
+                    $th
+                );
+                if ($fresh['action'] === 'stale_skip') {
+                    $addstale('instlvl', $ilkey, $fresh['reason']);
+                } else {
+                    $summary['instlvl'][$fresh['action']]++;
+                }
             }
         }
 
@@ -638,18 +837,8 @@ class preview_engine {
             if (!$existing) {
                 $summary['instrcert']['add']++;
             } else {
-                $sh = self::canonical_hash([
-                    'certcode' => (string)($ic['certcode'] ?? ''),
-                    'issuedate' => (int)($ic['issuedate'] ?? 0),
-                    'expirydate' => (int)($ic['expirydate'] ?? 0),
-                    'status' => (string)($ic['status'] ?? ''),
-                ]);
-                $th = self::canonical_hash([
-                    'certcode' => (string)($existing->certcode ?? ''),
-                    'issuedate' => (int)($existing->issuedate ?? 0),
-                    'expirydate' => (int)($existing->expirydate ?? 0),
-                    'status' => (string)($existing->status ?? ''),
-                ]);
+                $sh = self::hash_instrcert($ic);
+                $th = self::hash_instrcert((array)$existing);
                 $fresh = self::check_freshness(
                     'instrcert',
                     $ukey,
@@ -689,20 +878,8 @@ class preview_engine {
                 $comptargetmap[$scid] = (int)$existing->id;
                 $srcqcm = isset($comp['quizcmid']) ? (int)$comp['quizcmid'] : 0;
                 $mappedqcm = ($srcqcm > 0 && isset($cmmap[$srcqcm])) ? (int)$cmmap[$srcqcm] : 0;
-                $sh = self::canonical_hash([
-                    'name' => (string)($comp['name'] ?? ''),
-                    'comptype' => (string)($comp['comptype'] ?? ''),
-                    'passmark' => (string)($comp['passmark'] ?? ''),
-                    'maxmark' => (string)($comp['maxmark'] ?? ''),
-                    'quizcmid' => $mappedqcm,
-                ]);
-                $th = self::canonical_hash([
-                    'name' => (string)($existing->name ?? ''),
-                    'comptype' => (string)($existing->comptype ?? ''),
-                    'passmark' => (string)($existing->passmark ?? ''),
-                    'maxmark' => (string)($existing->maxmark ?? ''),
-                    'quizcmid' => (int)($existing->quizcmid ?? 0),
-                ]);
+                $sh = self::hash_assess_comp($comp, $mappedqcm);
+                $th = self::hash_assess_comp((array)$existing, (int)($existing->quizcmid ?? 0));
                 $fresh = self::check_freshness(
                     'assess_comp',
                     $ckey,
@@ -889,14 +1066,8 @@ class preview_engine {
                 $summary['enrols']['add']++;
             } else {
                 $enroltargetmap[$seid] = (int)$existing->id;
-                $sh = self::canonical_hash([
-                    'status' => (string)($e['status'] ?? ''),
-                    'result' => (string)($e['result'] ?? ''),
-                ]);
-                $th = self::canonical_hash([
-                    'status' => (string)($existing->status ?? ''),
-                    'result' => (string)($existing->result ?? ''),
-                ]);
+                $sh = self::hash_enrol($e);
+                $th = self::hash_enrol((array)$existing);
                 $fresh = self::check_freshness(
                     'enrol',
                     $ekey,
@@ -930,8 +1101,8 @@ class preview_engine {
             if (!$existing) {
                 $summary['rollcall']['add']++;
             } else {
-                $sh = self::canonical_hash(['status' => (string)($rc['status'] ?? '')]);
-                $th = self::canonical_hash(['status' => (string)($existing->status ?? '')]);
+                $sh = self::hash_rollcall($rc);
+                $th = self::hash_rollcall((array)$existing);
                 $fresh = self::check_freshness(
                     'rollcall',
                     's' . $ssid . '|e' . $seid,
@@ -965,14 +1136,8 @@ class preview_engine {
             if (!$existing) {
                 $summary['assess_res']['add']++;
             } else {
-                $sh = self::canonical_hash([
-                    'score' => (string)($ar['score'] ?? ''),
-                    'passed' => (int)($ar['passed'] ?? 0),
-                ]);
-                $th = self::canonical_hash([
-                    'score' => (string)($existing->score ?? ''),
-                    'passed' => (int)($existing->passed ?? 0),
-                ]);
+                $sh = self::hash_assess_res($ar);
+                $th = self::hash_assess_res((array)$existing);
                 $fresh = self::check_freshness(
                     'assess_res',
                     'e' . $seid . '|c' . $scompid,
@@ -1028,19 +1193,12 @@ class preview_engine {
             if (!$existing) {
                 $summary['quiz_attempts']['add']++;
             } else {
-                $sh = self::canonical_hash([
-                    'state' => (string)($qa['state'] ?? ''),
-                    'sumgrades' => (string)($qa['sumgrades'] ?? ''),
-                    'timefinish' => (int)($qa['timefinish'] ?? 0),
-                ]);
-                $th = self::canonical_hash([
-                    'state' => (string)$existing->state,
-                    'sumgrades' => (string)$existing->sumgrades,
-                    'timefinish' => (int)$existing->timefinish,
-                ]);
+                $sh = self::hash_quiz_attempt($qa);
+                $th = self::hash_quiz_attempt((array)$existing);
+                $qanatkey = 'quiz_attempt:' . $tqid . ':' . $ukey . ':' . $attnum;
                 $fresh = self::check_freshness(
                     'quiz_attempt',
-                    $qakey,
+                    $qanatkey,
                     $pkgexporttime,
                     (int)($qa['timemodified'] ?? 0),
                     (int)$existing->timemodified,
@@ -1099,11 +1257,12 @@ class preview_engine {
             if (!$existing) {
                 $summary['quiz_grades']['add']++;
             } else {
-                $sh = self::canonical_hash(['grade' => (string)($qg['grade'] ?? '')]);
-                $th = self::canonical_hash(['grade' => (string)$existing->grade]);
+                $sh = self::hash_quiz_grade($qg);
+                $th = self::hash_quiz_grade((array)$existing);
+                $qgnatkey = 'quiz_grade:' . $tqid . ':' . $ukey;
                 $fresh = self::check_freshness(
                     'quiz_grade',
-                    $qgkey,
+                    $qgnatkey,
                     $pkgexporttime,
                     (int)($qg['timemodified'] ?? 0),
                     (int)$existing->timemodified,
@@ -1229,19 +1388,12 @@ class preview_engine {
             if (!$existing) {
                 $summary['grade_grades']['add']++;
             } else {
-                $sh = self::canonical_hash([
-                    'rawgrade' => (string)($gg['rawgrade'] ?? ''),
-                    'finalgrade' => (string)($gg['finalgrade'] ?? ''),
-                    'overridden' => (int)($gg['overridden'] ?? 0),
-                ]);
-                $th = self::canonical_hash([
-                    'rawgrade' => (string)($existing->rawgrade ?? ''),
-                    'finalgrade' => (string)($existing->finalgrade ?? ''),
-                    'overridden' => (int)($existing->overridden ?? 0),
-                ]);
+                $sh = self::hash_grade_grade($gg);
+                $th = self::hash_grade_grade((array)$existing);
+                $ggnatkey = 'grade_grade:' . $tgiid . ':' . $ukey;
                 $fresh = self::check_freshness(
                     'grade_grade',
-                    $ggkey,
+                    $ggnatkey,
                     $pkgexporttime,
                     (int)($gg['timemodified'] ?? 0),
                     (int)($existing->timemodified ?? 0),
@@ -1329,10 +1481,24 @@ class preview_engine {
                 : false;
             if (!$existing) {
                 $summary['attendance_log']['add']++;
-            } else if ((int)$existing->statusid === $tstid) {
-                $summary['attendance_log']['skip']++;
             } else {
-                $summary['attendance_log']['update']++;
+                $alnatkey = 'attendance_log:' . $tasid . ':' . $ukey;
+                $sh = self::hash_attendance_log($al, $tstid);
+                $th = self::hash_attendance_log((array)$existing, (int)$existing->statusid);
+                $fresh = self::check_freshness(
+                    'attendance_log',
+                    $alnatkey,
+                    $pkgexporttime,
+                    (int)($al['timetaken'] ?? 0),
+                    (int)($existing->timetaken ?? 0),
+                    $sh,
+                    $th
+                );
+                if ($fresh['action'] === 'stale_skip') {
+                    $addstale('attendance_log', $alkey, $fresh['reason']);
+                } else {
+                    $summary['attendance_log'][$fresh['action']]++;
+                }
             }
         }
 
@@ -1371,10 +1537,24 @@ class preview_engine {
                 : false;
             if (!$existing) {
                 $summary['customcert_issues']['add']++;
-            } else if ((string)$existing->code === $code) {
-                $summary['customcert_issues']['skip']++;
             } else {
-                $summary['customcert_issues']['update']++;
+                $cinatkey = 'customcert_issue:' . $tccid . ':' . $ukey;
+                $sh = self::hash_customcert_issue($ci);
+                $th = self::hash_customcert_issue((array)$existing);
+                $fresh = self::check_freshness(
+                    'customcert_issue',
+                    $cinatkey,
+                    $pkgexporttime,
+                    (int)($ci['timecreated'] ?? 0),
+                    (int)($existing->timecreated ?? 0),
+                    $sh,
+                    $th
+                );
+                if ($fresh['action'] === 'stale_skip') {
+                    $addstale('customcert_issues', $cikey, $fresh['reason']);
+                } else {
+                    $summary['customcert_issues'][$fresh['action']]++;
+                }
             }
         }
 

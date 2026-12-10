@@ -546,18 +546,10 @@ class importer_quiz_gac {
             'attempt' => $attemptnum,
         ]);
 
-        $srchash = preview_engine::canonical_hash([
-            'state' => (string)($qa['state'] ?? ''),
-            'sumgrades' => (string)($qa['sumgrades'] ?? ''),
-            'timefinish' => (int)($qa['timefinish'] ?? 0),
-        ]);
+        $srchash = preview_engine::hash_quiz_attempt($qa);
 
         if ($existing) {
-            $tgthash = preview_engine::canonical_hash([
-                'state' => (string)$existing->state,
-                'sumgrades' => (string)$existing->sumgrades,
-                'timefinish' => (int)$existing->timefinish,
-            ]);
+            $tgthash = preview_engine::hash_quiz_attempt((array)$existing);
             $fresh = preview_engine::check_freshness(
                 'quiz_attempt',
                 $natkey,
@@ -921,14 +913,10 @@ class importer_quiz_gac {
             'userid' => $targetuserid,
         ]);
 
-        $srchash = preview_engine::canonical_hash([
-            'grade' => (string)($qg['grade'] ?? ''),
-        ]);
+        $srchash = preview_engine::hash_quiz_grade($qg);
 
         if ($existing) {
-            $tgthash = preview_engine::canonical_hash([
-                'grade' => (string)$existing->grade,
-            ]);
+            $tgthash = preview_engine::hash_quiz_grade((array)$existing);
             $fresh = preview_engine::check_freshness(
                 'quiz_grade',
                 $natkey,
@@ -1060,18 +1048,10 @@ class importer_quiz_gac {
             'userid' => $targetuserid,
         ]);
 
-        $srchash = preview_engine::canonical_hash([
-            'rawgrade' => (string)($gg['rawgrade'] ?? ''),
-            'finalgrade' => (string)($gg['finalgrade'] ?? ''),
-            'overridden' => (int)($gg['overridden'] ?? 0),
-        ]);
+        $srchash = preview_engine::hash_grade_grade($gg);
 
         if ($existing) {
-            $tgthash = preview_engine::canonical_hash([
-                'rawgrade' => (string)($existing->rawgrade ?? ''),
-                'finalgrade' => (string)($existing->finalgrade ?? ''),
-                'overridden' => (int)($existing->overridden ?? 0),
-            ]);
+            $tgthash = preview_engine::hash_grade_grade((array)$existing);
             $fresh = preview_engine::check_freshness(
                 'grade_grade',
                 $natkey,
@@ -1328,18 +1308,10 @@ class importer_quiz_gac {
             'studentid' => $targetuserid,
         ]);
 
-        $srchash = preview_engine::canonical_hash([
-            'statusid' => $targetstatusid,
-            'remarks' => (string)($al['remarks'] ?? ''),
-            'timetaken' => (int)($al['timetaken'] ?? 0),
-        ]);
+        $srchash = preview_engine::hash_attendance_log($al, $targetstatusid);
 
         if ($existing) {
-            $tgthash = preview_engine::canonical_hash([
-                'statusid' => (int)$existing->statusid,
-                'remarks' => (string)($existing->remarks ?? ''),
-                'timetaken' => (int)($existing->timetaken ?? 0),
-            ]);
+            $tgthash = preview_engine::hash_attendance_log((array)$existing, (int)$existing->statusid);
             $fresh = preview_engine::check_freshness(
                 'attendance_log',
                 $natkey,
@@ -1455,16 +1427,10 @@ class importer_quiz_gac {
             'userid' => $targetuserid,
         ]);
 
-        $srchash = preview_engine::canonical_hash([
-            'code' => $code,
-            'timecreated' => (int)($ci['timecreated'] ?? 0),
-        ]);
+        $srchash = preview_engine::hash_customcert_issue($ci);
 
         if ($existing) {
-            $tgthash = preview_engine::canonical_hash([
-                'code' => (string)$existing->code,
-                'timecreated' => (int)$existing->timecreated,
-            ]);
+            $tgthash = preview_engine::hash_customcert_issue((array)$existing);
             $fresh = preview_engine::check_freshness(
                 'customcert_issue',
                 $natkey,
