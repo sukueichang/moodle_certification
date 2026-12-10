@@ -2,6 +2,14 @@
 
 ## 進行中
 
+### 2026-12-10 — AICC Site B 檢定資料遷移匯入、安全還原與後台 UI（0.22.0-AICC）**【進行中・未結案】**
+
+- 分支 `feature/aicc-migration-import`；依 `docs/migration/MIGRATION_CONTRACT_V1.md`（v1.0.0）對齊 Site A 匯出契約。
+- 新增資料表 `local_tm_cert_mig_imp`、`local_tm_cert_mig_map`、`local_tm_cert_mig_trk`（savepoint `2026120920`）。
+- 嚴格保護 AICC 專屬資料表／自訂欄位／設定／檔案；僅 Site Admin 可操作；含退場閘門 `MIGRATION_EXECUTION_ENABLED`。
+- 進度與 Checkpoint 詳見 `docs/migration/PROGRESS_SITE_B.md`。
+- **版本：** `0.22.0-AICC`（`2026120920`）。不合併 aicc/main、不建正式 Tag。
+
 ### 2026-12-09 — AICC Design System 動畫一致性（0.21.5-AICC）**【進行中・未結案】**
 
 - 實際 Dashboard 與 Admin 預覽共用 `.aicc-motion-play` + `aicc-enter-rise`（KPI／證書卡片）。
