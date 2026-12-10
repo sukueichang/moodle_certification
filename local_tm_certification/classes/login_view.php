@@ -51,10 +51,8 @@ class login_view {
             : true;
         if (!empty($opts['forgoturl'])) {
             $forgoturl = (string)$opts['forgoturl'];
-        } else if (!empty($CFG->forgottenpasswordurl)) {
-            $forgoturl = (string)$CFG->forgottenpasswordurl;
         } else {
-            $forgoturl = (new \moodle_url('/login/forgot_password.php'))->out(false);
+            $forgoturl = login_page_manager::forgot_url()->out(false);
         }
 
         $brand = appearance_manager::login_brand_copy($settings);
@@ -300,6 +298,113 @@ class login_view {
             ]);
         }
 
+        $html .= \html_writer::end_div();
+        return $html;
+    }
+
+    /**
+     * AICC forgot-password request form. Token set-password stays native.
+     *
+     * @param array $opts
+     * @return string
+     */
+    public static function render_forgot(array $opts = []): string {
+        require_once(__DIR__ . '/appearance_manager.php');
+        $settings = $opts['settings'] ?? appearance_manager::get_settings();
+        $notice = (string)($opts['notice'] ?? '');
+        $errormsg = (string)($opts['errormsg'] ?? '');
+        $sent = !empty($opts['sent']);
+        $loginurl = login_page_manager::login_url();
+
+        $brand = appearance_manager::login_brand_copy($settings);
+        $logo = appearance_manager::login_logo_url($settings);
+        $bgurl = appearance_manager::login_bg_url($settings);
+        $styleparts = [appearance_manager::login_inline_style_vars($settings)];
+        if ($bgurl !== '') {
+            $styleparts[] = '--aicc-login-bg-image:url("' . $bgurl . '")';
+        }
+
+        $html = \html_writer::start_div('aicc-login aicc-scope', [
+            'id' => 'aicc-login',
+            'style' => implode(';', $styleparts),
+        ]);
+        $html .= \html_writer::start_div('aicc-login__lang');
+        $currentlang = current_language();
+        foreach (['zh_tw' => '繁體中文', 'en' => 'English'] as $code => $label) {
+            $url = new \moodle_url(login_page_manager::forgot_url(), ['lang' => $code, 'langset' => 1]);
+            $cls = 'aicc-login__lang-link' . ($currentlang === $code ? ' is-active' : '');
+            $html .= \html_writer::link($url, $label, ['class' => $cls]);
+        }
+        $html .= \html_writer::end_div();
+        $html .= \html_writer::start_div('aicc-login__viewport');
+        $html .= \html_writer::start_div('aicc-login__stage');
+        $html .= \html_writer::start_div('aicc-login__brand');
+        if ($logo !== '') {
+            $html .= \html_writer::empty_tag('img', [
+                'src' => $logo,
+                'alt' => s($brand['mark']),
+                'class' => 'aicc-login__logo',
+            ]);
+        }
+        $html .= \html_writer::div(s($brand['mark']), 'aicc-login__mark');
+        $html .= \html_writer::end_div();
+        $html .= \html_writer::start_div('aicc-login__card');
+        $html .= \html_writer::tag('h1', get_string('aicc_forgot_title', 'local_tm_certification'), [
+            'class' => 'aicc-login__title',
+        ]);
+        $html .= \html_writer::div(get_string('aicc_forgot_intro', 'local_tm_certification'), 'aicc-login__lead');
+        if ($errormsg !== '') {
+            $html .= \html_writer::div(s($errormsg), 'aicc-alert aicc-alert--error');
+        }
+        if ($sent) {
+            $html .= \html_writer::div(
+                $notice !== '' ? s($notice) : get_string('aicc_forgot_sent', 'local_tm_certification'),
+                'aicc-alert aicc-alert--ok'
+            );
+        } else {
+            $html .= \html_writer::start_tag('form', [
+                'method' => 'post',
+                'action' => login_page_manager::forgot_url()->out(false),
+                'class' => 'aicc-login__form',
+            ]);
+            $html .= \html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()]);
+            $html .= \html_writer::start_div('aicc-login__field');
+            $html .= \html_writer::tag('label', get_string('username'), ['for' => 'aicc-forgot-username']);
+            $html .= \html_writer::empty_tag('input', [
+                'type' => 'text',
+                'id' => 'aicc-forgot-username',
+                'name' => 'username',
+                'class' => 'aicc-login__input',
+                'autocapitalize' => 'none',
+                'autocomplete' => 'username',
+            ]);
+            $html .= \html_writer::end_div();
+            $html .= \html_writer::div(get_string('aicc_forgot_or', 'local_tm_certification'), 'aicc-login__or');
+            $html .= \html_writer::start_div('aicc-login__field');
+            $html .= \html_writer::tag('label', get_string('email'), ['for' => 'aicc-forgot-email']);
+            $html .= \html_writer::empty_tag('input', [
+                'type' => 'email',
+                'id' => 'aicc-forgot-email',
+                'name' => 'email',
+                'class' => 'aicc-login__input',
+                'autocomplete' => 'email',
+            ]);
+            $html .= \html_writer::end_div();
+            $html .= \html_writer::tag('button', get_string('aicc_forgot_submit', 'local_tm_certification'), [
+                'type' => 'submit',
+                'class' => 'aicc-btn aicc-btn--primary aicc-login__submit',
+            ]);
+            $html .= \html_writer::end_tag('form');
+        }
+        $html .= \html_writer::div(
+            \html_writer::link($loginurl, get_string('aicc_forgot_back', 'local_tm_certification'), [
+                'class' => 'aicc-btn aicc-btn--ghost aicc-btn--sm',
+            ]),
+            'aicc-login__links'
+        );
+        $html .= \html_writer::end_div();
+        $html .= \html_writer::end_div();
+        $html .= \html_writer::end_div();
         $html .= \html_writer::end_div();
         return $html;
     }

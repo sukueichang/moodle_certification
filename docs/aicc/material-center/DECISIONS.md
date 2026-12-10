@@ -8,3 +8,6 @@
 6. **不改 Core／Theme。** 導向用 `before_http_headers`。滿版 CSS 只在學員／講師 body class。Quiz、Attendance、AJAX、Web Service、登入、pluginfile 不導向。
 7. **語言。** 根因是登入頁把「setup 已經寫進 session 的網站語言或瀏覽器語言」當成使用者選擇。現在只有語言按鈕（`langset=1`）或 cookie `aicc_lang_choice` 算選擇，否則 zh_tw。登入成功只更新這一位的 `user.lang`，不批次改其他帳號。
 8. **雙重身分。** 既有儀表板優先序是管理／審核 > 講師 > 學員。同時具備審核身分的講師維持 Admin 框架，不套滿版。
+9. **#14 修訂。** 分級教材維持單一清單。講師專屬資源跟 Moodle 原生章節走，不另做分類後台。
+10. **忘記密碼。** 只接管申請頁。禁止設定 `forgottenpasswordurl`，否則 Moodle 3.10 會丢掉信件 token。設新密碼維持原生頁。
+11. **課程導向。** 在 `after_require_login` 處理 mapped `course/view.php`，路徑比對用 suffix 實際長度。不恢復 GET enrolment ACL。

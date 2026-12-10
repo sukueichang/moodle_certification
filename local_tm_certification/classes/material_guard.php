@@ -17,27 +17,24 @@ class material_guard {
      * @param string $path SCRIPT_NAME with forward slashes
      */
     public static function is_native_file_script(string $path): bool {
-        if (substr($path, -20) === '/tokenpluginfile.php' || substr($path, -19) === 'tokenpluginfile.php') {
-            return true;
-        }
-        return substr($path, -15) === '/pluginfile.php' || substr($path, -14) === 'pluginfile.php';
+        require_once(__DIR__ . '/request_path.php');
+        return request_path::is_native_file_script($path);
     }
 
     /**
      * @param string $path
      */
     public static function is_material_view_script(string $path): bool {
-        return substr($path, -22) === '/mod/resource/view.php'
-            || substr($path, -20) === '/mod/folder/view.php'
-            || substr($path, -17) === '/mod/url/view.php';
+        require_once(__DIR__ . '/request_path.php');
+        return request_path::is_material_view_script($path);
     }
 
     /**
      * @param string $path
      */
     public static function is_quiz_or_attendance(string $path): bool {
-        return strpos($path, '/mod/quiz/') !== false
-            || strpos($path, '/mod/attendance/') !== false;
+        require_once(__DIR__ . '/request_path.php');
+        return request_path::is_quiz_or_attendance($path);
     }
 
     /**
@@ -52,8 +49,9 @@ class material_guard {
      *
      * @param mixed $courseorid
      * @param mixed $cm
+     * @param mixed $preventredirect
      */
-    public static function after_login($courseorid = null, $cm = null): void {
+    public static function after_login($courseorid = null, $cm = null, $preventredirect = false): void {
         global $CFG, $USER;
 
         if (defined('CLI_SCRIPT') && CLI_SCRIPT) {
@@ -69,15 +67,33 @@ class material_guard {
             return;
         }
 
-        $path = isset($_SERVER['SCRIPT_NAME']) ? str_replace('\\', '/', (string)$_SERVER['SCRIPT_NAME']) : '';
+        require_once(__DIR__ . '/request_path.php');
+        require_once(__DIR__ . '/app_frame.php');
+
+        $path = request_path::current();
         if ($path === '' || self::is_quiz_or_attendance($path)) {
             return;
         }
+
         $isfile = self::is_native_file_script($path);
         $isview = self::is_material_view_script($path);
-        if (!$isfile && !$isview) {
+        if ($isfile || $isview) {
+            self::guard_native_material($courseorid, $cm, $path, $isfile, $isview);
             return;
         }
+
+        app_frame::after_login_redirect($courseorid, (bool)$preventredirect);
+    }
+
+    /**
+     * @param mixed $courseorid
+     * @param mixed $cm
+     * @param string $path
+     * @param bool $isfile
+     * @param bool $isview
+     */
+    protected static function guard_native_material($courseorid, $cm, string $path, bool $isfile, bool $isview): void {
+        global $USER;
 
         $modname = '';
         $courseid = 0;
@@ -89,9 +105,9 @@ class material_guard {
             $courseid = self::courseid_from($courseorid);
         }
         if ($modname === '' && $isview) {
-            if (substr($path, -22) === '/mod/resource/view.php') {
+            if (request_path::ends_with($path, '/mod/resource/view.php')) {
                 $modname = 'resource';
-            } else if (substr($path, -20) === '/mod/folder/view.php') {
+            } else if (request_path::ends_with($path, '/mod/folder/view.php')) {
                 $modname = 'folder';
             } else {
                 $modname = 'url';
@@ -145,7 +161,7 @@ class material_guard {
     }
 
     /**
-     * Same response for deny and missing. Does not unenrol.
+     * Same response for deny and missing. Enrolment rows are not changed.
      */
     protected static function deny(bool $isfile): void {
         if ($isfile && function_exists('send_file_not_found')) {

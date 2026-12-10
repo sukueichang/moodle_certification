@@ -693,40 +693,161 @@ body.aicc-dash-page .aicc-shell,
   max-width: 28rem;
 }
 
+.aicc-shell__menu-btn,
+.aicc-shell__backdrop,
+.aicc-shell__nav-close {
+  display: none;
+}
+
+.aicc-user-menu {
+  position: relative;
+  text-align: left;
+}
+
+.aicc-user-menu__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  min-height: 36px;
+  padding: 2px 4px 2px 2px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+  background: rgba(0, 95, 126, 0.28);
+  color: #fff;
+  cursor: pointer;
+}
+
+.aicc-user-menu__avatar,
+.aicc-user-menu__photo,
+.aicc-user-menu__fallback {
+  display: block;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex: 0 0 32px;
+}
+
+.aicc-user-menu__fallback {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #0a7a9c;
+  font-weight: 800;
+  font-size: 0.9rem;
+}
+
+.aicc-user-menu__name {
+  padding-right: 8px;
+  font-size: 0.92rem;
+}
+
+.aicc-user-menu__list {
+  display: none;
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 20;
+  min-width: 198px;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  background: #0e2430;
+  border: 1px solid #1e3f4c;
+  border-radius: 10px;
+  box-shadow: 0 12px 28px rgba(8, 24, 32, 0.35);
+}
+
+.aicc-user-menu.is-open .aicc-user-menu__list {
+  display: block;
+}
+
+.aicc-user-menu__link {
+  display: block;
+  padding: 8px 10px;
+  border-radius: 6px;
+  color: #d7e6ec !important;
+  text-decoration: none !important;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.aicc-user-menu__link:hover,
+.aicc-user-menu__link:focus {
+  background: rgba(0, 95, 126, 0.4);
+  color: #fff !important;
+}
+
+.aicc-user-menu__link--logout {
+  color: #ffb4ad !important;
+}
+
 @media (max-width: 900px) {
   .aicc-shell {
-    flex-direction: column;
-  }
-
-  .aicc-shell__nav {
-    width: 100% !important;
-    flex: 0 0 auto !important;
-    max-width: none !important;
-  }
-
-  /* Mobile: collapse hides the menu strip (width change is a no-op when nav is 100%) */
-  .aicc-shell.is-collapsed .aicc-shell__nav {
-    width: 100% !important;
-    flex: 0 0 auto !important;
-    max-width: none !important;
-  }
-  .aicc-shell.is-collapsed .aicc-shell__menu {
-    display: none;
-  }
-  .aicc-shell.is-collapsed .aicc-shell__toggle-label {
-    opacity: 1;
-    width: auto;
-    overflow: visible;
-  }
-
-  .aicc-shell__menu {
     flex-direction: row;
-    flex-wrap: wrap;
-    gap: 8px;
   }
 
-  .aicc-shell__group {
-    flex: 1 1 100%;
+  .aicc-shell__menu-btn {
+    display: inline-flex !important;
+    align-items: center;
+    min-height: 36px;
+    margin: 0 0 6px;
+    padding: 0 12px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 8px;
+    background: rgba(0, 95, 126, 0.35);
+    color: #fff;
+    font-weight: 700;
+  }
+
+  .aicc-shell__nav,
+  .aicc-shell.is-collapsed .aicc-shell__nav {
+    position: fixed !important;
+    z-index: 40;
+    left: 0;
+    top: 0;
+    width: min(280px, 88vw) !important;
+    flex: 0 0 min(280px, 88vw) !important;
+    max-width: min(280px, 88vw) !important;
+    height: 100vh !important;
+    transform: translateX(-105%);
+    overflow-x: hidden !important;
+    overflow-y: auto;
+    transition: transform var(--aicc-motion, 280ms) var(--aicc-ease, ease);
+  }
+
+  .aicc-shell.is-nav-open .aicc-shell__nav {
+    transform: none;
+  }
+
+  .aicc-shell.is-nav-open .aicc-shell__backdrop {
+    display: block;
+    position: fixed;
+    z-index: 30;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    border: 0;
+    background: rgba(8, 24, 32, 0.45);
+  }
+
+  .aicc-shell__nav-close {
+    display: inline-flex;
+    margin-top: 10px;
+    min-height: 34px;
+    padding: 0 12px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 8px;
+    background: rgba(0, 95, 126, 0.35);
+    color: #fff;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .aicc-shell__toggle {
+    display: none !important;
   }
 
   .aicc-shell.is-collapsed .aicc-shell__mark-sub,
@@ -734,11 +855,63 @@ body.aicc-dash-page .aicc-shell,
   .aicc-shell.is-collapsed .aicc-shell__link-text {
     opacity: 1;
     width: auto;
+    overflow: visible;
+  }
+
+  .aicc-shell__menu {
+    display: flex !important;
+    flex-direction: column !important;
+    flex-wrap: nowrap !important;
+    gap: 4px !important;
+    overflow-x: hidden;
+  }
+
+  .aicc-shell__group {
+    display: flex;
+    flex-direction: column;
+    flex: none !important;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .aicc-shell__link {
+    width: 100%;
+    flex-direction: row !important;
+    flex-wrap: nowrap;
+  }
+
+  .aicc-shell__top {
+    padding: 10px 12px 12px;
+    gap: 8px 12px;
+    align-items: center;
+  }
+
+  .aicc-shell__eyebrow,
+  .aicc-shell__hello {
+    display: none;
+  }
+
+  .aicc-shell__title {
+    font-size: 1.12rem;
   }
 
   .aicc-shell__top-meta {
-    align-items: flex-start;
-    text-align: left;
+    align-items: flex-end;
+    text-align: right;
+    gap: 6px;
+  }
+
+  .aicc-shell__role {
+    min-height: 26px;
+    font-size: 0.72rem;
+  }
+
+  .aicc-user-menu__name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
   }
 
   .aicc-shell .aicc-kpis,
@@ -754,7 +927,12 @@ body.aicc-dash-page .aicc-shell,
   }
 
   .aicc-cert-gallery__grid {
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--aicc-cert-thumb-w, 220px)), 1fr));
+    grid-template-columns: 1fr;
+  }
+
+  .aicc-cert-gallery__card,
+  a.aicc-cert-gallery__card {
+    max-width: 100%;
   }
 }
 

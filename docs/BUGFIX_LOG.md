@@ -25,8 +25,39 @@
 - [ ] AICC 滿版樣式只能掛在 `body.aicc-plugin-page`／`body.aicc-native-activity`（學員、講師）。禁止全站無條件隱藏 Header／Footer
 - [ ] 登入預設語系不得採用既有 `$SESSION->lang`（可能來自網站語言或瀏覽器偵測）。只有 `langset=1` 或 `aicc_lang_choice` cookie 才算主動選擇
 - [ ] AICC 教材授權不得用 GET 取消 Moodle `enrol_manual` 當 ACL；外掛無法分辨自己建立的選課。原生檔案改走 `after_require_login`（見 0.23.1）
+- [ ] Moodle 3.10 `html_writer::script($code, $url)` 第二參數是 URL 字串／`moodle_url`，禁止傳 attributes 陣列（見 BUG-001／BUG-20261210-AICC-02）
+- [ ] 路徑結尾比對必須用實際 suffix 長度（`/course/view.php` 是 16 字元）。禁止 `substr($path, -15) === '/course/view.php'`（見 BUG-002）
+- [ ] 不得寫入 `$CFG->forgottenpasswordurl` 接管忘記密碼：Moodle 3.10 會在處理 token 前整頁轉走並丢掉 token（見 ENH-002）
 
 ## 2026-12-10
+
+### [BUG-20261210-AICC-05] BUG-004 手機版 Sidebar 橫向排列與空白
+- **現象** UI08 FAIL：群組間大量空白、選單變橫向、出現水平捲軸、Header 過高、各頁 Layout 不一致；講師資源截圖看不到 Sidebar。
+- **根因** `styles_dashboard.css` `@media (max-width:900px)` 把 `.aicc-shell__menu` 設成 `flex-direction:row; flex-wrap:wrap`，Dashboard 與教材中心各用一套規則。Dashboard 沒有抽屜按鈕。
+- **修復（0.23.2-AICC）** 共用抽屜：預設收合、垂直項目、關閉鈕、遮罩、精簡 Header、右上角使用者選單。教材中心與講師庫走同一 `open_shell`。
+- **預防** 禁止手機版把導覽改成 row wrap。
+
+### [BUG-20261210-AICC-04] BUG-003 滿版後沒有使用者選單／登出
+- **現象** 隱藏 Moodle Header 後無法開個人資料、頭像、改密、語言、登出。
+- **根因** 滿版 CSS 關掉原生 usermenu，外掛未提供替代入口。
+- **修復（0.23.2-AICC）** 共用 `dashboard_helper::shell_user_menu()`：連到 Moodle `/user/profile.php`、`/user/edit.php`（頭像）、`/login/change_password.php`、`/user/language.php`、`/login/logout.php?sesskey=`。桌面右上、手機圖示。不另建帳號後台。
+- **預防** 滿版頁必須走共用 shell 元件，含使用者選單與 Sidebar。
+
+### [BUG-20261210-AICC-03] BUG-002 原生課程網址未導回 AICC
+- **現象** T08／S10 FAIL：學員與講師直接開檢定課程 `course/view.php` 仍停在原生課程頁。
+- **根因** `is_course_home()` 寫成 `substr($path, -15) === '/course/view.php'`。needle 長度 16，比對永遠為假。`after_require_login` 只攔 pluginfile／resource／folder／url，不管課程首頁。`before_http_headers` 因此從未 redirect。
+- **修復（0.23.2-AICC）** `request_path::ends_with()` 用 suffix 實際長度。`after_require_login` 對學員／講師的 mapped `course/view.php` 立刻 redirect（`$courseorid`，`preventredirect` 時不轉）。講師資源課轉 `materials.php?scope=instructor`，等級課轉 `materials.php?level=`。Admin、未對應課程、Quiz、Attendance、AJAX、檔案、登入不轉。未授權原生檔仍 deny，不寫 enrolment。
+- **預防** 路徑比對測試見 `tools/aicc_0232_regression_test.php`。
+
+### [BUG-20261210-AICC-02] BUG-001 Dashboard 頂端 htmlspecialchars array warning
+
+### [BUG-20261210-AICC-02] BUG-001 Dashboard 頂端 htmlspecialchars array warning
+- **現象** Owner 以講師帳號驗收 `0.23.1-AICC`（`2026121004`）時，AICC Dashboard 最上方出現 `Warning: htmlspecialchars() expects parameter 1 to be string, array given in /usr/moodle/mymoodle/lib/weblib.php on line 100`。滿版、教材中心與講師專屬資源入口仍可顯示。
+- **比對** `0.22.2-AICC`（`3edbe7f`）→ `0.23.1-AICC` 新增 Layout／語言切換／教材導覽皆把字串傳入 `html_writer`。本 warning 來自更早（`0.13.6-AICC`）的 Dashboard 注入，`0.22.2` 亦含同一呼叫；本輪開啟 PHP Warning 後才被看到。
+- **根因** Moodle 3.10.4 `html_writer::script($jscode, $url)` 第二參數是 script URL。`lib.php` `before_standard_top_of_body_html` 寫成 `html_writer::script('', ['src' => $jsurl])`。空字串 `$jscode` 為 falsy，函式把整個陣列當 `$url` 再包成 `['src' => $array]`，`html_writer::attribute()` 對非 `moodle_url` 的值呼叫 `s()`，`s()` 再呼叫 `htmlspecialchars()`。GitHub `v3.10.4` 的 `htmlspecialchars` 在 `s()`（約第 86 行），`p()` 在第 100 行；測站 weblib 行號可能因註解差異落在 100。不得把 Array 強制轉成 String，也不得關 Warning。
+- **影響角色** 任何會注入 Dashboard 的帳號：學員、講師、Admin（只要看得到網站首頁儀表板）。語言切換僅學員／講師，不是本 warning 來源。
+- **修復（0.23.2-AICC / `2026121005`，尚未封 ZIP）** 改為 `html_writer::script('', $jsurl)`。未改 Core／Theme，未關 debug。
+- **預防** `tools/aicc_htmlspecialchars_array_regression.php`。禁止 `html_writer::script('', ['src' => …])`。
 
 ### [BUG-20261210-AICC-01] 教材中心 GET 會誤取消既有 manual 選課
 - **現象** 0.23.0 在學員／講師每次 HTML 請求呼叫 `material_access::reconcile()`，對應不到核准名冊就 `unenrol` 任何 `enrol=manual` 列。

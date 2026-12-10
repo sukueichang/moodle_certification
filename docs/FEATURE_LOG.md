@@ -15,10 +15,11 @@
 
 ## 進行中
 
-### 2026-12-10 — AICC 教材中心、滿版介面、登入語言（0.23.1-AICC）**【進行中・待 Owner 實機驗收】**
+### 2026-12-10 — AICC 教材中心、滿版介面、登入語言（0.23.2-AICC）**【進行中・待 Owner 實機驗收】**
 
 - 基準 `0.22.2-AICC`（`2026121002`，`aicc/main` @ `3edbe7f`）。分支 `feature/aicc-material-center-layout-language`。
-- **0.23.1-AICC**（`2026121004`）：P4 審查後拿掉 GET 時的 enrolment 寫入；原生 pluginfile／resource／folder 改由 `after_require_login` 依授權拒絕；Quiz／Attendance 滿版 CSS 不再隱藏 drawer／計時。
+- **0.23.1-AICC**（`2026121004`）：P4 審查後拿掉 GET 時的 enrolment 寫入；原生 pluginfile／resource／folder 改由 `after_require_login` 依授權拒絕；Quiz／Attendance 滿版 CSS 不再隱藏 drawer／計時。實機候選 ZIP 即此版。
+- **0.23.2-AICC**（`2026121005`）：第一輪實機缺陷＋補充規格。BUG-001 htmlspecialchars；BUG-002 課程首頁路徑比對永遠失敗改由 `after_require_login`＋正確 suffix 導回；BUG-003 共用使用者選單（原生 profile／頭像／改密／語言／sesskey 登出）；BUG-004 共用手機抽屜 Sidebar；ENH-001 講師庫保留原生章節／摘要／Label／說明；ENH-002 忘記密碼申請頁 AICC 化且**不**寫 `forgottenpasswordurl`（token 仍走原生）。Quiz 倒數改 N/A，不刪原生計時。
 - 教材中心讀取等級課程的 resource／folder／url。核准報名（`local_tm_cert_enrols.status = 1`）永久授權；不新增資料表。
 - 講師專屬資源沿用 `mapping_course_instructor`，與等級課程不可重疊。
 - 學員／講師滿版與課程首頁導向在外掛內完成，不改 Theme／Core。Admin 維持原框架。

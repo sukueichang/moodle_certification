@@ -1,0 +1,38 @@
+{
+    "summary": "PASS",
+    "pass": 6,
+    "fail": 0,
+    "php": "8.3.30",
+    "results": [
+        {
+            "id": "BUG001-REPRO",
+            "result": "PASS",
+            "detail": "Moodle 3.10 script(\"\", [\"src\"=>url]) must surface htmlspecialchars array failure (hits=1)"
+        },
+        {
+            "id": "BUG001-FIX-API",
+            "result": "PASS",
+            "detail": "script(\"\", $url) emits src without htmlspecialchars array failure"
+        },
+        {
+            "id": "BUG001-SCAN",
+            "result": "PASS",
+            "detail": "no html_writer::script(\"\", [attributes]) in plugin PHP"
+        },
+        {
+            "id": "BUG001-LIB",
+            "result": "PASS",
+            "detail": "lib.php dashboard inject uses html_writer::script(\"\", $jsurl)"
+        },
+        {
+            "id": "BUG001-LANG-ATTR",
+            "result": "PASS",
+            "detail": "language switch attributes are strings (get_string / class), not nested arrays"
+        },
+        {
+            "id": "BUG001-NAV-ONCLICK",
+            "result": "PASS",
+            "detail": "nav onclick is a string, not an array"
+        }
+    ]
+}

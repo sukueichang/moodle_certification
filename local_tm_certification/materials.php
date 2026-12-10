@@ -54,7 +54,7 @@ if ($scope === 'instructor') {
         echo dashboard_helper::render_alert(get_string('materials_instructor_denied', 'local_tm_certification'), 'warn');
     } else {
         $pack = material_catalog::instructor_rows($USER);
-        echo local_tm_certification_render_instructor_state($pack['state'], $pack['items']);
+        echo local_tm_certification_render_instructor_state($pack['state'], $pack['items'], $pack['sections']);
     }
 } else {
     $rows = material_catalog::level_rows($USER);
@@ -112,19 +112,45 @@ function local_tm_certification_render_level(array $row, string $focuslevel): st
 /**
  * @param string $state
  * @param array $items
+ * @param array $sections
  * @return string
  */
-function local_tm_certification_render_instructor_state(string $state, array $items): string {
+function local_tm_certification_render_instructor_state(string $state, array $items, array $sections = []): string {
     if ($state === 'unset') {
         return dashboard_helper::render_empty_state(get_string('materials_instructor_unset', 'local_tm_certification'));
     }
     if ($state === 'missing' || $state === 'hidden' || $state === 'overlap') {
         return dashboard_helper::render_empty_state(get_string('materials_instructor_missing', 'local_tm_certification'));
     }
-    if (empty($items)) {
+    if (empty($sections) && empty($items)) {
         return dashboard_helper::render_empty_state(get_string('materials_instructor_empty', 'local_tm_certification'));
     }
+    if (!empty($sections)) {
+        return local_tm_certification_render_sections($sections);
+    }
     return local_tm_certification_render_items($items);
+}
+
+/**
+ * @param array $sections
+ * @return string
+ */
+function local_tm_certification_render_sections(array $sections): string {
+    $html = '';
+    foreach ($sections as $section) {
+        $html .= html_writer::start_div('aicc-panel aicc-material-section');
+        if (!empty($section['name'])) {
+            $html .= html_writer::tag('h2', s($section['name']), ['class' => 'aicc-material-section__title']);
+        }
+        if (!empty($section['summaryhtml'])) {
+            $html .= html_writer::div($section['summaryhtml'], 'aicc-material-section__summary');
+        }
+        if (!empty($section['items'])) {
+            $html .= local_tm_certification_render_items($section['items']);
+        }
+        $html .= html_writer::end_div();
+    }
+    return $html;
 }
 
 /**
@@ -136,12 +162,30 @@ function local_tm_certification_render_items(array $items): string {
     foreach ($items as $item) {
         $html .= html_writer::start_tag('li', ['class' => 'aicc-material-item']);
         $html .= html_writer::start_div('aicc-material-item__main');
-        $html .= html_writer::span(
-            get_string('materials_type_' . $item['kind'], 'local_tm_certification'),
-            'aicc-material-kind'
-        );
-        $html .= html_writer::span(s($item['name']), 'aicc-material-name');
+        if ($item['mod'] !== 'label') {
+            $kindkey = 'materials_type_' . $item['kind'];
+            if (get_string_manager()->string_exists($kindkey, 'local_tm_certification')) {
+                $html .= html_writer::span(
+                    get_string($kindkey, 'local_tm_certification'),
+                    'aicc-material-kind'
+                );
+            }
+            $html .= html_writer::span(s($item['name']), 'aicc-material-name');
+        }
         $html .= html_writer::end_div();
+        if (!empty($item['introhtml'])) {
+            $html .= html_writer::div($item['introhtml'], $item['mod'] === 'label' ? 'aicc-material-label' : 'aicc-material-item__intro');
+        }
+        if (!empty($item['modified'])) {
+            $html .= html_writer::span(
+                get_string('materials_updated', 'local_tm_certification', userdate((int)$item['modified'])),
+                'aicc-material-item__when'
+            );
+        }
+        if ($item['mod'] === 'label') {
+            $html .= html_writer::end_tag('li');
+            continue;
+        }
         if ($item['mod'] === 'url') {
             if ($item['url'] !== '') {
                 $html .= html_writer::link($item['url'], get_string('materials_action_open', 'local_tm_certification'), [

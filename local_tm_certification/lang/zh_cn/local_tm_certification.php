@@ -1374,6 +1374,22 @@ $string['aicc_lang_switch'] = '语言';
 $string['aicc_activity_bar'] = '检定';
 $string['aicc_activity_back'] = '返回仪表板';
 $string['materials_native_denied'] = '你没有此教材的访问权限。';
+$string['materials_updated'] = '最后更新 {$a}';
+$string['materials_type_label'] = '公告';
+$string['aicc_user_menu'] = '账号菜单';
+$string['aicc_user_profile'] = '个人资料';
+$string['aicc_user_avatar'] = '个人头像';
+$string['aicc_user_password'] = '更改密码';
+$string['aicc_user_language'] = '语言设置';
+$string['aicc_user_logout'] = '退出';
+$string['aicc_forgot_title'] = '重置密码';
+$string['aicc_forgot_intro'] = '请输入账号或电子邮件。若账号存在，系统会寄出 Moodle 原生重置链接。';
+$string['aicc_forgot_or'] = '或';
+$string['aicc_forgot_submit'] = '发送重置邮件';
+$string['aicc_forgot_back'] = '返回登录';
+$string['aicc_forgot_sent'] = '若此资料对应到账号，重置邮件已寄出。请检查收件箱与垃圾邮件。';
+$string['aicc_forgot_need_one'] = '请输入账号或电子邮件其中一项。';
+$string['aicc_forgot_error'] = '目前无法完成此请求。请稍后再试或联系管理员。';
 
 // Privacy metadata (national ID)
 $string['privacy:metadata:niduniq'] = '用户与唯一身份证号对照。';

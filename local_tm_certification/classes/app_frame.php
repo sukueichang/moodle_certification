@@ -27,8 +27,33 @@ class app_frame {
     }
 
     public static function script_path(): string {
-        $script = isset($_SERVER['SCRIPT_NAME']) ? (string)$_SERVER['SCRIPT_NAME'] : '';
-        return str_replace('\\', '/', $script);
+        require_once(__DIR__ . '/request_path.php');
+        return request_path::current();
+    }
+
+    /**
+     * Course-home redirect from after_require_login (headers not sent).
+     *
+     * @param mixed $courseorid
+     * @param bool $preventredirect
+     */
+    public static function after_login_redirect($courseorid = null, $preventredirect = false): void {
+        if (!empty($preventredirect)) {
+            return;
+        }
+        if (defined('CLI_SCRIPT') && CLI_SCRIPT) {
+            return;
+        }
+        if (defined('AJAX_SCRIPT') && AJAX_SCRIPT) {
+            return;
+        }
+        if (defined('WS_SERVER') && WS_SERVER) {
+            return;
+        }
+        if (!self::is_learner_audience()) {
+            return;
+        }
+        self::maybe_redirect($courseorid);
     }
 
     public static function before_headers(): void {
@@ -69,7 +94,8 @@ class app_frame {
         if (!self::is_learner_audience() || empty($PAGE)) {
             return '';
         }
-        if (!self::is_quiz_or_attendance(self::script_path())) {
+        require_once(__DIR__ . '/request_path.php');
+        if (!request_path::is_quiz_or_attendance(self::script_path())) {
             return '';
         }
         require_once(__DIR__ . '/dashboard_helper.php');
@@ -93,8 +119,9 @@ class app_frame {
         if (empty($PAGE)) {
             return;
         }
+        require_once(__DIR__ . '/request_path.php');
         $path = self::script_path();
-        if (self::is_quiz_or_attendance($path)) {
+        if (request_path::is_quiz_or_attendance($path)) {
             $PAGE->add_body_class('aicc-app-page');
             $PAGE->add_body_class('aicc-native-activity');
             return;
@@ -105,19 +132,26 @@ class app_frame {
         }
     }
 
-    protected static function maybe_redirect(): void {
+    /**
+     * @param mixed $courseorid Optional course from require_login
+     */
+    protected static function maybe_redirect($courseorid = null): void {
+        require_once(__DIR__ . '/request_path.php');
         $path = self::script_path();
-        if (self::is_sensitive($path) || self::is_quiz_or_attendance($path)) {
+        if (self::is_sensitive($path) || request_path::is_quiz_or_attendance($path)) {
             return;
         }
-        if (self::is_course_home($path)) {
-            $courseid = optional_param('id', 0, PARAM_INT);
+        if (request_path::is_course_view($path)) {
+            $courseid = self::courseid_from($courseorid);
+            if ($courseid <= 0) {
+                $courseid = optional_param('id', 0, PARAM_INT);
+            }
             if (self::is_mapped_course($courseid)) {
                 redirect(self::url_for_course($courseid));
             }
             return;
         }
-        if (self::is_material_module_view($path)) {
+        if (request_path::is_material_view_script($path)) {
             $cmid = optional_param('id', 0, PARAM_INT);
             $cm = get_coursemodule_from_id('', $cmid, 0, false, IGNORE_MISSING);
             $courseid = $cm ? (int)$cm->course : 0;
@@ -125,10 +159,23 @@ class app_frame {
                 redirect(self::url_for_course($courseid));
             }
         }
-        if (self::is_course_index($path)) {
+        if (request_path::is_course_index($path)) {
             require_once(__DIR__ . '/dashboard_helper.php');
             redirect(dashboard_helper::dashboard_landing_url());
         }
+    }
+
+    /**
+     * @param mixed $courseorid
+     */
+    protected static function courseid_from($courseorid): int {
+        if (is_object($courseorid) && isset($courseorid->id)) {
+            return (int)$courseorid->id;
+        }
+        if (is_numeric($courseorid)) {
+            return (int)$courseorid;
+        }
+        return 0;
     }
 
     /**
@@ -174,6 +221,9 @@ class app_frame {
             if (strpos($path, '/local/tm_certification/login.php') !== false) {
                 return false;
             }
+            if (strpos($path, '/local/tm_certification/forgot_password.php') !== false) {
+                return false;
+            }
             if (strpos($path, '/local/tm_certification/material_file.php') !== false) {
                 return false;
             }
@@ -200,6 +250,7 @@ class app_frame {
     }
 
     protected static function is_sensitive(string $path): bool {
+        require_once(__DIR__ . '/request_path.php');
         $needles = [
             '/pluginfile.php',
             '/tokenpluginfile.php',
@@ -213,6 +264,7 @@ class app_frame {
             '/local/tm_certification/material_file.php',
             '/local/tm_certification/lang_switch.php',
             '/local/tm_certification/login.php',
+            '/local/tm_certification/forgot_password.php',
             '/local/tm_certification/api/',
         ];
         foreach ($needles as $needle) {
@@ -220,24 +272,6 @@ class app_frame {
                 return true;
             }
         }
-        return false;
-    }
-
-    protected static function is_quiz_or_attendance(string $path): bool {
-        return strpos($path, '/mod/quiz/') !== false || strpos($path, '/mod/attendance/') !== false;
-    }
-
-    protected static function is_course_home(string $path): bool {
-        return substr($path, -15) === '/course/view.php';
-    }
-
-    protected static function is_course_index(string $path): bool {
-        return substr($path, -16) === '/course/index.php';
-    }
-
-    protected static function is_material_module_view(string $path): bool {
-        return substr($path, -22) === '/mod/resource/view.php'
-            || substr($path, -20) === '/mod/folder/view.php'
-            || substr($path, -17) === '/mod/url/view.php';
+        return request_path::is_native_file_script($path);
     }
 }

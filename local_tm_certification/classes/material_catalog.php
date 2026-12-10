@@ -90,18 +90,92 @@ class material_catalog {
     }
 
     /**
-     * @return array{state:string,items:array}
+     * @return array{state:string,items:array,sections:array}
      */
     public static function instructor_rows(\stdClass $user): array {
         require_once(__DIR__ . '/course_access_helper.php');
         require_once(__DIR__ . '/material_access.php');
         $state = self::instructor_course_state();
         $items = [];
+        $sections = [];
         if ($state === 'ok' && material_access::may_read_instructor_library($user)) {
             $courseid = course_access_helper::get_instructor_zone_courseid();
-            $items = self::items_for_course($courseid, (int)$user->id);
+            $sections = self::sections_for_course($courseid, (int)$user->id);
+            foreach ($sections as $section) {
+                foreach ($section['items'] as $item) {
+                    $items[] = $item;
+                }
+            }
         }
-        return ['state' => $state, 'items' => $items];
+        return ['state' => $state, 'items' => $items, 'sections' => $sections];
+    }
+
+    /**
+     * Native course sections in course order. Names come from Moodle, not plugin constants.
+     *
+     * @return array<int,array{sectionnum:int,name:string,summaryhtml:string,items:array}>
+     */
+    public static function sections_for_course(int $courseid, int $userid): array {
+        if ($courseid <= 0 || $userid <= 0) {
+            return [];
+        }
+        $course = get_course($courseid);
+        get_fast_modinfo($courseid, $userid, true);
+        $modinfo = get_fast_modinfo($course, $userid);
+        $out = [];
+        foreach ($modinfo->get_section_info_all() as $section) {
+            if (isset($section->uservisible) && !$section->uservisible) {
+                continue;
+            }
+            if (empty($section->visible)) {
+                continue;
+            }
+            $summaryhtml = '';
+            if (!empty($section->summary)) {
+                $ctx = \context_course::instance($courseid);
+                $summaryhtml = format_text(
+                    $section->summary,
+                    $section->summaryformat,
+                    ['context' => $ctx, 'noclean' => false, 'overflowdiv' => true]
+                );
+            }
+            $items = [];
+            $cmids = [];
+            if (!empty($modinfo->sections[$section->section])) {
+                $cmids = $modinfo->sections[$section->section];
+            }
+            foreach ($cmids as $cmid) {
+                $cm = $modinfo->cms[$cmid] ?? null;
+                if (!$cm || !$cm->uservisible || empty($cm->visible)) {
+                    continue;
+                }
+                if (isset($cm->available) && !$cm->available) {
+                    continue;
+                }
+                if ($cm->modname === 'label') {
+                    $items[] = self::label_item($cm);
+                    continue;
+                }
+                if (!in_array($cm->modname, self::supported_modules(), true)) {
+                    continue;
+                }
+                if ($cm->modname === 'url') {
+                    $items[] = self::url_item($cm);
+                } else {
+                    $items[] = self::file_item($cm);
+                }
+            }
+            if ($summaryhtml === '' && empty($items)) {
+                continue;
+            }
+            $out[] = [
+                'sectionnum' => (int)$section->section,
+                'name' => get_section_name($course, $section),
+                'summaryhtml' => $summaryhtml,
+                'items' => $items,
+            ];
+        }
+        return $out;
     }
 
     /**
@@ -152,6 +226,25 @@ class material_catalog {
             'kind' => 'url',
             'url' => $safe,
             'files' => [],
+            'introhtml' => self::formatted_intro('url', $cm),
+            'modified' => self::cm_modified($cm),
+        ];
+    }
+
+    /**
+     * @param \cm_info $cm
+     * @return array
+     */
+    protected static function label_item($cm): array {
+        return [
+            'cmid' => (int)$cm->id,
+            'name' => (string)$cm->name,
+            'mod' => 'label',
+            'kind' => 'label',
+            'url' => '',
+            'files' => [],
+            'introhtml' => self::formatted_intro('label', $cm),
+            'modified' => self::cm_modified($cm),
         ];
     }
 
@@ -192,7 +285,38 @@ class material_catalog {
             'kind' => $kind,
             'url' => '',
             'files' => $files,
+            'introhtml' => self::formatted_intro((string)$cm->modname, $cm),
+            'modified' => self::cm_modified($cm),
         ];
+    }
+
+    /**
+     * @param \cm_info $cm
+     */
+    protected static function formatted_intro(string $mod, $cm): string {
+        global $DB;
+        if ($mod === '' || empty($cm->instance)) {
+            return '';
+        }
+        $record = $DB->get_record($mod, ['id' => $cm->instance], 'id, intro, introformat', IGNORE_MISSING);
+        if (!$record || !isset($record->intro) || trim(strip_tags((string)$record->intro)) === '') {
+            return '';
+        }
+        return format_module_intro($mod, $record, (int)$cm->id);
+    }
+
+    /**
+     * @param \cm_info $cm
+     */
+    protected static function cm_modified($cm): int {
+        global $DB;
+        if (!empty($cm->modname) && !empty($cm->instance)) {
+            $t = $DB->get_field($cm->modname, 'timemodified', ['id' => (int)$cm->instance]);
+            if (!empty($t)) {
+                return (int)$t;
+            }
+        }
+        return !empty($cm->added) ? (int)$cm->added : 0;
     }
 
     public static function kind_for_mimetype(string $mimetype): string {

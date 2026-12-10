@@ -87,7 +87,7 @@ function local_tm_certification_before_http_headers() {
  */
 function local_tm_certification_after_require_login($courseorid = null, $autologinguest = false, $cm = null, $setwantsurltome = true, $preventredirect = false) {
     require_once(__DIR__ . '/classes/material_guard.php');
-    \local_tm_certification\material_guard::after_login($courseorid, $cm);
+    \local_tm_certification\material_guard::after_login($courseorid, $cm, $preventredirect);
 }
 
 /**
@@ -165,7 +165,10 @@ function local_tm_certification_before_standard_top_of_body_html(): string {
     // Toggle bootstrap is already inlined inside render_home_panel(); external JS
     // is cache-busted. Refresh after DOM move so localStorage state applies.
     $jsurl = \local_tm_certification\dashboard_helper::shell_js_url()->out(false);
-    $out .= html_writer::script('', ['src' => $jsurl]);
+    // Moodle 3.10 html_writer::script($code, $url): second argument is the script URL,
+    // not an attributes array. Passing ['src' => $url] makes html_writer::attribute()
+    // call s() on that array → weblib htmlspecialchars() warning (BUG-001).
+    $out .= html_writer::script('', $jsurl);
     $out .= html_writer::script("
         (function() {
             function refreshShell() {
@@ -245,7 +248,7 @@ function local_tm_certification_aicc_shell_critical_css(): string {
 .aicc-shell .aicc-kpi .n,.aicc-shell .tm-cert-home-kpi .n{font-family:var(--aicc-font-en);font-size:2.15rem;font-weight:800;color:var(--aicc-blue);line-height:1.05}
 .aicc-shell .aicc-session-card,.aicc-shell .tm-cert-home-item{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;padding:14px 16px;border:1px solid var(--aicc-line);border-radius:10px;background:#fff}
 .aicc-empty{display:flex;flex-direction:column;align-items:center;gap:10px;padding:28px 16px;text-align:center;border:1px dashed #b7c9d1;border-radius:10px;background:#eef3f5;color:var(--aicc-muted)}
-@media (max-width:900px){.aicc-shell{flex-direction:column}.aicc-shell__nav,.aicc-shell.is-collapsed .aicc-shell__nav{width:100%;flex-basis:auto}.aicc-shell .aicc-kpis,.aicc-shell .tm-cert-home-kpis{grid-template-columns:1fr}}
+@media (max-width:900px){.aicc-shell__menu-btn{display:inline-flex!important}.aicc-shell__nav{position:fixed!important;z-index:40;left:0;top:0;width:min(280px,88vw)!important;max-width:min(280px,88vw)!important;height:100vh!important;transform:translateX(-105%);overflow-x:hidden!important}.aicc-shell.is-nav-open .aicc-shell__nav{transform:none}.aicc-shell__menu{flex-direction:column!important;flex-wrap:nowrap!important;gap:4px}.aicc-shell .aicc-kpis,.aicc-shell .tm-cert-home-kpis{grid-template-columns:1fr}}
 CSS;
 }
 
