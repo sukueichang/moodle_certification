@@ -39,6 +39,12 @@ class importer_quiz_gac {
         $ctxmatch = isset($ctx['ctxmatch']) && is_array($ctx['ctxmatch']) ? $ctx['ctxmatch'] : [];
         $useridmap = isset($ctx['useridmap']) && is_array($ctx['useridmap']) ? $ctx['useridmap'] : [];
         $userkeymap = isset($ctx['userkeymap']) && is_array($ctx['userkeymap']) ? $ctx['userkeymap'] : [];
+        $authgiids = isset($ctx['authorized_skip_grade_item_ids']) && is_array($ctx['authorized_skip_grade_item_ids'])
+            ? array_map('intval', $ctx['authorized_skip_grade_item_ids'])
+            : [];
+        $authreason = isset($ctx['authorized_skip_reason']) ? (string)$ctx['authorized_skip_reason'] : '';
+        $packageid = isset($ctx['package_id']) ? (string)$ctx['package_id'] : '';
+        $actorid = isset($ctx['actorid']) ? (int)$ctx['actorid'] : 0;
 
         $counts = self::empty_counter();
         $entities = [
@@ -55,6 +61,7 @@ class importer_quiz_gac {
             $summary[$ent] = self::empty_counter();
         }
         $errors = [];
+        $authskippedall = [];
 
         $sitecontext = isset($data['site_context']) && is_array($data['site_context']) ? $data['site_context'] : [];
         $quizpkg = isset($data['quiz_attempts']) && is_array($data['quiz_attempts']) ? $data['quiz_attempts'] : [];
@@ -74,11 +81,16 @@ class importer_quiz_gac {
         }
 
         $gitocourse = [];
+        $gimeta = [];
         $srcgis = isset($sitecontext['grade_items']) && is_array($sitecontext['grade_items']) ? $sitecontext['grade_items'] : [];
         foreach ($srcgis as $sgi) {
             $sgiid = isset($sgi['id']) ? (int)$sgi['id'] : 0;
             if ($sgiid > 0) {
                 $gitocourse[$sgiid] = isset($sgi['courseid']) ? (int)$sgi['courseid'] : 0;
+                $gimeta[$sgiid] = [
+                    'itemname' => isset($sgi['itemname']) ? (string)$sgi['itemname'] : '',
+                    'itemmodule' => isset($sgi['itemmodule']) ? (string)$sgi['itemmodule'] : '',
+                ];
             }
         }
 
@@ -298,6 +310,7 @@ class importer_quiz_gac {
             foreach ($entities as $ent) {
                 $gsummary[$ent] = self::empty_counter();
             }
+            $gauthskipped = [];
 
             $transaction = $DB->start_delegated_transaction();
             $createdfiles = [];
@@ -355,10 +368,17 @@ class importer_quiz_gac {
                         $gkey,
                         $exporttime,
                         $gg,
+                        $srcuserid,
                         $targetuserid,
                         $userkey,
                         $gimap,
                         $useridmap,
+                        $authgiids,
+                        $authreason,
+                        $packageid,
+                        $actorid,
+                        $gimeta,
+                        $gauthskipped,
                         $gcounts,
                         $gsummary
                     );
@@ -409,10 +429,15 @@ class importer_quiz_gac {
 
                 $transaction->allow_commit();
 
-                // Merge committed group counters into totals.
+                // Merge committed group counters and authorized skip audit records into totals.
                 self::merge_counter($counts, $gcounts);
                 foreach ($entities as $ent) {
                     self::merge_counter($summary[$ent], $gsummary[$ent]);
+                }
+                if (!empty($gauthskipped)) {
+                    foreach ($gauthskipped as $asitem) {
+                        $authskippedall[] = $asitem;
+                    }
                 }
             } catch (\Throwable $e) {
                 try {
@@ -444,6 +469,7 @@ class importer_quiz_gac {
             'counts' => $counts,
             'summary' => $summary,
             'errors' => $errors,
+            'authorized_skipped_grade_items' => $authskippedall,
         ];
     }
 
@@ -966,10 +992,17 @@ class importer_quiz_gac {
      * @param string $gkey
      * @param int    $exporttime
      * @param array  $gg
+     * @param int    $srcuserid
      * @param int    $targetuserid
      * @param string $userkey
      * @param array  $gimap
      * @param array  $useridmap
+     * @param array  $authgiids
+     * @param string $authreason
+     * @param string $packageid
+     * @param int    $actorid
+     * @param array  $gimeta
+     * @param array  $gauthskipped
      * @param array  $gcounts
      * @param array  $gsummary
      * @return void
@@ -979,10 +1012,17 @@ class importer_quiz_gac {
         string $gkey,
         int $exporttime,
         array $gg,
+        int $srcuserid,
         int $targetuserid,
         string $userkey,
         array $gimap,
         array $useridmap,
+        array $authgiids,
+        string $authreason,
+        string $packageid,
+        int $actorid,
+        array $gimeta,
+        array &$gauthskipped,
         array &$gcounts,
         array &$gsummary
     ): void {
@@ -992,6 +1032,25 @@ class importer_quiz_gac {
         $srcggid = isset($gg['id']) ? (int)$gg['id'] : 0;
         $targetgiid = isset($gimap[$srcgiid]) ? (int)$gimap[$srcgiid] : 0;
         if ($targetgiid <= 0) {
+            if (in_array($srcgiid, $authgiids, true)) {
+                $itemmeta = isset($gimeta[$srcgiid])
+                    ? $gimeta[$srcgiid]
+                    : ['itemname' => '', 'itemmodule' => ''];
+                $gcounts['authorized_skipped']++;
+                $gsummary['grade_grades']['authorized_skipped']++;
+                $gauthskipped[] = [
+                    'package_id' => $packageid,
+                    'source_grade_item_id' => $srcgiid,
+                    'itemname' => $itemmeta['itemname'],
+                    'itemmodule' => $itemmeta['itemmodule'],
+                    'source_userid' => $srcuserid,
+                    'target_userid' => $targetuserid,
+                    'actorid' => $actorid,
+                    'reason' => $authreason,
+                    'timestamp' => time(),
+                ];
+                return;
+            }
             throw new \RuntimeException('Missing target grade_item mapping for source grade_item #' . $srcgiid);
         }
 
@@ -1501,6 +1560,7 @@ class importer_quiz_gac {
             'updated' => 0,
             'skipped' => 0,
             'stale_skipped' => 0,
+            'authorized_skipped' => 0,
             'failed' => 0,
         ];
     }

@@ -161,11 +161,17 @@ class preview_engine {
      * Build a complete read-only dry-run preview across all 9 migration categories.
      *
      * @param array      $manifest
-     * @param array      $data         Loaded data/* JSON arrays keyed by filename stem
-     * @param array|null $contextmatch Optional precomputed context_matcher::match() result
+     * @param array      $data           Loaded data/* JSON arrays keyed by filename stem
+     * @param array|null $contextmatch   Optional precomputed context_matcher::match() result
+     * @param array      $authorizedskip Optional package-bound authorized skip config for unmapped grade_items
      * @return array
      */
-    public static function build_preview(array $manifest, array $data, ?array $contextmatch = null): array {
+    public static function build_preview(
+        array $manifest,
+        array $data,
+        ?array $contextmatch = null,
+        array $authorizedskip = []
+    ): array {
         global $CFG, $DB;
 
         $dbman = $DB->get_manager();
@@ -176,6 +182,26 @@ class preview_engine {
 
         $fingerprint = context_matcher::compute_state_fingerprint();
         $pkgexporttime = isset($manifest['export_time']) ? (int)$manifest['export_time'] : 0;
+
+        // Parse authorized skip with strict package_id + source_wwwroot binding.
+        $manifestpkgid = (string)($manifest['package_id'] ?? '');
+        $manifestwwwroot = isset($manifest['source_site']['wwwroot']) ? (string)$manifest['source_site']['wwwroot'] : '';
+        $authgiids = [];
+        $authreason = '';
+        if (!empty($authorizedskip) && !empty($authorizedskip['grade_item_ids']) && is_array($authorizedskip['grade_item_ids'])) {
+            $authpkgid = isset($authorizedskip['package_id']) ? (string)$authorizedskip['package_id'] : '';
+            $authwwwroot = isset($authorizedskip['source_wwwroot']) ? (string)$authorizedskip['source_wwwroot'] : '';
+            if ($manifestpkgid !== '' && $manifestwwwroot !== ''
+                    && $authpkgid === $manifestpkgid && $authwwwroot === $manifestwwwroot) {
+                foreach ($authorizedskip['grade_item_ids'] as $rawgid) {
+                    $gid = (int)$rawgid;
+                    if ($gid > 0) {
+                        $authgiids[$gid] = true;
+                    }
+                }
+                $authreason = isset($authorizedskip['reason']) ? trim((string)$authorizedskip['reason']) : '';
+            }
+        }
 
         $entities = [
             'users', 'role_assignments', 'user_enrolments',
@@ -195,6 +221,7 @@ class preview_engine {
                 'update' => 0,
                 'skip' => 0,
                 'stale_skip' => 0,
+                'authorized_skip' => 0,
                 'conflict' => 0,
             ];
         }
@@ -1020,6 +1047,39 @@ class preview_engine {
         // =====================================================================
         // 8. Grade grades, attendance sessions/log, customcert issues
         // =====================================================================
+        $srccourseshortnames = [];
+        $srccourses = isset($sitecontext['courses']) && is_array($sitecontext['courses']) ? $sitecontext['courses'] : [];
+        foreach ($srccourses as $sc) {
+            $scid = isset($sc['id']) ? (int)$sc['id'] : 0;
+            if ($scid > 0) {
+                $srccourseshortnames[$scid] = isset($sc['shortname']) ? (string)$sc['shortname'] : '';
+            }
+        }
+
+        $srcgimeta = [];
+        $srcgis = isset($sitecontext['grade_items']) && is_array($sitecontext['grade_items']) ? $sitecontext['grade_items'] : [];
+        foreach ($srcgis as $sgi) {
+            $sgiid = isset($sgi['id']) ? (int)$sgi['id'] : 0;
+            if ($sgiid > 0) {
+                $scid = isset($sgi['courseid']) ? (int)$sgi['courseid'] : 0;
+                $cshort = isset($sgi['course_shortname']) && (string)$sgi['course_shortname'] !== ''
+                    ? (string)$sgi['course_shortname']
+                    : (isset($srccourseshortnames[$scid]) ? $srccourseshortnames[$scid] : '');
+                $srcgimeta[$sgiid] = [
+                    'id' => $sgiid,
+                    'courseid' => $scid,
+                    'course_shortname' => $cshort,
+                    'itemtype' => isset($sgi['itemtype']) ? (string)$sgi['itemtype'] : '',
+                    'itemmodule' => isset($sgi['itemmodule']) ? (string)$sgi['itemmodule'] : '',
+                    'iteminstance' => isset($sgi['iteminstance']) ? (int)$sgi['iteminstance'] : 0,
+                    'itemname' => isset($sgi['itemname']) ? (string)$sgi['itemname'] : '',
+                    'idnumber' => isset($sgi['idnumber']) ? (string)$sgi['idnumber'] : '',
+                ];
+            }
+        }
+
+        $unmappedgradeitems = [];
+        $authorizedskippeditems = [];
         $gimap = isset($contextmatch['grade_item_map']) ? $contextmatch['grade_item_map'] : [];
         $srcggs = isset($gacpkg['grade_grades']) && is_array($gacpkg['grade_grades']) ? $gacpkg['grade_grades'] : [];
         foreach ($srcggs as $gg) {
@@ -1032,12 +1092,63 @@ class preview_engine {
                 $addconflict('grade_grades', $ggkey, 'User has conflict');
                 continue;
             }
+            $tuid = isset($usertargetmap[$suid]) ? (int)$usertargetmap[$suid] : 0;
             if (!isset($gimap[$sgiid])) {
-                $addconflict('grade_grades', $ggkey, 'Target grade_item not found for source item #' . $sgiid);
+                $gimeta = isset($srcgimeta[$sgiid]) ? $srcgimeta[$sgiid] : [
+                    'id' => $sgiid,
+                    'courseid' => 0,
+                    'course_shortname' => '',
+                    'itemtype' => '',
+                    'itemmodule' => '',
+                    'iteminstance' => 0,
+                    'itemname' => '',
+                    'idnumber' => '',
+                ];
+                $isauth = isset($authgiids[$sgiid]);
+                if (!isset($unmappedgradeitems[$sgiid])) {
+                    $unmappedgradeitems[$sgiid] = [
+                        'source_grade_item_id' => $sgiid,
+                        'itemname' => $gimeta['itemname'],
+                        'itemmodule' => $gimeta['itemmodule'],
+                        'itemtype' => $gimeta['itemtype'],
+                        'courseid' => $gimeta['courseid'],
+                        'course_shortname' => $gimeta['course_shortname'],
+                        'count' => 0,
+                        'affected_users' => [],
+                        'authorized' => $isauth,
+                    ];
+                }
+                $unmappedgradeitems[$sgiid]['count']++;
+                if (count($unmappedgradeitems[$sgiid]['affected_users']) < 50) {
+                    $unmappedgradeitems[$sgiid]['affected_users'][] = [
+                        'source_userid' => $suid,
+                        'target_userid' => $tuid,
+                        'user_key' => $ukey,
+                    ];
+                }
+
+                if ($isauth) {
+                    $summary['grade_grades']['authorized_skip']++;
+                    if (count($authorizedskippeditems) < self::MAX_DETAIL_ITEMS) {
+                        $authorizedskippeditems[] = [
+                            'entity' => 'grade_grades',
+                            'source_grade_item_id' => $sgiid,
+                            'itemname' => $gimeta['itemname'],
+                            'itemmodule' => $gimeta['itemmodule'],
+                            'source_userid' => $suid,
+                            'target_userid' => $tuid,
+                            'key' => $ggkey,
+                            'reason' => $authreason,
+                        ];
+                    }
+                    continue;
+                }
+
+                $itemlabel = ($gimeta['itemname'] !== '') ? (' (' . $gimeta['itemname'] . ')') : '';
+                $addconflict('grade_grades', $ggkey, 'Target grade_item not found for source item #' . $sgiid . $itemlabel);
                 continue;
             }
             $tgiid = (int)$gimap[$sgiid];
-            $tuid = isset($usertargetmap[$suid]) ? (int)$usertargetmap[$suid] : 0;
             $existing = ($tuid > 0)
                 ? $DB->get_record('grade_grades', ['itemid' => $tgiid, 'userid' => $tuid])
                 : false;
@@ -1220,6 +1331,7 @@ class preview_engine {
             'update' => 0,
             'skip' => 0,
             'stale_skip' => 0,
+            'authorized_skip' => 0,
             'conflict' => 0,
         ];
         foreach ($summary as $counts) {
@@ -1227,14 +1339,26 @@ class preview_engine {
             $totals['update'] += $counts['update'];
             $totals['skip'] += $counts['skip'];
             $totals['stale_skip'] += $counts['stale_skip'];
+            $totals['authorized_skip'] += $counts['authorized_skip'];
             $totals['conflict'] += $counts['conflict'];
         }
 
         $hasfatal = !empty($structuralerrors);
+        $unresolvedconflicts = (int)$totals['conflict'];
+        $canimport = (!$hasfatal && $unresolvedconflicts === 0);
+        $blockreasons = [];
+        if ($hasfatal) {
+            $blockreasons[] = 'Structural context mismatch errors detected (' . count($structuralerrors) . ')';
+        }
+        if ($unresolvedconflicts > 0) {
+            $blockreasons[] = 'Unresolved conflicts detected (' . $unresolvedconflicts . ')';
+        }
 
         return [
             'ok' => !$hasfatal,
-            'can_import' => !$hasfatal,
+            'can_import' => $canimport,
+            'unresolved_conflicts' => $unresolvedconflicts,
+            'block_reasons' => $blockreasons,
             'state_fingerprint' => $fingerprint,
             'context_match' => $contextmatch,
             'summary' => $summary,
@@ -1243,6 +1367,8 @@ class preview_engine {
             'warnings' => $warnings,
             'conflicts' => $conflicts,
             'stale_items' => $staleitems,
+            'unmapped_grade_items' => array_values($unmappedgradeitems),
+            'authorized_skipped_items' => $authorizedskippeditems,
         ];
     }
 }

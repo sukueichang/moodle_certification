@@ -188,10 +188,16 @@ class importer {
      * @param string $zippath
      * @param int    $actorid
      * @param string $expectedfingerprint Optional state_fingerprint from preview (#9)
+     * @param array  $authorizedskip      Optional package-bound authorized skip config for unmapped grade_items
      * @return array
      * @throws \moodle_exception
      */
-    public static function execute_import(string $zippath, int $actorid, string $expectedfingerprint = ''): array {
+    public static function execute_import(
+        string $zippath,
+        int $actorid,
+        string $expectedfingerprint = '',
+        array $authorizedskip = []
+    ): array {
         global $CFG, $DB;
 
         if (!self::MIGRATION_EXECUTION_ENABLED) {
@@ -221,10 +227,32 @@ class importer {
             $zipsha256 = (string)$validated['zipsha256'];
             $zipsize = (int)$validated['zipsize'];
 
-            // 2. Context match & preview consistency check (#9).
+            // 1b. Strictly validate authorized skip package binding against manifest.
+            $manifestpkgid = (string)($manifest['package_id'] ?? '');
+            $manifestwwwroot = isset($manifest['source_site']['wwwroot']) ? (string)$manifest['source_site']['wwwroot'] : '';
+            $authgiids = [];
+            $authreason = '';
+            if (!empty($authorizedskip) && !empty($authorizedskip['grade_item_ids']) && is_array($authorizedskip['grade_item_ids'])) {
+                $authpkgid = isset($authorizedskip['package_id']) ? (string)$authorizedskip['package_id'] : '';
+                $authwwwroot = isset($authorizedskip['source_wwwroot']) ? (string)$authorizedskip['source_wwwroot'] : '';
+                if ($manifestpkgid === '' || $manifestwwwroot === ''
+                        || $authpkgid !== $manifestpkgid || $authwwwroot !== $manifestwwwroot) {
+                    throw new \moodle_exception('mig_imp_err_authskip_mismatch', 'local_tm_certification');
+                }
+                foreach ($authorizedskip['grade_item_ids'] as $rawgid) {
+                    $gid = (int)$rawgid;
+                    if ($gid > 0) {
+                        $authgiids[] = $gid;
+                    }
+                }
+                $authgiids = array_values(array_unique($authgiids));
+                $authreason = isset($authorizedskip['reason']) ? trim((string)$authorizedskip['reason']) : '';
+            }
+
+            // 2. Context match & preview consistency check (#9) inside exclusive lock.
             $sitecontext = isset($data['site_context']) && is_array($data['site_context']) ? $data['site_context'] : [];
             $ctxmatch = context_matcher::match($sitecontext);
-            $preview = preview_engine::build_preview($manifest, $data, $ctxmatch);
+            $preview = preview_engine::build_preview($manifest, $data, $ctxmatch, $authorizedskip);
 
             if ($expectedfingerprint !== '' && $preview['state_fingerprint'] !== $expectedfingerprint) {
                 throw new \moodle_exception('mig_imp_err_state_changed', 'local_tm_certification');
@@ -232,6 +260,14 @@ class importer {
             if (empty($ctxmatch['ok'])) {
                 $errmsg = self::sanitize_error(implode('; ', $ctxmatch['errors']));
                 throw new \moodle_exception('mig_imp_err_context', 'local_tm_certification', '', $errmsg);
+            }
+            if (empty($preview['can_import']) || (int)($preview['totals']['conflict'] ?? 0) > 0) {
+                throw new \moodle_exception(
+                    'mig_imp_err_conflicts_blocked',
+                    'local_tm_certification',
+                    '',
+                    (string)(int)($preview['totals']['conflict'] ?? 0)
+                );
             }
 
             $packageid = substr((string)($manifest['package_id'] ?? ''), 0, 64);
@@ -311,10 +347,12 @@ class importer {
                 'updated' => 0,
                 'skipped' => 0,
                 'stale_skipped' => 0,
+                'authorized_skipped' => 0,
                 'failed' => 0,
             ];
             $summary = [];
             $errors = [];
+            $authskippedgradeitems = [];
 
             $useridmap = [];
             $userkeymap = [];
@@ -404,11 +442,15 @@ class importer {
                 'useridmap' => $useridmap,
                 'userkeymap' => $userkeymap,
                 'sessionidmap' => $sessionidmap,
+                'authorized_skip_grade_item_ids' => $authgiids,
+                'authorized_skip_reason' => $authreason,
+                'package_id' => $packageid,
+                'actorid' => $actorid,
             ]);
 
             if (is_array($g5res)) {
                 if (isset($g5res['counts']) && is_array($g5res['counts'])) {
-                    foreach (['added', 'updated', 'skipped', 'stale_skipped', 'failed'] as $ck) {
+                    foreach (['added', 'updated', 'skipped', 'stale_skipped', 'authorized_skipped', 'failed'] as $ck) {
                         if (isset($g5res['counts'][$ck])) {
                             $counts[$ck] += (int)$g5res['counts'][$ck];
                         }
@@ -422,17 +464,21 @@ class importer {
                                 'updated' => 0,
                                 'skipped' => 0,
                                 'stale_skipped' => 0,
+                                'authorized_skipped' => 0,
                                 'failed' => 0,
                             ];
                         }
                         if (is_array($ecounts)) {
-                            foreach (['added', 'updated', 'skipped', 'stale_skipped', 'failed'] as $ck) {
+                            foreach (['added', 'updated', 'skipped', 'stale_skipped', 'authorized_skipped', 'failed'] as $ck) {
                                 if (isset($ecounts[$ck])) {
                                     $summary[$ent][$ck] += (int)$ecounts[$ck];
                                 }
                             }
                         }
                     }
+                }
+                if (isset($g5res['authorized_skipped_grade_items']) && is_array($g5res['authorized_skipped_grade_items'])) {
+                    $authskippedgradeitems = $g5res['authorized_skipped_grade_items'];
                 }
                 if (isset($g5res['errors']) && is_array($g5res['errors'])) {
                     foreach ($g5res['errors'] as $g5err) {
@@ -460,6 +506,10 @@ class importer {
                 $status = 'failed';
             }
 
+            $summarypayload = $summary;
+            $summarypayload['authorized_skipped_count'] = (int)$counts['authorized_skipped'];
+            $summarypayload['authorized_skipped_grade_items'] = $authskippedgradeitems;
+
             $final = new \stdClass();
             $final->id = $importid;
             $final->status = $status;
@@ -468,7 +518,7 @@ class importer {
             $final->updatedcount = (int)$counts['updated'];
             $final->skippedcount = (int)($counts['skipped'] + $counts['stale_skipped']);
             $final->failedcount = (int)$counts['failed'];
-            $final->summaryjson = json_encode($summary, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+            $final->summaryjson = json_encode($summarypayload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
             $final->errorjson = !empty($errors)
                 ? json_encode($errors, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)
                 : null;
@@ -483,6 +533,7 @@ class importer {
                 'backuppath' => $backuppath,
                 'counts' => $counts,
                 'summary' => $summary,
+                'authorized_skipped_grade_items' => $authskippedgradeitems,
                 'errors' => $errors,
             ];
         } finally {
@@ -536,6 +587,7 @@ class importer {
                 'updated' => 0,
                 'skipped' => 0,
                 'stale_skipped' => 0,
+                'authorized_skipped' => 0,
                 'failed' => 0,
             ];
         }
