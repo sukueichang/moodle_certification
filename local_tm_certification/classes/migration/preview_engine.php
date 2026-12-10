@@ -898,117 +898,102 @@ class preview_engine {
         }
 
         // =====================================================================
-        // 5. Opening applications & app_learners
+        // 4b. Independent Attendance sessions (before cert sessions so attendancesessid
+        //     mapping & conflict detection mirror importer Group 2b -> Group 3).
         // =====================================================================
-        $appconflicted = [];
-        $apptargetmap = [];
-        $srcapps = isset($sessionspkg['apps']) && is_array($sessionspkg['apps']) ? $sessionspkg['apps'] : [];
-        foreach ($srcapps as $app) {
-            $said = isset($app['id']) ? (int)$app['id'] : 0;
-            $akey = self::app_natural_key($app, $userkeymap, $venuekeymap);
-            $applid = isset($app['applicantid']) ? (int)$app['applicantid'] : 0;
-            $instid = isset($app['instructorid']) ? (int)$app['instructorid'] : 0;
-            if (!empty($userconflicted[$applid]) || !empty($userconflicted[$instid])) {
-                $appconflicted[$said] = true;
-                $addconflict('apps', $akey, 'Applicant or instructor user has conflict');
-                continue;
-            }
+        $attmap = isset($contextmatch['attendance_map']) ? $contextmatch['attendance_map'] : [];
+        $attstatusmap = isset($contextmatch['att_status_map']) ? $contextmatch['att_status_map'] : [];
+        $attacronymmap = isset($contextmatch['att_acronym_map']) ? $contextmatch['att_acronym_map'] : [];
+        $attsessattmap = [];
+        $attsesstargetmap = [];
+        $attsesswilladd = [];
 
-            $tappl = isset($usertargetmap[$applid]) ? (int)$usertargetmap[$applid] : 0;
-            $tinst = isset($usertargetmap[$instid]) ? (int)$usertargetmap[$instid] : 0;
-            $tven = isset($venuetargetmap[(int)($app['venueid'] ?? 0)]) ? (int)$venuetargetmap[(int)($app['venueid'] ?? 0)] : 0;
-
-            $existing = false;
-            if ($tappl > 0 && $tinst > 0 && $tven > 0 && $dbman->table_exists('local_tm_cert_apps')) {
-                $existing = $DB->get_record('local_tm_cert_apps', [
-                    'applicantid' => $tappl,
-                    'instructorid' => $tinst,
-                    'certlevel' => (string)($app['certlevel'] ?? ''),
-                    'venueid' => $tven,
-                    'starttime' => (int)($app['starttime'] ?? 0),
-                    'endtime' => (int)($app['endtime'] ?? 0),
-                ]);
-            }
-
-            if (!$existing) {
-                $apptargetmap[$said] = 0;
-                $summary['apps']['add']++;
-            } else {
-                $apptargetmap[$said] = (int)$existing->id;
-                $sh = self::canonical_hash([
-                    'status' => (string)($app['status'] ?? ''),
-                    'capacity' => (int)($app['capacity'] ?? 0),
-                    'timedeleted' => (int)($app['timedeleted'] ?? 0),
-                ]);
-                $th = self::canonical_hash([
-                    'status' => (string)($existing->status ?? ''),
-                    'capacity' => (int)($existing->capacity ?? 0),
-                    'timedeleted' => (int)($existing->timedeleted ?? 0),
-                ]);
-                $fresh = self::check_freshness(
-                    'app',
-                    $akey,
-                    $pkgexporttime,
-                    (int)($app['timemodified'] ?? 0),
-                    (int)($existing->timemodified ?? 0),
-                    $sh,
-                    $th
-                );
-                if ($fresh['action'] === 'stale_skip') {
-                    $addstale('apps', $akey, $fresh['reason']);
-                } else {
-                    $summary['apps'][$fresh['action']]++;
-                }
-            }
-        }
-
-        $srcapplearners = isset($sessionspkg['app_learners']) && is_array($sessionspkg['app_learners'])
-            ? $sessionspkg['app_learners']
+        $srcattsess = isset($gacpkg['attendance_sessions']) && is_array($gacpkg['attendance_sessions'])
+            ? $gacpkg['attendance_sessions']
             : [];
-        foreach ($srcapplearners as $al) {
-            $said = isset($al['appid']) ? (int)$al['appid'] : 0;
-            $suid = isset($al['userid']) ? (int)$al['userid'] : 0;
-            if (!empty($appconflicted[$said]) || !empty($userconflicted[$suid])) {
-                $addconflict('app_learners', 'app' . $said . '|u' . $suid, 'Parent app or user has conflict');
+        foreach ($srcattsess as $as) {
+            $sasid = isset($as['id']) ? (int)$as['id'] : 0;
+            $said = isset($as['attendanceid']) ? (int)$as['attendanceid'] : 0;
+            $groupid = isset($as['groupid']) ? (int)$as['groupid'] : 0;
+            $sessdate = isset($as['sessdate']) ? (int)$as['sessdate'] : 0;
+            $duration = isset($as['duration']) ? (int)$as['duration'] : 0;
+            $desc = isset($as['description']) ? (string)$as['description'] : '';
+            $askey = 'att' . $said . '|' . $sessdate . '|' . $duration;
+            if (!isset($attmap[$said])) {
+                $addconflict('attendance_sessions', $askey, 'Target attendance activity not found for source #' . $said);
                 continue;
             }
-            $tapp = isset($apptargetmap[$said]) ? (int)$apptargetmap[$said] : 0;
-            $tuid = isset($usertargetmap[$suid]) ? (int)$usertargetmap[$suid] : 0;
-            if ($tapp > 0 && $tuid > 0 && $dbman->table_exists('local_tm_cert_app_learners')
-                    && $DB->record_exists('local_tm_cert_app_learners', ['appid' => $tapp, 'userid' => $tuid])) {
-                $summary['app_learners']['skip']++;
+            $taid = (int)$attmap[$said];
+            $attsessattmap[$sasid] = ['src_attid' => $said, 'tgt_attid' => $taid];
+            $existing = self::find_existing_attendance_session($taid, $groupid, $sessdate, $duration, $desc);
+            if (!$existing) {
+                $attsesstargetmap[$sasid] = 0;
+                $attsesswilladd[$sasid] = true;
+                $summary['attendance_sessions']['add']++;
             } else {
-                $summary['app_learners']['add']++;
+                $attsesstargetmap[$sasid] = (int)$existing->id;
+                $summary['attendance_sessions']['skip']++;
             }
         }
 
         // =====================================================================
-        // 6. Sessions, enrols, rollcall, assess_res
+        // 5. Sessions, enrols, rollcall, assess_res (evaluated before apps so
+        //    apps can hash translated sessionid, matching importer Group 3 -> Group 4).
         // =====================================================================
         $sessionconflicted = [];
         $sessiontargetmap = [];
+        $sessionkeymap = [];
         $srcsessions = isset($sessionspkg['sessions']) && is_array($sessionspkg['sessions']) ? $sessionspkg['sessions'] : [];
         foreach ($srcsessions as $s) {
             $ssid = isset($s['id']) ? (int)$s['id'] : 0;
             $skey = self::session_natural_key($s, $userkeymap, $venuekeymap);
+            $sessionkeymap[$ssid] = $skey;
             $instid = isset($s['instructorid']) ? (int)$s['instructorid'] : 0;
             if (!empty($userconflicted[$instid])) {
                 $sessionconflicted[$ssid] = true;
                 $addconflict('sessions', $skey, 'Instructor user has conflict');
                 continue;
             }
+            $scourseid = isset($s['courseid']) ? (int)$s['courseid'] : 0;
+            $tcourseid = isset($coursemap[$scourseid]) ? (int)$coursemap[$scourseid] : 0;
+            $sattcmid = (isset($s['attendancecmid']) && $s['attendancecmid'] !== null && $s['attendancecmid'] !== '')
+                ? (int)$s['attendancecmid']
+                : 0;
+            $tattcmid = ($sattcmid > 0 && isset($cmmap[$sattcmid])) ? (int)$cmmap[$sattcmid] : 0;
+            $sattsessid = (isset($s['attendancesessid']) && $s['attendancesessid'] !== null && $s['attendancesessid'] !== '')
+                ? (int)$s['attendancesessid']
+                : 0;
+            $mappedattsessid = ($sattsessid > 0 && isset($attsesstargetmap[$sattsessid]))
+                ? (int)$attsesstargetmap[$sattsessid]
+                : 0;
+            $attsessisnew = ($sattsessid > 0 && !empty($attsesswilladd[$sattsessid]));
+
             $tinst = isset($usertargetmap[$instid]) ? (int)$usertargetmap[$instid] : 0;
-            $tven = isset($venuetargetmap[(int)($s['venueid'] ?? 0)]) ? (int)$venuetargetmap[(int)($s['venueid'] ?? 0)] : 0;
+            $svenid = (isset($s['venueid']) && $s['venueid'] !== null && $s['venueid'] !== '') ? (int)$s['venueid'] : 0;
+            $tven = ($svenid > 0 && isset($venuetargetmap[$svenid])) ? (int)$venuetargetmap[$svenid] : 0;
 
             $existing = false;
-            if ($tinst > 0 && $tven > 0 && $dbman->table_exists('local_tm_cert_sessions')) {
-                $existing = $DB->get_record('local_tm_cert_sessions', [
-                    'certlevel' => (string)($s['certlevel'] ?? ''),
-                    'venueid' => $tven,
-                    'instructorid' => $tinst,
-                    'starttime' => (int)($s['starttime'] ?? 0),
-                    'endtime' => (int)($s['endtime'] ?? 0),
-                ]);
+            if ($tinst > 0 && $dbman->table_exists('local_tm_cert_sessions')) {
+                if ($svenid > 0 && $tven > 0) {
+                    $existing = $DB->get_record('local_tm_cert_sessions', [
+                        'certlevel' => (string)($s['certlevel'] ?? 'basic'),
+                        'venueid' => $tven,
+                        'instructorid' => $tinst,
+                        'starttime' => (int)($s['starttime'] ?? 0),
+                        'endtime' => (int)($s['endtime'] ?? 0),
+                    ]);
+                } else if ($svenid === 0) {
+                    $existing = $DB->get_record_select(
+                        'local_tm_cert_sessions',
+                        'certlevel = :lv AND venueid IS NULL AND instructorid = :iid AND starttime = :st AND endtime = :et',
+                        [
+                            'lv' => (string)($s['certlevel'] ?? 'basic'),
+                            'iid' => $tinst,
+                            'st' => (int)($s['starttime'] ?? 0),
+                            'et' => (int)($s['endtime'] ?? 0),
+                        ]
+                    );
+                }
             }
 
             if (!$existing) {
@@ -1016,16 +1001,31 @@ class preview_engine {
                 $summary['sessions']['add']++;
             } else {
                 $sessiontargetmap[$ssid] = (int)$existing->id;
-                $sh = self::canonical_hash([
-                    'status' => (string)($s['status'] ?? ''),
-                    'capacity' => (int)($s['capacity'] ?? 0),
-                    'sessionname' => (string)($s['sessionname'] ?? ''),
-                ]);
-                $th = self::canonical_hash([
-                    'status' => (string)($existing->status ?? ''),
-                    'capacity' => (int)($existing->capacity ?? 0),
-                    'sessionname' => (string)($existing->sessionname ?? ''),
-                ]);
+                $existingattsessid = !empty($existing->attendancesessid) ? (int)$existing->attendancesessid : 0;
+
+                // Conflict protection: existing attendancesessid disagrees with mapped target attendance_session.
+                if ($sattsessid > 0 && $existingattsessid > 0
+                        && ($attsessisnew || ($mappedattsessid > 0 && $existingattsessid !== $mappedattsessid))) {
+                    $sessionconflicted[$ssid] = true;
+                    $addconflict(
+                        'sessions',
+                        $skey,
+                        'Existing session #' . $existing->id . ' has attendancesessid #' . $existingattsessid
+                        . ' which conflicts with source attendance_session #' . $sattsessid
+                        . ($mappedattsessid > 0 ? (' -> target #' . $mappedattsessid) : ' (new target session)') . '.'
+                    );
+                    continue;
+                }
+
+                $needsattlink = ($sattsessid > 0 && ($mappedattsessid > 0 || $attsessisnew) && $existingattsessid <= 0);
+                $pkgolder = self::is_package_older_than_map('session', $skey, $pkgexporttime);
+
+                $sh = self::hash_session($s, $tcourseid, $tattcmid);
+                $th = self::hash_session(
+                    (array)$existing,
+                    (int)$existing->courseid,
+                    isset($existing->attendancecmid) ? (int)$existing->attendancecmid : 0
+                );
                 $fresh = self::check_freshness(
                     'session',
                     $skey,
@@ -1036,7 +1036,17 @@ class preview_engine {
                     $th
                 );
                 if ($fresh['action'] === 'stale_skip') {
-                    $addstale('sessions', $skey, $fresh['reason']);
+                    if ($needsattlink && !$pkgolder) {
+                        $summary['sessions']['update']++;
+                    } else {
+                        $addstale('sessions', $skey, $fresh['reason']);
+                    }
+                } else if ($fresh['action'] === 'skip') {
+                    if ($needsattlink && !$pkgolder) {
+                        $summary['sessions']['update']++;
+                    } else {
+                        $summary['sessions']['skip']++;
+                    }
                 } else {
                     $summary['sessions'][$fresh['action']]++;
                 }
@@ -1156,6 +1166,115 @@ class preview_engine {
         }
 
         // =====================================================================
+        // 6. Opening applications & app_learners (after sessions so sessionid
+        //    translation matches importer Group 4).
+        // =====================================================================
+        $appconflicted = [];
+        $apptargetmap = [];
+        $srcapps = isset($sessionspkg['apps']) && is_array($sessionspkg['apps']) ? $sessionspkg['apps'] : [];
+        foreach ($srcapps as $app) {
+            $said = isset($app['id']) ? (int)$app['id'] : 0;
+            $akey = self::app_natural_key($app, $userkeymap, $venuekeymap);
+            $applid = isset($app['applicantid']) ? (int)$app['applicantid'] : 0;
+            $instid = isset($app['instructorid']) ? (int)$app['instructorid'] : 0;
+            if (!empty($userconflicted[$applid]) || !empty($userconflicted[$instid])) {
+                $appconflicted[$said] = true;
+                $addconflict('apps', $akey, 'Applicant or instructor user has conflict');
+                continue;
+            }
+
+            $tappl = isset($usertargetmap[$applid]) ? (int)$usertargetmap[$applid] : 0;
+            $tinst = isset($usertargetmap[$instid]) ? (int)$usertargetmap[$instid] : 0;
+            $svenid = (isset($app['venueid']) && $app['venueid'] !== null && $app['venueid'] !== '') ? (int)$app['venueid'] : 0;
+            $tven = ($svenid > 0 && isset($venuetargetmap[$svenid])) ? (int)$venuetargetmap[$svenid] : 0;
+            $ssessid = (isset($app['sessionid']) && $app['sessionid'] !== null && $app['sessionid'] !== '') ? (int)$app['sessionid'] : 0;
+            $tsessid = ($ssessid > 0 && isset($sessiontargetmap[$ssessid])) ? (int)$sessiontargetmap[$ssessid] : 0;
+
+            $existing = false;
+            if ($tappl > 0 && $tinst > 0 && $dbman->table_exists('local_tm_cert_apps')) {
+                if ($svenid > 0 && $tven > 0) {
+                    $existing = $DB->get_record('local_tm_cert_apps', [
+                        'applicantid' => $tappl,
+                        'instructorid' => $tinst,
+                        'certlevel' => (string)($app['certlevel'] ?? 'basic'),
+                        'venueid' => $tven,
+                        'starttime' => (int)($app['starttime'] ?? 0),
+                        'endtime' => (int)($app['endtime'] ?? 0),
+                    ]);
+                } else if ($svenid === 0) {
+                    $existing = $DB->get_record_select(
+                        'local_tm_cert_apps',
+                        'applicantid = :aid AND instructorid = :iid AND certlevel = :lv AND venueid IS NULL AND starttime = :st AND endtime = :et',
+                        [
+                            'aid' => $tappl,
+                            'iid' => $tinst,
+                            'lv' => (string)($app['certlevel'] ?? 'basic'),
+                            'st' => (int)($app['starttime'] ?? 0),
+                            'et' => (int)($app['endtime'] ?? 0),
+                        ]
+                    );
+                }
+            }
+
+            if (!$existing) {
+                $apptargetmap[$said] = 0;
+                $summary['apps']['add']++;
+            } else {
+                $apptargetmap[$said] = (int)$existing->id;
+                $sh = self::hash_app($app, $tsessid);
+                $th = self::hash_app((array)$existing, isset($existing->sessionid) ? (int)$existing->sessionid : 0);
+                $fresh = self::check_freshness(
+                    'app',
+                    $akey,
+                    $pkgexporttime,
+                    (int)($app['timemodified'] ?? 0),
+                    (int)($existing->timemodified ?? 0),
+                    $sh,
+                    $th
+                );
+                if ($fresh['action'] === 'stale_skip') {
+                    $addstale('apps', $akey, $fresh['reason']);
+                } else {
+                    $summary['apps'][$fresh['action']]++;
+                }
+            }
+        }
+
+        $srcapplearners = isset($sessionspkg['app_learners']) && is_array($sessionspkg['app_learners'])
+            ? $sessionspkg['app_learners']
+            : [];
+        foreach ($srcapplearners as $al) {
+            $said = isset($al['applicationid']) ? (int)$al['applicationid'] : (isset($al['appid']) ? (int)$al['appid'] : 0);
+            $suid = (isset($al['userid']) && $al['userid'] !== null && $al['userid'] !== '') ? (int)$al['userid'] : 0;
+            if (!empty($appconflicted[$said]) || ($suid > 0 && !empty($userconflicted[$suid]))) {
+                $addconflict('app_learners', 'app' . $said . '|u' . $suid, 'Parent app or user has conflict');
+                continue;
+            }
+            $tapp = isset($apptargetmap[$said]) ? (int)$apptargetmap[$said] : 0;
+            $tuid = ($suid > 0 && isset($usertargetmap[$suid])) ? (int)$usertargetmap[$suid] : 0;
+            $alemail = (string)($al['email'] ?? '');
+            $existsal = false;
+            if ($tapp > 0 && $dbman->table_exists('local_tm_cert_app_learners')) {
+                if ($tuid > 0) {
+                    $existsal = $DB->record_exists('local_tm_cert_app_learners', [
+                        'applicationid' => $tapp,
+                        'userid' => $tuid,
+                    ]);
+                } else if ($alemail !== '') {
+                    $existsal = $DB->record_exists('local_tm_cert_app_learners', [
+                        'applicationid' => $tapp,
+                        'email' => $alemail,
+                    ]);
+                }
+            }
+            if ($existsal) {
+                $summary['app_learners']['skip']++;
+            } else {
+                $summary['app_learners']['add']++;
+            }
+        }
+
+        // =====================================================================
         // 7. Quiz attempts & quiz grades
         // =====================================================================
         $quizmap = isset($contextmatch['quiz_map']) ? $contextmatch['quiz_map'] : [];
@@ -1164,6 +1283,7 @@ class preview_engine {
 
         $srcqas = isset($quizpkg['quiz_attempts']) && is_array($quizpkg['quiz_attempts']) ? $quizpkg['quiz_attempts'] : [];
         $validusageids = [];
+        $usageaction = [];
         foreach ($srcqas as $qa) {
             $sqid = isset($qa['quiz']) ? (int)$qa['quiz'] : 0;
             $suid = isset($qa['userid']) ? (int)$qa['userid'] : 0;
@@ -1180,8 +1300,9 @@ class preview_engine {
                 continue;
             }
 
-            if (!empty($qa['uniqueid'])) {
-                $validusageids[(int)$qa['uniqueid']] = true;
+            $srcuidage = !empty($qa['uniqueid']) ? (int)$qa['uniqueid'] : 0;
+            if ($srcuidage > 0) {
+                $validusageids[$srcuidage] = true;
             }
 
             $tqid = (int)$quizmap[$sqid];
@@ -1192,6 +1313,9 @@ class preview_engine {
 
             if (!$existing) {
                 $summary['quiz_attempts']['add']++;
+                if ($srcuidage > 0) {
+                    $usageaction[$srcuidage] = 'add';
+                }
             } else {
                 $sh = self::hash_quiz_attempt($qa);
                 $th = self::hash_quiz_attempt((array)$existing);
@@ -1205,6 +1329,9 @@ class preview_engine {
                     $sh,
                     $th
                 );
+                if ($srcuidage > 0) {
+                    $usageaction[$srcuidage] = $fresh['action'];
+                }
                 if ($fresh['action'] === 'stale_skip') {
                     $addstale('quiz_attempts', $qakey, $fresh['reason']);
                 } else {
@@ -1213,15 +1340,19 @@ class preview_engine {
             }
         }
 
-        // Map valid question_attempt_steps for attachment counting.
+        // Map valid question_attempt_steps & parent attempt action for attachment counting.
         $validqattids = [];
+        $qattaction = [];
+        $stepaction = [];
         $srcqatts = isset($quizpkg['question_attempts']) && is_array($quizpkg['question_attempts'])
             ? $quizpkg['question_attempts']
             : [];
         foreach ($srcqatts as $qatt) {
             $qubaid = isset($qatt['questionusageid']) ? (int)$qatt['questionusageid'] : 0;
             if (isset($validusageids[$qubaid]) && !empty($qatt['id'])) {
-                $validqattids[(int)$qatt['id']] = true;
+                $qattid = (int)$qatt['id'];
+                $validqattids[$qattid] = true;
+                $qattaction[$qattid] = isset($usageaction[$qubaid]) ? $usageaction[$qubaid] : 'add';
             }
         }
         $srcsteps = isset($quizpkg['question_attempt_steps']) && is_array($quizpkg['question_attempt_steps'])
@@ -1230,7 +1361,9 @@ class preview_engine {
         foreach ($srcsteps as $st) {
             $qattid = isset($st['questionattemptid']) ? (int)$st['questionattemptid'] : 0;
             if (isset($validqattids[$qattid]) && !empty($st['id'])) {
-                $validattemptstepids[(int)$st['id']] = true;
+                $stid = (int)$st['id'];
+                $validattemptstepids[$stid] = true;
+                $stepaction[$stid] = isset($qattaction[$qattid]) ? $qattaction[$qattid] : 'add';
             }
         }
 
@@ -1408,41 +1541,7 @@ class preview_engine {
             }
         }
 
-        $attmap = isset($contextmatch['attendance_map']) ? $contextmatch['attendance_map'] : [];
-        $attstatusmap = isset($contextmatch['att_status_map']) ? $contextmatch['att_status_map'] : [];
-        $attacronymmap = isset($contextmatch['att_acronym_map']) ? $contextmatch['att_acronym_map'] : [];
-        $attsessattmap = [];
-        $attsesstargetmap = [];
-
-        $srcattsess = isset($gacpkg['attendance_sessions']) && is_array($gacpkg['attendance_sessions'])
-            ? $gacpkg['attendance_sessions']
-            : [];
-        foreach ($srcattsess as $as) {
-            $sasid = isset($as['id']) ? (int)$as['id'] : 0;
-            $said = isset($as['attendanceid']) ? (int)$as['attendanceid'] : 0;
-            $askey = 'att' . $said . '|' . (int)($as['sessdate'] ?? 0);
-            if (!isset($attmap[$said])) {
-                $addconflict('attendance_sessions', $askey, 'Target attendance activity not found for source #' . $said);
-                continue;
-            }
-            $taid = (int)$attmap[$said];
-            $attsessattmap[$sasid] = ['src_attid' => $said, 'tgt_attid' => $taid];
-            $existing = $dbman->table_exists('attendance_sessions')
-                ? $DB->get_record('attendance_sessions', [
-                    'attendanceid' => $taid,
-                    'groupid' => (int)($as['groupid'] ?? 0),
-                    'sessdate' => (int)($as['sessdate'] ?? 0),
-                ])
-                : false;
-            if (!$existing) {
-                $attsesstargetmap[$sasid] = 0;
-                $summary['attendance_sessions']['add']++;
-            } else {
-                $attsesstargetmap[$sasid] = (int)$existing->id;
-                $summary['attendance_sessions']['skip']++;
-            }
-        }
-
+        // Attendance logs (parent attendance_sessions already resolved in section 4b).
         $srcattlogs = isset($gacpkg['attendance_log']) && is_array($gacpkg['attendance_log'])
             ? $gacpkg['attendance_log']
             : [];
@@ -1576,7 +1675,14 @@ class preview_engine {
                 $addconflict('attachments', 'step' . $stepid . '/' . $fname, 'Target quiz module context not found for source cm #' . $scmid);
                 continue;
             }
-            $summary['attachments']['add']++;
+            $paction = isset($stepaction[$stepid]) ? $stepaction[$stepid] : 'add';
+            if ($paction === 'skip') {
+                $summary['attachments']['skip']++;
+            } else if ($paction === 'stale_skip') {
+                $addstale('attachments', 'step' . $stepid . '/' . $fname, 'Parent quiz attempt is stale_skip');
+            } else {
+                $summary['attachments']['add']++;
+            }
         }
 
         // Totals across all entities.
