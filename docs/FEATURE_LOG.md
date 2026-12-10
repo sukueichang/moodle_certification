@@ -24,6 +24,14 @@
 
 ## 進行中
 
+### 2026-12-10 — AICC 0.24.0 考場地圖、講師 Dashboard、我的開課、UI 文案**【進行中】**
+
+- **基準**：`aicc/main` @ `f04f7c9694c8197aad97b395779ddc5f6c8fdd65`（`0.23.4-AICC`／`2026121007`，tag `aicc-v0.23.4`）。遠端 main 與此 commit 相同，無額外不明變更。
+- **分支**：`feature/aicc-map-dashboard-copy`（獨立 worktree，未含舊分支未提交檔）。
+- **目標**：`0.24.0-AICC`。P1 文案盤點優先；P2–P4 於盤點交付後接續。未改 Core／Theme／Site A／master。
+- **P1 文案盤點**：`docs/aicc/AICC_UI_Copy_Inventory.md`（184 筆、45 頁）。原文未改，待 Owner 修訂後才套用。
+- **紀錄**：`docs/aicc/AICC_0240_PROGRESS.md`、`docs/aicc/AICC_0240_SPEC.md`。
+
 ### 2026-12-09 — AICC Design System 動畫一致性（0.21.5-AICC）**【進行中・未結案】**
 
 - 實際 Dashboard 與 Admin 預覽共用 `.aicc-motion-play` + `aicc-enter-rise`（KPI／證書卡片）。
