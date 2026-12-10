@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Phase 9 — 0.21.5 motion consistency runtime</title>
+  <link rel="stylesheet" href="../local_tm_certification/styles/fonts.css" />
+  <link rel="stylesheet" href="../local_tm_certification/styles/design_system.css" />
+  <link rel="stylesheet" href="../local_tm_certification/styles_dashboard.css" />
+  <link rel="stylesheet" href="../local_tm_certification/styles/appearance_admin.css" />
+  <link rel="stylesheet" href="../local_tm_certification/styles/login.css" />
+  <style>
+    body { margin: 16px; font-family: "Noto Sans TC", sans-serif; background: #e4eaee; }
+    #results { background: #fff; border: 1px solid #c2d0d7; border-radius: 8px; padding: 12px; margin-bottom: 16px; }
+    #results li.pass { color: #1b6b2a; }
+    #results li.fail { color: #a12020; font-weight: 700; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .pane { background: #fff; border: 1px solid #c2d0d7; border-radius: 10px; padding: 12px; }
+    label { display: block; margin: 8px 0; font-size: 0.85rem; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <h1>0.21.5 — live vs preview motion consistency</h1>
+  <ol id="results"></ol>
+
+  <div class="pane" id="aicc-appearance-admin" data-font-catalog="{}" data-saved="{}">
+    <form id="aicc-appearance-form">
+      <label><input type="checkbox" id="ap_motion_enabled" name="motion_enabled" value="1" checked /> motion_enabled</label>
+      <label>motion_ms <input type="number" id="ap_motion_ms" name="motion_ms" value="280" min="0" max="800" /></label>
+      <label><input type="checkbox" id="ap_login_motion_enabled" name="login_motion_enabled" value="1" checked /> login_motion_enabled</label>
+      <button type="button" class="aicc-btn aicc-btn--ghost aicc-btn--sm" id="aicc-appearance-replay-motion">重播動畫</button>
+      <!-- minimal required fields for applyPreview -->
+      <input type="hidden" id="ap_brand_mark" name="brand_mark" value="AICC" />
+      <input type="hidden" id="ap_brand_sub" name="brand_sub" value="SUB" />
+      <input type="hidden" id="ap_brand_eyebrow" name="brand_eyebrow" value="EYE" />
+      <input type="hidden" id="ap_color_primary" name="color_primary" value="#005f7e" />
+      <input type="hidden" id="ap_color_primary_mid" name="color_primary_mid" value="#0a7a9c" />
+      <input type="hidden" id="ap_color_accent" name="color_accent" value="#74b42a" />
+      <input type="hidden" id="ap_color_frame" name="color_frame" value="#0b1c24" />
+      <input type="hidden" id="ap_color_work" name="color_work" value="#e4eaee" />
+      <input type="hidden" id="ap_color_ink" name="color_ink" value="#102028" />
+      <input type="hidden" id="ap_color_muted" name="color_muted" value="#4f646e" />
+      <input type="hidden" id="ap_sidebar_width" name="sidebar_width" value="248" />
+      <input type="hidden" id="ap_radius" name="radius" value="10" />
+      <input type="hidden" id="ap_font_size_base" name="font_size_base" value="16" />
+      <input type="hidden" id="ap_shadow" name="shadow" value="medium" />
+      <input type="hidden" id="ap_density" name="density" value="comfortable" />
+      <input type="hidden" id="ap_font_zh" name="font_zh" value="Noto Sans TC" />
+      <input type="hidden" id="ap_font_en" name="font_en" value="Geist" />
+      <input type="hidden" id="ap_font_num" name="font_num" value="Geist" />
+      <input type="hidden" id="ap_font_mono" name="font_mono" value="Geist Mono" />
+      <input type="hidden" id="ap_font_weight_body" name="font_weight_body" value="400" />
+      <input type="hidden" id="ap_font_weight_bold" name="font_weight_bold" value="700" />
+      <input type="hidden" id="ap_content_max_width" name="content_max_width" value="0" />
+      <input type="hidden" id="ap_sidebar_collapsed_default" name="sidebar_collapsed_default" value="0" />
+      <input type="checkbox" id="ap_dash_certs_enabled" name="dash_certs_enabled" value="1" checked />
+      <input type="hidden" id="ap_dash_certs_thumb_width" name="dash_certs_thumb_width" value="220" />
+      <input type="hidden" id="ap_login_bg_overlay" name="login_bg_overlay" value="45" />
+      <input type="hidden" id="ap_login_bg_color" name="login_bg_color" value="#0b1c24" />
+      <input type="hidden" id="ap_login_bg_gradient_to" name="login_bg_gradient_to" value="#0a7a9c" />
+      <input type="hidden" id="ap_login_card_width" name="login_card_width" value="400" />
+      <input type="hidden" id="ap_login_card_radius" name="login_card_radius" value="12" />
+      <input type="hidden" id="ap_login_card_shadow" name="login_card_shadow" value="medium" />
+      <input type="hidden" id="ap_login_card_bg" name="login_card_bg" value="#ffffff" />
+      <input type="hidden" id="ap_login_card_align" name="login_card_align" value="center" />
+      <input type="hidden" id="ap_login_logo_height" name="login_logo_height" value="72" />
+      <input type="hidden" id="ap_login_bg_size" name="login_bg_size" value="cover" />
+      <input type="hidden" id="ap_login_bg_position" name="login_bg_position" value="center" />
+      <input type="hidden" id="ap_login_footer_text" name="login_footer_text" value="" />
+      <input type="hidden" id="ap_login_logo_dataurl" name="login_logo_dataurl" value="" />
+      <input type="hidden" id="ap_login_bg_dataurl" name="login_bg_dataurl" value="" />
+      <input type="hidden" id="ap_login_brand_mark" name="login_brand_mark" value="" />
+      <input type="hidden" id="ap_login_brand_sub" name="login_brand_sub" value="" />
+      <input type="hidden" id="ap_login_brand_eyebrow" name="login_brand_eyebrow" value="" />
+      <input type="hidden" id="ap_login_heading" name="login_heading" value="" />
+      <div class="aicc-appearance-tabs">
+        <button type="button" class="aicc-appearance-tab is-active" data-tab="motion" id="tab-motion">動畫</button>
+        <button type="button" class="aicc-appearance-tab" data-tab="login" id="tab-login">登入</button>
+      </div>
+      <div class="aicc-appearance-tabpanel is-active" data-tabpanel="motion"></div>
+      <div class="aicc-appearance-tabpanel" data-tabpanel="login"></div>
+    </form>
+  </div>
+
+  <div class="row" style="margin-top:16px;">
+    <div class="pane">
+      <h2>Live shell (Dashboard)</h2>
+      <div class="aicc-shell aicc-scope aicc-motion-play" id="live-shell" style="--aicc-motion:280ms;min-height:280px;">
+        <div class="aicc-shell__nav" style="width:120px;"><div class="aicc-shell__mark">AICC</div></div>
+        <div class="aicc-shell__main">
+          <div class="aicc-shell__work">
+            <div class="aicc-kpis">
+              <div class="aicc-kpi" id="live-kpi"><div class="n">3</div><div class="l">Pending</div></div>
+              <div class="aicc-kpi"><div class="n">5</div><div class="l">Open</div></div>
+              <div class="aicc-kpi"><div class="n">12</div><div class="l">Week</div></div>
+            </div>
+            <div class="aicc-cert-gallery">
+              <div class="aicc-cert-gallery__grid">
+                <div class="aicc-cert-gallery__card" id="live-cert"><div class="aicc-cert-gallery__media"><svg class="aicc-cert-gallery__demo" viewBox="0 0 400 283"><rect width="400" height="283" fill="#eef3f6"/><text x="200" y="150" text-anchor="middle" fill="#005f7e">LIVE</text></svg></div></div>
+              </div>
+            </div>
+            <button type="button" class="aicc-btn aicc-btn--primary aicc-btn--sm" id="live-btn">Apply</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="pane aicc-appearance-preview-mode is-dash" id="aicc-appearance-preview-mode">
+      <h2>Admin preview</h2>
+      <div id="aicc-appearance-role-switch" class="aicc-appearance-role-switch">
+        <button type="button" class="aicc-appearance-role-btn is-active" data-preview-role="examinee">Examinee</button>
+      </div>
+      <div id="aicc-appearance-device-switch"></div>
+      <div id="aicc-appearance-preview-hint-dash"></div>
+      <div id="aicc-appearance-preview-hint-login"></div>
+      <div id="aicc-appearance-login-preview-wrap">
+        <div id="aicc-appearance-login-frame" class="aicc-appearance-login-frame" data-device="desktop">
+          <div class="aicc-login aicc-scope aicc-login--preview aicc-login--motion" id="aicc-login-preview-root">
+            <div class="aicc-login__card" id="login-card-pv">Login card</div>
+          </div>
+        </div>
+      </div>
+      <div class="aicc-shell aicc-shell--home aicc-appearance-preview aicc-motion-play" id="aicc-appearance-preview" style="min-height:280px;">
+        <div class="aicc-shell__nav" style="width:120px;"><div class="aicc-shell__mark" id="pv-mark">AICC</div><div class="aicc-shell__mark-sub" id="pv-sub">SUB</div><ul class="pv-nav-list" id="pv-nav-list"></ul></div>
+        <div class="aicc-shell__main">
+          <div class="aicc-shell__top"><div class="aicc-shell__eyebrow" id="pv-eyebrow">EYE</div><div class="aicc-shell__title" id="pv-title">Examinee</div></div>
+          <div class="aicc-shell__work">
+            <div class="pv-role-panel is-active" data-role-panel="examinee" data-nav='["Dashboard"]' data-title="Examinee">
+              <div class="aicc-kpis">
+                <div class="aicc-kpi" id="pv-kpi"><div class="n pv-num">1</div><div class="l">Week</div></div>
+                <div class="aicc-kpi"><div class="n pv-num">0</div><div class="l">Pending</div></div>
+                <div class="aicc-kpi"><div class="n pv-num">3</div><div class="l">Certs</div></div>
+              </div>
+              <div class="aicc-cert-gallery" data-pv-cert-gallery="1">
+                <div class="aicc-cert-gallery__grid">
+                  <div class="aicc-cert-gallery__card" id="pv-cert"><div class="aicc-cert-gallery__media"><svg class="aicc-cert-gallery__demo" viewBox="0 0 400 283"><rect width="400" height="283" fill="#eef3f6"/><text x="200" y="150" text-anchor="middle" fill="#005f7e">PV</text></svg></div></div>
+                </div>
+              </div>
+            </div>
+            <div class="pv-role-panel" data-role-panel="manage" data-nav='[]' data-title="Admin"></div>
+            <div class="pv-role-panel" data-role-panel="instruct" data-nav='[]' data-title="Instructor"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="../local_tm_certification/javascript/appearance_admin.js"></script>
+  <script>
+    (function () {
+      var results = document.getElementById('results');
+      function pass(m) { var li = document.createElement('li'); li.className = 'pass'; li.textContent = 'PASS — ' + m; results.appendChild(li); }
+      function fail(m) { var li = document.createElement('li'); li.className = 'fail'; li.textContent = 'FAIL — ' + m; results.appendChild(li); }
+
+      function animName(el) {
+        return getComputedStyle(el).animationName;
+      }
+      function animDur(el) {
+        return getComputedStyle(el).animationDuration;
+      }
+      function transDur(el) {
+        return getComputedStyle(el).transitionDuration;
+      }
+      function cssVar(el, name) {
+        return getComputedStyle(el).getPropertyValue(name).trim();
+      }
+
+      function run() {
+        var liveKpi = document.getElementById('live-kpi');
+        var pvKpi = document.getElementById('pv-kpi');
+        var liveCert = document.getElementById('live-cert');
+        var pvCert = document.getElementById('pv-cert');
+        var liveBtn = document.getElementById('live-btn');
+        var liveShell = document.getElementById('live-shell');
+        var preview = document.getElementById('aicc-appearance-preview');
+
+        // Default token
+        var defMotion = cssVar(document.querySelector('.aicc-shell'), '--aicc-motion');
+        if (defMotion === '280ms' || defMotion === '') {
+          // empty may inherit from design_system on .aicc-shell
+          var fromDs = cssVar(liveShell, '--aicc-motion');
+          if (fromDs === '280ms') {
+            pass('default --aicc-motion is 280ms');
+          } else {
+            fail('default --aicc-motion=' + fromDs);
+          }
+        } else if (defMotion === '280ms') {
+          pass('default --aicc-motion is 280ms');
+        } else {
+          fail('default --aicc-motion=' + defMotion);
+        }
+
+        // Live vs preview use same keyframes
+        if (animName(liveKpi) === 'aicc-enter-rise' && animName(pvKpi) === 'aicc-enter-rise') {
+          pass('live + preview KPI use aicc-enter-rise');
+        } else {
+          fail('KPI anim live=' + animName(liveKpi) + ' pv=' + animName(pvKpi));
+        }
+        if (animName(liveCert) === 'aicc-enter-rise' && animName(pvCert) === 'aicc-enter-rise') {
+          pass('live + preview cert cards use aicc-enter-rise');
+        } else {
+          fail('cert anim live=' + animName(liveCert) + ' pv=' + animName(pvCert));
+        }
+
+        // Buttons: hover transition controlled by --aicc-motion (not entrance anim)
+        if (animName(liveBtn) === 'none' || animName(liveBtn) === '') {
+          pass('buttons have no entrance animation');
+        } else {
+          fail('button animation=' + animName(liveBtn));
+        }
+        var btnTrans = transDur(liveBtn);
+        if (btnTrans.indexOf('0.28s') >= 0 || btnTrans.indexOf('280ms') >= 0) {
+          pass('button transition uses 280ms (--aicc-motion)');
+        } else {
+          // computed may be "0.28s, 0.28s, ..."
+          var ok = btnTrans.split(',').every(function (p) {
+            var t = p.trim();
+            return t === '0.28s' || t === '280ms';
+          });
+          if (ok) {
+            pass('button transition uses 280ms (--aicc-motion)');
+          } else {
+            fail('button transitionDuration=' + btnTrans);
+          }
+        }
+
+        // Hardcoded short durations must not remain on KPI hover transition
+        var kpiTrans = transDur(liveKpi);
+        if (kpiTrans.indexOf('0.16s') >= 0 || kpiTrans.indexOf('0.18s') >= 0 || kpiTrans.indexOf('0.15s') >= 0) {
+          fail('KPI still has short hardcoded transition: ' + kpiTrans);
+        } else {
+          pass('KPI transition not hardcoded short ms (' + kpiTrans + ')');
+        }
+
+        // Replay uses same class as live
+        document.getElementById('aicc-appearance-replay-motion').click();
+        window.setTimeout(function () {
+          if (preview.classList.contains('aicc-motion-play') && !preview.classList.contains('is-motion-replay')) {
+            pass('replay uses aicc-motion-play (same as live), not is-motion-replay');
+          } else {
+            fail('replay classes play=' + preview.classList.contains('aicc-motion-play') + ' old=' + preview.classList.contains('is-motion-replay'));
+          }
+          if (animName(pvKpi) === 'aicc-enter-rise') {
+            pass('after replay preview KPI still aicc-enter-rise');
+          } else {
+            fail('after replay anim=' + animName(pvKpi));
+          }
+
+          // Change duration live
+          var ms = document.getElementById('ap_motion_ms');
+          ms.value = '600';
+          ms.dispatchEvent(new Event('input', { bubbles: true }));
+          window.setTimeout(function () {
+            var pvMotion = cssVar(preview, '--aicc-motion');
+            var liveMotionNow = cssVar(liveShell, '--aicc-motion'); // live fixture fixed at 280 unless we sync
+            if (pvMotion === '600ms') {
+              pass('preview --aicc-motion updates to 600ms');
+            } else {
+              fail('preview motion=' + pvMotion);
+            }
+            // Sync live shell to prove same rule path
+            liveShell.style.setProperty('--aicc-motion', '600ms');
+            liveShell.classList.remove('aicc-motion-play');
+            void liveShell.offsetWidth;
+            liveShell.classList.add('aicc-motion-play');
+            window.setTimeout(function () {
+              if (animDur(liveKpi) === animDur(pvKpi) && animName(liveKpi) === animName(pvKpi)) {
+                pass('live/preview same animationName+Duration at 600ms (' + animDur(liveKpi) + ')');
+              } else {
+                fail('mismatch dur live=' + animDur(liveKpi) + ' pv=' + animDur(pvKpi));
+              }
+
+              // Disable motion
+              var en = document.getElementById('ap_motion_enabled');
+              en.checked = false;
+              en.dispatchEvent(new Event('change', { bubbles: true }));
+              window.setTimeout(function () {
+                if (cssVar(preview, '--aicc-motion') === '0ms') {
+                  pass('motion disable → preview --aicc-motion=0ms');
+                } else {
+                  fail('disable motion=' + cssVar(preview, '--aicc-motion'));
+                }
+                liveShell.style.setProperty('--aicc-motion', '0ms');
+                liveShell.classList.remove('aicc-motion-play');
+                void liveShell.offsetWidth;
+                liveShell.classList.add('aicc-motion-play');
+                window.setTimeout(function () {
+                  var d = animDur(liveKpi);
+                  if (d === '0s' || d === '0ms') {
+                    pass('motion off → live entrance duration 0');
+                  } else {
+                    fail('motion off duration=' + d);
+                  }
+
+                  // Login independent switch: dashboard motion off, login can stay on via login preview var
+                  document.getElementById('tab-login').click();
+                  window.setTimeout(function () {
+                    var loginRoot = document.getElementById('aicc-login-preview-root');
+                    var loginMotion = cssVar(loginRoot, '--aicc-motion');
+                    if (loginMotion === '600ms' || loginMotion === '280ms' || loginMotion === '0ms') {
+                      // login uses motion_ms when login_motion_enabled; dashboard disabled shouldn't force login off
+                      if (document.getElementById('ap_login_motion_enabled').checked && loginMotion !== '0ms') {
+                        pass('login motion independent (login --aicc-motion=' + loginMotion + ' while dash off)');
+                      } else if (!document.getElementById('ap_login_motion_enabled').checked && loginMotion === '0ms') {
+                        pass('login motion independent (off)');
+                      } else {
+                        // When dash motion off, applyLoginPreview still uses login_motion_enabled + motion_ms
+                        // motion_ms is still 600 in form
+                        if (loginMotion === '600ms') {
+                          pass('login motion independent (login --aicc-motion=' + loginMotion + ' while dash off)');
+                        } else {
+                          fail('login motion unexpected=' + loginMotion);
+                        }
+                      }
+                    } else {
+                      fail('login motion var=' + loginMotion);
+                    }
+
+                    document.body.setAttribute('data-runtime-done', '1');
+                    document.body.setAttribute('data-runtime-fail', String(results.querySelectorAll('li.fail').length));
+                  }, 100);
+                }, 60);
+              }, 60);
+            }, 80);
+          }, 80);
+        }, 60);
+      }
+
+      window.setTimeout(run, 250);
+    })();
+  </script>
+</body>
+</html>

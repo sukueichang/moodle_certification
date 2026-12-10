@@ -1,0 +1,47 @@
+/* AICC Settings Center / U24–U28 — scoped to shell */
+.aicc-shell .aicc-settings-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+}
+
+.aicc-shell .aicc-settings-card .aicc-page-actions {
+    margin-top: 0.75rem;
+}
+
+.aicc-shell .aicc-field {
+    margin: 0.65rem 0;
+}
+
+.aicc-shell .aicc-field-hint {
+    margin: 0.25rem 0 0 1.6rem;
+    color: var(--aicc-muted, #64748b);
+    font-size: 0.875rem;
+    line-height: 1.4;
+}
+
+.aicc-shell .aicc-select {
+    display: block;
+    width: 100%;
+    max-width: 36rem;
+    margin-top: 0.35rem;
+    padding: 0.45rem 0.65rem;
+    border: 1px solid var(--aicc-border, #cbd5e1);
+    border-radius: var(--aicc-radius, 8px);
+    background: #fff;
+    color: var(--aicc-ink, #0f172a);
+}
+
+.aicc-shell .aicc-role-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 0.35rem 1rem;
+    margin-bottom: 1rem;
+}
+
+@media (max-width: 720px) {
+    .aicc-shell .aicc-settings-grid {
+        grid-template-columns: 1fr;
+    }
+}

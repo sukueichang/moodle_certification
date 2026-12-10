@@ -10,8 +10,10 @@ require_once($CFG->libdir . '/formslib.php');
 require_once(__DIR__ . '/../classes/permissions_manager.php');
 require_once(__DIR__ . '/../classes/session_manager.php');
 require_once(__DIR__ . '/../classes/catalog_manager.php');
+require_once(__DIR__ . '/../classes/dashboard_helper.php');
 
 use local_tm_certification\catalog_manager;
+use local_tm_certification\dashboard_helper;
 use local_tm_certification\permissions_manager;
 use local_tm_certification\session_manager;
 
@@ -24,10 +26,11 @@ $id = optional_param('id', 0, PARAM_INT);
 $context = context_system::instance();
 $PAGE->set_context($context);
 $PAGE->set_url(new moodle_url('/local/tm_certification/admin/edit_session.php', $id ? ['id' => $id] : []));
-$PAGE->set_pagelayout('admin');
+$PAGE->set_pagelayout('standard');
 $title = $id ? get_string('session_edit', 'local_tm_certification') : get_string('session_create', 'local_tm_certification');
 $PAGE->set_title($title);
 $PAGE->set_heading($title);
+dashboard_helper::prepare_shell_page();
 
 $session = null;
 if ($id) {
@@ -135,8 +138,11 @@ $venuemap = catalog_manager::venue_options_by_level();
 $instrmap = catalog_manager::instructor_options_by_level();
 
 echo $OUTPUT->header();
-echo html_writer::tag('p', get_string('session_name_fixed_rule', 'local_tm_certification'), ['class' => 'alert alert-info']);
+echo dashboard_helper::open_shell($title, '', 'sessions');
+echo html_writer::start_div('aicc-panel');
+echo dashboard_helper::render_alert(get_string('session_name_fixed_rule', 'local_tm_certification'), 'info');
 $mform->display();
+echo html_writer::end_div();
 
 $venuejson = json_encode($venuemap, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '{}';
 $instrjson = json_encode($instrmap, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '{}';
@@ -209,4 +215,5 @@ echo html_writer::script("
 })();
 ");
 
+echo dashboard_helper::close_shell();
 echo $OUTPUT->footer();

@@ -1,0 +1,29 @@
+AICC UI test delivery — single RC artifact (overwrite policy)
+============================================================
+Date: 2026-12-08
+Version: 0.18.2-AICC (2026120819)
+Branch: feature/aicc-dashboard-ui-preview
+Commit: 2f97f8fe2ee7b33e5c1c34f64a563973c733ac03
+Hotfix: BUG-20261208-AICC-04 Sidebar toggle (re-opened after 0.18.1 site fail)
+
+ZIP (canonical; always overwrite this file):
+  dist/aicc/local_tm_certification_AICC_UI-test-RC.zip
+SHA-256:
+  a657a079366ebe5118858d16bad28a26c5535ad514b30782e608e065cbb22f11
+
+Root cause (runtime re-investigation):
+  - Stale Moodle/browser JS cache could leave 0.18.0/0.18.1 behavior on site.
+  - Document capture listener + button onclick both calling toggleFrom double-fires
+    and cancels (harness-proven; looks like first click does nothing).
+  - Theme width overrides / mobile CSS could hide visual collapse.
+
+Fix:
+  Inline PHP bootstrap + button onclick only; cache-busted external JS;
+  collapsed nav width !important; nav z-index; mobile menu hide on collapse.
+
+Runtime evidence:
+  tools/aicc_shell_toggle_runtime_harness.html — all PASS (249→77 first click)
+  docs/aicc/TEST_EVIDENCE_RC_HOTFIX_SHELL_TOGGLE.md
+
+Policy: no aicc/main merge / no formal tag / no prod deploy until Owner HAT.
+Purge Moodle caches + Ctrl+F5 after upgrade.

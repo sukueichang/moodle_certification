@@ -36,15 +36,32 @@ function local_tm_certification_before_standard_html_head(): string {
         return '';
     }
     require_once(__DIR__ . '/classes/permissions_manager.php');
+    require_once(__DIR__ . '/classes/appearance_manager.php');
     if (!\local_tm_certification\permissions_manager::user_can_view_plugin()) {
         return '';
     }
-    $href = (new moodle_url('/local/tm_certification/styles.css'))->out(false);
-    return html_writer::empty_tag('link', [
-        'rel' => 'stylesheet',
-        'type' => 'text/css',
-        'href' => $href,
-    ]);
+    // Design System + legacy + dashboard shell. Scoped rules; no Moodle/Theme pollution.
+    $sheets = [
+        '/local/tm_certification/styles/fonts.css',
+        '/local/tm_certification/styles/design_system.css',
+        '/local/tm_certification/styles.css',
+        '/local/tm_certification/styles_dashboard.css',
+    ];
+    $out = '';
+    foreach ($sheets as $path) {
+        $href = (new moodle_url($path))->out(false);
+        $out .= html_writer::empty_tag('link', [
+            'rel' => 'stylesheet',
+            'type' => 'text/css',
+            'href' => $href,
+        ]);
+    }
+    $out .= html_writer::tag(
+        'style',
+        \local_tm_certification\appearance_manager::css_variables_block(),
+        ['id' => 'aicc-appearance-vars']
+    );
+    return $out;
 }
 
 /**
@@ -104,119 +121,41 @@ function local_tm_certification_before_standard_top_of_body_html(): string {
         return '';
     }
 
-    $out = \local_tm_certification\dashboard_helper::render_home_panel($view);
+    $dashhref = (new moodle_url('/local/tm_certification/styles_dashboard.css'))->out(false);
+    // Belt-and-suspenders: body-time <link> + critical inline CSS.
+    // Head-time layout detection previously skipped the sheet on site home.
+    $out = html_writer::empty_tag('link', [
+        'rel' => 'stylesheet',
+        'type' => 'text/css',
+        'href' => $dashhref,
+    ]);
+    $out .= html_writer::tag('style', local_tm_certification_aicc_shell_critical_css());
+    $out .= \local_tm_certification\dashboard_helper::render_home_panel($view);
 
-    // Inline safety styles + move into region-main (Plan A, no core patch).
-    $out .= html_writer::tag('style', '
-        .tm-cert-home-dashboard-wrapper { margin: 1rem 0; }
-        .tm-cert-home-dashboard-wrapper .tm-cert-home-card {
-            background: #fff;
-            border: 1px solid #d5e0e5;
-            border-radius: 12px;
-            padding: 16px 16px 14px;
-            box-shadow: 0 1px 0 rgba(21,37,44,.04);
-        }
-        .tm-cert-home-dashboard-wrapper .tm-cert-home-card-top {
-            display: flex; align-items: flex-start; justify-content: space-between;
-            gap: 10px; margin-bottom: 10px;
-        }
-        .tm-cert-home-dashboard-wrapper .tm-cert-home-title {
-            color: #005f7e; margin: 0; font-size: 1.05rem; font-weight: 700;
-        }
-        .tm-cert-home-dashboard-wrapper .tm-cert-home-subtitle {
-            margin: 4px 0 0; font-size: .88rem; font-weight: 500; color: #15252c;
-        }
-        .tm-cert-home-dashboard-wrapper .tm-cert-home-full-link {
-            font-size: .78rem; font-weight: 600; color: #5c717a; text-decoration: none; white-space: nowrap;
-        }
-        .tm-cert-home-dashboard-wrapper .tm-cert-home-full-link:hover { color: #005f7e; }
-        .tm-cert-home-dashboard-wrapper .tm-cert-home-kpis {
-            display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; margin: 4px 0 12px;
-        }
-        .tm-cert-home-dashboard-wrapper .tm-cert-home-kpi {
-            background: #f4f8fa; border: 1px solid #e2ebef; border-radius: 8px; padding: 10px;
-        }
-        .tm-cert-home-dashboard-wrapper .tm-cert-home-kpi .n {
-            font-size: 1.35rem; font-weight: 700; color: #005f7e; line-height: 1.1;
-        }
-        .tm-cert-home-dashboard-wrapper .tm-cert-home-kpi .n.warn { color: #c45c00; }
-        .tm-cert-home-dashboard-wrapper .tm-cert-home-kpi .l {
-            margin-top: 3px; font-size: .72rem; font-weight: 600; color: #5c717a;
-        }
-        .tm-cert-home-dashboard-wrapper .tm-cert-home-section-label {
-            margin: 10px 0 6px; font-size: .72rem; font-weight: 700;
-            letter-spacing: .04em; text-transform: uppercase; color: #5c717a;
-        }
-        .tm-cert-home-dashboard-wrapper .tm-cert-home-list {
-            border: 1px solid #d7e1e6; border-radius: 8px; overflow: hidden; margin-bottom: 4px;
-        }
-        .tm-cert-home-dashboard-wrapper .tm-cert-home-item {
-            display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center;
-            padding: 10px 12px; border-bottom: 1px solid #d7e1e6; background: #fff;
-        }
-        .tm-cert-home-dashboard-wrapper .tm-cert-home-item:last-child { border-bottom: 0; }
-        .tm-cert-home-dashboard-wrapper .tm-cert-home-item-name {
-            font-size: .88rem; font-weight: 600; color: #15252c;
-        }
-        .tm-cert-home-dashboard-wrapper .tm-cert-home-item-sub {
-            margin-top: 2px; font-size: .78rem; color: #5c717a;
-        }
-        .tm-cert-home-dashboard-wrapper .tm-cert-home-item-hint {
-            margin-top: 4px; font-size: .75rem; color: #5c717a;
-        }
-        .tm-cert-home-dashboard-wrapper .tm-cert-home-item-ops {
-            display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end;
-        }
-        .tm-cert-home-dashboard-wrapper .tm-cert-home-empty {
-            padding: 14px 12px; text-align: center; font-size: .85rem; color: #5c717a;
-            border: 1px dashed #c5d4db; border-radius: 8px; background: #fafcfd;
-        }
-        .tm-cert-home-dashboard-wrapper .tm-cert-home-actions {
-            margin-top: 12px; padding-top: 12px; border-top: 1px solid #d7e1e6;
-            display: flex; flex-wrap: wrap; gap: 6px;
-        }
-        .tm-cert-home-dashboard-wrapper .tm-cert-facts {
-            display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0;
-        }
-        .tm-cert-home-dashboard-wrapper .tm-cert-pill {
-            display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px;
-            font-size: .8rem; font-weight: 600; background: #e4eef2; color: #005f7e;
-        }
-        .tm-cert-home-dashboard-wrapper .tm-cert-pill.ok { background: #e6f5ea; color: #1b7a3d; }
-        .tm-cert-home-dashboard-wrapper .tm-cert-pill.bad { background: #fdecea; color: #b42318; }
-        .tm-cert-home-dashboard-wrapper .tm-cert-pill.dim { background: #eef1f3; color: #667985; }
-        .tm-cert-home-dashboard-wrapper .tm-cert-deadline {
-            margin: 6px 0 0; font-size: .82rem; color: #5c717a;
-        }
-        .tm-cert-home-dashboard-wrapper .tm-cert-deadline.urgent {
-            color: #b42318; font-weight: 600;
-        }
-        .tm-cert-home-dashboard-wrapper .tm-cert-btn-accent {
-            background: #74b42a !important; color: #fff !important; border-color: #74b42a !important;
-        }
-        @media (max-width: 480px) {
-            .tm-cert-home-dashboard-wrapper .tm-cert-home-kpis { grid-template-columns: 1fr; }
-            .tm-cert-home-dashboard-wrapper .tm-cert-home-item { grid-template-columns: 1fr; }
-            .tm-cert-home-dashboard-wrapper .tm-cert-home-item-ops { justify-content: flex-start; }
-        }
-    ');
-
+    // Move industrial shell into region-main (Plan A, no core patch).
+    // Toggle bootstrap is already inlined inside render_home_panel(); external JS
+    // is cache-busted. Refresh after DOM move so localStorage state applies.
+    $jsurl = \local_tm_certification\dashboard_helper::shell_js_url()->out(false);
+    $out .= html_writer::script('', ['src' => $jsurl]);
     $out .= html_writer::script("
         (function() {
+            function refreshShell() {
+                if (window.AICC_DASH_SHELL && typeof window.AICC_DASH_SHELL.refresh === 'function') {
+                    window.AICC_DASH_SHELL.refresh();
+                }
+            }
             function placeCertDashboard() {
                 var block = document.querySelector('.tm-cert-home-dashboard-wrapper');
                 if (!block) { return false; }
+                document.body.classList.add('aicc-dash-page');
                 var main = document.getElementById('region-main')
                     || document.querySelector('main #region-main')
                     || document.querySelector('#region-main-box');
                 if (!main) { return false; }
-                if (block.parentNode === main || main.contains(block) && block.previousElementSibling) {
-                    if (block.parentNode !== main) {
-                        main.insertBefore(block, main.firstChild);
-                    }
-                    return true;
+                if (block.parentNode !== main) {
+                    main.insertBefore(block, main.firstChild);
                 }
-                main.insertBefore(block, main.firstChild);
+                refreshShell();
                 return true;
             }
             var retries = 0;
@@ -234,6 +173,51 @@ function local_tm_certification_before_standard_top_of_body_html(): string {
     ");
 
     return $out;
+}
+
+/**
+ * Critical industrial-shell CSS inlined with the home injection.
+ * Ensures visual shell even if styles_dashboard.css is delayed / cached stale.
+ *
+ * @return string
+ */
+function local_tm_certification_aicc_shell_critical_css(): string {
+    return <<<'CSS'
+.aicc-home-wrap,.aicc-shell{--aicc-blue:#005f7e;--aicc-blue-mid:#0a7a9c;--aicc-green:#74b42a;--aicc-frame:#0b1c24;--aicc-work:#e4eaee;--aicc-work-card:#f5f8fa;--aicc-ink:#102028;--aicc-muted:#4f646e;--aicc-line:#c2d0d7;--aicc-font:"Noto Sans TC","Segoe UI",sans-serif;--aicc-font-en:Geist,"Noto Sans TC","Segoe UI",sans-serif;--aicc-nav-w:248px;--aicc-nav-w-collapsed:76px;--aicc-motion:280ms;--aicc-ease:cubic-bezier(.22,1,.36,1)}
+.aicc-home-wrap{margin:0 0 1.25rem}
+.aicc-shell{display:flex!important;align-items:stretch;min-height:74vh;margin:0 0 1.5rem;border:1px solid #1a3340;border-radius:12px;overflow:hidden;background:var(--aicc-work);box-shadow:0 12px 32px rgba(8,24,32,.2);color:var(--aicc-ink);font-family:var(--aicc-font)}
+.aicc-shell__nav{width:var(--aicc-nav-w);flex:0 0 var(--aicc-nav-w);transition:width var(--aicc-motion,280ms) var(--aicc-ease),flex-basis var(--aicc-motion,280ms) var(--aicc-ease);background:radial-gradient(120% 60% at 0% 0%,rgba(0,95,126,.35),transparent 55%),var(--aicc-frame);color:#d7e6ec;display:flex;flex-direction:column;border-right:1px solid #1e3a46;overflow:hidden}
+.aicc-shell.is-collapsed .aicc-shell__nav{width:var(--aicc-nav-w-collapsed);flex-basis:var(--aicc-nav-w-collapsed)}
+.aicc-shell__brand{padding:20px 16px 16px;border-bottom:1px solid rgba(255,255,255,.07)}
+.aicc-shell__mark{font-family:var(--aicc-font-en);font-size:1.2rem;font-weight:800;letter-spacing:.1em;color:#fff}
+.aicc-shell__mark-sub{margin-top:6px;font-size:.78rem;color:#8eb8c6}
+.aicc-shell__menu{display:flex;flex-direction:column;gap:14px;padding:14px 10px;flex:1 1 auto}
+.aicc-shell__group-label{padding:0 10px 6px;font-size:.68rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#6f93a2}
+.aicc-shell__link{display:flex!important;align-items:center;gap:10px;padding:10px 12px;border-radius:8px;color:#c5d7df!important;text-decoration:none!important;font-size:.92rem;font-weight:600;border-left:2px solid transparent}
+.aicc-shell__link.is-active{background:linear-gradient(90deg,rgba(0,95,126,.5),rgba(116,180,42,.12));color:#fff!important;border-left-color:var(--aicc-green)}
+.aicc-shell__ico{display:inline-flex;width:22px;height:22px;flex:0 0 22px;align-items:center;justify-content:center;color:#8eb8c6}
+.aicc-shell__toggle{width:100%;min-height:38px;border:1px solid rgba(255,255,255,.14);border-radius:8px;background:rgba(0,95,126,.22);color:#cfe3ea;font-size:.8rem;font-weight:700;cursor:pointer}
+.aicc-shell__main{display:flex;flex-direction:column;min-width:0;flex:1 1 auto;background:linear-gradient(180deg,#d8e2e7 0%,var(--aicc-work) 140px)}
+.aicc-shell__top{display:flex;flex-wrap:wrap;gap:16px 28px;justify-content:space-between;padding:22px 24px 18px;background:linear-gradient(90deg,rgba(0,95,126,.22),transparent 52%),linear-gradient(180deg,#0e2430,#15323f);color:#e8f1f5;border-bottom:1px solid #1e3f4c}
+.aicc-shell__eyebrow{font-size:.78rem;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:#8bc34a;margin-bottom:8px}
+.aicc-shell__title{margin:0;font-size:1.55rem;font-weight:800;color:#fff!important}
+.aicc-shell__hello{margin-top:8px;font-size:1.02rem;color:#c3d7df}
+.aicc-shell__role{display:inline-flex;align-items:center;min-height:30px;padding:0 12px;border-radius:6px;background:rgba(116,180,42,.2);border:1px solid rgba(116,180,42,.5);color:#d4f0a4;font-size:.84rem;font-weight:800}
+.aicc-shell__user{font-size:1.02rem;font-weight:700;color:#fff}
+.aicc-shell__work{padding:20px 22px 24px}
+.aicc-btn{display:inline-flex!important;align-items:center;justify-content:center;min-height:40px;padding:0 16px!important;border-radius:8px!important;font-size:.9rem!important;font-weight:700!important;text-decoration:none!important;border:1px solid transparent!important}
+.aicc-btn--primary{background:linear-gradient(180deg,var(--aicc-blue-mid),var(--aicc-blue))!important;border-color:#003d52!important;color:#fff!important}
+.aicc-btn--ghost{background:#fff!important;border-color:#b7c9d1!important;color:var(--aicc-blue)!important}
+.aicc-btn--accent{background:linear-gradient(180deg,#86c63a,var(--aicc-green))!important;color:#fff!important}
+.aicc-btn--sm{min-height:34px;padding:0 12px!important;font-size:.82rem!important}
+.aicc-shell .aicc-kpis,.aicc-shell .tm-cert-home-kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:0 0 18px}
+.aicc-shell .aicc-kpi,.aicc-shell .tm-cert-home-kpi{background:var(--aicc-work-card);border:1px solid var(--aicc-line);border-radius:10px;padding:16px;position:relative}
+.aicc-shell .aicc-kpi::before,.aicc-shell .tm-cert-home-kpi::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:linear-gradient(180deg,var(--aicc-blue),var(--aicc-green))}
+.aicc-shell .aicc-kpi .n,.aicc-shell .tm-cert-home-kpi .n{font-family:var(--aicc-font-en);font-size:2.15rem;font-weight:800;color:var(--aicc-blue);line-height:1.05}
+.aicc-shell .aicc-session-card,.aicc-shell .tm-cert-home-item{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;padding:14px 16px;border:1px solid var(--aicc-line);border-radius:10px;background:#fff}
+.aicc-empty{display:flex;flex-direction:column;align-items:center;gap:10px;padding:28px 16px;text-align:center;border:1px dashed #b7c9d1;border-radius:10px;background:#eef3f5;color:var(--aicc-muted)}
+@media (max-width:900px){.aicc-shell{flex-direction:column}.aicc-shell__nav,.aicc-shell.is-collapsed .aicc-shell__nav{width:100%;flex-basis:auto}.aicc-shell .aicc-kpis,.aicc-shell .tm-cert-home-kpis{grid-template-columns:1fr}}
+CSS;
 }
 
 /**
@@ -273,9 +257,10 @@ function local_tm_certification_extend_navigation(global_navigation $nav): void 
         return;
     }
 
+    require_once(__DIR__ . '/classes/dashboard_helper.php');
     $node = $nav->add(
         get_string('nav_main', 'local_tm_certification'),
-        new moodle_url('/local/tm_certification/index.php'),
+        \local_tm_certification\dashboard_helper::dashboard_landing_url(),
         navigation_node::TYPE_CUSTOM,
         null,
         'tm_certification',
@@ -314,9 +299,10 @@ function local_tm_certification_extend_settings_navigation(settings_navigation $
         return;
     }
 
+    require_once(__DIR__ . '/classes/dashboard_helper.php');
     $node = $settingsnav->add(
         get_string('nav_main', 'local_tm_certification'),
-        new moodle_url('/local/tm_certification/index.php'),
+        \local_tm_certification\dashboard_helper::dashboard_landing_url(),
         navigation_node::TYPE_SETTING,
         null,
         'tm_certification_fp_manage',
@@ -335,4 +321,92 @@ function local_tm_certification_extend_settings_navigation(settings_navigation $
 function local_tm_certification_before_footer(): string {
     require_once(__DIR__ . '/classes/user_edit_candidate_field.php');
     return \local_tm_certification\user_edit_candidate_field::render_inject_markup();
+}
+
+/**
+ * Serve certificate thumbnail files (owner or manager only).
+ *
+ * @param stdClass $course
+ * @param stdClass|null $cm
+ * @param context $context
+ * @param string $filearea
+ * @param array $args
+ * @param bool $forcedownload
+ * @param array $options
+ * @return bool
+ */
+function local_tm_certification_pluginfile($course, $cm, $context, $filearea, $args, $forcedownload, array $options = []) {
+    require_once(__DIR__ . '/classes/certificate_thumbnail_service.php');
+    require_once(__DIR__ . '/classes/appearance_manager.php');
+
+    if ($context->contextlevel !== CONTEXT_SYSTEM) {
+        return false;
+    }
+
+    // Login brand assets must be readable by guests (custom login page).
+    $publicareas = [
+        \local_tm_certification\appearance_manager::FILEAREA_LOGIN_LOGO,
+        \local_tm_certification\appearance_manager::FILEAREA_LOGIN_BG,
+    ];
+    if (in_array($filearea, $publicareas, true)) {
+        if (empty($args) || count($args) < 2) {
+            return false;
+        }
+        $itemid = (int)array_shift($args);
+        $filename = array_pop($args);
+        $filepath = $args ? '/' . implode('/', $args) . '/' : '/';
+        if ($itemid !== \local_tm_certification\appearance_manager::LOGIN_FILE_ITEMID) {
+            send_file_not_found();
+        }
+        $fs = get_file_storage();
+        $file = $fs->get_file($context->id, 'local_tm_certification', $filearea, $itemid, $filepath, $filename);
+        if (!$file || $file->is_directory()) {
+            send_file_not_found();
+        }
+        // Cache briefly; public brand art only.
+        send_stored_file($file, 60 * 60, 0, $forcedownload, $options);
+        return true;
+    }
+
+    require_login();
+
+    if ($filearea !== \local_tm_certification\certificate_thumbnail_service::FILEAREA) {
+        return false;
+    }
+    if (empty($args) || count($args) < 2) {
+        return false;
+    }
+
+    $itemid = (int)array_shift($args);
+    $filename = array_pop($args);
+    $filepath = $args ? '/' . implode('/', $args) . '/' : '/';
+
+    if (!\local_tm_certification\certificate_thumbnail_service::user_can_view_issue($itemid)) {
+        send_file_not_found();
+    }
+
+    $fs = get_file_storage();
+    $file = $fs->get_file($context->id, 'local_tm_certification', $filearea, $itemid, $filepath, $filename);
+    if (!$file || $file->is_directory()) {
+        send_file_not_found();
+    }
+
+    // Private file — force login session; do not allow public URL guessing.
+    send_stored_file($file, 0, 0, $forcedownload, $options);
+    return true;
+}
+
+/**
+ * Capture pre-deletion inspection snapshot before Moodle core delete_user()
+ * removes grade_grades, user_enrolments, role_assignments, and user_info_data.
+ *
+ * @param stdClass $user
+ * @return void
+ */
+function local_tm_certification_pre_user_delete($user) {
+    if (!($user instanceof \stdClass)) {
+        return;
+    }
+    require_once(__DIR__ . '/classes/user_delete_lifecycle.php');
+    \local_tm_certification\user_delete_lifecycle::handle_pre_user_delete($user);
 }

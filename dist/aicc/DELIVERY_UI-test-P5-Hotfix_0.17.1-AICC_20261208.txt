@@ -1,0 +1,29 @@
+AICC UI test delivery — Phase 5 Hotfix U22 (account_query)
+==========================================================
+Date: 2026-12-08
+Version: 0.17.1-AICC (2026120816)
+Branch: feature/aicc-dashboard-ui-preview
+Commit: 60de2f80d7fc96925433e653e1ab2c6ea319e50a
+Parent P5: 0.17.0-AICC / 46ebd04
+
+ZIP:
+  dist/aicc/local_tm_certification_AICC_UI-test-P5-Hotfix_v0.17.1-AICC_20261208.zip
+SHA-256:
+  6ec1cdf6219f78f0a321b346324502525e004b2f590f3d9735faefdd67839d75
+
+Fix:
+  admin/account_query.php — role_fix_names(null, true)
+  → role_get_names($context, ROLENAME_ORIGINAL) (Moodle 3.10.4)
+
+Origin:
+  First introduced in 0.13.2-AICC / 0d03b4bb (not Phase 5 UI).
+  P5 acceptance surfaced U22.
+
+Regression:
+  aicc_role_get_names_regression.php (6 pass)
+  aicc_account_query_load_regression.php (7 pass; TypeError sim + UI contracts)
+  aicc_p5_ui_static_regression.php (62 pass)
+  aicc_p4_icon_font_regression.php (17 pass)
+
+Unchanged: capabilities, public query gates, privacy ack, save/business logic.
+No Phase 6. No merge to aicc/main. Prior ZIPs not overwritten.

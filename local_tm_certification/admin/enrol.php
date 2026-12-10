@@ -14,10 +14,12 @@ require_once(__DIR__ . '/../classes/batch_helper.php');
 require_once(__DIR__ . '/../classes/candidate_manager.php');
 require_once(__DIR__ . '/../classes/dashboard_helper.php');
 require_once(__DIR__ . '/../classes/prerequisite_helper.php');
+require_once(__DIR__ . '/../classes/national_id_helper.php');
 
 use local_tm_certification\batch_helper;
 use local_tm_certification\candidate_manager;
 use local_tm_certification\dashboard_helper;
+use local_tm_certification\national_id_helper;
 use local_tm_certification\permissions_manager;
 use local_tm_certification\prerequisite_helper;
 use local_tm_certification\session_manager;
@@ -58,6 +60,7 @@ $PAGE->set_url(new moodle_url('/local/tm_certification/admin/enrol.php', [
 $PAGE->set_pagelayout('standard');
 $PAGE->set_title(get_string('enrol_add_heading', 'local_tm_certification'));
 $PAGE->set_heading(get_string('enrol_add_heading', 'local_tm_certification'));
+dashboard_helper::prepare_shell_page();
 
 /**
  * Store preview rows and return token.
@@ -111,7 +114,18 @@ if ($batchaction === 'confirm' && confirm_sesskey()) {
         if (!empty($detail['initial_password'])) {
             $msg .= ' ' . get_string('enrol_initial_password', 'local_tm_certification', $detail['initial_password']);
         }
-        redirect($rosterurl, $msg, null, \core\output\notification::NOTIFY_SUCCESS);
+        $nidstatus = (string)($detail['nationalid_status'] ?? batch_helper::NID_STATUS_EMPTY);
+        $niderror = (string)($detail['nationalid_error'] ?? '');
+        $notifytype = \core\output\notification::NOTIFY_SUCCESS;
+        if ($nidstatus === batch_helper::NID_STATUS_WRITTEN) {
+            $msg .= ' ' . get_string('enrol_nid_result_written', 'local_tm_certification');
+        } else if ($nidstatus === batch_helper::NID_STATUS_SAME) {
+            $msg .= ' ' . get_string('enrol_nid_result_same', 'local_tm_certification');
+        } else if ($niderror !== '') {
+            $msg .= ' ' . get_string('enrol_nid_result_failed', 'local_tm_certification', $niderror);
+            $notifytype = \core\output\notification::NOTIFY_WARNING;
+        }
+        redirect($rosterurl, $msg, null, $notifytype);
     }
 
     $msg = get_string('batch_commit_result', 'local_tm_certification', (object)[
@@ -120,6 +134,14 @@ if ($batchaction === 'confirm' && confirm_sesskey()) {
     ]);
     if (!empty($result['skipped'])) {
         $msg .= ' ' . get_string('batch_commit_skipped', 'local_tm_certification', $result['skipped']);
+    }
+    $nidtotal = (int)($result['nid_written'] ?? 0) + (int)($result['nid_same'] ?? 0) + (int)($result['nid_failed'] ?? 0);
+    if ($nidtotal > 0) {
+        $msg .= ' ' . get_string('batch_commit_nid_summary', 'local_tm_certification', (object)[
+            'written' => (int)($result['nid_written'] ?? 0),
+            'same' => (int)($result['nid_same'] ?? 0),
+            'failed' => (int)($result['nid_failed'] ?? 0),
+        ]);
     }
     if ((int)$result['ok'] > 0) {
         $gotpassword = false;
@@ -140,6 +162,7 @@ if ($batchaction === 'confirm' && confirm_sesskey()) {
         }
     }
     if (!empty($result['details'])) {
+        $shown = 0;
         foreach ($result['details'] as $detail) {
             $rowerror = '';
             if (empty($detail['ok']) && !empty($detail['error'])) {
@@ -152,11 +175,15 @@ if ($batchaction === 'confirm' && confirm_sesskey()) {
                     'email' => (string)($detail['email'] ?? ''),
                     'error' => $rowerror,
                 ]);
-                break;
+                $shown++;
+                if ($shown >= 3) {
+                    break;
+                }
             }
         }
     }
-    redirect($rosterurl, $msg, null, ($result['failed'] > 0 || !empty($result['warnings']) || $result['ok'] === 0)
+    $hasissues = ($result['failed'] > 0 || !empty($result['nid_failed']) || !empty($result['warnings']) || $result['ok'] === 0);
+    redirect($rosterurl, $msg, null, $hasissues
         ? \core\output\notification::NOTIFY_WARNING
         : \core\output\notification::NOTIFY_SUCCESS);
 }
@@ -200,7 +227,18 @@ class local_tm_certification_add_examinee_form extends moodleform {
         $mform->addElement('text', 'institution', get_string('institution'), ['size' => 40]);
         $mform->setType('institution', PARAM_TEXT);
 
-        $this->add_action_buttons(false, get_string('batch_preview', 'local_tm_certification'));
+        $mform->addElement('text', 'nationalid', get_string('batch_csv_nationalid', 'local_tm_certification'), [
+            'size' => 20,
+            'maxlength' => 10,
+            'placeholder' => get_string('nationalid_roster_placeholder', 'local_tm_certification'),
+            'autocomplete' => 'off',
+        ]);
+        $mform->setType('nationalid', PARAM_RAW_TRIMMED);
+
+        $mform->addElement('html', '<div class="aicc-sticky-actions">');
+        $mform->addElement('submit', 'submitbutton', get_string('batch_preview', 'local_tm_certification'),
+            ['class' => 'aicc-btn aicc-btn--primary']);
+        $mform->addElement('html', '</div>');
     }
 }
 
@@ -218,7 +256,10 @@ class local_tm_certification_batch_form extends moodleform {
             ['accepted_types' => ['.csv', '.txt']]);
         $mform->addRule('batchcsv', null, 'required', null, 'client');
 
-        $this->add_action_buttons(false, get_string('batch_preview', 'local_tm_certification'));
+        $mform->addElement('html', '<div class="aicc-sticky-actions">');
+        $mform->addElement('submit', 'submitbutton', get_string('batch_preview', 'local_tm_certification'),
+            ['class' => 'aicc-btn aicc-btn--primary']);
+        $mform->addElement('html', '</div>');
     }
 }
 
@@ -238,28 +279,34 @@ $previewmode = $mode;
 if ($data = $mform->get_data()) {
     $mode = 'single';
     $previewmode = 'single';
+    $rawnid = trim((string)($data->nationalid ?? ''));
+    $nid = $rawnid !== '' ? national_id_helper::normalize($rawnid) : '';
     $row = [
         'email' => \core_text::strtolower(trim((string)$data->email)),
         'firstname' => trim((string)$data->firstname),
         'lastname' => trim((string)$data->lastname),
         'institution' => trim((string)($data->institution ?? '')),
+        'nationalid' => $nid,
     ];
+    $mform->set_data([
+        'sessionid' => $sessionid,
+        'mode' => 'single',
+        'batchaction' => 'preview',
+        'email' => $row['email'],
+        'firstname' => $row['firstname'],
+        'lastname' => $row['lastname'],
+        'institution' => $row['institution'],
+        'nationalid' => $rawnid,
+    ]);
     if ($row['email'] === '' || !validate_email($row['email'])) {
         \core\notification::error(get_string('error_batch_email_invalid', 'local_tm_certification'));
     } else if ($row['firstname'] === '' || $row['lastname'] === '') {
         \core\notification::error(get_string('error_batch_name_required', 'local_tm_certification'));
+    } else if ($nid !== '' && !empty($niderrs = national_id_helper::validate($nid))) {
+        \core\notification::error(get_string($niderrs[0], 'local_tm_certification'));
     } else {
         $preview = batch_helper::preview_rows([$row], (string)$session->certlevel);
         $batchtoken = $store_batch_preview($preview, 'single');
-        $mform->set_data([
-            'sessionid' => $sessionid,
-            'mode' => 'single',
-            'batchaction' => 'preview',
-            'email' => $row['email'],
-            'firstname' => $row['firstname'],
-            'lastname' => $row['lastname'],
-            'institution' => $row['institution'],
-        ]);
     }
 }
 
@@ -306,41 +353,21 @@ $render_batch_preview = static function(array $preview, string $batchtoken, stri
 ): void {
     $eligiblecount = (int)($preview['eligible_count'] ?? $preview['counts']['total']);
     $blockedcount = (int)($preview['blocked_count'] ?? 0);
-    echo html_writer::start_div('tm-cert-preview-box');
-    echo html_writer::start_div('tm-cert-ph');
-    echo html_writer::tag('h3', get_string('batch_preview_title', 'local_tm_certification'));
-    echo html_writer::start_div('tm-cert-ops');
-    if ($eligiblecount > 0) {
-        echo html_writer::link(
-            new moodle_url('/local/tm_certification/admin/enrol.php', [
-                'sessionid' => $sessionid,
-                'mode' => $previewmode,
-                'batchaction' => 'confirm',
-                'batchtoken' => $batchtoken,
-                'sesskey' => sesskey(),
-            ]),
-            get_string('batch_confirm_commit', 'local_tm_certification'),
-            ['class' => 'btn btn-sm tm-cert-btn-accent']
-        );
-    }
-    echo html_writer::link(
-        new moodle_url('/local/tm_certification/admin/enrol.php', [
-            'sessionid' => $sessionid,
-            'mode' => $previewmode,
-            'batchaction' => 'cancelpreview',
-            'batchtoken' => $batchtoken,
-            'sesskey' => sesskey(),
-        ]),
-        get_string('cancel'),
-        ['class' => 'btn btn-sm btn-secondary']
-    );
-    echo html_writer::end_div();
-    echo html_writer::end_div();
+    echo html_writer::start_div('tm-cert-preview-box aicc-panel');
+    echo html_writer::tag('h2', get_string('batch_preview_title', 'local_tm_certification'),
+        ['class' => 'aicc-panel__title']);
 
     echo html_writer::div(get_string('batch_password_reset_hint', 'local_tm_certification'), 'tm-cert-hint-line');
 
     if ($needsprereq && $eligiblecount === 0) {
-        echo html_writer::div(get_string('prereq_none_eligible', 'local_tm_certification'), 'tm-cert-alert-slim');
+        echo dashboard_helper::render_alert(get_string('prereq_none_eligible', 'local_tm_certification'), 'warn');
+    }
+    $nidissues = (int)($preview['nid_counts']['issues'] ?? 0);
+    if ($nidissues > 0) {
+        echo dashboard_helper::render_alert(
+            get_string('enrol_nid_preview_issues_alert', 'local_tm_certification', $nidissues),
+            'warn'
+        );
     }
 
     echo html_writer::start_div('tm-cert-preview-sum');
@@ -371,80 +398,138 @@ $render_batch_preview = static function(array $preview, string $batchtoken, stri
     }
     echo html_writer::end_div();
 
-    echo html_writer::start_tag('table', ['class' => 'tm-cert-data']);
-    echo html_writer::start_tag('thead');
-    echo html_writer::tag('tr',
-        html_writer::tag('th', get_string('fullname'))
-        . html_writer::tag('th', get_string('email'))
-        . html_writer::tag('th', get_string('batch_scenario', 'local_tm_certification'))
-        . html_writer::tag('th', get_string('candidate_id', 'local_tm_certification'))
-        . ($needsprereq ? html_writer::tag('th', get_string('prereq_col_reason', 'local_tm_certification')) : '')
-    );
-    echo html_writer::end_tag('thead');
-    echo html_writer::start_tag('tbody');
+    $table = new html_table();
+    $table->attributes['class'] = 'aicc-table aicc-table--dense';
+    $table->head = [
+        get_string('fullname'),
+        get_string('email'),
+        get_string('batch_scenario', 'local_tm_certification'),
+        get_string('candidate_id', 'local_tm_certification'),
+        get_string('nationalid_field_name', 'local_tm_certification'),
+    ];
+    if ($needsprereq) {
+        $table->head[] = get_string('prereq_col_reason', 'local_tm_certification');
+    }
     foreach ($preview['items'] as $item) {
-        $rowclass = empty($item['eligible']) && $needsprereq ? 'tm-cert-row-blocked' : '';
-        echo html_writer::start_tag('tr', $rowclass !== '' ? ['class' => $rowclass] : []);
-        echo html_writer::tag('td', s($item['lastname'] . $item['firstname']));
-        echo html_writer::tag('td', s($item['email']), ['class' => 'tm-cert-muted']);
-        echo html_writer::tag('td', $scenariolabels[$item['scenario']] ?? $item['scenario']);
-        echo html_writer::tag('td',
-            s((string)($item['candidateid'] ?? ($needsprereq
+        $nidstatus = (string)($item['nationalid_status'] ?? batch_helper::NID_STATUS_EMPTY);
+        $nidmasked = (string)($item['nationalid_masked'] ?? '');
+        $nidmsg = (string)($item['nationalid_message'] ?? '');
+        if ($nidstatus === batch_helper::NID_STATUS_EMPTY) {
+            $nidcellhtml = '—';
+            $nidcellcls = 'tm-cert-muted';
+        } else {
+            $nidcellhtml = s($nidmasked) . ($nidmsg !== '' ? ' · ' . s($nidmsg) : '');
+            $isissue = in_array($nidstatus, [
+                batch_helper::NID_STATUS_CONFLICT,
+                batch_helper::NID_STATUS_DUPLICATE,
+                batch_helper::NID_STATUS_INVALID,
+            ], true);
+            $nidcellcls = $isissue ? 'text-danger font-weight-bold' : 'tm-cert-muted';
+        }
+        $nidcell = new html_table_cell($nidcellhtml);
+        $nidcell->attributes['class'] = $nidcellcls;
+
+        $cells = [
+            s($item['lastname'] . $item['firstname']),
+            new html_table_cell(s($item['email'])),
+            $scenariolabels[$item['scenario']] ?? $item['scenario'],
+            new html_table_cell(s((string)($item['candidateid'] ?? ($needsprereq
                 ? '—'
-                : get_string('batch_candidate_pending', 'local_tm_certification')))),
-            ['class' => empty($item['candidateid']) ? 'tm-cert-muted' : 'tm-cert-id']
-        );
+                : get_string('batch_candidate_pending', 'local_tm_certification'))))),
+            $nidcell,
+        ];
+        $cells[1]->attributes['class'] = 'tm-cert-muted';
+        $cells[3]->attributes['class'] = empty($item['candidateid']) ? 'tm-cert-muted' : 'tm-cert-id';
         if ($needsprereq) {
             $reason = !empty($item['reasons'])
                 ? prerequisite_helper::format_reasons($item['reasons'])
                 : '—';
-            echo html_writer::tag('td', s($reason), ['class' => 'tm-cert-muted']);
+            $reasoncell = new html_table_cell(s($reason));
+            $reasoncell->attributes['class'] = 'tm-cert-muted';
+            $cells[] = $reasoncell;
         }
-        echo html_writer::end_tag('tr');
+        $row = new html_table_row($cells);
+        if (empty($item['eligible']) && $needsprereq) {
+            $row->attributes['class'] = 'tm-cert-row-blocked';
+        }
+        $table->data[] = $row;
     }
-    echo html_writer::end_tag('tbody');
-    echo html_writer::end_tag('table');
+    echo dashboard_helper::render_data_table($table);
+
+    // Confirm / cancel actions (same sesskey GET URLs as before).
+    echo html_writer::start_div('aicc-sticky-actions');
+    if ($eligiblecount > 0) {
+        echo html_writer::link(
+            new moodle_url('/local/tm_certification/admin/enrol.php', [
+                'sessionid' => $sessionid,
+                'mode' => $previewmode,
+                'batchaction' => 'confirm',
+                'batchtoken' => $batchtoken,
+                'sesskey' => sesskey(),
+            ]),
+            get_string('batch_confirm_commit', 'local_tm_certification'),
+            ['class' => 'aicc-btn aicc-btn--accent']
+        );
+    }
+    echo html_writer::link(
+        new moodle_url('/local/tm_certification/admin/enrol.php', [
+            'sessionid' => $sessionid,
+            'mode' => $previewmode,
+            'batchaction' => 'cancelpreview',
+            'batchtoken' => $batchtoken,
+            'sesskey' => sesskey(),
+        ]),
+        get_string('cancel'),
+        ['class' => 'aicc-btn aicc-btn--ghost']
+    );
+    echo html_writer::end_div();
     echo html_writer::end_div();
 };
 
 echo $OUTPUT->header();
-echo html_writer::start_div('tm-cert-dash');
+echo dashboard_helper::open_shell(
+    get_string('enrol_add_heading', 'local_tm_certification'),
+    format_string($session->name),
+    'sessions'
+);
 
-echo html_writer::start_div('tm-cert-head');
-echo html_writer::start_div();
-echo html_writer::tag('h2', get_string('enrol_add_heading', 'local_tm_certification'));
-echo html_writer::start_div('tm-cert-facts');
+echo html_writer::start_div('aicc-page-actions');
 echo dashboard_helper::render_pill(['label' => format_string($session->name), 'mod' => '']);
 echo dashboard_helper::render_pill([
     'label' => get_string('dash_session_people', 'local_tm_certification', $count),
     'mod' => '',
 ]);
-echo html_writer::end_div();
-echo html_writer::end_div();
-echo html_writer::start_div('tm-cert-head-actions');
 echo html_writer::link($rosterurl, get_string('roster_back_list', 'local_tm_certification'),
-    ['class' => 'btn btn-secondary']);
-echo html_writer::end_div();
+    ['class' => 'aicc-btn aicc-btn--ghost']);
 echo html_writer::end_div();
 
 if ($effectivecourseid === 0) {
-    echo html_writer::div(get_string('enrol_no_course_hint_short', 'local_tm_certification'), 'tm-cert-alert-slim');
+    echo dashboard_helper::render_alert(get_string('enrol_no_course_hint_short', 'local_tm_certification'), 'warn');
 }
 
-echo html_writer::start_div('tm-cert-mode-tabs');
+echo html_writer::start_div('aicc-tabs-inline');
 echo html_writer::link(
     new moodle_url('/local/tm_certification/admin/enrol.php', ['sessionid' => $sessionid, 'mode' => 'single']),
     get_string('enrol_mode_single', 'local_tm_certification'),
-    ['class' => 'tm-cert-mode-tab' . ($mode === 'single' ? ' active' : '')]
+    ['class' => 'aicc-tab-link' . ($mode === 'single' ? ' is-active' : '')]
 );
 echo html_writer::link(
     new moodle_url('/local/tm_certification/admin/enrol.php', ['sessionid' => $sessionid, 'mode' => 'batch']),
     get_string('enrol_mode_batch', 'local_tm_certification'),
-    ['class' => 'tm-cert-mode-tab' . ($mode === 'batch' ? ' active' : '')]
+    ['class' => 'aicc-tab-link' . ($mode === 'batch' ? ' is-active' : '')]
 );
 echo html_writer::end_div();
 
-echo html_writer::start_div('tm-cert-add-panel');
+if ($mode === 'batch') {
+    // Upload -> Preview -> Confirm (confirm happens via redirect, so never the rendered step).
+    echo dashboard_helper::render_stepper([
+        get_string('batch_upload_file', 'local_tm_certification'),
+        get_string('batch_preview_title', 'local_tm_certification'),
+        get_string('batch_confirm_commit', 'local_tm_certification'),
+    ], ($preview && $previewmode === 'batch') ? 1 : 0);
+}
+
+echo html_writer::start_div('tm-cert-add-panel aicc-panel');
 if ($mode === 'single') {
     if ($needsprereq) {
         echo html_writer::tag('p', get_string('prereq_single_hint', 'local_tm_certification'),
@@ -467,7 +552,7 @@ if ($mode === 'single') {
         html_writer::link(
             new moodle_url('/local/tm_certification/batch_template.php'),
             get_string('batch_download_template', 'local_tm_certification'),
-            ['class' => 'btn btn-sm btn-secondary']
+            ['class' => 'aicc-btn aicc-btn--ghost aicc-btn--sm']
         ),
         'mb-3'
     );
@@ -478,5 +563,5 @@ if ($mode === 'single') {
 }
 echo html_writer::end_div();
 
-echo html_writer::end_div();
+echo dashboard_helper::close_shell();
 echo $OUTPUT->footer();

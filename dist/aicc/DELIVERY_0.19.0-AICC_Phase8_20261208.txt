@@ -1,0 +1,20 @@
+AICC UI Phase 8 — My certificates dashboard gallery (test RC overwrite)
+
+Plugin:  local_tm_certification
+Release: 0.19.0-AICC
+Version: 2026120820
+Branch:  feature/aicc-dashboard-ui-preview
+Commit:  9fd5104d3e8f7f33ad0b38cdecdf6fcb611b28fa
+
+ZIP (fixed test RC, overwritten):
+  dist/aicc/local_tm_certification_AICC_UI-test-RC.zip
+SHA-256:
+  d242d28b3158eabbde9e60a5639944ad3a8cb2f41b9ac54f3b7cbabd31a04a77
+
+Inventory / design:
+  docs/aicc/PHASE8_CERT_GALLERY.md
+
+VM deps (Owner approval required before install):
+  PHP Imagick + Ghostscript — not present on build host; gallery fail-soft without thumbs.
+
+Not merged / not tagged / not deployed to production.

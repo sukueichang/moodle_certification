@@ -1,0 +1,22 @@
+AICC Phase 8 Hotfix — Ghostscript CLI thumbnail fallback
+
+Plugin:  local_tm_certification
+Release: 0.19.1-AICC
+Version: 2026120901
+Branch:  feature/aicc-dashboard-ui-preview
+Commit:  ed3e4ee35aaf5923c3d82c97eebf65b07a35ddb5
+
+ZIP (fixed test RC, overwritten):
+  dist/aicc/local_tm_certification_AICC_UI-test-RC.zip
+SHA-256:
+  29e77415171fc9700b9c58568b97b2ad36a00129debd3dc6075e03efe6ffac05
+
+VM (Owner inventory): CentOS 8, PHP 7.2.24, no Imagick, GS 9.25 at /bin/gs
+No VM package installs; no PHP security setting changes.
+
+Diagnose on Moodle host:
+  sudo -u apache php local/tm_certification/cli/diagnose_cert_thumbnails.php
+  sudo -u apache php local/tm_certification/cli/diagnose_cert_thumbnails.php --probe-pdf=1
+  sudo -u apache php local/tm_certification/cli/diagnose_cert_thumbnails.php --issueid=<id> --width=220
+
+Docs: docs/aicc/PHASE8_CERT_GALLERY.md

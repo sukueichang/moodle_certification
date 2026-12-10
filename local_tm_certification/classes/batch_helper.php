@@ -17,6 +17,15 @@ require_once(__DIR__ . '/national_id_manager.php');
 
 class batch_helper {
 
+    public const NID_STATUS_EMPTY = 'empty';
+    public const NID_STATUS_READY = 'ready';
+    public const NID_STATUS_SAME = 'same';
+    public const NID_STATUS_CONFLICT = 'conflict';
+    public const NID_STATUS_DUPLICATE = 'duplicate';
+    public const NID_STATUS_INVALID = 'invalid';
+    public const NID_STATUS_WRITTEN = 'written';
+    public const NID_STATUS_ERROR = 'error';
+
     /**
      * Public CSV template body (UTF-8 BOM for Excel).
      * Header labels follow the current UI language; import accepts EN + ZH aliases.
@@ -176,6 +185,7 @@ class batch_helper {
      * @return array{items:array,counts:array,eligible_count:int,blocked_count:int}
      */
     public static function preview_rows(array $rows, string $certlevel = 'basic'): array {
+        global $DB;
         $items = [];
         $counts = [
             candidate_manager::SCENARIO_NEW => 0,
@@ -185,6 +195,12 @@ class batch_helper {
             prerequisite_helper::SCENARIO_PREREQ_FAIL => 0,
             'total' => 0,
         ];
+        $nidcounts = [
+            'ready' => 0,
+            'same' => 0,
+            'issues' => 0,
+        ];
+        $seennids = [];
         $eligible = 0;
         $blocked = 0;
         foreach ($rows as $row) {
@@ -195,7 +211,52 @@ class batch_helper {
                 (string)($row['institution'] ?? ''),
                 $certlevel
             );
-            $item['nationalid'] = (string)($row['nationalid'] ?? '');
+            $rawnid = trim((string)($row['nationalid'] ?? ''));
+            $nid = $rawnid !== '' ? national_id_helper::normalize($rawnid) : '';
+            $item['nationalid'] = $nid;
+            $item['nationalid_masked'] = $nid !== '' ? national_id_helper::mask($nid) : '';
+            $existinguserid = (int)($item['userid'] ?? 0);
+
+            if ($nid === '') {
+                $item['nationalid_status'] = self::NID_STATUS_EMPTY;
+                $item['nationalid_message'] = '';
+            } else {
+                $niderrs = national_id_helper::validate($nid);
+                if (!empty($niderrs)) {
+                    $item['nationalid_status'] = self::NID_STATUS_INVALID;
+                    $item['nationalid_message'] = get_string($niderrs[0], 'local_tm_certification');
+                    $nidcounts['issues']++;
+                } else {
+                    $existingnid = $existinguserid > 0 ? national_id_manager::get_raw($existinguserid) : '';
+                    if ($existingnid !== '' && $existingnid === $nid) {
+                        $item['nationalid_status'] = self::NID_STATUS_SAME;
+                        $item['nationalid_message'] = get_string('enrol_nid_status_same', 'local_tm_certification');
+                        $seennids[$nid] = $existinguserid > 0 ? (string)$existinguserid : (string)$item['email'];
+                        $nidcounts['same']++;
+                    } else if ($existingnid !== '' && $existingnid !== $nid) {
+                        $item['nationalid_status'] = self::NID_STATUS_CONFLICT;
+                        $item['nationalid_message'] = get_string('enrol_nid_status_conflict', 'local_tm_certification');
+                        $nidcounts['issues']++;
+                    } else {
+                        $ownerid = $DB->get_field('local_tm_cert_niduniq', 'userid', ['nationalid' => $nid]);
+                        if ($ownerid && (int)$ownerid !== $existinguserid) {
+                            $item['nationalid_status'] = self::NID_STATUS_DUPLICATE;
+                            $item['nationalid_message'] = get_string('error_nationalid_duplicate', 'local_tm_certification');
+                            $nidcounts['issues']++;
+                        } else if (isset($seennids[$nid])) {
+                            $item['nationalid_status'] = self::NID_STATUS_DUPLICATE;
+                            $item['nationalid_message'] = get_string('nationalid_backfill_duplicate_input', 'local_tm_certification');
+                            $nidcounts['issues']++;
+                        } else {
+                            $seennids[$nid] = $existinguserid > 0 ? (string)$existinguserid : (string)$item['email'];
+                            $item['nationalid_status'] = self::NID_STATUS_READY;
+                            $item['nationalid_message'] = get_string('enrol_nid_status_ready', 'local_tm_certification');
+                            $nidcounts['ready']++;
+                        }
+                    }
+                }
+            }
+
             $items[] = $item;
             $scenario = (string)$item['scenario'];
             if (!isset($counts[$scenario])) {
@@ -212,6 +273,7 @@ class batch_helper {
         return [
             'items' => $items,
             'counts' => $counts,
+            'nid_counts' => $nidcounts,
             'eligible_count' => $eligible,
             'blocked_count' => $blocked,
             'certlevel' => $certlevel,
@@ -240,6 +302,9 @@ class batch_helper {
         $failed = 0;
         $skipped = 0;
         $warnings = 0;
+        $nidwritten = 0;
+        $nidsame = 0;
+        $nidfailed = 0;
         $details = [];
         foreach ($items as $item) {
             if ($needsprereq && empty($item['eligible'])) {
@@ -253,13 +318,6 @@ class batch_helper {
                 continue;
             }
             try {
-                $nationalid = national_id_helper::normalize((string)($item['nationalid'] ?? ''));
-                if ($nationalid !== '') {
-                    $niderrors = national_id_helper::validate($nationalid);
-                    if (!empty($niderrors)) {
-                        throw new \moodle_exception($niderrors[0], 'local_tm_certification');
-                    }
-                }
                 if ($needsprereq) {
                     $userid = (int)($item['userid'] ?? 0);
                     if ($userid <= 0) {
@@ -295,8 +353,13 @@ class batch_helper {
                         enrolment_manager::ENROL_APPROVED,
                         true
                     );
-                    $nationaliderror = self::apply_optional_nationalid($userid, $item, $addedby);
-                    if ($nationaliderror !== '') {
+                    $nidres = self::apply_optional_nationalid($userid, $item, $addedby);
+                    if ($nidres['status'] === self::NID_STATUS_WRITTEN) {
+                        $nidwritten++;
+                    } else if ($nidres['status'] === self::NID_STATUS_SAME) {
+                        $nidsame++;
+                    } else if ($nidres['error'] !== '') {
+                        $nidfailed++;
                         $warnings++;
                     }
                     $details[] = [
@@ -307,7 +370,8 @@ class batch_helper {
                         'enrolid' => $enrolid,
                         'initial_password' => $password,
                         'ok' => true,
-                        'nationalid_error' => $nationaliderror,
+                        'nationalid_status' => $nidres['status'],
+                        'nationalid_error' => $nidres['error'],
                     ];
                     require_once(__DIR__ . '/notification_helper.php');
                     notification_helper::notify_examinee_added(
@@ -337,8 +401,13 @@ class batch_helper {
                     enrolment_manager::ENROL_APPROVED,
                     true
                 );
-                $nationaliderror = self::apply_optional_nationalid($userid, $item, $addedby);
-                if ($nationaliderror !== '') {
+                $nidres = self::apply_optional_nationalid($userid, $item, $addedby);
+                if ($nidres['status'] === self::NID_STATUS_WRITTEN) {
+                    $nidwritten++;
+                } else if ($nidres['status'] === self::NID_STATUS_SAME) {
+                    $nidsame++;
+                } else if ($nidres['error'] !== '') {
+                    $nidfailed++;
                     $warnings++;
                 }
                 $details[] = [
@@ -349,7 +418,8 @@ class batch_helper {
                     'enrolid' => $enrolid,
                     'initial_password' => $password,
                     'ok' => true,
-                    'nationalid_error' => $nationaliderror,
+                    'nationalid_status' => $nidres['status'],
+                    'nationalid_error' => $nidres['error'],
                 ];
                 require_once(__DIR__ . '/notification_helper.php');
                 notification_helper::notify_examinee_added(
@@ -374,31 +444,61 @@ class batch_helper {
             'failed' => $failed,
             'skipped' => $skipped,
             'warnings' => $warnings,
+            'nid_written' => $nidwritten,
+            'nid_same' => $nidsame,
+            'nid_failed' => $nidfailed,
             'details' => $details,
         ];
     }
 
     /**
-     * Optional national ID from batch CSV — never clears; ACL via national_id_manager.
+     * Optional national ID from single/batch enrol — never clears, never auto-overwrites
+     * a different existing value; ACL, validation, uniqueness & audit via national_id_manager.
      *
-     * @return string empty on success / skip; otherwise error message
+     * @return array{status:string,error:string}
      */
-    private static function apply_optional_nationalid(int $userid, array $item, int $actorid): string {
-        $nid = trim((string)($item['nationalid'] ?? ''));
-        if ($nid === '' || $userid <= 0) {
-            return '';
+    private static function apply_optional_nationalid(int $userid, array $item, int $actorid): array {
+        $raw = trim((string)($item['nationalid'] ?? ''));
+        if ($raw === '' || $userid <= 0) {
+            return ['status' => self::NID_STATUS_EMPTY, 'error' => ''];
+        }
+        $nid = national_id_helper::normalize($raw);
+        $niderrs = national_id_helper::validate($nid);
+        if (!empty($niderrs)) {
+            return [
+                'status' => self::NID_STATUS_INVALID,
+                'error' => get_string($niderrs[0], 'local_tm_certification'),
+            ];
         }
         global $DB;
         require_once(__DIR__ . '/national_id_manager.php');
+        $existing = national_id_manager::get_raw($userid);
+        if ($existing !== '') {
+            if ($existing === $nid) {
+                return ['status' => self::NID_STATUS_SAME, 'error' => ''];
+            }
+            return [
+                'status' => self::NID_STATUS_CONFLICT,
+                'error' => get_string('enrol_nid_status_conflict', 'local_tm_certification'),
+            ];
+        }
         $actor = $actorid > 0 ? $DB->get_record('user', ['id' => $actorid, 'deleted' => 0]) : null;
         if (!$actor) {
-            return get_string('error_nationalid_noperm_edit', 'local_tm_certification');
+            return [
+                'status' => self::NID_STATUS_ERROR,
+                'error' => get_string('error_nationalid_noperm_edit', 'local_tm_certification'),
+            ];
         }
         try {
             national_id_manager::set_for_user($userid, $nid, $actor, false);
-            return '';
+            return ['status' => self::NID_STATUS_WRITTEN, 'error' => ''];
+        } catch (\moodle_exception $e) {
+            $status = ($e->errorcode === 'error_nationalid_duplicate')
+                ? self::NID_STATUS_DUPLICATE
+                : self::NID_STATUS_ERROR;
+            return ['status' => $status, 'error' => $e->getMessage()];
         } catch (\Throwable $e) {
-            return $e->getMessage();
+            return ['status' => self::NID_STATUS_ERROR, 'error' => $e->getMessage()];
         }
     }
 

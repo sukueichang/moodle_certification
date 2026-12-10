@@ -104,10 +104,47 @@ class admin_menu {
                 'section' => 'local_tm_certification_nationalid_backfill_ext',
             ],
             [
+                'key' => 'migration_import',
+                'group' => self::GROUP_OPS,
+                'labelkey' => 'nav_migration_import',
+                'url' => new \moodle_url('/local/tm_certification/admin/migration_import.php'),
+                'caps' => ['siteadmin'],
+                'kind' => 'external',
+                'section' => 'local_tm_certification_mig_import_ext',
+            ],
+            [
+                'key' => 'orphan_cleanup',
+                'group' => self::GROUP_OPS,
+                'labelkey' => 'nav_orphan_cleanup',
+                'url' => new \moodle_url('/local/tm_certification/admin/orphan_cleanup.php'),
+                'caps' => ['siteadmin'],
+                'kind' => 'external',
+                'section' => 'local_tm_certification_orphan_cleanup_ext',
+            ],
+            [
+                'key' => 'settings_center',
+                'group' => self::GROUP_SETTINGS,
+                'labelkey' => 'nav_settings_center',
+                'url' => new \moodle_url('/local/tm_certification/admin/settings_center.php'),
+                'caps' => ['siteconfig'],
+                'kind' => 'external',
+                'section' => 'local_tm_certification_settings_center_ext',
+            ],
+            [
+                'key' => 'appearance',
+                'group' => self::GROUP_SETTINGS,
+                'labelkey' => 'nav_appearance',
+                'url' => new \moodle_url('/local/tm_certification/admin/appearance.php'),
+                'caps' => ['manage', 'siteconfig'],
+                'kind' => 'external',
+                'section' => 'local_tm_certification_appearance_ext',
+            ],
+            [
+                // AICC URL for shell/flat nav; kind=setting still registers Moodle native section.
                 'key' => 'dashboard',
                 'group' => self::GROUP_SETTINGS,
                 'labelkey' => 'setting_dashboard_heading',
-                'url' => new \moodle_url('/admin/settings.php', ['section' => 'local_tm_certification_dashboard']),
+                'url' => new \moodle_url('/local/tm_certification/admin/settings_dashboard.php'),
                 'caps' => ['siteconfig'],
                 'kind' => 'setting',
                 'section' => 'local_tm_certification_dashboard',
@@ -116,7 +153,7 @@ class admin_menu {
                 'key' => 'coursemap',
                 'group' => self::GROUP_SETTINGS,
                 'labelkey' => 'setting_coursemap_heading',
-                'url' => new \moodle_url('/admin/settings.php', ['section' => 'local_tm_certification_coursemap']),
+                'url' => new \moodle_url('/local/tm_certification/admin/settings_coursemap.php'),
                 'caps' => ['siteconfig'],
                 'kind' => 'setting',
                 'section' => 'local_tm_certification_coursemap',
@@ -125,7 +162,7 @@ class admin_menu {
                 'key' => 'roles',
                 'group' => self::GROUP_SETTINGS,
                 'labelkey' => 'setting_roles_heading',
-                'url' => new \moodle_url('/admin/settings.php', ['section' => 'local_tm_certification_roles']),
+                'url' => new \moodle_url('/local/tm_certification/admin/settings_roles.php'),
                 'caps' => ['siteconfig'],
                 'kind' => 'setting',
                 'section' => 'local_tm_certification_roles',
@@ -134,7 +171,7 @@ class admin_menu {
                 'key' => 'notify',
                 'group' => self::GROUP_SETTINGS,
                 'labelkey' => 'setting_notify_heading',
-                'url' => new \moodle_url('/admin/settings.php', ['section' => 'local_tm_certification_notify']),
+                'url' => new \moodle_url('/local/tm_certification/admin/settings_notify.php'),
                 'caps' => ['siteconfig'],
                 'kind' => 'setting',
                 'section' => 'local_tm_certification_notify',
@@ -143,7 +180,7 @@ class admin_menu {
                 'key' => 'about',
                 'group' => self::GROUP_SETTINGS,
                 'labelkey' => 'nav_plugin_about',
-                'url' => new \moodle_url('/admin/settings.php', ['section' => 'local_tm_certification_about']),
+                'url' => new \moodle_url('/local/tm_certification/admin/settings_about.php'),
                 'caps' => ['siteconfig'],
                 'kind' => 'setting',
                 'section' => 'local_tm_certification_about',
@@ -171,6 +208,9 @@ class admin_menu {
     public static function user_can_see(array $item): bool {
         $caps = $item['caps'] ?? [];
         foreach ($caps as $cap) {
+            if ($cap === 'siteadmin' && is_siteadmin()) {
+                return true;
+            }
             if ($cap === 'siteconfig' && has_capability('moodle/site:config', \context_system::instance())) {
                 return true;
             }

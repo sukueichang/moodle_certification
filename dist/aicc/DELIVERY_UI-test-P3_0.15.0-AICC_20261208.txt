@@ -1,0 +1,15 @@
+AICC UI test delivery — Phase 3 student pages
+=============================================
+Date: 2026-12-08
+Version: 0.15.0-AICC (2026120812)
+Branch: feature/aicc-dashboard-ui-preview
+Commit: 8ae311000e149bf52e61b491e88ee086e2505323
+P1-P2 acceptance: 0.14.1-AICC / fddc782 (retained)
+
+ZIP:
+  dist/aicc/local_tm_certification_AICC_UI-test-P3_v0.15.0-AICC_20261208.zip
+SHA-256:
+  3267a596cea6a07d5f49e94e700645843293bc326be37b3d2414f2213aa80fd2
+
+Scope: U04 my_certificates, U05 my_result, U06 checkin — AICC shell + DS.
+No Phase 4. No merge to aicc/main. Prior ZIPs not overwritten.

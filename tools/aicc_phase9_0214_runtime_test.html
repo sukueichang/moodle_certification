@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Phase 9 — 0.21.4 UI/UX runtime test</title>
+  <link rel="stylesheet" href="../local_tm_certification/styles/fonts.css" />
+  <link rel="stylesheet" href="../local_tm_certification/styles/design_system.css" />
+  <link rel="stylesheet" href="../local_tm_certification/styles_dashboard.css" />
+  <link rel="stylesheet" href="../local_tm_certification/styles/appearance_admin.css" />
+  <link rel="stylesheet" href="../local_tm_certification/styles/login.css" />
+  <style>
+    body { margin: 16px; font-family: "Noto Sans TC", sans-serif; background: #e4eaee; color: #102028; }
+    #results { background: #fff; border: 1px solid #c2d0d7; border-radius: 8px; padding: 12px; margin-bottom: 16px; }
+    #results li.pass { color: #1b6b2a; }
+    #results li.fail { color: #a12020; font-weight: 700; }
+    .layout { display: grid; grid-template-columns: 300px 1fr; gap: 16px; }
+    .pane { background: #fff; border: 1px solid #c2d0d7; border-radius: 10px; padding: 12px; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    label { display: block; font-size: 0.82rem; font-weight: 700; margin: 8px 0 4px; }
+  </style>
+</head>
+<body>
+  <h1>0.21.4 — login buttons / cert preview / motion runtime</h1>
+  <ol id="results"></ol>
+
+  <div class="layout">
+    <div class="pane" id="aicc-appearance-admin" data-font-catalog="{}" data-saved="{}">
+      <div class="toolbar" id="aicc-appearance-toolbar">
+        <span id="aicc-appearance-dirty" class="aicc-appearance-dirty" hidden>未儲存變更</span>
+        <button type="submit" form="aicc-appearance-form" class="aicc-btn aicc-btn--primary aicc-btn--sm" id="aicc-appearance-apply">確認套用</button>
+        <button type="button" class="aicc-btn aicc-btn--warn aicc-btn--sm" id="aicc-appearance-reset">恢復原廠預設</button>
+        <button type="button" class="aicc-btn aicc-btn--ghost aicc-btn--sm" id="aicc-appearance-undo">復原上一次設定</button>
+      </div>
+      <div class="aicc-appearance-tabs" role="tablist">
+        <button type="button" class="aicc-appearance-tab is-active" data-tab="brand" role="tab">品牌</button>
+        <button type="button" class="aicc-appearance-tab" data-tab="certs" role="tab" id="tab-certs">我的證書</button>
+        <button type="button" class="aicc-appearance-tab" data-tab="motion" role="tab" id="tab-motion">動畫</button>
+        <button type="button" class="aicc-appearance-tab" data-tab="login" role="tab" id="tab-login">登入頁</button>
+      </div>
+      <form id="aicc-appearance-form">
+        <div class="aicc-appearance-tabpanel is-active" data-tabpanel="brand">
+          <input type="hidden" id="ap_brand_mark" name="brand_mark" value="AICC" />
+          <input type="hidden" id="ap_brand_sub" name="brand_sub" value="SUB" />
+          <input type="hidden" id="ap_brand_eyebrow" name="brand_eyebrow" value="EYE" />
+          <input type="hidden" id="ap_color_primary" name="color_primary" value="#005f7e" />
+          <input type="hidden" id="ap_color_primary_mid" name="color_primary_mid" value="#0a7a9c" />
+          <input type="hidden" id="ap_color_accent" name="color_accent" value="#74b42a" />
+          <input type="hidden" id="ap_color_frame" name="color_frame" value="#0b1c24" />
+          <input type="hidden" id="ap_color_work" name="color_work" value="#e4eaee" />
+          <input type="hidden" id="ap_color_ink" name="color_ink" value="#102028" />
+          <input type="hidden" id="ap_color_muted" name="color_muted" value="#4f646e" />
+          <input type="hidden" id="ap_sidebar_width" name="sidebar_width" value="248" />
+          <input type="hidden" id="ap_radius" name="radius" value="10" />
+          <input type="hidden" id="ap_font_size_base" name="font_size_base" value="16" />
+          <input type="hidden" id="ap_shadow" name="shadow" value="medium" />
+          <input type="hidden" id="ap_density" name="density" value="comfortable" />
+          <input type="hidden" id="ap_font_zh" name="font_zh" value="Noto Sans TC" />
+          <input type="hidden" id="ap_font_en" name="font_en" value="Geist" />
+          <input type="hidden" id="ap_font_num" name="font_num" value="Geist" />
+          <input type="hidden" id="ap_font_mono" name="font_mono" value="Geist Mono" />
+          <input type="hidden" id="ap_font_weight_body" name="font_weight_body" value="400" />
+          <input type="hidden" id="ap_font_weight_bold" name="font_weight_bold" value="700" />
+          <input type="hidden" id="ap_content_max_width" name="content_max_width" value="0" />
+          <input type="hidden" id="ap_sidebar_collapsed_default" name="sidebar_collapsed_default" value="0" />
+          <input type="hidden" id="ap_login_brand_mark" name="login_brand_mark" value="" />
+          <input type="hidden" id="ap_login_brand_sub" name="login_brand_sub" value="" />
+          <input type="hidden" id="ap_login_brand_eyebrow" name="login_brand_eyebrow" value="" />
+          <input type="hidden" id="ap_login_heading" name="login_heading" value="" />
+          <input type="hidden" id="ap_login_bg_overlay" name="login_bg_overlay" value="45" />
+          <input type="hidden" id="ap_login_bg_color" name="login_bg_color" value="#0b1c24" />
+          <input type="hidden" id="ap_login_bg_gradient_to" name="login_bg_gradient_to" value="#0a7a9c" />
+          <input type="hidden" id="ap_login_card_width" name="login_card_width" value="400" />
+          <input type="hidden" id="ap_login_card_radius" name="login_card_radius" value="12" />
+          <input type="hidden" id="ap_login_card_shadow" name="login_card_shadow" value="medium" />
+          <input type="hidden" id="ap_login_card_bg" name="login_card_bg" value="#ffffff" />
+          <input type="hidden" id="ap_login_card_align" name="login_card_align" value="center" />
+          <input type="hidden" id="ap_login_logo_height" name="login_logo_height" value="72" />
+          <input type="hidden" id="ap_login_bg_size" name="login_bg_size" value="cover" />
+          <input type="hidden" id="ap_login_bg_position" name="login_bg_position" value="center" />
+          <input type="hidden" id="ap_login_footer_text" name="login_footer_text" value="" />
+          <input type="hidden" id="ap_login_logo_dataurl" name="login_logo_dataurl" value="" />
+          <input type="hidden" id="ap_login_bg_dataurl" name="login_bg_dataurl" value="" />
+          <input type="checkbox" id="ap_login_motion_enabled" name="login_motion_enabled" value="1" checked />
+        </div>
+        <div class="aicc-appearance-tabpanel" data-tabpanel="certs">
+          <label><input type="checkbox" id="ap_dash_certs_enabled" name="dash_certs_enabled" value="1" checked /> 啟用我的證書展示區</label>
+          <label>縮圖寬度 <input type="range" id="ap_dash_certs_thumb_width_range" data-sync-for="ap_dash_certs_thumb_width" min="120" max="480" step="10" value="220" /></label>
+          <input type="number" id="ap_dash_certs_thumb_width" name="dash_certs_thumb_width" value="220" min="120" max="480" />
+        </div>
+        <div class="aicc-appearance-tabpanel" data-tabpanel="motion">
+          <label><input type="checkbox" id="ap_motion_enabled" name="motion_enabled" value="1" checked /> 啟用轉場動畫</label>
+          <label>轉場時間 <input type="range" id="ap_motion_ms_range" data-sync-for="ap_motion_ms" min="0" max="800" step="20" value="320" /></label>
+          <input type="number" id="ap_motion_ms" name="motion_ms" value="320" min="0" max="800" />
+          <button type="button" class="aicc-btn aicc-btn--ghost aicc-btn--sm" id="aicc-appearance-replay-motion">重播動畫</button>
+        </div>
+        <div class="aicc-appearance-tabpanel" data-tabpanel="login">登入預覽</div>
+      </form>
+
+      <hr />
+      <h2 style="font-size:1rem;">登入按鈕一致性（fixture）</h2>
+      <div class="aicc-login aicc-scope" style="position:static;inset:auto;height:auto;min-height:0;padding:12px;background:#0b1c24;">
+        <div class="aicc-login__card" style="width:min(400px,100%);margin:0 auto;background:#fff;padding:16px;border-radius:12px;">
+          <div class="aicc-login__links" id="login-links-zh">
+            <button type="button" class="aicc-btn aicc-btn--ghost aicc-btn--sm" id="btn-query">查詢我的帳號</button>
+            <a href="#forgot" class="aicc-btn aicc-btn--ghost aicc-btn--sm" id="btn-forgot">忘記密碼</a>
+          </div>
+          <div class="aicc-login__links" id="login-links-en" lang="en" style="margin-top:10px;">
+            <button type="button" class="aicc-btn aicc-btn--ghost aicc-btn--sm" id="btn-query-en">Find my account</button>
+            <a href="#forgot-en" class="aicc-btn aicc-btn--ghost aicc-btn--sm" id="btn-forgot-en">Forgot password</a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="pane aicc-appearance-preview-mode is-dash" id="aicc-appearance-preview-mode">
+      <div class="aicc-appearance-role-switch" id="aicc-appearance-role-switch">
+        <button type="button" class="aicc-appearance-role-btn is-active" data-preview-role="manage">Admin</button>
+        <button type="button" class="aicc-appearance-role-btn" data-preview-role="instruct">Instructor</button>
+        <button type="button" class="aicc-appearance-role-btn" data-preview-role="examinee">Examinee</button>
+      </div>
+      <div id="aicc-appearance-device-switch" class="aicc-appearance-role-switch"></div>
+      <div id="aicc-appearance-preview-hint-dash"></div>
+      <div id="aicc-appearance-preview-hint-login"></div>
+      <div id="aicc-appearance-login-preview-wrap">
+        <div class="aicc-appearance-login-frame" id="aicc-appearance-login-frame" data-device="desktop">
+          <div class="aicc-login aicc-scope aicc-login--preview" id="aicc-login-preview-root">
+            <div class="aicc-login__card"><div class="aicc-login__mark" id="pv-login-mark">AICC</div></div>
+          </div>
+        </div>
+      </div>
+      <div class="aicc-shell aicc-shell--home aicc-appearance-preview" id="aicc-appearance-preview">
+        <div class="aicc-shell__nav">
+          <div class="aicc-shell__mark" id="pv-mark">AICC</div>
+          <div class="aicc-shell__mark-sub" id="pv-sub">SUB</div>
+          <ul class="pv-nav-list" id="pv-nav-list"></ul>
+        </div>
+        <div class="aicc-shell__main">
+          <div class="aicc-shell__top">
+            <div class="aicc-shell__eyebrow" id="pv-eyebrow">EYE</div>
+            <div class="aicc-shell__title" id="pv-title">Preview</div>
+          </div>
+          <div class="aicc-shell__work">
+            <div class="pv-role-panel is-active" data-role-panel="manage" data-nav='["Dashboard"]' data-title="Admin">
+              <div class="aicc-kpis">
+                <div class="aicc-kpi"><div class="n pv-num">3</div><div class="l">Pending</div></div>
+                <div class="aicc-kpi"><div class="n pv-num">5</div><div class="l">Open</div></div>
+                <div class="aicc-kpi"><div class="n pv-num">12</div><div class="l">Week</div></div>
+              </div>
+            </div>
+            <div class="pv-role-panel" data-role-panel="instruct" data-nav='["Dashboard","Sessions"]' data-title="Instructor">
+              <div class="aicc-kpis">
+                <div class="aicc-kpi"><div class="n pv-num">2</div><div class="l">Open</div></div>
+              </div>
+              <div class="aicc-cert-gallery pv-cert-gallery" data-pv-cert-gallery="1">
+                <div class="aicc-cert-gallery__heading">My certificates</div>
+                <div class="aicc-cert-gallery__grid">
+                  <div class="aicc-cert-gallery__card">
+                    <div class="aicc-cert-gallery__media" aria-hidden="true">
+                      <svg class="aicc-cert-gallery__demo" viewBox="0 0 400 283"><rect width="400" height="283" fill="#f4f7f9"/><text x="200" y="140" text-anchor="middle" font-size="18" fill="#005f7e">SAMPLE</text></svg>
+                    </div>
+                    <div class="aicc-cert-gallery__meta"><div class="aicc-cert-gallery__level">Basic</div><div class="aicc-cert-gallery__date">2026-01-12</div></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="pv-role-panel" data-role-panel="examinee" data-nav='["Dashboard","My certificates"]' data-title="Examinee">
+              <div class="aicc-kpis">
+                <div class="aicc-kpi"><div class="n pv-num">1</div><div class="l">Week</div></div>
+                <div class="aicc-kpi"><div class="n pv-num">0</div><div class="l">Pending</div></div>
+                <div class="aicc-kpi"><div class="n pv-num">3</div><div class="l">Certs</div></div>
+              </div>
+              <div class="aicc-cert-gallery pv-cert-gallery" id="pv-cert-gallery-examinee" data-pv-cert-gallery="1">
+                <div class="aicc-cert-gallery__heading">My certificates</div>
+                <div class="aicc-cert-gallery__grid">
+                  <div class="aicc-cert-gallery__card" id="cert-card-1">
+                    <div class="aicc-cert-gallery__media" aria-hidden="true">
+                      <svg class="aicc-cert-gallery__demo" viewBox="0 0 400 283"><rect width="400" height="283" fill="#f4f7f9"/><rect x="14" y="14" width="372" height="255" fill="none" stroke="#005f7e" stroke-width="3"/><text x="200" y="120" text-anchor="middle" font-size="20" fill="#005f7e">Basic</text><text x="200" y="150" text-anchor="middle" font-size="12" fill="#102028">Demo Candidate</text><text x="200" y="210" text-anchor="middle" font-size="10" fill="#005f7e">DEMO</text></svg>
+                    </div>
+                    <div class="aicc-cert-gallery__meta"><div class="aicc-cert-gallery__level">Basic</div><div class="aicc-cert-gallery__date">2026-01-12</div></div>
+                  </div>
+                  <div class="aicc-cert-gallery__card" id="cert-card-2">
+                    <div class="aicc-cert-gallery__media" aria-hidden="true">
+                      <svg class="aicc-cert-gallery__demo" viewBox="0 0 400 283"><rect width="400" height="283" fill="#f4f7f9"/><rect x="14" y="14" width="372" height="255" fill="none" stroke="#74b42a" stroke-width="3"/><text x="200" y="120" text-anchor="middle" font-size="18" fill="#74b42a">Intermediate</text><text x="200" y="150" text-anchor="middle" font-size="12" fill="#102028">Demo Candidate</text><text x="200" y="210" text-anchor="middle" font-size="10" fill="#74b42a">DEMO</text></svg>
+                    </div>
+                    <div class="aicc-cert-gallery__meta"><div class="aicc-cert-gallery__level">Intermediate</div><div class="aicc-cert-gallery__date">2026-06-03</div></div>
+                  </div>
+                </div>
+              </div>
+              <div>
+                <button type="button" class="aicc-btn aicc-btn--primary aicc-btn--sm">Apply</button>
+                <button type="button" class="aicc-btn aicc-btn--ghost aicc-btn--sm">Dashboard</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="../local_tm_certification/javascript/appearance_admin.js"></script>
+  <script>
+    (function () {
+      var results = document.getElementById('results');
+      function pass(msg) {
+        var li = document.createElement('li');
+        li.className = 'pass';
+        li.textContent = 'PASS — ' + msg;
+        results.appendChild(li);
+      }
+      function fail(msg) {
+        var li = document.createElement('li');
+        li.className = 'fail';
+        li.textContent = 'FAIL — ' + msg;
+        results.appendChild(li);
+      }
+      function cs(el) {
+        return window.getComputedStyle(el);
+      }
+      function sameStyle(a, b, props) {
+        var sa = cs(a), sb = cs(b);
+        for (var i = 0; i < props.length; i++) {
+          var p = props[i];
+          if (sa[p] !== sb[p]) {
+            return p + ': ' + sa[p] + ' vs ' + sb[p];
+          }
+        }
+        return '';
+      }
+
+      function run() {
+        // 1) Toolbar must not include open-dashboard
+        var toolbar = document.getElementById('aicc-appearance-toolbar');
+        var openDash = toolbar && Array.prototype.some.call(toolbar.querySelectorAll('a,button'), function (n) {
+          return /儀表板|dashboard/i.test(n.textContent || '');
+        });
+        if (!openDash) {
+          pass('toolbar has no Open dashboard control');
+        } else {
+          fail('toolbar still has Open dashboard');
+        }
+        if (document.getElementById('aicc-appearance-apply') && document.getElementById('aicc-appearance-reset') && document.getElementById('aicc-appearance-undo')) {
+          pass('Apply / Reset / Undo retained');
+        } else {
+          fail('missing Apply/Reset/Undo');
+        }
+
+        // 2) Login button consistency ZH + EN
+        var props = ['fontSize', 'fontWeight', 'fontFamily', 'height', 'minHeight', 'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft', 'borderTopLeftRadius', 'borderTopWidth', 'borderTopColor', 'backgroundColor', 'color', 'lineHeight', 'boxSizing'];
+        var zhDiff = sameStyle(document.getElementById('btn-query'), document.getElementById('btn-forgot'), props);
+        var enDiff = sameStyle(document.getElementById('btn-query-en'), document.getElementById('btn-forgot-en'), props);
+        if (!zhDiff) {
+          pass('ZH query/forgot computed styles match');
+        } else {
+          fail('ZH mismatch ' + zhDiff);
+        }
+        if (!enDiff) {
+          pass('EN query/forgot computed styles match');
+        } else {
+          fail('EN mismatch ' + enDiff);
+        }
+
+        // 3) Cert tab → examinee + live thumb width
+        document.getElementById('tab-certs').click();
+        window.setTimeout(function () {
+          var examineeActive = document.querySelector('[data-role-panel="examinee"].is-active');
+          if (examineeActive) {
+            pass('certs tab auto-switches to examinee preview');
+          } else {
+            fail('certs tab did not activate examinee role');
+          }
+
+          var card = document.getElementById('cert-card-1');
+          var before = card.getBoundingClientRect().width;
+          var thumb = document.getElementById('ap_dash_certs_thumb_width');
+          thumb.value = '160';
+          thumb.dispatchEvent(new Event('input', { bubbles: true }));
+          window.setTimeout(function () {
+            var afterNarrow = card.getBoundingClientRect().width;
+            var maxW = window.getComputedStyle(card).maxWidth;
+            var cssVar = getComputedStyle(document.getElementById('aicc-appearance-preview')).getPropertyValue('--aicc-cert-thumb-w').trim();
+            if (cssVar === '160px' && maxW === '160px' && Math.abs(afterNarrow - 160) < 2) {
+              pass('cert thumb width live → 160px (was ' + before.toFixed(1) + ' → ' + afterNarrow.toFixed(1) + ')');
+            } else {
+              fail('thumb live fail var=' + cssVar + ' maxW=' + maxW + ' width=' + afterNarrow);
+            }
+
+            thumb.value = '300';
+            thumb.dispatchEvent(new Event('input', { bubbles: true }));
+            window.setTimeout(function () {
+              var afterWide = card.getBoundingClientRect().width;
+              if (Math.abs(afterWide - 300) < 2) {
+                pass('cert thumb width live → 300px (' + afterWide.toFixed(1) + ')');
+              } else {
+                fail('wide thumb width=' + afterWide);
+              }
+
+              // Demo art present
+              var demo = examineeActive.querySelector('.aicc-cert-gallery__demo');
+              if (demo && demo.tagName.toLowerCase() === 'svg') {
+                pass('sample certificate SVG present (not blank grey)');
+              } else {
+                fail('missing demo certificate artwork');
+              }
+
+              // Enable/disable gallery
+              var enabled = document.getElementById('ap_dash_certs_enabled');
+              enabled.checked = false;
+              enabled.dispatchEvent(new Event('change', { bubbles: true }));
+              window.setTimeout(function () {
+                var gal = document.getElementById('pv-cert-gallery-examinee');
+                var hidden = window.getComputedStyle(gal).display === 'none';
+                if (hidden) {
+                  pass('certs gallery hides when disabled');
+                } else {
+                  fail('gallery still visible when disabled');
+                }
+                enabled.checked = true;
+                enabled.dispatchEvent(new Event('change', { bubbles: true }));
+
+                // 4) Motion replay
+                document.getElementById('tab-motion').click();
+                window.setTimeout(function () {
+                  var preview = document.getElementById('aicc-appearance-preview');
+                  document.getElementById('aicc-appearance-replay-motion').click();
+                  window.setTimeout(function () {
+                    if (preview.classList.contains('is-motion-replay')) {
+                      pass('replay button applies is-motion-replay');
+                    } else {
+                      fail('replay did not add is-motion-replay');
+                    }
+                    var motion = document.getElementById('ap_motion_ms');
+                    var cssMotion = getComputedStyle(preview).getPropertyValue('--aicc-motion').trim();
+                    if (cssMotion === '320ms') {
+                      pass('preview uses --aicc-motion=320ms');
+                    } else {
+                      fail('--aicc-motion=' + cssMotion);
+                    }
+                    motion.value = '600';
+                    motion.dispatchEvent(new Event('input', { bubbles: true }));
+                    window.setTimeout(function () {
+                      var afterMs = getComputedStyle(preview).getPropertyValue('--aicc-motion').trim();
+                      if (afterMs === '600ms' && preview.classList.contains('is-motion-replay')) {
+                        pass('motion duration change live-replays at 600ms');
+                      } else {
+                        fail('motion live fail ms=' + afterMs + ' replay=' + preview.classList.contains('is-motion-replay'));
+                      }
+                      var men = document.getElementById('ap_motion_enabled');
+                      men.checked = false;
+                      men.dispatchEvent(new Event('change', { bubbles: true }));
+                      window.setTimeout(function () {
+                        var off = getComputedStyle(preview).getPropertyValue('--aicc-motion').trim();
+                        if (off === '0ms') {
+                          pass('motion disable → --aicc-motion=0ms');
+                        } else {
+                          fail('motion still ' + off);
+                        }
+                        document.body.setAttribute('data-runtime-done', '1');
+                        document.body.setAttribute('data-runtime-fail', String(results.querySelectorAll('li.fail').length));
+                      }, 80);
+                    }, 80);
+                  }, 40);
+                }, 80);
+              }, 80);
+            }, 80);
+          }, 80);
+        }, 80);
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', function () { window.setTimeout(run, 200); });
+      } else {
+        window.setTimeout(run, 200);
+      }
+    })();
+  </script>
+</body>
+</html>

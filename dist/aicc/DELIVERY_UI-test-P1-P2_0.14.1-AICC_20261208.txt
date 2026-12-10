@@ -1,0 +1,17 @@
+﻿AICC UI test delivery — Appearance admin UX (P1-P2 follow-up)
+=============================================================
+Date: 2026-12-08
+Version: 0.14.1-AICC (2026120811)
+Branch: feature/aicc-dashboard-ui-preview
+
+ZIP:
+  dist/aicc/local_tm_certification_AICC_UI-test-P1-P2_v0.14.1-AICC_20261208.zip
+SHA-256:
+  a689fb8e9b7a2428bfea0054daf7b2c1424fafa5da57b41f3e137e55dad67195
+
+Scope:
+  Appearance admin UX only (font dropdowns, tabs, sticky dual-pane preview,
+  role switcher, sticky actions, unsaved hint). No Phase 3. No business logic change.
+
+Prior ZIPs (0.14.0 / V2) retained; not overwritten.
+Do NOT merge to aicc/main. Do NOT create release tag.

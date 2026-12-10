@@ -1,0 +1,16 @@
+AICC UI test delivery — Phase 4 ops pages
+=========================================
+Date: 2026-12-08
+Version: 0.16.0-AICC (2026120813)
+Branch: feature/aicc-dashboard-ui-preview
+Commit: e8c513047b3d00e366818348ba3be5f745c295e1
+P3 acceptance retained: 0.15.0-AICC / 8ae3110
+
+ZIP:
+  dist/aicc/local_tm_certification_AICC_UI-test-P4_v0.16.0-AICC_20261208.zip
+SHA-256:
+  7cb614c6c29e1e235a65ccfeed79ab2b5df6e6b3373392ac1d4aaba39048a6c9
+
+Scope: U03, U07-U09, U13-U20 (12 inventory items / 10 PHP pages).
+Static regression: tools/aicc_p4_ui_static_regression.php (79 pass).
+No Phase 5. No merge to aicc/main. Prior ZIPs not overwritten.

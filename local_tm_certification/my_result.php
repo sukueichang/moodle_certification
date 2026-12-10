@@ -1,6 +1,6 @@
-<?php
+﻿<?php
 /**
- * Examinee view: own scores for a rostered session.
+ * Examinee view: own scores for a rostered session (U05).
  *
  * @package    local_tm_certification
  */
@@ -30,6 +30,7 @@ $PAGE->set_url(new moodle_url('/local/tm_certification/my_result.php', ['session
 $PAGE->set_pagelayout('standard');
 $PAGE->set_title(get_string('result_page_title', 'local_tm_certification'));
 $PAGE->set_heading(get_string('result_page_title', 'local_tm_certification'));
+dashboard_helper::prepare_shell_page();
 
 $session = session_manager::get_session($sessionid);
 $enrol = $DB->get_record_select(
@@ -128,80 +129,89 @@ if ($passed) {
 }
 
 echo $OUTPUT->header();
-echo html_writer::start_div('tm-cert-dash tm-cert-result-page');
+echo dashboard_helper::open_shell(
+    get_string('result_page_title', 'local_tm_certification'),
+    format_string($session->name),
+    'home'
+);
 
-// --- Session summary card ---
-echo html_writer::start_div('tm-cert-result-card');
-echo html_writer::start_div('tm-cert-result-card-head');
-echo html_writer::div(get_string('result_section_session', 'local_tm_certification'), 'tm-cert-result-eyebrow');
-echo html_writer::start_div('tm-cert-result-title-row');
-echo html_writer::tag('h2', format_string($session->name), ['class' => 'tm-cert-result-title']);
+// Session summary.
+echo html_writer::start_div('aicc-panel');
+echo html_writer::div(get_string('result_section_session', 'local_tm_certification'), 'aicc-panel__intro');
+echo html_writer::start_div('aicc-page-actions', ['style' => 'margin-bottom:10px']);
+echo html_writer::tag('h2', format_string($session->name), ['class' => 'aicc-panel__title', 'style' => 'margin:0;flex:1']);
 echo dashboard_helper::render_pill([
     'label' => $statuslabel,
     'mod' => session_manager::is_ended($session) ? 'dim' : 'ok',
 ]);
 echo html_writer::end_div();
-echo html_writer::end_div();
 
-echo html_writer::start_div('tm-cert-result-meta');
+echo html_writer::start_div('aicc-meta-grid');
 $metaitems = [
-    [get_string('result_meta_level', 'local_tm_certification'), s($levellabel)],
-    [get_string('result_meta_when', 'local_tm_certification'), s($when)],
+    [get_string('result_meta_level', 'local_tm_certification'), $levellabel],
+    [get_string('result_meta_when', 'local_tm_certification'), $when],
 ];
 if ($venue !== '') {
-    $metaitems[] = [get_string('result_meta_venue', 'local_tm_certification'), s($venue)];
+    $metaitems[] = [get_string('result_meta_venue', 'local_tm_certification'), $venue];
 }
 if ($instructorname !== '') {
-    $metaitems[] = [
-        get_string('result_meta_instructor', 'local_tm_certification'),
-        s($instructorname),
-    ];
+    $metaitems[] = [get_string('result_meta_instructor', 'local_tm_certification'), $instructorname];
 }
-foreach ($metaitems as [$mlabel, $mvalue]) {
-    echo html_writer::start_div('tm-cert-result-meta-item');
-    echo html_writer::div($mlabel, 'tm-cert-result-meta-label');
-    echo html_writer::div($mvalue, 'tm-cert-result-meta-value');
+foreach ($metaitems as $pair) {
+    echo html_writer::start_div('aicc-meta-item');
+    echo html_writer::div(s($pair[0]), 'aicc-meta-item__label');
+    echo html_writer::div(s($pair[1]), 'aicc-meta-item__value');
     echo html_writer::end_div();
 }
 echo html_writer::end_div();
 echo html_writer::end_div();
 
-// --- Scores ---
-echo html_writer::start_div('tm-cert-result-card');
-echo html_writer::div(get_string('result_section_scores', 'local_tm_certification'), 'tm-cert-result-eyebrow');
-echo html_writer::start_div('tm-cert-score-stack');
+// Scores.
+echo html_writer::start_div('aicc-panel');
+echo html_writer::tag('h2', get_string('result_section_scores', 'local_tm_certification'), [
+    'class' => 'aicc-panel__title',
+]);
+if (empty($components)) {
+    echo dashboard_helper::render_empty_state(get_string('result_overall_pending', 'local_tm_certification'));
+}
+echo html_writer::start_div('aicc-score-stack');
 foreach ($scorerows as $row) {
     $item = $row[0];
     $detail = $row[1];
     $mod = $row[2];
     $emphasize = !empty($row[3]);
-    $cls = 'tm-cert-score-row' . ($emphasize ? ' tm-cert-score-row-overall' : '');
+    $cls = 'aicc-score-row' . ($emphasize ? ' aicc-score-row--overall' : '');
     echo html_writer::start_div($cls);
-    echo html_writer::div(s($item), 'tm-cert-score-label');
+    echo html_writer::div(s($item), 'aicc-score-row__label');
     echo html_writer::div(
         dashboard_helper::render_pill(['label' => $detail, 'mod' => $mod]),
-        'tm-cert-score-value'
+        'aicc-score-row__value'
     );
     echo html_writer::end_div();
 }
 echo html_writer::end_div();
 echo html_writer::end_div();
 
-// --- Actions: one primary (download when passed), secondary back ---
-echo html_writer::start_div('tm-cert-result-actions');
+// Actions.
+echo html_writer::start_div('aicc-page-actions');
 if ($certdownloadurl) {
     echo html_writer::link(
         $certdownloadurl,
         get_string('result_download_cert', 'local_tm_certification'),
-        ['class' => 'btn btn-primary']
+        ['class' => 'aicc-btn aicc-btn--primary']
     );
 }
 echo html_writer::link(
-    new moodle_url('/local/tm_certification/index.php'),
+    dashboard_helper::dashboard_landing_url(),
     get_string('result_back', 'local_tm_certification'),
-    ['class' => 'btn btn-secondary']
+    ['class' => 'aicc-btn aicc-btn--ghost']
+);
+echo html_writer::link(
+    new moodle_url('/local/tm_certification/my_certificates.php'),
+    get_string('nav_my_certificates', 'local_tm_certification'),
+    ['class' => 'aicc-btn aicc-btn--ghost']
 );
 echo html_writer::end_div();
 
-echo html_writer::end_div();
+echo dashboard_helper::close_shell();
 echo $OUTPUT->footer();

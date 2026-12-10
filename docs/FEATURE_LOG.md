@@ -1,6 +1,186 @@
 ﻿# FEATURE_LOG — 檢定外掛
 
+## 已結案（AICC 正式驗收通過）
+
+### 2026-12-10 — AICC 資料遷移完整系列（0.22.0-AICC → 0.22.1-AICC → 0.22.2-AICC）**【已結案・Tag `aicc-v0.22.2`】**
+
+- **正式版本**：`0.22.2-AICC`（`2026121002`），合併至 `aicc/main`，正式標籤 `aicc-v0.22.2`。
+- **交付包**：`dist/aicc/local_tm_certification_AICC_v0.22.2.zip`（`3,652,403` bytes，SHA-256 `d13f4174e86403861c7417781007eea27f926239a5ec0aee24163c755f7c7113`）。
+- **完整演進歷程**：
+  - **`0.22.0-AICC`（`2026120920`，`feature/aicc-migration-import` @ `0054dd2`）**：建立 Site B 遷移匯入主架構（`archive_store`、`package_validator`、`context_matcher`、`preview_engine`、`importer`、`importer_quiz_gac`、`restorer`、`admin/migration_import.php`）、三張追蹤稽核表（`mig_imp`/`mig_map`/`mig_trk`）、Group 1–5 原子交易、加密封存與安全還原。
+  - **`0.22.1-AICC`（`2026121001`，`feature/aicc-migration-0.22.1` @ `99ae30e`）**：新增 Grade Item 顯式授權略過（綁定來源站台＋Package ID，解決 `#1163` 四筆成績）、前後端衝突安全閘門、考生編號 5 類衝突細分、6 欄一致報表、Admin 已刪除帳號殘存資料安全清理（`local_tm_cert_orphan_log`、原生 `quiz_delete_attempt()` 清理 `userid 6614`/Attempt `11293` 釋放考生編號 `115475`）、帳號刪除生命週期預防（`pre_user_delete`＋`user_deleted`＋`remove_from_roster`）；於 AICC 正式站完成批次 #1 首次正式匯入。
+  - **`0.22.2-AICC`（`2026121002`，`feature/aicc-migration-0.22.2` @ `8487195`）**：獨立遷移 `attendance_sessions`（Group 2b，支援 0 學員／0 點名／歷史 `#809` 與未來 `#808`、5 元組防誤合併、1x 頂層略過統計）、建立 `source_attsessid → target_attsessid` 映射並補回批次 #1 缺失之 `local_tm_cert_sessions.attendancesessid`（不覆蓋既有關聯、異常關聯衝突阻擋）、預覽／匯入共用 15 組 `canonical_hash`（修正 `enrols` 等全實體一致化）。
+- **Owner 實機驗收結果（2026-12-10 PASS）**：`0.22.2-AICC` 安裝成功、原 ZIP（`mig_20261210_012407_d98642df`）批次 #2 補匯入成功、`#808`/`#809` 補建成功、3 筆檢定場次關聯補正成功、CLI 抽查 10/10 `LINKED OK`、預覽與實跑統計一致、前台 Attendance／點名／出席型術科分項正常、重複匯入防重通過、安全還原檢查通過（未實際還原）、批次 #1 與 #2 資料完整保留。
+- **Site A 隔離紀錄**：Site A 匯出版本 `0.12.12`（`2026120920`）獨立保存於 `feature/site-a-migration-export` 分支與 `dist/aicc/local_tm_certification_SiteA_v0.12.12.zip`（SHA-256 `e26d24e1dd847e24c76bd59388757b3e2dd501cc0bfa57869b522a01a581c71a`），與 `aicc/main` 及 `master` 完全隔離。
+
+## 進行中
+
+### 2026-12-09 — AICC Design System 動畫一致性（0.21.5-AICC）**【進行中・未結案】**
+
+- 實際 Dashboard 與 Admin 預覽共用 `.aicc-motion-play` + `aicc-enter-rise`（KPI／證書卡片）。
+- 硬編碼 150–200ms 轉場改為 `--aicc-motion`；預設 280ms（保留已儲存設定）。
+- 登入頁獨立 `login_motion_enabled`；Modal 淡入／卡片進場保留。
+- `prefers-reduced-motion` → `--aicc-motion: 0ms` 並停用進場動畫。
+- **版本：** `0.21.5-AICC`（`2026120915`）。不合併 aicc/main、不建正式 Tag。
+
+### 2026-12-09 — AICC Phase 9 UI/UX 收斂＋正式命名 ZIP（0.21.4-AICC）**【進行中・未結案】**
+
+- 登入頁「查詢我的帳號／忘記密碼」按鈕樣式統一（button／anchor）。
+- Appearance 移除「開啟儀表板」；保留套用／重置／復原／dirty。
+- 我的證書即時預覽：縮圖寬度、啟停、示範證書、切分頁自動學員預覽。
+- 動畫即時預覽＋「重播動畫」；與 `--aicc-motion` 共用參數。
+- 正式 ZIP：`local_tm_certification_AICC_v0.21.4.zip`；清理舊開發 ZIP，暫留 Login-Rollback。
+- **版本：** `0.21.4-AICC`（`2026120914`）。不合併 aicc/main、不建正式 Tag、不宣告結案。
+
+### 2026-12-09 — AICC Phase 9 忘記密碼獨立＋語系 Session 同步（0.21.3-AICC）**【進行中・未結案】**
+
+- 「查詢我的帳號」仍受 U22；「忘記密碼」改連 Moodle `/login/forgot_password.php`，U22 關閉時仍顯示。
+- 登入語系改以 Moodle `$SESSION->lang`；`complete_user_login` 後重套用（對齊 core 會 unset SESSION->lang 的行為）；不寫 user.lang。
+- **版本：** `0.21.3-AICC`（`2026120913`）。Phase 9 未結案。
+
+### 2026-12-09 — AICC Phase 9 預覽／語言／帳號查詢閘（0.21.2-AICC）**【進行中・未結案】**
+
+- 根因：登入預覽容器 inline `display:none` 蓋過 CSS → 右側只剩說明文字。
+- 修正預覽顯示（`!important`＋清 inline）；登入預設 `zh_tw`（session 保留手動 English）；U22 未啟用則不顯示查詢／忘記密碼入口。
+- **版本：** `0.21.2-AICC`（`2026120912`）。覆寫 Login-RC。Phase 9 未結案。
+
+### 2026-12-09 — AICC Phase 9 登入 UI／外觀修正（0.21.1-AICC）**【進行中・未結案】**
+
+- Owner 初驗：接管成功；全螢幕／手機／Appearance／即時預覽未過。
+- 獨立 HTML 全螢幕登入殼（無 Moodle chrome）；密碼顯示切換；語系僅「繁體中文／English」。
+- Appearance 登入分頁：Logo／背景 File API、漸層、遮罩、登入框、頁尾；右側切換登入預覽＋桌面／平板／手機。
+- 登入設定與 Dashboard 版面隔離；Admin 文案精簡。
+- **版本：** `0.21.1-AICC`（`2026120911`）。覆寫 Login-RC；保留 UI-test-RC／Rollback。不宣告 Phase 9 結案。
+
+### 2026-12-09 — AICC Phase 9 自訂登入頁（0.21.0-AICC）
+
+- 分支 `feature/aicc-login-phase9`；還原點 tag `aicc-pre-phase9-0.20.0`。
+- 外掛 `login.php` + `login_page_manager`（`alternateloginurl`，預設關）；沿用 `api/v1` 查詢／CAPTCHA／reset。
+- Appearance「登入頁」啟停＋頁尾／連結；CLI `emergency_restore_login.php`。
+- 交付 **Login-RC**／**Login-Rollback** 兩 ZIP（不覆蓋 UI-test-RC）。
+- 規格矩陣／PoC／安全／SOP：`docs/aicc/PHASE9_LOGIN_*.md`。
+- **版本：** `0.21.0-AICC`（`2026120910`）。不合併 aicc/main、不部正式站。
+
+### 2026-12-09 — AICC Dashboard 首頁／完整版整併（0.20.0-AICC）
+
+- Moodle 首頁注入完整儀表板（與原 index 同套 `render_dashboard_work`）；移除「完整儀表板」連結與內容區重複「我的證書」按鈕。
+- Sidebar「檢定儀表板」→ 網站首頁；`index.php` 相容轉址（無迴圈）；Header 等級／考生編號只呈現一次。
+- 證書縮圖納入統一儀表板；保留收合 onclick-only、角色權限與業務邏輯。
+- **版本：** `0.20.0-AICC`（`2026120902`）；覆寫 RC ZIP。不合併／不正式發布。
+
+### 2026-12-09 — AICC Phase 8 Hotfix：Ghostscript CLI 縮圖備援（0.19.1-AICC）
+
+- Owner VM：CentOS 8／PHP 7.2／無 Imagick／GS 9.25 於 `/bin/gs`。
+- 保留 Imagick；不可用時備援固定路徑 GS CLI（`-dSAFER`、timeout、暫存清理、15 MiB、失敗 TTL 快取）。
+- 不以「9.25 存在」判定安全；診斷讀 RPM RELEASE 並提示 CESA/RHSA。
+- CLI：`local/tm_certification/cli/diagnose_cert_thumbnails.php`（含 `--probe-pdf`／`--issueid`）。
+- **版本：** `0.19.1-AICC`（`2026120901`）；覆寫 RC ZIP。不改 VM／不安裝套件。
+
+### 2026-12-08 — AICC UI Phase 8「我的證書」儀表板展示（0.19.0-AICC）
+
+- 學員／講師儀表板：已核發證書卡片（等級＋核發日）；點擊→`my_certificates.php`；零張不渲染。
+- PDF 第一頁→JPEG 快取（File API `certificate_thumbnail`）；`pluginfile` 驗證所有權；不觸發核發；失敗不擋儀表板。
+- Appearance：展示區開關（預設開）＋縮圖寬度＋即時預覽；VM 需 Imagick+GS 時先報 Owner。
+- 盤點：`docs/aicc/PHASE8_CERT_GALLERY.md`。
+- **版本：** `0.19.0-AICC`（`2026120820`）；覆寫 `local_tm_certification_AICC_UI-test-RC.zip`。不合併、不正式發布。
+
+### 2026-12-08 — AICC RC Hotfix Sidebar toggle 重查（0.18.2-AICC）**【收合測試通過】**
+
+- 0.18.1 實機不通過；瀏覽器 harness 重查後改 **PHP 內嵌 onclick-only**（避免雙綁抵銷＋外檔快取）。
+- CSS `!important` 收合寬度；診斷：`AICC_DASH_SHELL.diagnose()`。
+- **版本：** `0.18.2-AICC`（`2026120819`）；覆寫 `local_tm_certification_AICC_UI-test-RC.zip`。
+
+### 2026-12-08 — AICC RC Hotfix Sidebar toggle（0.18.1-AICC）**【實機不通過→由 0.18.2 取代】**
+
+- 當時改 document 委派；Owner 實機仍失敗，見 0.18.2。
+
+### 2026-12-08 — AICC UI Phase 6＋7 Settings Center／全站 RC（0.18.0-AICC）
+
+- P5 最終驗收已封存（`ACCEPTANCE_P5.md`）。
+- P6：U24–U29 設定中心／AICC 設定頁；與 Moodle native `admin_settingpage` **共用同一 config**；Appearance 納入 shell＋導覽。
+- P7：U01–U38 矩陣、全站 shell 覆蓋回歸、P4／P5 anti-regression、PENDING_SITE／HAT 清單。
+- 工具：`aicc_p6_settings_center_regression.php`、`aicc_p7_full_site_regression.php`。
+- **版本：** `0.18.0-AICC`（`2026120817`）；ZIP `…P6-P7-RC…`。不合併 aicc/main。
+
+### 2026-12-08 — AICC P5 Hotfix U22 role_get_names（0.17.1-AICC）**【最終驗收含此版】**
+
+- 修正 `account_query.php`：`role_fix_names(null, true)` → `role_get_names($context, ROLENAME_ORIGINAL)`。
+- 根因自 0.13.2；非 P5 UI 引入。回歸：`tools/aicc_role_get_names_regression.php`。
+- **版本：** `0.17.1-AICC`（`2026120816`）。
+
+### 2026-12-08 — AICC UI Phase 5 Admin 管理工具（0.17.0-AICC）
+
+- U10–U12、U21–U23：考場／講師授權／筆試術科／舊帳遷移／帳號查詢／身分證補登 接入 App Shell。
+- Stepper／confirm panel／summary；維持隱私 ack／sesskey／權限；圖示字體防護延續。
+- 靜態回歸 `tools/aicc_p5_ui_static_regression.php`＋icon font 回歸。
+- **不開** Phase 6；**版本：** `0.17.0-AICC`（`2026120815`）。
+
+### 2026-12-08 — AICC P4 Hotfix 圖示字體（0.16.1-AICC）**【最終驗收含此版】**
+
+- 移除 `.aicc-shell * { font-family }`；DS 恢復 `.fa`／`.icon` 之 Font Awesome stack。
+- 外觀切換文字字體不再污染 Moodle 原生圖示；見 BUG-20261208-AICC-02。
+- **版本：** `0.16.1-AICC`（`2026120814`）；ZIP `…_UI-test-P4-Hotfix_…`。
+
+### 2026-12-08 — AICC UI Phase 4 講師／營運介面（0.16.0→0.16.1-AICC）**【人工驗收通過】**
+
+- U03、U07–U09、U13–U20 接入 App Shell；最終驗收含圖示 Hotfix。見 `ACCEPTANCE_P4.md`。
+- **版本：** `0.16.1-AICC`（`2026120814`）。
+
+### 2026-12-08 — AICC UI Phase 3 學員介面（0.15.0-AICC）**【人工驗收通過】**
+
+- U04–U06 接入共用 App Shell／DS；見 `docs/aicc/ACCEPTANCE_P3.md`。
+- **版本：** `0.15.0-AICC`（`2026120812`）；ZIP 保留。
+
+### 2026-12-08 — AICC 外觀後台 UX（0.14.1-AICC）**【人工驗收通過】**
+
+- 字體改下拉（僅站內部署字體）；字級／字重／圓角／Sidebar／轉場改 Slider＋數字雙向同步。
+- 雙欄 40/60、Tab 分類、sticky 預覽、三角色切換、固定操作列＋未儲存提示。
+- **僅** `admin/appearance.php` 與其 CSS／JS；不開 Phase 3。
+- **版本：** `0.14.1-AICC`（`2026120811`）。
+
+### 2026-12-08 — AICC UI Phase 1＋2（0.14.0→0.14.1-AICC）**【人工驗收通過】**
+
+- **P1：** 共用 Design System（tokens／元件／站內 WOFF2）、統一 CSS 來源、Dashboard 雙入口接入。
+- **P2：** Admin「外觀與設計系統」後台（即時預覽／套用／原廠／復原／sanitize）；單一 JSON 全角色共用。
+- **驗收：** Owner 確認 `0.14.1-AICC`／`fddc782`；紀錄見 `docs/aicc/ACCEPTANCE_P1_P2.md`。
+- **隔離：** 分支 `feature/aicc-dashboard-ui-preview`；ZIP 保留；不併 `aicc/main`。
+
+### 2026-12-08 — AICC 全站 UI/UX 盤點（僅文件）
+
+- Owner 接受 Dashboard V2 為設計基準；產出 `docs/aicc/UI_UX_INVENTORY.md`（20 外掛頁＋子介面／DS／分期／Grok 邊界）。
+- **不改**其他頁 UI／業務邏輯；不併 `aicc/main`；基準 commit／V2 ZIP 留在 `feature/aicc-dashboard-ui-preview`。
+
+### 2026-12-08 — AICC Dashboard UI Preview V2（0.13.8-AICC）
+
+- **範圍：** 僅 Dashboard（Moodle 首頁嵌入＋完整 `index.php`）；配色／工業風／字體族沿用 V1。
+- **V2：** 放大標題／KPI；Sidebar 圖示＋分組＋平滑收合；KPI／場次卡／按鈕／空狀態去 Moodle 感；強化 TM 藍綠；對比／留白／hover。
+- **關聯：** 首頁嵌入 `lib.php` → `dashboard_helper::render_home_panel()`；完整頁 `index.php`；共用 `render_shell_nav()`／`styles_dashboard.css`。
+- **隔離：** 分支 `feature/aicc-dashboard-ui-preview`；ZIP 標 V2；不併 `aicc/main`。
+- **版本／狀態：** `0.13.8-AICC`（`2026120803`）；待 Owner 預覽。
+
+### 2026-12-08 — AICC Dashboard UI Preview V1（0.13.5→0.13.7-AICC）
+
+- V1 工業殼＋首頁嵌入同殼＋CSS 強制載入；歷史 commit 保留（`e9bf3a7`…`532e7a9`）。
+
 ## 規劃中（規格已鎖定）
+
+### 2026-12-08 — API Contract Approved + 測站安裝就緒（僅文件）
+
+- Grok 確認契約 v1.0.0／外掛 0.13.4-AICC；Theme 0.2.2 已切正式 Adapter。
+- 契約標 **Approved（2026-12-08）**；現有 ZIP 與契約一致，**不重打包**。
+- 測站外掛仍 0.12.11 → Owner 安裝 `dist/aicc/…0.13.4…zip` 後進行 C8／G7。
+
+### 2026-12-08 — Owner 確認補充規格 #36（方案 A，僅文件）
+
+- Email 查詢最多 50 筆；達標時前端提示可能未完整；不提高上限、不分頁。
+- 正式補充原規格 #2；契約 §4.3／`GROK_CONTRACT_DELTA`／追蹤矩陣已更新；移除 DECISION_NEEDED。
+- 契約仍 **PROPOSED**（待 Grok）；無程式／升版／ZIP。
+
+### 2026-12-08 — AICC API 契約對齊 Grok Mock（僅文件）
+
+- 以 Cursor `API_INTERFACE_CONTRACT.md`（v1.0.0／0.13.4-AICC）為準；新增 `GROK_CONTRACT_DELTA.md`。
+- §4.3 初稿釐清 #2 與 LIMIT 50（後由 #36 方案 A 定案）。
+- 契約仍 **PROPOSED**；無外掛升版、無重新打包。
 
 ### 2026-12-07 — AICC P1 RC2 契約交叉審查修正（0.13.4-AICC）
 

@@ -1,0 +1,33 @@
+AICC UI test delivery — Phase 6 + Phase 7 Release Candidate
+===========================================================
+Date: 2026-12-08
+Version: 0.18.0-AICC (2026120817)
+Branch: feature/aicc-dashboard-ui-preview
+Commit: 9431bcfb898e248dbd5a310d5551199ef4faf30f
+Parent P5 final: 0.17.1-AICC / 60de2f8
+
+ZIP:
+  dist/aicc/local_tm_certification_AICC_UI-test-P6-P7-RC_v0.18.0-AICC_20261208.zip
+SHA-256:
+  36e2d7350cb5e34b2ced5ec4840cf7af65965566a57d98d7b0a66499f864660c
+
+Phase 6: U24-U29 Settings Center (AICC shells + Moodle native shared config)
+Phase 7: U01-U38 matrix, full-site engineering regression, PENDING_SITE + HAT
+
+Docs (docs/aicc/):
+  PHASE_0_7_PROGRESS_MATRIX.md
+  U01_U38_SPEC_TRACEABILITY.md
+  TEST_EVIDENCE_P6_P7.md
+  PENDING_SITE_P6_P7.md
+  HUMAN_ACCEPTANCE_TEST_P6_P7.md
+  ACCEPTANCE_P5.md (archived)
+
+Regression:
+  aicc_p7_full_site_regression.php (72 pass; nests P4/P5/P6 + shell coverage)
+  aicc_p6_settings_center_regression.php (77 pass)
+
+Policy:
+  No Moodle core / Grok Theme changes.
+  No merge to aicc/main until Owner final HAT.
+  No formal release tag / prod deploy.
+  Historical ZIPs retained (not overwritten).

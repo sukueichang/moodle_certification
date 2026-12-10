@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Phase 9 — Appearance login preview runtime test</title>
+  <link rel="stylesheet" href="../local_tm_certification/styles/fonts.css" />
+  <link rel="stylesheet" href="../local_tm_certification/styles/design_system.css" />
+  <link rel="stylesheet" href="../local_tm_certification/styles/appearance_admin.css" />
+  <link rel="stylesheet" href="../local_tm_certification/styles/login.css" />
+  <style>
+    body { margin: 16px; font-family: "Noto Sans TC", sans-serif; background: #e4eaee; }
+    #results { background: #fff; border: 1px solid #c2d0d7; border-radius: 8px; padding: 12px; margin-bottom: 16px; }
+    #results li.pass { color: #1b6b2a; }
+    #results li.fail { color: #a12020; font-weight: 700; }
+    .layout { display: grid; grid-template-columns: 280px 1fr; gap: 16px; }
+    .pane { background: #fff; border: 1px solid #c2d0d7; border-radius: 10px; padding: 12px; }
+  </style>
+</head>
+<body>
+  <h1>Appearance login preview — runtime test</h1>
+  <ol id="results"></ol>
+
+  <div class="layout">
+    <div class="pane">
+      <div class="aicc-appearance-tabs" role="tablist">
+        <button type="button" class="aicc-appearance-tab is-active" data-tab="brand" role="tab">品牌</button>
+        <button type="button" class="aicc-appearance-tab" data-tab="login" role="tab" id="tab-login">登入頁</button>
+      </div>
+      <form id="aicc-appearance-form">
+        <div class="aicc-appearance-tabpanel is-active" data-tabpanel="brand">品牌設定（儀表板預覽）
+          <input type="hidden" id="ap_brand_mark" name="brand_mark" value="AICC" />
+          <input type="hidden" id="ap_brand_sub" name="brand_sub" value="SUB" />
+          <input type="hidden" id="ap_brand_eyebrow" name="brand_eyebrow" value="EYE" />
+        </div>
+        <div class="aicc-appearance-tabpanel" data-tabpanel="login" id="panel-login">
+          <label>登入頁標題 <input id="ap_login_brand_mark" name="login_brand_mark" value="AICC-RT" /></label>
+          <label>遮罩 <input id="ap_login_bg_overlay" name="login_bg_overlay" type="range" min="0" max="80" value="30" /></label>
+          <input type="hidden" id="ap_login_bg_color" name="login_bg_color" value="#0b1c24" />
+          <input type="hidden" id="ap_login_bg_gradient_to" name="login_bg_gradient_to" value="#0a7a9c" />
+          <input type="hidden" id="ap_login_card_width" name="login_card_width" value="400" />
+          <input type="hidden" id="ap_login_card_radius" name="login_card_radius" value="12" />
+          <input type="hidden" id="ap_login_card_shadow" name="login_card_shadow" value="medium" />
+          <input type="hidden" id="ap_login_card_bg" name="login_card_bg" value="#ffffff" />
+          <input type="hidden" id="ap_login_card_align" name="login_card_align" value="center" />
+          <input type="hidden" id="ap_login_logo_height" name="login_logo_height" value="72" />
+          <input type="hidden" id="ap_login_bg_size" name="login_bg_size" value="cover" />
+          <input type="hidden" id="ap_login_bg_position" name="login_bg_position" value="center" />
+          <input type="checkbox" id="ap_login_motion_enabled" name="login_motion_enabled" value="1" checked />
+          <input type="hidden" id="ap_color_primary" name="color_primary" value="#005f7e" />
+          <input type="hidden" id="ap_color_primary_mid" name="color_primary_mid" value="#0a7a9c" />
+          <input type="hidden" id="ap_color_accent" name="color_accent" value="#74b42a" />
+          <input type="hidden" id="ap_color_ink" name="color_ink" value="#102028" />
+          <input type="hidden" id="ap_color_muted" name="color_muted" value="#4f646e" />
+          <input type="hidden" id="ap_font_size_base" name="font_size_base" value="16" />
+          <input type="hidden" id="ap_font_weight_body" name="font_weight_body" value="400" />
+          <input type="hidden" id="ap_font_weight_bold" name="font_weight_bold" value="700" />
+          <input type="hidden" id="ap_motion_ms" name="motion_ms" value="320" />
+          <input type="hidden" id="ap_login_footer_text" name="login_footer_text" value="" />
+          <input type="hidden" id="ap_login_logo_dataurl" name="login_logo_dataurl" value="" />
+          <input type="hidden" id="ap_login_bg_dataurl" name="login_bg_dataurl" value="" />
+          <input type="hidden" id="ap_sidebar_width" name="sidebar_width" value="248" />
+          <input type="hidden" id="ap_radius" name="radius" value="10" />
+          <input type="hidden" id="ap_shadow" name="shadow" value="medium" />
+          <input type="hidden" id="ap_density" name="density" value="comfortable" />
+          <input type="hidden" id="ap_content_max_width" name="content_max_width" value="0" />
+          <input type="checkbox" id="ap_motion_enabled" name="motion_enabled" value="1" checked />
+          <input type="checkbox" id="ap_dash_certs_enabled" name="dash_certs_enabled" value="1" checked />
+          <input type="hidden" id="ap_dash_certs_thumb_width" name="dash_certs_thumb_width" value="220" />
+          <input type="hidden" id="ap_font_zh" name="font_zh" value="Noto Sans TC" />
+          <input type="hidden" id="ap_font_en" name="font_en" value="Geist" />
+          <input type="hidden" id="ap_font_num" name="font_num" value="Geist" />
+          <input type="hidden" id="ap_font_mono" name="font_mono" value="Geist Mono" />
+          <input type="hidden" id="ap_color_frame" name="color_frame" value="#0b1c24" />
+          <input type="hidden" id="ap_color_work" name="color_work" value="#e4eaee" />
+        </div>
+      </form>
+    </div>
+
+    <div class="pane aicc-appearance-preview-mode is-dash" id="aicc-appearance-preview-mode">
+      <div id="aicc-appearance-role-switch" class="aicc-appearance-role-switch">
+        <button type="button" class="aicc-appearance-role-btn is-active" data-preview-role="manage">管理</button>
+      </div>
+      <div id="aicc-appearance-device-switch" class="aicc-appearance-role-switch">
+        <button type="button" class="aicc-appearance-role-btn is-active" data-preview-device="desktop">桌面</button>
+        <button type="button" class="aicc-appearance-role-btn" data-preview-device="tablet">平板</button>
+        <button type="button" class="aicc-appearance-role-btn" data-preview-device="phone" id="btn-phone">手機</button>
+      </div>
+      <div id="aicc-appearance-preview-hint-dash" class="aicc-alert aicc-alert--info">儀表板預覽說明</div>
+      <div id="aicc-appearance-preview-hint-login" class="aicc-alert aicc-alert--info">登入預覽說明</div>
+      <div id="aicc-appearance-login-preview-wrap">
+        <div class="aicc-appearance-login-frame" id="aicc-appearance-login-frame" data-device="desktop">
+          <div id="aicc-login-preview-root" class="aicc-login aicc-scope aicc-login--preview aicc-login--align-center"
+               style="--aicc-login-overlay:0.45;--aicc-login-card-w:400px;--aicc-login-bg-gradient:linear-gradient(145deg,#0b1c24,#0a7a9c);">
+            <div class="aicc-login__lang"><span class="aicc-login__lang-link is-active">繁體中文</span><span class="aicc-login__lang-link">English</span></div>
+            <div class="aicc-login__viewport">
+              <div class="aicc-login__stage">
+                <div class="aicc-login__brand">
+                  <div class="aicc-login__mark">AICC</div>
+                  <div class="aicc-login__sub">SUB</div>
+                  <div class="aicc-login__eyebrow">EYE</div>
+                </div>
+                <div class="aicc-login__card">
+                  <h1 class="aicc-login__title">登入</h1>
+                  <div class="aicc-login__field"><label>帳號</label><input class="aicc-login__input" readonly /></div>
+                  <button type="button" class="aicc-btn aicc-btn--primary aicc-login__submit" disabled>登入</button>
+                </div>
+              </div>
+              <footer class="aicc-login__footer"><div class="aicc-login__footer-text">footer</div></footer>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="aicc-appearance-preview" class="aicc-shell aicc-appearance-preview" style="min-height:120px;background:#0b1c24;color:#fff;padding:12px;">
+        Dashboard preview stub
+      </div>
+    </div>
+  </div>
+
+  <div id="aicc-appearance-admin" data-font-catalog="{}" data-saved="{}" style="display:none"></div>
+
+  <script src="../local_tm_certification/javascript/appearance_admin.js"></script>
+  <script>
+    (function () {
+      var out = document.getElementById('results');
+      function assert(name, ok, detail) {
+        var li = document.createElement('li');
+        li.className = ok ? 'pass' : 'fail';
+        li.textContent = (ok ? 'PASS' : 'FAIL') + ' — ' + name + (detail ? ' (' + detail + ')' : '');
+        out.appendChild(li);
+        return ok;
+      }
+      function vis(el) {
+        if (!el) return 'missing';
+        var cs = getComputedStyle(el);
+        return cs.display + '/' + cs.visibility;
+      }
+      function run() {
+        var host = document.getElementById('aicc-appearance-preview-mode');
+        var wrap = document.getElementById('aicc-appearance-login-preview-wrap');
+        var dash = document.getElementById('aicc-appearance-preview');
+        var hintL = document.getElementById('aicc-appearance-preview-hint-login');
+        var devices = document.getElementById('aicc-appearance-device-switch');
+        var frame = document.getElementById('aicc-appearance-login-frame');
+        var mark = document.querySelector('#aicc-login-preview-root .aicc-login__mark');
+
+        // Initial dash mode
+        assert('dash mode hides login wrap', getComputedStyle(wrap).display === 'none', vis(wrap));
+        assert('dash mode shows dashboard preview', getComputedStyle(dash).display !== 'none', vis(dash));
+
+        // Click login tab (same path as production JS)
+        document.getElementById('tab-login').click();
+
+        setTimeout(function () {
+          assert('login mode class on host', host.classList.contains('is-login') && !host.classList.contains('is-dash'));
+          assert('login wrap visible after tab click', getComputedStyle(wrap).display !== 'none', vis(wrap));
+          assert('dashboard preview hidden', getComputedStyle(dash).display === 'none', vis(dash));
+          assert('login hint visible', getComputedStyle(hintL).display !== 'none', vis(hintL));
+          assert('device switch visible', getComputedStyle(devices).display !== 'none', vis(devices));
+          assert('preview root has content', !!mark && mark.offsetParent !== null);
+
+          // Live reflect
+          document.getElementById('ap_login_brand_mark').value = 'RUNTIME';
+          document.getElementById('ap_login_brand_mark').dispatchEvent(new Event('input', { bubbles: true }));
+          setTimeout(function () {
+            assert('brand mark live update', mark.textContent === 'RUNTIME', mark.textContent);
+
+            document.getElementById('btn-phone').click();
+            assert('phone device attr', frame.getAttribute('data-device') === 'phone');
+            assert('phone frame height applied', getComputedStyle(frame).height !== '0px', getComputedStyle(frame).height);
+
+            var fails = out.querySelectorAll('li.fail').length;
+            document.title = (fails ? 'FAIL:' + fails : 'PASS') + ' preview runtime';
+          }, 50);
+        }, 30);
+      }
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', function () { setTimeout(run, 50); });
+      } else {
+        setTimeout(run, 50);
+      }
+    })();
+  </script>
+</body>
+</html>

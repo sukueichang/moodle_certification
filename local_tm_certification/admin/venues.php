@@ -10,8 +10,10 @@ require_once($CFG->libdir . '/formslib.php');
 require_once(__DIR__ . '/../classes/permissions_manager.php');
 require_once(__DIR__ . '/../classes/session_manager.php');
 require_once(__DIR__ . '/../classes/catalog_manager.php');
+require_once(__DIR__ . '/../classes/dashboard_helper.php');
 
 use local_tm_certification\catalog_manager;
+use local_tm_certification\dashboard_helper;
 use local_tm_certification\permissions_manager;
 use local_tm_certification\session_manager;
 
@@ -23,9 +25,10 @@ if (!permissions_manager::user_can_manage()) {
 $context = context_system::instance();
 $PAGE->set_context($context);
 $PAGE->set_url(new moodle_url('/local/tm_certification/admin/venues.php'));
-$PAGE->set_pagelayout('admin');
+$PAGE->set_pagelayout('standard');
 $PAGE->set_title(get_string('nav_venues', 'local_tm_certification'));
 $PAGE->set_heading(get_string('nav_venues', 'local_tm_certification'));
+dashboard_helper::prepare_shell_page();
 
 $deleteid = optional_param('deleteid', 0, PARAM_INT);
 if ($deleteid > 0 && confirm_sesskey()) {
@@ -93,10 +96,15 @@ $venues = catalog_manager::get_venues(null, false);
 $levels = session_manager::level_options();
 
 echo $OUTPUT->header();
-echo html_writer::tag('h3', get_string('venue_add', 'local_tm_certification'));
-$form->display();
+echo dashboard_helper::open_shell(get_string('nav_venues', 'local_tm_certification'), '', 'venues');
 
-echo html_writer::tag('h3', get_string('nav_venues', 'local_tm_certification'));
+echo html_writer::start_div('aicc-panel');
+echo html_writer::tag('h3', get_string('venue_add', 'local_tm_certification'), ['class' => 'aicc-panel__title']);
+$form->display();
+echo html_writer::end_div();
+
+echo html_writer::start_div('aicc-panel');
+echo html_writer::tag('h3', get_string('nav_venues', 'local_tm_certification'), ['class' => 'aicc-panel__title']);
 $table = new html_table();
 $table->head = [
     get_string('venue_code', 'local_tm_certification'),
@@ -114,14 +122,18 @@ foreach ($venues as $v) {
         s($levels[$v->certlevel] ?? $v->certlevel),
         !empty($v->passedat) ? userdate((int)$v->passedat, get_string('strftimedate', 'langconfig')) : '-',
         (int)$v->active ? get_string('yes') : get_string('no'),
-        html_writer::link(new moodle_url($PAGE->url, ['id' => $v->id]), get_string('edit')) . ' | '
-            . html_writer::link(new moodle_url($PAGE->url, ['deleteid' => $v->id, 'sesskey' => sesskey()]), get_string('delete')),
+        html_writer::link(new moodle_url($PAGE->url, ['id' => $v->id]), get_string('edit'),
+            ['class' => 'aicc-btn aicc-btn--ghost aicc-btn--sm']) . ' '
+            . html_writer::link(new moodle_url($PAGE->url, ['deleteid' => $v->id, 'sesskey' => sesskey()]),
+                get_string('delete'), ['class' => 'aicc-btn aicc-btn--warn aicc-btn--sm']),
     ];
 }
 if (empty($table->data)) {
-    echo html_writer::div(get_string('venue_empty', 'local_tm_certification'), 'alert alert-info');
+    echo dashboard_helper::render_empty_state(get_string('venue_empty', 'local_tm_certification'));
 } else {
-    echo html_writer::table($table);
+    echo dashboard_helper::render_data_table($table);
 }
+echo html_writer::end_div();
 
+echo dashboard_helper::close_shell();
 echo $OUTPUT->footer();

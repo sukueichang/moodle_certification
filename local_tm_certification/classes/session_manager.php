@@ -174,8 +174,12 @@ class session_manager {
     }
 
     public static function get_session(int $id): \stdClass {
-        global $DB;
-        $session = $DB->get_record('local_tm_cert_sessions', ['id' => $id], '*', MUST_EXIST);
+        global $DB, $USER;
+        $session = ($id > 0) ? $DB->get_record('local_tm_cert_sessions', ['id' => $id], '*', IGNORE_MISSING) : false;
+        if (!$session) {
+            error_log('local_tm_certification: session not found id=' . $id . ' userid=' . (int)($USER->id ?? 0));
+            throw new \moodle_exception('error_session_not_found', 'local_tm_certification');
+        }
         return self::sync_auto_end($session);
     }
 
@@ -298,7 +302,7 @@ class session_manager {
      */
     public static function reopen_session(int $id): void {
         global $DB;
-        $session = $DB->get_record('local_tm_cert_sessions', ['id' => $id], '*', MUST_EXIST);
+        $session = self::get_session($id);
         $record = new \stdClass();
         $record->id = $id;
         $record->status = self::STATUS_OPEN;

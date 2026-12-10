@@ -1,0 +1,16 @@
+AICC UI test delivery — Phase 5 admin tools
+===========================================
+Date: 2026-12-08
+Version: 0.17.0-AICC (2026120815)
+Branch: feature/aicc-dashboard-ui-preview
+Commit: 46ebd0437c2b7958678898275647e317594b45e2
+P4 final acceptance retained: 0.16.1-AICC / 7eac8f0
+
+ZIP:
+  dist/aicc/local_tm_certification_AICC_UI-test-P5_v0.17.0-AICC_20261208.zip
+SHA-256:
+  87cb932194d4943a15510e9f1e878db589cc5c552988095b55025181cfbdcd7a
+
+Scope: U10-U12, U21-U23.
+Regression: aicc_p5_ui_static_regression.php (62 pass) + icon font (17) + P4 suite (79).
+No Phase 6. No merge to aicc/main. Prior ZIPs not overwritten.

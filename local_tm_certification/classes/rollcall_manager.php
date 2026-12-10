@@ -174,7 +174,7 @@ class rollcall_manager {
      */
     public static function ensure_checkin_token(int $sessionid): string {
         global $DB;
-        $session = $DB->get_record('local_tm_cert_sessions', ['id' => $sessionid], 'id,checkintoken', MUST_EXIST);
+        $session = session_manager::get_session($sessionid);
         $token = trim((string)($session->checkintoken ?? ''));
         if ($token !== '') {
             return $token;

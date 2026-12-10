@@ -42,6 +42,7 @@ $PAGE->set_url(new moodle_url('/local/tm_certification/admin/roster.php', ['sess
 $PAGE->set_pagelayout('standard');
 $PAGE->set_title(get_string('session_roster', 'local_tm_certification'));
 $PAGE->set_heading(format_string($session->name));
+dashboard_helper::prepare_shell_page();
 
 $cancelid = optional_param('cancelid', 0, PARAM_INT);
 $confirmremove = optional_param('confirmremove', 0, PARAM_INT);
@@ -49,7 +50,7 @@ $action = optional_param('action', '', PARAM_ALPHANUMEXT);
 $canremove = $canmanage || $caninstruct;
 $rosterurl = new moodle_url('/local/tm_certification/admin/roster.php', ['sessionid' => $sessionid]);
 $enrolurl = new moodle_url('/local/tm_certification/admin/enrol.php', ['sessionid' => $sessionid]);
-$dashurl = new moodle_url('/local/tm_certification/index.php');
+$dashurl = dashboard_helper::dashboard_landing_url();
 $qrurl = new moodle_url('/local/tm_certification/admin/rollcall_qr.php', ['sessionid' => $sessionid]);
 $certbatchurl = new moodle_url('/local/tm_certification/admin/cert_batch.php', ['sessionid' => $sessionid]);
 
@@ -130,22 +131,29 @@ if ($cancelid && !$confirmremove && $canremove) {
         throw new moodle_exception('error_view_access_denied', 'local_tm_certification');
     }
     echo $OUTPUT->header();
-    echo html_writer::start_div('tm-cert-dash');
-    echo html_writer::tag('h3', get_string('enrol_remove_confirm_title', 'local_tm_certification'));
-    echo html_writer::tag('p', get_string('enrol_remove_user_line', 'local_tm_certification', (object)[
+    echo dashboard_helper::open_shell(
+        get_string('enrol_remove_confirm_title', 'local_tm_certification'),
+        format_string($session->name),
+        'sessions'
+    );
+    $confirmbody = html_writer::tag('p', s(get_string('enrol_remove_user_line', 'local_tm_certification', (object)[
         'name' => $assessment['fullname'],
         'username' => $assessment['username'],
         'email' => $assessment['email'],
-    ]));
+    ])));
     if (!empty($assessment['will_delete_user'])) {
-        echo $OUTPUT->notification(get_string('enrol_remove_will_delete', 'local_tm_certification'), 'warning');
+        $confirmbody .= dashboard_helper::render_alert(
+            get_string('enrol_remove_will_delete', 'local_tm_certification'), 'warn');
     } else {
-        echo $OUTPUT->notification(get_string('enrol_remove_keep_account', 'local_tm_certification'), 'info');
+        $confirmbody .= dashboard_helper::render_alert(
+            get_string('enrol_remove_keep_account', 'local_tm_certification'), 'info');
         if (!empty($assessment['will_release_candidate_id'])) {
-            echo $OUTPUT->notification(get_string('enrol_remove_will_release_id', 'local_tm_certification'), 'info');
+            $confirmbody .= dashboard_helper::render_alert(
+                get_string('enrol_remove_will_release_id', 'local_tm_certification'), 'info');
         }
         if (!empty($assessment['will_restore_password'])) {
-            echo $OUTPUT->notification(get_string('enrol_remove_will_restore_password', 'local_tm_certification'), 'info');
+            $confirmbody .= dashboard_helper::render_alert(
+                get_string('enrol_remove_will_restore_password', 'local_tm_certification'), 'info');
         }
     }
     $yesurl = new moodle_url('/local/tm_certification/admin/roster.php', [
@@ -154,13 +162,15 @@ if ($cancelid && !$confirmremove && $canremove) {
         'confirmremove' => 1,
         'sesskey' => sesskey(),
     ]);
-    echo html_writer::div(
-        html_writer::link($yesurl, get_string('enrol_remove_continue', 'local_tm_certification'), ['class' => 'btn btn-danger'])
-        . ' '
-        . html_writer::link($rosterurl, get_string('cancel'), ['class' => 'btn btn-secondary']),
-        'tm-cert-head-actions mt-3'
+    echo dashboard_helper::render_confirm_panel(
+        get_string('enrol_remove_confirm_title', 'local_tm_certification'),
+        $confirmbody,
+        $yesurl,
+        $rosterurl,
+        get_string('enrol_remove_continue', 'local_tm_certification'),
+        get_string('cancel')
     );
-    echo html_writer::end_div();
+    echo dashboard_helper::close_shell();
     echo $OUTPUT->footer();
     exit;
 }
@@ -181,11 +191,13 @@ if (!empty($session->venuename) || !empty($session->venuecode)) {
 }
 
 echo $OUTPUT->header();
-echo html_writer::start_div('tm-cert-dash');
+echo dashboard_helper::open_shell(
+    get_string('session_roster', 'local_tm_certification'),
+    format_string($session->name),
+    'sessions'
+);
 
-echo html_writer::start_div('tm-cert-head');
-echo html_writer::start_div();
-echo html_writer::tag('h2', format_string($session->name));
+echo html_writer::start_div('aicc-panel');
 echo html_writer::start_div('tm-cert-facts');
 echo dashboard_helper::render_pill([
     'label' => $levels[$session->certlevel] ?? $session->certlevel,
@@ -204,31 +216,29 @@ echo dashboard_helper::render_pill([
 ]);
 echo dashboard_helper::session_status_pill($session);
 echo html_writer::end_div();
-echo html_writer::end_div();
 
-echo html_writer::start_div('tm-cert-head-actions');
+echo html_writer::start_div('aicc-page-actions');
 if ($canaddenrol) {
     echo html_writer::link($enrolurl, get_string('dash_action_temp_enrol', 'local_tm_certification'),
-        ['class' => 'btn btn-primary']);
+        ['class' => 'aicc-btn aicc-btn--primary']);
 }
 echo html_writer::link(
     new moodle_url('/local/tm_certification/admin/practical_scores.php', ['sessionid' => $sessionid]),
     get_string('dash_action_practical', 'local_tm_certification'),
-    ['class' => 'btn btn-secondary']
+    ['class' => 'aicc-btn aicc-btn--ghost']
 );
 echo html_writer::link($qrurl, get_string('rollcall_qr_title', 'local_tm_certification'),
-    ['class' => 'btn btn-secondary']);
+    ['class' => 'aicc-btn aicc-btn--ghost']);
 echo html_writer::link($certbatchurl, get_string('cert_batch_session_title', 'local_tm_certification'),
-    ['class' => 'btn btn-secondary']);
+    ['class' => 'aicc-btn aicc-btn--ghost']);
 echo html_writer::link($dashurl, get_string('roster_back', 'local_tm_certification'),
-    ['class' => 'btn btn-secondary']);
+    ['class' => 'aicc-btn aicc-btn--ghost']);
 echo html_writer::end_div();
 echo html_writer::end_div();
 
-echo html_writer::start_div('tm-cert-panel');
-echo html_writer::start_div('tm-cert-ph');
-echo html_writer::tag('h3', get_string('session_roster', 'local_tm_certification'));
-echo html_writer::start_div('tm-cert-ph-ops');
+echo html_writer::start_div('aicc-panel');
+echo html_writer::tag('h2', get_string('session_roster', 'local_tm_certification'), ['class' => 'aicc-panel__title']);
+echo html_writer::start_div('aicc-ops-row');
 if (!empty($roster)) {
     echo dashboard_helper::render_pill([
         'label' => get_string('rollcall_count_present', 'local_tm_certification', $rollcounts['present']),
@@ -247,7 +257,7 @@ if (!empty($roster)) {
         'mod' => 'dim',
     ]);
     echo html_writer::link($qrurl, get_string('rollcall_qr_title', 'local_tm_certification'),
-        ['class' => 'btn btn-sm btn-secondary']);
+        ['class' => 'aicc-btn aicc-btn--ghost aicc-btn--sm']);
     echo html_writer::link(
         new moodle_url('/local/tm_certification/admin/roster.php', [
             'sessionid' => $sessionid,
@@ -255,45 +265,43 @@ if (!empty($roster)) {
             'sesskey' => sesskey(),
         ]),
         get_string('rollcall_all_present', 'local_tm_certification'),
-        ['class' => 'btn btn-sm btn-secondary']
+        ['class' => 'aicc-btn aicc-btn--ghost aicc-btn--sm']
     );
     echo html_writer::link(
         new moodle_url('/local/tm_certification/admin/roster_export.php', ['sessionid' => $sessionid]),
         get_string('roster_export_login_csv', 'local_tm_certification'),
-        ['class' => 'btn btn-sm btn-secondary']
+        ['class' => 'aicc-btn aicc-btn--ghost aicc-btn--sm']
     );
     echo html_writer::link($certbatchurl, get_string('cert_batch_session_title', 'local_tm_certification'),
-        ['class' => 'btn btn-sm btn-primary']);
+        ['class' => 'aicc-btn aicc-btn--primary aicc-btn--sm']);
 }
-echo html_writer::end_div();
 echo html_writer::end_div();
 
 if (empty($roster)) {
-    echo html_writer::start_div('tm-cert-empty');
-    echo html_writer::tag('strong', get_string('enrol_empty_title', 'local_tm_certification'));
-    echo html_writer::div(get_string('enrol_empty', 'local_tm_certification'));
+    $emptyhtml = dashboard_helper::render_empty_state(
+        get_string('enrol_empty_title', 'local_tm_certification') . ' — '
+        . get_string('enrol_empty', 'local_tm_certification')
+    );
+    echo $emptyhtml;
     if ($canaddenrol) {
         echo html_writer::div(
             html_writer::link($enrolurl, get_string('dash_action_temp_enrol', 'local_tm_certification'),
-                ['class' => 'btn btn-primary']),
-            'mt-3'
+                ['class' => 'aicc-btn aicc-btn--primary']),
+            'aicc-page-actions'
         );
     }
-    echo html_writer::end_div();
 } else {
-    echo html_writer::start_tag('table', ['class' => 'tm-cert-data']);
-    echo html_writer::start_tag('thead');
-    echo html_writer::tag('tr',
-        html_writer::tag('th', get_string('fullname'))
-        . html_writer::tag('th', get_string('candidate_id', 'local_tm_certification'))
-        . html_writer::tag('th', get_string('nationalid_field_name', 'local_tm_certification'))
-        . html_writer::tag('th', get_string('email'))
-        . html_writer::tag('th', get_string('rollcall_col', 'local_tm_certification'))
-        . html_writer::tag('th', get_string('cert_col_pass', 'local_tm_certification'))
-        . html_writer::tag('th', get_string('cert_batch_col_action', 'local_tm_certification'))
-    );
-    echo html_writer::end_tag('thead');
-    echo html_writer::start_tag('tbody');
+    $rostertable = new html_table();
+    $rostertable->attributes['class'] = 'aicc-table aicc-table--dense';
+    $rostertable->head = [
+        get_string('fullname'),
+        get_string('candidate_id', 'local_tm_certification'),
+        get_string('nationalid_field_name', 'local_tm_certification'),
+        get_string('email'),
+        get_string('rollcall_col', 'local_tm_certification'),
+        get_string('cert_col_pass', 'local_tm_certification'),
+        get_string('cert_batch_col_action', 'local_tm_certification'),
+    ];
     foreach ($roster as $row) {
         $ev = assessment_manager::evaluate_overall((int)$row->id);
         if ($ev['overall'] === true) {
@@ -349,7 +357,7 @@ if (empty($roster)) {
                     'sesskey' => sesskey(),
                 ]),
                 get_string('cert_download_one', 'local_tm_certification'),
-                ['class' => 'btn btn-sm btn-primary']
+                ['class' => 'aicc-btn aicc-btn--primary aicc-btn--sm']
             );
         }
         if ($canremove && !$ended) {
@@ -359,7 +367,7 @@ if (empty($roster)) {
                     'cancelid' => $row->id,
                 ]),
                 get_string('enrol_cancel', 'local_tm_certification'),
-                ['class' => 'btn btn-sm tm-cert-btn-danger']
+                ['class' => 'aicc-btn aicc-btn--warn aicc-btn--sm']
             );
         }
 
@@ -393,7 +401,7 @@ if (empty($roster)) {
                 ]);
                 $form .= ' ' . html_writer::empty_tag('input', [
                     'type' => 'submit',
-                    'class' => 'btn btn-sm btn-secondary',
+                    'class' => 'aicc-btn aicc-btn--ghost aicc-btn--sm',
                     'value' => get_string('save'),
                 ]);
                 $form .= html_writer::end_tag('form');
@@ -409,20 +417,25 @@ if (empty($roster)) {
             }
         }
 
-        echo html_writer::start_tag('tr');
-        echo html_writer::tag('td', fullname($row));
-        echo html_writer::tag('td', s((string)($row->candidateid ?? '')), ['class' => 'tm-cert-id']);
-        echo html_writer::tag('td', $nidcell);
-        echo html_writer::tag('td', s($row->email), ['class' => 'tm-cert-muted']);
-        echo html_writer::tag('td', $toggle, ['class' => 'tm-cert-rc-cell']);
-        echo html_writer::tag('td', $passpill);
-        echo html_writer::tag('td', html_writer::div($ops ? implode(' ', $ops) : '—', 'tm-cert-ops'));
-        echo html_writer::end_tag('tr');
+        $cellcid = new html_table_cell(s((string)($row->candidateid ?? '')));
+        $cellcid->attributes['class'] = 'tm-cert-id';
+        $cellmail = new html_table_cell(s($row->email));
+        $cellmail->attributes['class'] = 'tm-cert-muted';
+        $cellrc = new html_table_cell($toggle);
+        $cellrc->attributes['class'] = 'tm-cert-rc-cell';
+        $rostertable->data[] = new html_table_row([
+            fullname($row),
+            $cellcid,
+            $nidcell,
+            $cellmail,
+            $cellrc,
+            $passpill,
+            html_writer::div($ops ? implode(' ', $ops) : '—', 'aicc-ops-row'),
+        ]);
     }
-    echo html_writer::end_tag('tbody');
-    echo html_writer::end_tag('table');
+    echo dashboard_helper::render_data_table($rostertable);
 }
 
 echo html_writer::end_div();
-echo html_writer::end_div();
+echo dashboard_helper::close_shell();
 echo $OUTPUT->footer();

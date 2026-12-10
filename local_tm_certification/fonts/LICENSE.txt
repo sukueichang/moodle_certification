@@ -1,0 +1,14 @@
+AICC plugin self-hosted fonts
+
+1) Geist / Geist Mono
+   License: SIL Open Font License 1.1
+   Source: https://github.com/vercel/geist-font
+   Files: geist-sans-*.woff2, geist-mono-*.woff2
+   Obtained via @fontsource packages (latin subsets).
+
+2) Noto Sans TC
+   License: SIL Open Font License 1.1
+   Source: Google Fonts / Fontsource Noto Sans TC
+   Files: noto-tc-*.woff2 (chinese-traditional weight subsets)
+
+These fonts are redistributed under OFL terms for use with local_tm_certification.

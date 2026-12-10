@@ -1,0 +1,19 @@
+適用站台: AICC（Site B）
+說明: 0.22.1-AICC 遷移授權略過（Grade Item #1163）、前後端衝突安全閘門、考生編號 5 類衝突分類、6 欄一致報表、Admin 已刪除帳號殘存資料安全清理（原生 quiz_delete_attempt＋全量歷史保護＋獨立 niduniq/pwbackup 清理＋稽核表 local_tm_cert_orphan_log）及帳號刪除生命週期預防（pre_user_delete＋user_deleted＋remove_from_roster）。非正式 Release。
+外掛版本: 0.22.1-AICC (2026121001)
+分支: feature/aicc-migration-0.22.1（自 0.22.0-AICC 基線 0054dd2 建立）
+外掛程式 Commit: 9210f68
+ZIP: local_tm_certification_AICC_v0.22.1.zip
+路徑: C:\Users\waylon.su\Desktop\tm_course_registration\Moodle certification plugin\dist\aicc\local_tm_certification_AICC_v0.22.1.zip
+大小: 3648948 bytes
+SHA-256: 8f115fec6bddb0ac93afc526c9e92555bdb7be4e80507594a22c79172a22c2e6
+ZIP_ROOTS: local_tm_certification/
+ENTRIES: 135
+BACKSLASH_ENTRIES: 0
+EMPTY_DIRS: 0
+保留既有安裝包: local_tm_certification_AICC_v0.22.0.zip、local_tm_certification_AICC_v0.21.6.zip、local_tm_certification_AICC_v0.21.5.zip、local_tm_certification_AICC_Login-Rollback.zip、local_tm_certification_SiteA_v0.12.12.zip
+測試驗證:
+- 模擬自動化測試: 226/226 PASS（aicc_migration_import_test.php 93/93 + aicc_0221_regression_test.php 133/133）
+- 靜態檢查與安全審查: php -l 97/97 PASS；PHP 7.2.24 語法 0 違規；en/zh_tw/zh_cn 1247/1247/1247 零缺漏；安全不變量全數通過（docs/migration/TEST_REPORT_0.22.1.md）
+- 真實 Moodle 環境 E2E: NOT RUN（尚未執行，不得標記為 PASS；待 Owner 於 AICC 站台執行最終驗收）
+隔離宣告: 未修改 Site A、未修改 Moodle Core/Theme、未操作 VM、未部署正式站、未自行清理線上資料庫、未合併、未推送遠端、未建立正式 Tag。

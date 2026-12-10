@@ -1,4 +1,4 @@
-<?php
+﻿<?php
 /**
  * Instructor: apply to open a certification course (session only, no roster).
  *
@@ -11,9 +11,11 @@ require_once(__DIR__ . '/classes/permissions_manager.php');
 require_once(__DIR__ . '/classes/session_manager.php');
 require_once(__DIR__ . '/classes/catalog_manager.php');
 require_once(__DIR__ . '/classes/application_manager.php');
+require_once(__DIR__ . '/classes/dashboard_helper.php');
 
 use local_tm_certification\application_manager;
 use local_tm_certification\catalog_manager;
+use local_tm_certification\dashboard_helper;
 use local_tm_certification\permissions_manager;
 use local_tm_certification\session_manager;
 
@@ -28,12 +30,28 @@ $PAGE->set_url(new moodle_url('/local/tm_certification/apply.php'));
 $PAGE->set_pagelayout('standard');
 $PAGE->set_title(get_string('app_apply_title', 'local_tm_certification'));
 $PAGE->set_heading(get_string('app_apply_title', 'local_tm_certification'));
+dashboard_helper::prepare_shell_page();
 
 $applylevels = application_manager::applyable_levels_for_user((int)$USER->id);
 if (empty($applylevels) && !permissions_manager::user_can_manage()) {
     echo $OUTPUT->header();
-    echo $OUTPUT->notification(get_string('error_app_no_qualified_level', 'local_tm_certification'), 'warning');
-    echo html_writer::link(new moodle_url('/local/tm_certification/index.php'), get_string('nav_dashboard', 'local_tm_certification'));
+    echo dashboard_helper::open_shell(
+        get_string('app_apply_title', 'local_tm_certification'),
+        '',
+        'apply'
+    );
+    echo html_writer::start_div('aicc-panel');
+    echo dashboard_helper::render_alert(get_string('error_app_no_qualified_level', 'local_tm_certification'), 'warn');
+    echo html_writer::div(
+        html_writer::link(
+            dashboard_helper::dashboard_landing_url(),
+            get_string('nav_dashboard', 'local_tm_certification'),
+            ['class' => 'aicc-btn aicc-btn--ghost aicc-btn--sm']
+        ),
+        'aicc-page-actions'
+    );
+    echo html_writer::end_div();
+    echo dashboard_helper::close_shell();
     echo $OUTPUT->footer();
     exit;
 }
@@ -93,7 +111,7 @@ $mform->set_data([
 ]);
 
 if ($mform->is_cancelled()) {
-    redirect(new moodle_url('/local/tm_certification/index.php'));
+    redirect(dashboard_helper::dashboard_landing_url());
 }
 
 if ($data = $mform->get_data()) {
@@ -109,7 +127,7 @@ if ($data = $mform->get_data()) {
         ];
         $appid = application_manager::submit($payload);
         redirect(
-            new moodle_url('/local/tm_certification/index.php'),
+            dashboard_helper::dashboard_landing_url(),
             get_string('app_submit_success', 'local_tm_certification', $appid),
             null,
             \core\output\notification::NOTIFY_SUCCESS
@@ -121,8 +139,14 @@ if ($data = $mform->get_data()) {
 }
 
 echo $OUTPUT->header();
-echo html_writer::tag('p', get_string('app_apply_intro', 'local_tm_certification'), ['class' => 'text-muted']);
+echo dashboard_helper::open_shell(
+    get_string('app_apply_title', 'local_tm_certification'),
+    get_string('app_apply_intro', 'local_tm_certification'),
+    'apply'
+);
+echo html_writer::start_div('aicc-panel');
 $mform->display();
+echo html_writer::end_div();
 
 $venuesbylevel = catalog_manager::venue_options_by_level();
 $instructorsbylevel = catalog_manager::instructor_options_by_level();
@@ -179,4 +203,5 @@ echo html_writer::script("
 })();
 ");
 
+echo dashboard_helper::close_shell();
 echo $OUTPUT->footer();

@@ -1,0 +1,33 @@
+AICC Phase 9 — Custom login page (plugin-scoped)
+
+Branch:  feature/aicc-login-phase9
+Commit:  54ca18cd3e7d3dbf2fe484d130aacca1b4ac590e
+Restore: tag aicc-pre-phase9-0.20.0
+
+Plugin Login-RC:
+  Release: 0.21.0-AICC
+  Version: 2026120910
+  ZIP: dist/aicc/local_tm_certification_AICC_Login-RC.zip
+  SHA-256: 6a125d83aecd5dee17babee5f4ab719186a63b5693bd13bdeb955c7c8576a266
+
+Rollback ZIP (0.20.0 feature set, higher Moodle version):
+  Release: 0.20.0-AICC-rollback
+  Version: 2026120990
+  ZIP: dist/aicc/local_tm_certification_AICC_Login-Rollback.zip
+  SHA-256: b54d29b13bcfcd1497e35897f2fbe7d9622296e422997c93142ed707a425a673
+
+UI-test-RC (NOT overwritten):
+  dist/aicc/local_tm_certification_AICC_UI-test-RC.zip
+  SHA-256: d2165026341d0db41e2a0ba3c2b4eb3031bd9ad2ef716b9588b35ce6c23c9f2f
+
+Docs:
+  docs/aicc/PHASE9_LOGIN_SPEC_MATRIX.md
+  docs/aicc/PHASE9_LOGIN_POC.md
+  docs/aicc/PHASE9_LOGIN_SECURITY.md
+  docs/aicc/PHASE9_LOGIN_INSTALL_ROLLBACK.md
+
+Emergency restore:
+  php local/tm_certification/cli/emergency_restore_login.php
+
+Default: custom login OFF until Appearance → Login → Enable.
+Not merged / not production-deployed / VM not modified.

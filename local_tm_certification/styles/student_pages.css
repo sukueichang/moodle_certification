@@ -1,0 +1,202 @@
+/**
+ * Phase 3 student pages (U04–U06) — scoped under .aicc-shell / .aicc-scope.
+ * Consumes Design System tokens; does not style Moodle core outside AICC shell.
+ */
+
+.aicc-shell .aicc-page-work {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.aicc-shell .aicc-panel {
+  background: var(--aicc-work-card, #f5f8fa);
+  border: 1px solid var(--aicc-line, #c2d0d7);
+  border-radius: var(--aicc-radius, 10px);
+  box-shadow: var(--aicc-shadow);
+  padding: var(--aicc-pad, 16px);
+}
+
+.aicc-shell .aicc-panel__title {
+  margin: 0 0 10px;
+  font-size: 1.05rem;
+  font-weight: var(--aicc-fw-bold, 700);
+  color: var(--aicc-ink, #102028);
+}
+
+.aicc-shell .aicc-panel__intro {
+  margin: 0 0 12px;
+  color: var(--aicc-muted, #4f646e);
+  font-size: 0.9rem;
+}
+
+.aicc-shell .aicc-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 10px 14px;
+}
+
+.aicc-shell .aicc-meta-item__label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--aicc-muted, #4f646e);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.aicc-shell .aicc-meta-item__value {
+  margin-top: 2px;
+  font-size: 0.95rem;
+  color: var(--aicc-ink, #102028);
+  font-weight: 600;
+}
+
+.aicc-shell .aicc-score-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.aicc-shell .aicc-score-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: calc(var(--aicc-radius, 10px) - 2px);
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid var(--aicc-line, #c2d0d7);
+}
+
+.aicc-shell .aicc-score-row--overall {
+  border-color: var(--aicc-blue, #005f7e);
+  background: rgba(0, 95, 126, 0.06);
+}
+
+.aicc-shell .aicc-score-row__label {
+  font-weight: 600;
+  color: var(--aicc-ink, #102028);
+}
+
+.aicc-shell .aicc-page-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.aicc-shell .aicc-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.aicc-shell table.aicc-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.aicc-shell table.aicc-table th,
+.aicc-shell table.aicc-table td {
+  padding: 10px 8px;
+  border-bottom: 1px solid var(--aicc-line, #c2d0d7);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.aicc-shell table.aicc-table th {
+  color: var(--aicc-muted, #4f646e);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.aicc-shell .aicc-instr-list {
+  margin: 0;
+  padding-left: 1.1rem;
+  color: var(--aicc-ink, #102028);
+}
+
+.aicc-shell .aicc-instr-list li {
+  margin-bottom: 6px;
+}
+
+.aicc-shell .aicc-instr-list .aicc-instr-sub {
+  list-style: none;
+  margin-left: 0;
+  color: var(--aicc-muted, #4f646e);
+  font-size: 0.88rem;
+}
+
+.aicc-shell .aicc-mono {
+  font-family: var(--aicc-font-mono);
+}
+
+/* Check-in status */
+.aicc-shell .aicc-checkin-status {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 0.92rem;
+}
+
+.aicc-shell .aicc-checkin-status--ok {
+  background: rgba(116, 180, 42, 0.18);
+  color: #3f6f12;
+  border: 1px solid rgba(116, 180, 42, 0.45);
+}
+
+.aicc-shell .aicc-checkin-status--late {
+  background: rgba(230, 162, 60, 0.2);
+  color: #8a5a00;
+  border: 1px solid rgba(230, 162, 60, 0.5);
+}
+
+.aicc-shell .aicc-checkin-status--bad {
+  background: rgba(196, 64, 64, 0.14);
+  color: #8f1f1f;
+  border: 1px solid rgba(196, 64, 64, 0.4);
+}
+
+.aicc-shell .aicc-checkin-status--dim {
+  background: rgba(79, 100, 110, 0.12);
+  color: #4f646e;
+  border: 1px solid rgba(79, 100, 110, 0.28);
+}
+
+.aicc-shell .aicc-checkin-who {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--aicc-ink, #102028);
+}
+
+.aicc-shell .aicc-checkin-meta {
+  color: var(--aicc-muted, #4f646e);
+  font-size: 0.9rem;
+}
+
+@media (max-width: 720px) {
+  .aicc-shell .aicc-score-row {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .aicc-shell .aicc-page-actions .aicc-btn {
+    width: 100%;
+  }
+
+  .aicc-shell .aicc-panel {
+    padding: 14px;
+  }
+
+  .aicc-shell table.aicc-table th,
+  .aicc-shell table.aicc-table td {
+    padding: 8px 6px;
+    font-size: 0.84rem;
+  }
+}

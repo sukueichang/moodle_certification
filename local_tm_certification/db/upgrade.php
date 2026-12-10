@@ -490,5 +490,180 @@ function xmldb_local_tm_certification_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026120704, 'local', 'tm_certification');
     }
 
+    if ($oldversion < 2026120800) {
+        // AICC Dashboard industrial UI preview (index.php shell only; no schema).
+        upgrade_plugin_savepoint(true, 2026120800, 'local', 'tm_certification');
+    }
+
+    if ($oldversion < 2026120801) {
+        // Apply same industrial shell to Moodle home / My home injection card.
+        upgrade_plugin_savepoint(true, 2026120801, 'local', 'tm_certification');
+    }
+
+    if ($oldversion < 2026120802) {
+        // Force-load dashboard CSS + critical inline shell styles on site home.
+        upgrade_plugin_savepoint(true, 2026120802, 'local', 'tm_certification');
+    }
+
+    if ($oldversion < 2026120803) {
+        // Dashboard UI preview V2 (typography / nav icons / cards; no schema).
+        upgrade_plugin_savepoint(true, 2026120803, 'local', 'tm_certification');
+    }
+
+    if ($oldversion < 2026120810) {
+        // P1 Design System + P2 appearance admin (config JSON; no schema).
+        if (get_config('local_tm_certification', 'appearance_settings') === false) {
+            require_once(__DIR__ . '/../classes/appearance_manager.php');
+            set_config(
+                'appearance_settings',
+                json_encode(\local_tm_certification\appearance_manager::defaults()),
+                'local_tm_certification'
+            );
+        }
+        upgrade_plugin_savepoint(true, 2026120810, 'local', 'tm_certification');
+    }
+
+    if ($oldversion < 2026120811) {
+        // Appearance admin UX: font dropdowns, tabs, sticky preview (no schema).
+        upgrade_plugin_savepoint(true, 2026120811, 'local', 'tm_certification');
+    }
+
+    if ($oldversion < 2026120812) {
+        // Phase 3 student UI: my_certificates / my_result / checkin shell (no schema).
+        upgrade_plugin_savepoint(true, 2026120812, 'local', 'tm_certification');
+    }
+
+    if ($oldversion < 2026120813) {
+        // Phase 4 ops UI: apply/sessions/review/enrol/roster/scores/QR/cert batch shell.
+        upgrade_plugin_savepoint(true, 2026120813, 'local', 'tm_certification');
+    }
+
+    if ($oldversion < 2026120814) {
+        // Hotfix: stop DS font-family from overriding Moodle/FA icons.
+        upgrade_plugin_savepoint(true, 2026120814, 'local', 'tm_certification');
+    }
+
+    if ($oldversion < 2026120815) {
+        // Phase 5 admin tools UI shell (venues/instructors/assess/migrate/query/backfill).
+        upgrade_plugin_savepoint(true, 2026120815, 'local', 'tm_certification');
+    }
+
+    if ($oldversion < 2026120816) {
+        // Hotfix: account_query role_get_names Moodle 3.10-compatible args.
+        upgrade_plugin_savepoint(true, 2026120816, 'local', 'tm_certification');
+    }
+
+    if ($oldversion < 2026120817) {
+        // Phase 6 Settings Center + Phase 7 RC (U24–U29 AICC shells; shared config).
+        upgrade_plugin_savepoint(true, 2026120817, 'local', 'tm_certification');
+    }
+
+    if ($oldversion < 2026120818) {
+        // Hotfix: App Shell sidebar toggle first-paint (document delegation).
+        upgrade_plugin_savepoint(true, 2026120818, 'local', 'tm_certification');
+    }
+
+    if ($oldversion < 2026120819) {
+        // Hotfix: inline toggle bootstrap + JS cache-bust (0.18.1 insufficient on site).
+        upgrade_plugin_savepoint(true, 2026120819, 'local', 'tm_certification');
+    }
+
+    if ($oldversion < 2026120920) {
+        // AICC Site B migration import, mapping, and change-tracking tables.
+        $table = new xmldb_table('local_tm_cert_mig_imp');
+        $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+        $table->add_field('packageid', XMLDB_TYPE_CHAR, '64', null, XMLDB_NOTNULL, null, null);
+        $table->add_field('sourceurl', XMLDB_TYPE_CHAR, '255', null, null, null, null);
+        $table->add_field('exporttime', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table->add_field('datefrom', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table->add_field('dateto', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table->add_field('actorid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table->add_field('timecompleted', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table->add_field('status', XMLDB_TYPE_CHAR, '20', null, XMLDB_NOTNULL, null, 'running');
+        $table->add_field('archivepath', XMLDB_TYPE_CHAR, '255', null, null, null, null);
+        $table->add_field('backuppath', XMLDB_TYPE_CHAR, '255', null, null, null, null);
+        $table->add_field('zipsize', XMLDB_TYPE_INTEGER, '18', null, XMLDB_NOTNULL, null, '0');
+        $table->add_field('zipsha256', XMLDB_TYPE_CHAR, '64', null, null, null, null);
+        $table->add_field('addedcount', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table->add_field('updatedcount', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table->add_field('skippedcount', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table->add_field('failedcount', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table->add_field('summaryjson', XMLDB_TYPE_TEXT, null, null, null, null, null);
+        $table->add_field('errorjson', XMLDB_TYPE_TEXT, null, null, null, null, null);
+        $table->add_field('restorestatus', XMLDB_TYPE_CHAR, '20', null, XMLDB_NOTNULL, null, 'none');
+        $table->add_field('restoredby', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table->add_field('timerestored', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+        $table->add_index('idx_packageid', XMLDB_INDEX_NOTUNIQUE, ['packageid']);
+        $table->add_index('idx_timecreated', XMLDB_INDEX_NOTUNIQUE, ['timecreated']);
+        $table->add_index('idx_status', XMLDB_INDEX_NOTUNIQUE, ['status']);
+        if (!$dbman->table_exists($table)) {
+            $dbman->create_table($table);
+        }
+
+        $table = new xmldb_table('local_tm_cert_mig_map');
+        $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+        $table->add_field('entitytype', XMLDB_TYPE_CHAR, '32', null, XMLDB_NOTNULL, null, null);
+        $table->add_field('naturalkey', XMLDB_TYPE_CHAR, '191', null, XMLDB_NOTNULL, null, null);
+        $table->add_field('sourceid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table->add_field('targetid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table->add_field('lastexporttime', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table->add_field('lastrecordtime', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table->add_field('contenthash', XMLDB_TYPE_CHAR, '64', null, null, null, null);
+        $table->add_field('lastimportid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table->add_field('timemodified', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+        $table->add_key('uq_type_key', XMLDB_KEY_UNIQUE, ['entitytype', 'naturalkey']);
+        $table->add_index('idx_target', XMLDB_INDEX_NOTUNIQUE, ['entitytype', 'targetid']);
+        if (!$dbman->table_exists($table)) {
+            $dbman->create_table($table);
+        }
+
+        $table = new xmldb_table('local_tm_cert_mig_trk');
+        $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+        $table->add_field('importid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table->add_field('groupkey', XMLDB_TYPE_CHAR, '64', null, null, null, null);
+        $table->add_field('tablename', XMLDB_TYPE_CHAR, '64', null, XMLDB_NOTNULL, null, null);
+        $table->add_field('recordid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table->add_field('action', XMLDB_TYPE_CHAR, '16', null, XMLDB_NOTNULL, null, null);
+        $table->add_field('beforejson', XMLDB_TYPE_TEXT, null, null, null, null, null);
+        $table->add_field('afterhash', XMLDB_TYPE_CHAR, '64', null, null, null, null);
+        $table->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+        $table->add_index('idx_importid', XMLDB_INDEX_NOTUNIQUE, ['importid']);
+        $table->add_index('idx_table_rec', XMLDB_INDEX_NOTUNIQUE, ['tablename', 'recordid']);
+        if (!$dbman->table_exists($table)) {
+            $dbman->create_table($table);
+        }
+
+        upgrade_plugin_savepoint(true, 2026120920, 'local', 'tm_certification');
+    }
+
+    if ($oldversion < 2026121001) {
+        // Audit log table for deleted/missing user orphan cleanup (never auto-cleans on upgrade).
+        $table = new xmldb_table('local_tm_cert_orphan_log');
+        $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+        $table->add_field('targetuserid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table->add_field('accountstate', XMLDB_TYPE_CHAR, '24', null, XMLDB_NOTNULL, null, null);
+        $table->add_field('category', XMLDB_TYPE_CHAR, '32', null, XMLDB_NOTNULL, null, null);
+        $table->add_field('action', XMLDB_TYPE_CHAR, '40', null, XMLDB_NOTNULL, null, null);
+        $table->add_field('status', XMLDB_TYPE_CHAR, '20', null, XMLDB_NOTNULL, null, 'completed');
+        $table->add_field('actorid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table->add_field('reason', XMLDB_TYPE_CHAR, '255', null, null, null, null);
+        $table->add_field('detailsjson', XMLDB_TYPE_TEXT, null, null, null, null, null);
+        $table->add_field('ip', XMLDB_TYPE_CHAR, '45', null, null, null, null);
+        $table->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+        $table->add_index('idx_targetuserid', XMLDB_INDEX_NOTUNIQUE, ['targetuserid']);
+        $table->add_index('idx_timecreated', XMLDB_INDEX_NOTUNIQUE, ['timecreated']);
+        $table->add_index('idx_action', XMLDB_INDEX_NOTUNIQUE, ['action']);
+        if (!$dbman->table_exists($table)) {
+            $dbman->create_table($table);
+        }
+
+        upgrade_plugin_savepoint(true, 2026121001, 'local', 'tm_certification');
+    }
+
     return true;
 }

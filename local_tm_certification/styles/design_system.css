@@ -1,0 +1,456 @@
+/**
+ * AICC Design System — component primitives.
+ * MUST stay under .aicc-scope / .aicc-shell / .aicc-home-wrap / body.aicc-dash-page
+ * so Moodle core and Grok Theme are not polluted.
+ */
+
+.aicc-scope,
+.aicc-shell,
+.aicc-home-wrap,
+body.aicc-dash-page {
+  --aicc-blue: #005f7e;
+  --aicc-blue-mid: #0a7a9c;
+  --aicc-blue-deep: #003d52;
+  --aicc-green: #74b42a;
+  --aicc-frame: #0b1c24;
+  --aicc-work: #e4eaee;
+  --aicc-work-card: #f5f8fa;
+  --aicc-ink: #102028;
+  --aicc-muted: #4f646e;
+  --aicc-line: #c2d0d7;
+  --aicc-nav-w: 248px;
+  --aicc-nav-w-collapsed: 76px;
+  --aicc-radius: 10px;
+  --aicc-shadow: 0 12px 32px rgba(8, 24, 32, 0.2);
+  --aicc-pad: 16px;
+  --aicc-motion: 280ms;
+  --aicc-content-max: none;
+  --aicc-font-size: 16px;
+  --aicc-fw-body: 400;
+  --aicc-fw-bold: 700;
+  --aicc-font: "Noto Sans TC", "Geist", "Segoe UI", sans-serif;
+  --aicc-font-en: "Geist", "Noto Sans TC", "Segoe UI", sans-serif;
+  --aicc-font-num: "Geist", "Noto Sans TC", sans-serif;
+  --aicc-font-mono: "Geist Mono", ui-monospace, Consolas, monospace;
+  --aicc-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Shared entrance — Dashboard + Appearance preview (replay uses same class). */
+@keyframes aicc-enter-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.aicc-shell.aicc-motion-play .aicc-kpi,
+.aicc-shell.aicc-motion-play .tm-cert-kpi,
+.aicc-shell.aicc-motion-play .tm-cert-home-kpi,
+.aicc-shell.aicc-motion-play .aicc-cert-gallery__card {
+  animation: aicc-enter-rise var(--aicc-motion, 280ms) var(--aicc-ease, cubic-bezier(0.22, 1, 0.36, 1)) both;
+}
+
+.aicc-shell.aicc-motion-play .aicc-kpis > :nth-child(2),
+.aicc-shell.aicc-motion-play .tm-cert-home-kpis > :nth-child(2),
+.aicc-shell.aicc-motion-play .aicc-cert-gallery__grid > :nth-child(2) {
+  animation-delay: calc(var(--aicc-motion, 280ms) * 0.12);
+}
+
+.aicc-shell.aicc-motion-play .aicc-kpis > :nth-child(3),
+.aicc-shell.aicc-motion-play .tm-cert-home-kpis > :nth-child(3),
+.aicc-shell.aicc-motion-play .aicc-cert-gallery__grid > :nth-child(3) {
+  animation-delay: calc(var(--aicc-motion, 280ms) * 0.24);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aicc-scope,
+  .aicc-shell,
+  .aicc-home-wrap,
+  body.aicc-dash-page,
+  .aicc-login {
+    --aicc-motion: 0ms !important;
+  }
+
+  .aicc-shell.aicc-motion-play .aicc-kpi,
+  .aicc-shell.aicc-motion-play .tm-cert-kpi,
+  .aicc-shell.aicc-motion-play .tm-cert-home-kpi,
+  .aicc-shell.aicc-motion-play .aicc-cert-gallery__card {
+    animation: none !important;
+  }
+}
+
+.aicc-scope,
+.aicc-shell,
+.aicc-home-wrap .aicc-shell {
+  font-family: var(--aicc-font);
+  font-size: var(--aicc-font-size);
+  font-weight: var(--aicc-fw-body);
+  color: var(--aicc-ink);
+}
+
+/*
+ * Protect Moodle / Font Awesome icons from Design System text fonts.
+ * Appearance admin may change --aicc-font; icons must keep icon font stacks.
+ * Never use ".aicc-shell *" with font-family.
+ */
+.aicc-scope .fa,
+.aicc-scope .fas,
+.aicc-scope .far,
+.aicc-scope .fab,
+.aicc-scope .fal,
+.aicc-scope .fad,
+.aicc-scope .icon,
+.aicc-scope i.icon,
+.aicc-scope .icon-no-margin,
+.aicc-scope .action-icon,
+.aicc-scope .fp-icon,
+.aicc-scope .loading-icon,
+.aicc-scope .form-control-feedback,
+.aicc-shell .fa,
+.aicc-shell .fas,
+.aicc-shell .far,
+.aicc-shell .fab,
+.aicc-shell .fal,
+.aicc-shell .fad,
+.aicc-shell .icon,
+.aicc-shell i.icon,
+.aicc-shell .icon-no-margin,
+.aicc-shell .action-icon,
+.aicc-shell .fp-icon,
+.aicc-shell .loading-icon,
+.aicc-shell .form-control-feedback,
+.aicc-home-wrap .fa,
+.aicc-home-wrap .icon,
+.aicc-home-wrap i.icon,
+body.aicc-dash-page .fa,
+body.aicc-dash-page .icon,
+body.aicc-dash-page i.icon {
+  /* Restore icon font only; leave weight/style to Moodle / FA rules. */
+  font-family: FontAwesome, "Font Awesome 5 Free", "Font Awesome 5 Brands",
+    "Font Awesome 6 Free", "Font Awesome 6 Brands", fontawesome !important;
+}
+
+.aicc-scope .fa:before,
+.aicc-scope .fas:before,
+.aicc-scope .far:before,
+.aicc-scope .fab:before,
+.aicc-scope .icon:before,
+.aicc-scope i.icon:before,
+.aicc-shell .fa:before,
+.aicc-shell .fas:before,
+.aicc-shell .far:before,
+.aicc-shell .fab:before,
+.aicc-shell .icon:before,
+.aicc-shell i.icon:before,
+.aicc-home-wrap .fa:before,
+.aicc-home-wrap .icon:before,
+body.aicc-dash-page .fa:before,
+body.aicc-dash-page .icon:before {
+  font-family: inherit !important;
+}
+
+/* Buttons */
+.aicc-scope .aicc-btn,
+.aicc-shell .aicc-btn {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 16px !important;
+  border-radius: var(--aicc-radius) !important;
+  font-size: 0.9rem !important;
+  font-weight: var(--aicc-fw-bold) !important;
+  line-height: 1.2 !important;
+  text-decoration: none !important;
+  border: 1px solid transparent !important;
+  box-shadow: none !important;
+  transition: background var(--aicc-motion) var(--aicc-ease), border-color var(--aicc-motion) var(--aicc-ease),
+    transform var(--aicc-motion) var(--aicc-ease), box-shadow var(--aicc-motion) var(--aicc-ease);
+  cursor: pointer;
+}
+.aicc-scope .aicc-btn--sm,
+.aicc-shell .aicc-btn--sm {
+  min-height: 34px;
+  padding: 0 12px !important;
+  font-size: 0.82rem !important;
+}
+.aicc-scope .aicc-btn--primary,
+.aicc-shell .aicc-btn--primary {
+  background: linear-gradient(180deg, var(--aicc-blue-mid), var(--aicc-blue)) !important;
+  border-color: var(--aicc-blue-deep) !important;
+  color: #fff !important;
+}
+.aicc-scope .aicc-btn--accent,
+.aicc-shell .aicc-btn--accent {
+  background: linear-gradient(180deg, #86c63a, var(--aicc-green)) !important;
+  color: #fff !important;
+}
+.aicc-scope .aicc-btn--ghost,
+.aicc-shell .aicc-btn--ghost {
+  background: #fff !important;
+  border-color: #b7c9d1 !important;
+  color: var(--aicc-blue) !important;
+}
+.aicc-scope .aicc-btn--ghost:hover,
+.aicc-scope .aicc-btn--ghost:focus,
+.aicc-shell .aicc-btn--ghost:hover,
+.aicc-shell .aicc-btn--ghost:focus,
+.aicc-scope a.aicc-btn--ghost:hover,
+.aicc-scope a.aicc-btn--ghost:focus {
+  border-color: var(--aicc-blue) !important;
+  background: #eef6f9 !important;
+  color: var(--aicc-blue-deep) !important;
+  text-decoration: none !important;
+}
+.aicc-scope .aicc-btn--ghost:focus-visible,
+.aicc-shell .aicc-btn--ghost:focus-visible {
+  outline: 2px solid var(--aicc-blue-mid);
+  outline-offset: 2px;
+}
+.aicc-scope .aicc-btn--warn,
+.aicc-shell .aicc-btn--warn {
+  background: #fff8ef !important;
+  border-color: #e2b56a !important;
+  color: #a85a00 !important;
+}
+.aicc-scope .aicc-btn.is-disabled {
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+/* KPI */
+.aicc-scope .aicc-kpis,
+.aicc-shell .aicc-kpis {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.aicc-scope .aicc-kpi,
+.aicc-shell .aicc-kpi {
+  background: var(--aicc-work-card);
+  border: 1px solid var(--aicc-line, #c2d0d7);
+  border-radius: var(--aicc-radius);
+  padding: var(--aicc-pad);
+  position: relative;
+  overflow: hidden;
+}
+.aicc-scope .aicc-kpi::before,
+.aicc-shell .aicc-kpi::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  background: linear-gradient(180deg, var(--aicc-blue), var(--aicc-green));
+}
+.aicc-scope .aicc-kpi .n,
+.aicc-shell .aicc-kpi .n {
+  font-family: var(--aicc-font-num);
+  font-size: 2.15rem;
+  font-weight: 800;
+  color: var(--aicc-blue);
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+}
+.aicc-scope .aicc-kpi .l,
+.aicc-shell .aicc-kpi .l {
+  margin-top: 8px;
+  font-size: 0.84rem;
+  font-weight: var(--aicc-fw-bold);
+  color: var(--aicc-muted);
+}
+
+/* Card / panel */
+.aicc-scope .aicc-panel,
+.aicc-shell .aicc-panel {
+  background: var(--aicc-work-card);
+  border: 1px solid var(--aicc-line, #c2d0d7);
+  border-radius: var(--aicc-radius);
+  box-shadow: var(--aicc-shadow);
+  overflow: hidden;
+}
+.aicc-scope .aicc-session-card,
+.aicc-shell .aicc-session-card {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 12px 16px;
+  align-items: center;
+  padding: var(--aicc-pad);
+  border: 1px solid var(--aicc-line, #c2d0d7);
+  border-radius: var(--aicc-radius);
+  background: #fff;
+  transition: border-color var(--aicc-motion) var(--aicc-ease), box-shadow var(--aicc-motion) var(--aicc-ease);
+}
+.aicc-scope .aicc-session-card:hover,
+.aicc-shell .aicc-session-card:hover {
+  border-color: rgba(0, 95, 126, 0.4);
+  box-shadow: 0 6px 16px rgba(16, 40, 50, 0.07);
+}
+
+/* Badge / pill */
+.aicc-scope .tm-cert-pill,
+.aicc-shell .tm-cert-pill,
+.aicc-scope .aicc-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: var(--aicc-fw-bold);
+  background: rgba(0, 95, 126, 0.12);
+  color: var(--aicc-blue);
+}
+
+/* Empty */
+.aicc-scope .aicc-empty,
+.aicc-shell .aicc-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 28px 16px;
+  text-align: center;
+  border: 1px dashed #b7c9d1;
+  border-radius: var(--aicc-radius);
+  background: #eef3f5;
+  color: var(--aicc-muted);
+}
+
+/* Alert */
+.aicc-scope .aicc-alert {
+  padding: 12px 14px;
+  border-radius: var(--aicc-radius);
+  border: 1px solid transparent;
+  font-size: 0.9rem;
+  font-weight: 600;
+  margin-bottom: 12px;
+}
+.aicc-scope .aicc-alert--info {
+  background: #e8f3f7;
+  border-color: #b9d6e2;
+  color: var(--aicc-blue);
+}
+.aicc-scope .aicc-alert--ok {
+  background: #e6f5ea;
+  border-color: #b7dfc3;
+  color: #1b7a3d;
+}
+.aicc-scope .aicc-alert--warn {
+  background: #fff6e8;
+  border-color: #f0c48a;
+  color: #9a5b00;
+}
+.aicc-scope .aicc-alert--error {
+  background: #fdecea;
+  border-color: #f0c4c0;
+  color: #b42318;
+}
+
+/* Table shell */
+.aicc-scope .aicc-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0 8px;
+  font-size: 0.92rem;
+}
+.aicc-scope .aicc-table th {
+  font-size: 0.78rem;
+  font-weight: var(--aicc-fw-bold);
+  color: var(--aicc-muted);
+  text-align: left;
+  padding: 0 12px 6px;
+}
+.aicc-scope .aicc-table td {
+  background: #fff;
+  border-top: 1px solid var(--aicc-line, #c2d0d7);
+  border-bottom: 1px solid var(--aicc-line, #c2d0d7);
+  padding: 12px;
+  vertical-align: middle;
+}
+.aicc-scope .aicc-table td:first-child {
+  border-left: 1px solid var(--aicc-line, #c2d0d7);
+  border-radius: var(--aicc-radius) 0 0 var(--aicc-radius);
+}
+.aicc-scope .aicc-table td:last-child {
+  border-right: 1px solid var(--aicc-line, #c2d0d7);
+  border-radius: 0 var(--aicc-radius) var(--aicc-radius) 0;
+}
+
+/* Form chrome */
+.aicc-scope .aicc-form-section {
+  margin-bottom: 18px;
+  padding: var(--aicc-pad);
+  background: var(--aicc-work-card);
+  border: 1px solid var(--aicc-line, #c2d0d7);
+  border-radius: var(--aicc-radius);
+}
+.aicc-scope .aicc-form-section__title {
+  margin: 0 0 10px;
+  font-size: 1rem;
+  font-weight: 800;
+}
+.aicc-scope .aicc-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+/* Modal / confirm panel (lightweight, no Moodle modal dependency) */
+.aicc-scope .aicc-confirm,
+.aicc-shell .aicc-confirm {
+  border: 1px solid #f0c4c0;
+  background: #fff8f7;
+  border-radius: var(--aicc-radius);
+  padding: var(--aicc-pad);
+  box-shadow: var(--aicc-shadow);
+}
+.aicc-scope .aicc-confirm__title {
+  margin: 0 0 8px;
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: #b42318;
+}
+.aicc-scope .aicc-stepper {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.aicc-scope .aicc-stepper__step {
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: #e8eef1;
+  color: var(--aicc-muted);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+.aicc-scope .aicc-stepper__step.is-active {
+  background: rgba(0, 95, 126, 0.15);
+  color: var(--aicc-blue);
+}
+
+/* Focus / a11y */
+.aicc-scope a:focus-visible,
+.aicc-scope button:focus-visible,
+.aicc-shell a:focus-visible,
+.aicc-shell button:focus-visible {
+  outline: 2px solid var(--aicc-blue-mid);
+  outline-offset: 2px;
+}
+
+@media (max-width: 900px) {
+  .aicc-scope .aicc-kpis,
+  .aicc-shell .aicc-kpis {
+    grid-template-columns: 1fr;
+  }
+  .aicc-scope .aicc-session-card,
+  .aicc-shell .aicc-session-card {
+    grid-template-columns: 1fr;
+  }
+}

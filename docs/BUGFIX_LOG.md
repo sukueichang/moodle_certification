@@ -20,6 +20,73 @@
 - [ ] SQL `sql_like`／`sql_concat`：變數名稱與傳入欄位一致（見 BUG-20260827-01）
 - [ ] 公開密碼復原：必須 session 綁定 opaque token + 原生 `core_login_process_password_reset`（見 BUG-20261207-AICC-01）
 - [ ] 公開個資總開關：必須搭配可驗證隱私 ack；CAPTCHA／頻率限制不可取代
+- [ ] AICC CSS：禁止 `.aicc-shell *`／`.aicc-scope *` 設定 `font-family`（會毀 Moodle／FA 圖示；見 BUG-20261208-AICC-02）
+- [ ] AICC Shell 收合：必須用 document 事件委派 + `window.AICC_DASH_SHELL` 單例；禁止只綁定一次 getElementById（首頁搬移 DOM／腳本重複載入會失效；見 BUG-20261208-AICC-04）
+
+---
+
+## 2026-12-09
+
+### [BUG-20261209-AICC-01] 0.21.6-AICC 集中 Hotfix（DEF-01／02／04／05＋身分證一致性）
+- **現象**  
+  1. DEF-01：`admin/review.php` 於 ≤1440px 時 Actions 欄被裁切需橫向捲動。  
+  2. DEF-02：無效 `sessionid` 經 `session_manager::get_session()` 觸發 `MUST_EXIST` 例外並暴露表名 `local_tm_cert_sessions`。  
+  3. DEF-04：`admin/enrol.php` 單筆新增／加入既有學員表單缺少身分證字號欄位，且單筆與 CSV 批次對既有不同身分證會自動覆寫，失敗時單筆亦未降級為警告。  
+  4. DEF-05：批次匯入說明漏列選填身分證與 CSV／TXT 規格，與範本不一致。
+- **修復（0.21.6-AICC / `2026120916`）**  
+  1. `admin/review.php`＋`styles/ops_pages.css`：固定欄寬百分比（1920／1440／1280 零橫向捲動）並於 ≤1120px 改為帶標籤卡片式排列（1024／768／390 零橫向捲動）。  
+  2. `session_manager::get_session()`／`reopen_session()`、`rollcall_manager.php`、`admin/cert_download.php`：改用 `IGNORE_MISSING`＋後端 `error_log`＋友善 `moodle_exception('error_session_not_found')`（不暴露表名／SQL／路徑，原權限檢查不放寬）。  
+  3. `admin/enrol.php`＋`classes/batch_helper.php`：單筆表單補齊 `nationalid`（選填）並與 CSV 共用 `national_id_manager`；統一預覽與寫入規則（留空不清除、空白可補登、相同不異動、不同提示衝突不自動覆寫、重複拒絕、預覽與結果分離顯示並以 `NOTIFY_WARNING` 呈現失敗）；`admin/roster.php` 人工修正權限／遮蔽／稽核保留不變。  
+  4. `lang/{en,zh_tw,zh_cn}` 同步更新批次說明與新增字串。
+- **驗證**  
+  PHP 7.2.34 & 7.4.33 語法檢查 84／84 PASS；真實瀏覽器＋PHP 7.2.34 Moodle E2E（含登入頁身分證查詢啟用→實測→還原及檢定主路徑回歸）34／34 PASS（見 `docs/aicc/qa/HOTFIX_0.21.6_REPORT.md`）。
+
+---
+
+## 2026-12-08
+
+### [BUG-20261208-AICC-04] Sidebar 收合按鈕首次載入無反應
+- **現象**  
+  任意頁首次載入點擊 Sidebar 收合無反應；切換頁後才正常。0.18.1 實機仍失敗。
+- **執行期重查（不得沿用 0.18.1 結論）**  
+  1. Harness：單一路徑時事件有觸發且 width 249→77。  
+  2. document capture + button onclick 同時呼叫 `toggleFrom` 會連觸發兩次互相抵銷（＝第一次沒反應）——0.18.2 試作已復現。  
+  3. 測站可能仍用舊 `dashboard_shell.js`（Moodle jsrev／瀏覽器快取）。  
+  4. Theme 覆寫 width 或 ≤900px 舊 CSS 可造成「有 class 無視覺」。
+- **修復（0.18.2）**  
+  PHP 內嵌 bootstrap + **僅** `onclick`；外檔不再加 document listener；JS URL version/mtime cache-bust；collapsed width `!important`；nav z-index；手機收合隱藏 menu。
+- **預防**  
+  `tools/aicc_shell_toggle_runtime_harness.html` + regression；禁止同時綁 document listener 與 onclick 到同一 `toggleFrom`。
+
+### [BUG-20261208-AICC-03] U22 帳號查詢管理無法開啟（role_fix_names TypeError）
+- **現象**  
+  `admin/account_query.php` 載入失敗：`Argument 2 passed to role_fix_names() must be an instance of context or null, boolean given`。
+- **根因**  
+  自 `0.13.2-AICC`（commit `0d03b4bb`）起誤寫 `role_fix_names(null, true)`。Moodle 3.10.4 中 `role_fix_names($roleoptions, context $context = null, …)` 的第 2 參數必須是 context；`true` 觸發 TypeError。Phase 5 僅改 UI 包裝，**未引入**此錯誤，但 P5 驗收才測到 U22。
+- **修復**  
+  改為 `role_get_names($context, ROLENAME_ORIGINAL)`（與 `permissions_manager::role_options()` 一致）；回傳帶 `localname` 的角色物件，勾選／儲存邏輯不變。
+- **預防**  
+  `tools/aicc_role_get_names_regression.php`；禁止 `role_fix_names(null, true)`／`role_get_names(..., true)` 作 arg2。
+
+### [BUG-20261208-AICC-02] AICC shell 內 Moodle 圖示變成方框叉叉
+- **現象**  
+  申請開課等表單頁：必填標記、日期選擇器日曆圖示顯示為紅／黑色方框叉叉。
+- **根因**  
+  `styles_dashboard.css` 使用 `.aicc-shell * { font-family: var(--aicc-font) }`，覆寫 Font Awesome（`.fa` 繼承文字字體後 `:before` 無法顯示圖示碼點）。外觀後台切換 `--aicc-font` 時同樣會污染圖示。
+- **修復**  
+  移除萬用 `*` 字體規則；於 `design_system.css` 對 `.fa`／`.icon` 等恢復 icon font stack（`!important`）。
+- **預防**  
+  禁止對 `.aicc-shell *`／`.aicc-scope *` 設定 `font-family`；文字字體只落在容器或明確文字元件。
+
+### [BUG-20261208-AICC-01] Moodle 上傳外掛 ZIP 驗證失敗（空 tools/）
+- **現象**  
+  網站管理「從 ZIP 安裝外掛」回報：沒有找到提取出來的檔案 `tm_certification/tools/`，放棄安裝。
+- **根因**  
+  打包時 `tar` 把本機空目錄 `local_tm_certification/tools/` 寫進 ZIP；Moodle `tool_installaddon` 驗證解壓結果時對該目錄項目失敗。
+- **修復**  
+  刪除空 `tools/` 後重打 ZIP（`…_20261208.zip`）；版本仍為 0.13.4-AICC，不覆蓋舊 ZIP。
+- **預防**  
+  打包前確認外掛目錄無空資料夾；上傳前 `tar -tf` 檢查無孤立 `…/tools/` 等無檔案子路徑。
 
 ---
 

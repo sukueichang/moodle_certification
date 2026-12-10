@@ -1,0 +1,15 @@
+適用站台: AICC
+說明: 0.21.6-AICC 集中 Hotfix（DEF-01 審核表 Actions 響應式、DEF-02 無效 sessionid 友善提示不揭露表名、DEF-04 單筆新增學員身分證字號與單筆／CSV 衝突不覆寫一致性、DEF-05 批次說明對齊範本）。非正式 Release。
+外掛版本: 0.21.6-AICC (2026120916)
+分支: hotfix/aicc-0.21.6（自 0.21.5-AICC 基準 e961215 建立）
+外掛程式 Commit: b54f4ddad47e26df9d7df948394595c384479151
+ZIP: local_tm_certification_AICC_v0.21.6.zip
+路徑: C:\Users\waylon.su\Desktop\tm_course_registration\Moodle certification plugin\dist\aicc\local_tm_certification_AICC_v0.21.6.zip
+大小: 3546342 bytes
+SHA-256: d0fe1fb48ed08867b5290c134c4606a5c47aee62ad65f18182787141e975992b
+ZIP_ROOTS: local_tm_certification/
+BACKSLASH_ENTRIES: 0
+EMPTY_DIRS: 0
+保留: local_tm_certification_AICC_v0.21.5.zip、Login-Rollback
+測試驗證: PHP 7.2.34 & 7.4.33 lint 84/84 PASS；真實瀏覽器＋PHP 7.2.34 Moodle E2E 34/34 PASS（docs/aicc/qa/HOTFIX_0.21.6_REPORT.md）
+未合併 aicc/main、未推送遠端、未建立或覆蓋既有正式 Tag、未操作正式站或 VM。

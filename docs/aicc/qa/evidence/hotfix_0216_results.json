@@ -1,0 +1,279 @@
+{
+  "version": "0.21.6-AICC",
+  "php": "7.2.34",
+  "failCount": 0,
+  "results": [
+    {
+      "id": "DEF01-1920",
+      "area": "DEF-01 Review Table",
+      "expected": "Approve button visible without horizontal scroll at 1920px",
+      "actual": "found=true rect={\"left\":1591,\"right\":1670,\"width\":80} vw=1920 wrapScroll=1518/1518",
+      "status": "PASS",
+      "evidence": "screenshots/HF0216-DEF01-1920.png"
+    },
+    {
+      "id": "DEF01-1440",
+      "area": "DEF-01 Review Table",
+      "expected": "Approve button visible without horizontal scroll at 1440px",
+      "actual": "found=true rect={\"left\":1192,\"right\":1272,\"width\":80} vw=1440 wrapScroll=1038/1038",
+      "status": "PASS",
+      "evidence": "screenshots/HF0216-DEF01-1440.png"
+    },
+    {
+      "id": "DEF01-1280",
+      "area": "DEF-01 Review Table",
+      "expected": "Approve button visible without horizontal scroll at 1280px",
+      "actual": "found=true rect={\"left\":1059,\"right\":1139,\"width\":80} vw=1280 wrapScroll=878/878",
+      "status": "PASS",
+      "evidence": "screenshots/HF0216-DEF01-1280.png"
+    },
+    {
+      "id": "DEF01-1024",
+      "area": "DEF-01 Review Table",
+      "expected": "Approve button visible without horizontal scroll at 1024px",
+      "actual": "found=true rect={\"left\":338,\"right\":418,\"width\":80} vw=1024 wrapScroll=622/622",
+      "status": "PASS",
+      "evidence": "screenshots/HF0216-DEF01-1024.png"
+    },
+    {
+      "id": "DEF01-768",
+      "area": "DEF-01 Review Table",
+      "expected": "Approve button visible without horizontal scroll at 768px",
+      "actual": "found=true rect={\"left\":90,\"right\":170,\"width\":80} vw=768 wrapScroll=614/614",
+      "status": "PASS",
+      "evidence": "screenshots/HF0216-DEF01-768.png"
+    },
+    {
+      "id": "DEF01-390",
+      "area": "DEF-01 Review Table",
+      "expected": "Approve button visible without horizontal scroll at 390px",
+      "actual": "found=true rect={\"left\":67,\"right\":147,\"width\":80} vw=390 wrapScroll=282/282",
+      "status": "PASS",
+      "evidence": "screenshots/HF0216-DEF01-390.png"
+    },
+    {
+      "id": "DEF02-INVALID",
+      "area": "DEF-02 Invalid sessionid",
+      "expected": "All 7 session entry points show friendly message with 0 table/SQL/path disclosure",
+      "actual": "All 7 URLs clean & friendly",
+      "status": "PASS",
+      "evidence": "screenshots/HF0216-DEF02-my_result.png"
+    },
+    {
+      "id": "DEF02-ACL",
+      "area": "DEF-02 ACL intact",
+      "expected": "Student cannot access valid session 1 roster",
+      "actual": "Access denied as expected",
+      "status": "PASS",
+      "evidence": ""
+    },
+    {
+      "id": "DEF04-FIELD",
+      "area": "DEF-04 Single Form",
+      "expected": "nationalid input exists on single enrol form",
+      "actual": "hasInput=true",
+      "status": "PASS",
+      "evidence": "screenshots/HF0216-DEF04-single-form.png"
+    },
+    {
+      "id": "DEF04-INVALID",
+      "area": "Req 5 Invalid NID",
+      "expected": "Invalid NID rejected on single form without preview confirm",
+      "actual": "rejected=true",
+      "status": "PASS",
+      "evidence": ""
+    },
+    {
+      "id": "DEF04-PREVIEW",
+      "area": "DEF-04 Single Preview",
+      "expected": "Preview shows masked NID & ready status",
+      "actual": "Upload preview On confirm, eligible examinees have their password reset to Tmai + candidate ID. Download the roster sheet for full login credentials. 1 people New 1 Existing ID 0 F",
+      "status": "PASS",
+      "evidence": "screenshots/HF0216-DEF04-single-preview.png"
+    },
+    {
+      "id": "DEF04-WRITE",
+      "area": "DEF-04 Single Write",
+      "expected": "DB tmnationalid written + audit + clear UI message",
+      "actual": "db={\"uid\":22,\"raw\":\"A210525679\",\"audit\":1}",
+      "status": "PASS",
+      "evidence": ""
+    },
+    {
+      "id": "REQ5-BLANK",
+      "area": "Req 5 Blank NID",
+      "expected": "Blank NID does not clear existing NID",
+      "actual": "rawAfterBlank=A210525679",
+      "status": "PASS",
+      "evidence": ""
+    },
+    {
+      "id": "REQ5-SAME",
+      "area": "Req 5 Same NID",
+      "expected": "Same NID produces no unnecessary audit write",
+      "actual": "audit 1->1, preview=true",
+      "status": "PASS",
+      "evidence": ""
+    },
+    {
+      "id": "REQ5-CONFLICT",
+      "area": "Req 5 Conflict No-Overwrite",
+      "expected": "Conflict shown in preview, WARNING on commit (not success), original NID preserved",
+      "actual": "prevConflict=true warnClass=true rawAfter=A210525679 alert=×\nLinked existing account hf0216_single_1796794552567@example.test and added to the session (password reset). Candidate ID: 115016 Login pas",
+      "status": "PASS",
+      "evidence": "screenshots/HF0216-REQ5-conflict-result.png"
+    },
+    {
+      "id": "REQ5-DUPLICATE",
+      "area": "Req 5 Duplicate NID",
+      "expected": "Duplicate NID rejected, WARNING shown, new user has blank NID",
+      "actual": "dupPrev=true warn=true newUserRaw=\"\"",
+      "status": "PASS",
+      "evidence": ""
+    },
+    {
+      "id": "REQ5-BACKFILL",
+      "area": "Req 5 Existing Blank Backfill",
+      "expected": "Existing account without NID accepts valid NID",
+      "actual": "bfRaw=C210525699",
+      "status": "PASS",
+      "evidence": ""
+    },
+    {
+      "id": "DEF05-INTRO",
+      "area": "DEF-05 Batch Intro & Template",
+      "expected": "Batch intro lists National ID (optional) + CSV/TXT matching template header",
+      "actual": "introHasNid=true tmplConsistent=true",
+      "status": "PASS",
+      "evidence": "screenshots/HF0216-DEF05-batch-intro.png"
+    },
+    {
+      "id": "CSV-PREVIEW",
+      "area": "CSV Batch Preview",
+      "expected": "Preview distinguishes ready, conflict, and duplicate NID rows",
+      "actual": "csvPrevOk=true",
+      "status": "PASS",
+      "evidence": "screenshots/HF0216-CSV-preview.png"
+    },
+    {
+      "id": "CSV-COMMIT",
+      "area": "CSV Batch Commit",
+      "expected": "WARNING shown with NID summary; valid written, conflict preserved, duplicate rejected",
+      "actual": "db={\"csvNewNid\":\"D210525707\",\"singleStillOrig\":\"A210525679\",\"csvDupNid\":\"\"} alert=×\nBatch done: 3 ok, 0 failed. National ID result: 1 written, 0 unchanged, 2 not written/failed. Passwords were reset to the default rule. Login password: Tmai11",
+      "status": "PASS",
+      "evidence": "screenshots/HF0216-CSV-result.png"
+    },
+    {
+      "id": "ROSTER-NID",
+      "area": "Roster Manual NID Edit",
+      "expected": "Instructor can backfill/edit NID on roster with masking & audit",
+      "actual": "saved=true",
+      "status": "PASS",
+      "evidence": "screenshots/HF0216-ROSTER-nid.png"
+    },
+    {
+      "id": "AQ-ADMIN-ON",
+      "area": "Req 6 Admin Enable",
+      "expected": "Admin enables privacy_ack + master + nid + captcha + student role via UI",
+      "actual": "effectiveYes=true",
+      "status": "PASS",
+      "evidence": "screenshots/HF0216-AQ-admin-enabled.png"
+    },
+    {
+      "id": "AQ-CAPTCHA-IMG",
+      "area": "Req 6 CAPTCHA Render",
+      "expected": "CAPTCHA image renders on login lookup modal",
+      "actual": "openBtn=true captchaLoaded=true",
+      "status": "PASS",
+      "evidence": ""
+    },
+    {
+      "id": "AQ-CAPTCHA-FAIL",
+      "area": "Req 6 Wrong CAPTCHA",
+      "expected": "Wrong CAPTCHA rejected",
+      "actual": "CAPTCHA verification failed.",
+      "status": "PASS",
+      "evidence": ""
+    },
+    {
+      "id": "AQ-SINGLE",
+      "area": "Req 6 Single Enrol Query",
+      "expected": "Single-enrolled learner found by NID & raw NID not echoed",
+      "actual": "res=Single Test hf0216_single_1796794552567@example.test Issued certificates No issued certificates Send password reset noRawLeak=true",
+      "status": "PASS",
+      "evidence": "screenshots/HF0216-AQ-query-single.png"
+    },
+    {
+      "id": "AQ-CSV",
+      "area": "Req 6 CSV Batch Query",
+      "expected": "CSV-imported learner found by NID",
+      "actual": "res=Student CsvOk hf0216_csv_new_1796794552567@example.test Issued certificates No issued certificates Send password reset",
+      "status": "PASS",
+      "evidence": ""
+    },
+    {
+      "id": "AQ-ROSTER",
+      "area": "Req 6 Roster Backfill Query",
+      "expected": "Roster-backfilled learner found by NID",
+      "actual": "res=DupUser Test hf0216_sdup_1796794552567@example.test Issued certificates No issued certificates Send password reset",
+      "status": "PASS",
+      "evidence": ""
+    },
+    {
+      "id": "AQ-INVALID",
+      "area": "Req 6 Invalid Format",
+      "expected": "Invalid NID format rejected",
+      "actual": "msg=Invalid national ID.",
+      "status": "PASS",
+      "evidence": ""
+    },
+    {
+      "id": "AQ-NOTFOUND",
+      "area": "Req 6 Not Found",
+      "expected": "Valid unused NID returns empty result",
+      "actual": "res=No matching accounts.",
+      "status": "PASS",
+      "evidence": ""
+    },
+    {
+      "id": "AQ-ROLE",
+      "area": "Req 6 Role Restriction",
+      "expected": "Non-allowed role (instructor) excluded from lookup results",
+      "actual": "res=No matching accounts.",
+      "status": "PASS",
+      "evidence": ""
+    },
+    {
+      "id": "AQ-RATELIMIT",
+      "area": "Req 6 Rate Limit",
+      "expected": "Exceeding rate_per_min=6 triggers rate_limited error",
+      "actual": "msg=Too many requests. Please try again later.",
+      "status": "PASS",
+      "evidence": "screenshots/HF0216-AQ-ratelimit.png"
+    },
+    {
+      "id": "AQ-RESTORED",
+      "area": "Req 6 Disable & Restore",
+      "expected": "Query entry hidden while forgot password remains visible",
+      "actual": "queryVisible=0 forgotVisible=true",
+      "status": "PASS",
+      "evidence": "screenshots/HF0216-AQ-disabled-forgot-kept.png"
+    },
+    {
+      "id": "REG-INST",
+      "area": "Regression Instructor (PHP 7.2)",
+      "expected": "Dashboard & practical scores load cleanly on PHP 7.2.34",
+      "actual": "dashOk=true pracOk=true",
+      "status": "PASS",
+      "evidence": "screenshots/HF0216-REG-practical.png"
+    },
+    {
+      "id": "REG-STU",
+      "area": "Regression Student (PHP 7.2)",
+      "expected": "Student my_result (Overall Pass) & my_certificates load cleanly on PHP 7.2.34",
+      "actual": "resOk=true certOk=true",
+      "status": "PASS",
+      "evidence": "screenshots/HF0216-REG-myresult.png"
+    }
+  ]
+}

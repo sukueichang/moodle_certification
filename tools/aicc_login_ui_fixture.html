@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" dir="ltr" class="aicc-login-html" style="height:100%">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>AICC Login UI Fixture</title>
+  <link rel="stylesheet" href="../local_tm_certification/styles/fonts.css" />
+  <link rel="stylesheet" href="../local_tm_certification/styles/design_system.css" />
+  <link rel="stylesheet" href="../local_tm_certification/styles_dashboard.css" />
+  <link rel="stylesheet" href="../local_tm_certification/styles/login.css" />
+  <style>
+    body.aicc-login-page .aicc-login {
+      --aicc-blue: #005f7e;
+      --aicc-blue-mid: #0a7a9c;
+      --aicc-green: #74b42a;
+      --aicc-ink: #102028;
+      --aicc-muted: #4f646e;
+      --aicc-radius: 10px;
+      --aicc-font: "Noto Sans TC", "Geist", sans-serif;
+      --aicc-font-size: 16px;
+      --aicc-fw-bold: 700;
+      --aicc-login-logo-h: 72px;
+      --aicc-login-card-w: 400px;
+      --aicc-login-card-radius: 12px;
+      --aicc-login-card-shadow: 0 12px 32px rgba(8, 24, 32, 0.2);
+      --aicc-login-card-bg: #ffffff;
+      --aicc-login-overlay: 0.45;
+      --aicc-login-bg-gradient: linear-gradient(145deg, #0b1c24 0%, #005f7e 48%, #0a7a9c 100%);
+      --aicc-motion: 320ms;
+    }
+  </style>
+</head>
+<body class="aicc-login-page">
+  <div id="aicc-login" class="aicc-login aicc-scope aicc-login--motion aicc-login--align-center">
+    <div class="aicc-login__lang">
+      <a class="aicc-login__lang-link is-active" href="#">繁體中文</a>
+      <a class="aicc-login__lang-link" href="#">English</a>
+    </div>
+    <div class="aicc-login__viewport">
+      <div class="aicc-login__stage">
+        <div class="aicc-login__brand">
+          <div class="aicc-login__mark">AICC</div>
+          <div class="aicc-login__sub">TM Academy 檢定</div>
+          <div class="aicc-login__eyebrow">AICC 檢定平台</div>
+        </div>
+        <div class="aicc-login__card">
+          <h1 class="aicc-login__title">登入</h1>
+          <form class="aicc-login__form" onsubmit="return false;">
+            <div class="aicc-login__field">
+              <label for="aicc-username">帳號</label>
+              <input class="aicc-login__input" id="aicc-username" type="text" value="" />
+            </div>
+            <div class="aicc-login__field">
+              <label for="aicc-password">密碼</label>
+              <div class="aicc-login__password-wrap">
+                <input class="aicc-login__input aicc-login__input--password" id="aicc-password" type="password" />
+                <button type="button" class="aicc-login__toggle-pw" data-aicc-toggle-pw="aicc-password" aria-pressed="false">顯示</button>
+              </div>
+            </div>
+            <button type="button" class="aicc-btn aicc-btn--primary aicc-login__submit">登入</button>
+          </form>
+          <div class="aicc-login__links">
+            <button type="button" class="aicc-btn aicc-btn--ghost aicc-btn--sm" id="aicc-login-open-query">查詢我的帳號</button>
+            <a href="#forgot" class="aicc-btn aicc-btn--ghost aicc-btn--sm" id="aicc-login-forgot">忘記密碼</a>
+          </div>
+        </div>
+      </div>
+      <footer class="aicc-login__footer">
+        <div class="aicc-login__footer-text">AICC · © 2026</div>
+        <div class="aicc-login__footer-links">
+          <a href="#">隱私權政策</a>
+          <a href="#">聯絡我們</a>
+        </div>
+      </footer>
+    </div>
+  </div>
+  <script>
+    document.querySelector('[data-aicc-toggle-pw]').addEventListener('click', function () {
+      var input = document.getElementById('aicc-password');
+      var show = input.type === 'password';
+      input.type = show ? 'text' : 'password';
+      this.textContent = show ? '隱藏' : '顯示';
+      this.setAttribute('aria-pressed', show ? 'true' : 'false');
+    });
+  </script>
+</body>
+</html>
