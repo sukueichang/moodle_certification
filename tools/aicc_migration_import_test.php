@@ -277,6 +277,8 @@ class MockTransaction {
 class MockDB {
     public $tables = [];
     public $nextid = [];
+    /** @var array<string, \Throwable> One-shot exception hooks keyed by table name for insert_record */
+    public $throwOnInsertOnce = [];
     private $manager;
 
     public function __construct() {
@@ -339,6 +341,11 @@ class MockDB {
     }
 
     public function insert_record($table, $dataobject, $returnid = true) {
+        if (isset($this->throwOnInsertOnce[$table])) {
+            $ex = $this->throwOnInsertOnce[$table];
+            unset($this->throwOnInsertOnce[$table]);
+            throw $ex;
+        }
         $this->define_table($table);
         $obj = clone (object)$dataobject;
         $id = $this->nextid[$table]++;
@@ -1144,16 +1151,31 @@ $aiccAfter = serialize([
 ]);
 assert_eq($aiccBefore, $aiccAfter, 'AICC protected tables remain 100% untouched');
 
-// T14 Partial failure rollback (customcert_issues.code collision on 1 learner-course group)
+// T14a Backend conflict gate blocks pre-existing customcert_issues.code conflict up-front with ZERO DB writes
 $DB = init_site_b_db();
 // Seed colliding certificate code belonging to another user (admin #2)
 $DB->seed('customcert_issues', ['customcertid' => 501, 'userid' => 2, 'code' => 'CERT-CODE-ALICE-01', 'timecreated' => 1760000000]);
+$t14aCode = '';
+try {
+    importer::execute_import($validZip, 2);
+} catch (\moodle_exception $e) {
+    $t14aCode = (string)$e->errorcode;
+}
+assert_eq('mig_imp_err_conflicts_blocked', $t14aCode, 'T14a pre-existing customcert_issues.code conflict blocked up-front by mig_imp_err_conflicts_blocked');
+assert_eq(0, $DB->count_records('local_tm_cert_mig_imp'), 'T14a zero mig_imp rows created when blocked up-front');
+assert_eq(0, $DB->count_records('local_tm_cert_sessions'), 'T14a zero sessions written when blocked up-front');
+assert_eq(0, $DB->count_records('quiz_attempts'), 'T14a zero quiz_attempts written when blocked up-front');
+assert_eq(1, $DB->count_records('user'), 'T14a zero new users written when blocked up-front');
+
+// T14b Unexpected runtime exception during Group 5 rolls back Group 5 cleanly while other groups commit
+$DB = init_site_b_db();
+$DB->throwOnInsertOnce['customcert_issues'] = new \RuntimeException('Simulated Group 5 DB failure on customcert_issues');
 $resPartial = importer::execute_import($validZip, 2);
-assert_eq('partial', $resPartial['status'], 'T14 partial failure marks batch status=partial');
-assert_eq(0, $DB->count_records('quiz_attempts'), 'T14 failed learner-course group rolled back quiz_attempts (0 partial rows)');
-assert_eq(0, $DB->count_records('question_usages'), 'T14 failed learner-course group rolled back question_usages');
-assert_eq(0, $MOCK_FS->count(), 'T14 failed learner-course group deleted created stored_file');
-assert_true($DB->count_records('local_tm_cert_sessions') === 1, 'T14 other groups (sessions) still committed cleanly');
+assert_eq('partial', $resPartial['status'], 'T14b Group 5 runtime failure marks batch status=partial');
+assert_eq(0, $DB->count_records('quiz_attempts'), 'T14b failed learner-course group rolled back quiz_attempts (0 partial rows)');
+assert_eq(0, $DB->count_records('question_usages'), 'T14b failed learner-course group rolled back question_usages');
+assert_eq(0, $MOCK_FS->count(), 'T14b failed learner-course group deleted created stored_file');
+assert_true($DB->count_records('local_tm_cert_sessions') === 1, 'T14b other groups (sessions) still committed cleanly');
 
 // T15 Pre-import backup failure -> status=failed, ZERO business DB writes
 $DB = init_site_b_db();

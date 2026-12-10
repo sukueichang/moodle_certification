@@ -484,8 +484,8 @@ class preview_engine {
                             ? $insp['inprogress_attempts']
                             : [];
                         foreach ($inprog as $ia) {
-                            $attparts[] = 'attempt#' . (int)($ia['attemptid'] ?? 0)
-                                . '(quiz#' . (int)($ia['quizid'] ?? 0)
+                            $attparts[] = 'attempt#' . (int)($ia['attempt_id'] ?? 0)
+                                . '(quiz#' . (int)($ia['quiz_id'] ?? 0)
                                 . ',uniqueid=' . (int)($ia['uniqueid'] ?? 0) . ')';
                         }
                         $details = 'Occupied by deleted user #' . $occupieruid

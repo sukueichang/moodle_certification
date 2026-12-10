@@ -1337,3 +1337,19 @@ $string['orphan_log_action_cleanup_niduniq'] = '清理孤儿 NIDuniq';
 $string['orphan_log_action_cleanup_pwbackup'] = '清理孤儿 PWBackup';
 $string['orphan_log_status_completed'] = '已完成';
 $string['orphan_log_status_failed'] = '失败';
+
+// Privacy metadata (national ID)
+$string['privacy:metadata:niduniq'] = '用户与唯一身份证号对照。';
+$string['privacy:metadata:niduniq:userid'] = '用户编号';
+$string['privacy:metadata:niduniq:nationalid'] = '身份证号';
+$string['privacy:metadata:niduniq:timemodified'] = '修改时间';
+$string['privacy:metadata:nidaudit'] = '脱敏后的身份证变动记录。';
+$string['privacy:metadata:nidaudit:actorid'] = '操作者';
+$string['privacy:metadata:nidaudit:targetuserid'] = '目标用户';
+$string['privacy:metadata:nidaudit:action'] = '操作类型';
+$string['privacy:metadata:nidaudit:oldmasked'] = '旧值（脱敏）';
+$string['privacy:metadata:nidaudit:newmasked'] = '新值（脱敏）';
+$string['privacy:metadata:nidaudit:timecreated'] = '时间';
+$string['privacy:metadata:nidaudit:ip'] = 'IP';
+$string['privacy:path:nationalid'] = '身份证号';
+$string['privacy:path:nationalid_audit'] = '身份证变动';
