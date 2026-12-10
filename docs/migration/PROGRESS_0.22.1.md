@@ -15,5 +15,5 @@
 | C3 | 已刪除／不存在帳號殘存資料盤點與安全清理服務（`orphan_cleanup_manager.php`，原生 `quiz_delete_attempt`＋全量歷史保護＋獨立 `niduniq`/`pwbackup` 清理） | 已完成 | `31fef28` | `php -l` PASS |
 | C4 | Admin 殘存資料管理 UI/UX（`admin/orphan_cleanup.php`、AICC Shell、選單與 `en`/`zh_tw`/`zh_cn` 三語） | 已完成 | `8846790` | `php -l` + 208/208 語系 PASS |
 | C5 | 帳號刪除生命週期預防（`local_tm_certification_pre_user_delete`、`user_deleted` observer、`remove_from_roster` `niduniq` 清理） | 已完成 | `cf1790f` | `php -l` PASS |
-| C6 | 完整自動化測試、安全審查、PHP 7.2 相容稽核、Regression 與 `TEST_REPORT_0.22.1.md` | 已完成 | 本次提交 | 226/226 模擬測試＋97/97 lint PASS |
-| C7 | Windows `tar.exe` 打包 `local_tm_certification_AICC_v0.22.1.zip` 與交付清單 | 進行中 | — | — |
+| C6 | 完整自動化測試、安全審查、PHP 7.2 相容稽核、Regression 與 `TEST_REPORT_0.22.1.md` | 已完成 | `9210f68` | 226/226 模擬測試＋97/97 lint PASS |
+| C7 | Windows `tar.exe` 打包 `local_tm_certification_AICC_v0.22.1.zip` 與交付清單 | 已完成 | 本次提交 | 135 entries / 0 `\` / 0 空目錄 |
