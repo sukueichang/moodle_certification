@@ -39,6 +39,7 @@ class importer_quiz_gac {
         $ctxmatch = isset($ctx['ctxmatch']) && is_array($ctx['ctxmatch']) ? $ctx['ctxmatch'] : [];
         $useridmap = isset($ctx['useridmap']) && is_array($ctx['useridmap']) ? $ctx['useridmap'] : [];
         $userkeymap = isset($ctx['userkeymap']) && is_array($ctx['userkeymap']) ? $ctx['userkeymap'] : [];
+        $attsessidmap = isset($ctx['attsessidmap']) && is_array($ctx['attsessidmap']) ? $ctx['attsessidmap'] : [];
         $authgiids = isset($ctx['authorized_skip_grade_item_ids']) && is_array($ctx['authorized_skip_grade_item_ids'])
             ? array_map('intval', $ctx['authorized_skip_grade_item_ids'])
             : [];
@@ -402,6 +403,7 @@ class importer_quiz_gac {
                             $useridmap,
                             $attsesscols,
                             $attlogcols,
+                            $attsessidmap,
                             $attsesscache,
                             $gcounts,
                             $gsummary
@@ -559,14 +561,30 @@ class importer_quiz_gac {
                 $srchash,
                 $tgthash
             );
-            if ($fresh['action'] === 'stale_skip') {
-                $gcounts['stale_skipped']++;
-                $gsummary['quiz_attempts']['stale_skipped']++;
-                return;
-            }
-            if ($fresh['action'] === 'skip') {
-                $gcounts['skipped']++;
-                $gsummary['quiz_attempts']['skipped']++;
+            if ($fresh['action'] === 'stale_skip' || $fresh['action'] === 'skip') {
+                $bucket = ($fresh['action'] === 'stale_skip') ? 'stale_skipped' : 'skipped';
+                $gcounts[$bucket]++;
+                $gsummary['quiz_attempts'][$bucket]++;
+                // Also account for attachments under this skipped attempt so preview & import match.
+                if ($srcusageid > 0 && !empty($qasbyusage[$srcusageid])) {
+                    foreach ($qasbyusage[$srcusageid] as $qatt) {
+                        $sqattid = isset($qatt['id']) ? (int)$qatt['id'] : 0;
+                        if ($sqattid > 0 && !empty($stepsbyqa[$sqattid])) {
+                            foreach ($stepsbyqa[$sqattid] as $st) {
+                                $sstepid = isset($st['id']) ? (int)$st['id'] : 0;
+                                if ($sstepid > 0 && !empty($attsbystep[$sstepid])) {
+                                    foreach ($attsbystep[$sstepid] as $att) {
+                                        $fn = isset($att['filename']) ? (string)$att['filename'] : '';
+                                        if ($fn !== '' && $fn !== '.') {
+                                            $gcounts[$bucket]++;
+                                            $gsummary['attachments'][$bucket]++;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
                 return;
             }
         }
@@ -1181,6 +1199,7 @@ class importer_quiz_gac {
         array $useridmap,
         array $attsesscols,
         array $attlogcols,
+        array $attsessidmap,
         array &$attsesscache,
         array &$gcounts,
         array &$gsummary
@@ -1199,33 +1218,33 @@ class importer_quiz_gac {
             throw new \RuntimeException('Missing target attendance mapping for source attendance #' . $srcattid);
         }
 
-        // Find or create target attendance_sessions by (attendanceid, groupid, sessdate, description).
-        if (isset($attsesscache[$srcasid])) {
+        // Prefer target attendance_sessions.id already imported/counted 1x by Group 2b.
+        if (isset($attsessidmap[$srcasid]) && (int)$attsessidmap[$srcasid] > 0) {
+            $targetasid = (int)$attsessidmap[$srcasid];
+        } else if (isset($attsesscache[$srcasid])) {
             $targetasid = (int)$attsesscache[$srcasid];
         } else {
+            // Defensive fallback only when import_learner_course_groups() is called directly without Group 2b.
             $groupid = isset($srcas['groupid']) ? (int)$srcas['groupid'] : 0;
             $sessdate = isset($srcas['sessdate']) ? (int)$srcas['sessdate'] : 0;
+            $duration = isset($srcas['duration']) ? (int)$srcas['duration'] : 0;
             $desc = isset($srcas['description']) ? (string)$srcas['description'] : '';
 
-            $targetasid = 0;
-            $candidates = $DB->get_records('attendance_sessions', [
-                'attendanceid' => $targetattid,
-                'groupid' => $groupid,
-                'sessdate' => $sessdate,
-            ]);
-            foreach ($candidates as $cand) {
-                if ((string)$cand->description === $desc) {
-                    $targetasid = (int)$cand->id;
-                    break;
-                }
-            }
+            $existingas = preview_engine::find_existing_attendance_session(
+                $targetattid,
+                $groupid,
+                $sessdate,
+                $duration,
+                $desc
+            );
+            $targetasid = $existingas ? (int)$existingas->id : 0;
 
             if ($targetasid <= 0) {
                 $asrec = new \stdClass();
                 $asrec->attendanceid = $targetattid;
                 $asrec->groupid = $groupid;
                 $asrec->sessdate = $sessdate;
-                $asrec->duration = isset($srcas['duration']) ? (int)$srcas['duration'] : 0;
+                $asrec->duration = $duration;
                 $asrec->timemodified = isset($srcas['timemodified']) ? (int)$srcas['timemodified'] : time();
                 $asrec->description = $desc;
                 $asrec->descriptionformat = isset($srcas['descriptionformat']) ? (int)$srcas['descriptionformat'] : 1;
@@ -1266,6 +1285,7 @@ class importer_quiz_gac {
                 $gcounts['added']++;
                 $gsummary['attendance_sessions']['added']++;
             } else {
+                $gcounts['skipped']++;
                 $gsummary['attendance_sessions']['skipped']++;
             }
 

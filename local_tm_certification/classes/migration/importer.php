@@ -360,12 +360,13 @@ class importer {
             $venuekeymap = [];
             $compidmap = [];
             $compkeymap = [];
+            $attsessidmap = [];
             $sessionidmap = [];
             $sessionkeymap = [];
             $enrolidmap = [];
             $enrolkeymap = [];
 
-            // 6. Execute Groups 1-4.
+            // 6. Execute Groups 1-4 (including independent attendance_sessions before Group 3).
             self::import_group1_users(
                 $importid,
                 $actorid,
@@ -396,6 +397,18 @@ class importer {
                 $compkeymap
             );
 
+            self::import_group2b_attendance_sessions(
+                $importid,
+                $exporttime,
+                $data,
+                $ctxmatch,
+                $counts,
+                $summary,
+                $errors,
+                $useridmap,
+                $attsessidmap
+            );
+
             self::import_group3_sessions(
                 $importid,
                 $actorid,
@@ -411,6 +424,7 @@ class importer {
                 $venuekeymap,
                 $compidmap,
                 $compkeymap,
+                $attsessidmap,
                 $sessionidmap,
                 $sessionkeymap,
                 $enrolidmap,
@@ -442,6 +456,7 @@ class importer {
                 'useridmap' => $useridmap,
                 'userkeymap' => $userkeymap,
                 'sessionidmap' => $sessionidmap,
+                'attsessidmap' => $attsessidmap,
                 'authorized_skip_grade_item_ids' => $authgiids,
                 'authorized_skip_reason' => $authreason,
                 'package_id' => $packageid,
@@ -1706,6 +1721,166 @@ class importer {
     }
 
     /**
+     * Group 2b: Independent per-session transactional import of Moodle
+     * attendance_sessions (0.22.2-AICC).
+     *
+     * Runs BEFORE Group 3 so local_tm_cert_sessions.attendancesessid can be
+     * translated via $attsessidmap. Does NOT depend on attendance_log; supports
+     * zero-learner, zero-log, historical, and future Attendance sessions.
+     * Each source attendance_sessions row is counted exactly once.
+     *
+     * @param int   $importid
+     * @param int   $exporttime
+     * @param array $data
+     * @param array $ctxmatch
+     * @param array $counts
+     * @param array $summary
+     * @param array $errors
+     * @param array $useridmap
+     * @param array $attsessidmap
+     * @return void
+     */
+    protected static function import_group2b_attendance_sessions(
+        int $importid,
+        int $exporttime,
+        array $data,
+        array $ctxmatch,
+        array &$counts,
+        array &$summary,
+        array &$errors,
+        array $useridmap,
+        array &$attsessidmap
+    ): void {
+        global $DB;
+
+        $dbman = $DB->get_manager();
+        if (!$dbman->table_exists('attendance_sessions')) {
+            return;
+        }
+
+        $gacpkg = isset($data['grades_attendance_certs']) && is_array($data['grades_attendance_certs'])
+            ? $data['grades_attendance_certs']
+            : [];
+        $srcattsess = isset($gacpkg['attendance_sessions']) && is_array($gacpkg['attendance_sessions'])
+            ? $gacpkg['attendance_sessions']
+            : [];
+        if (empty($srcattsess)) {
+            return;
+        }
+
+        $attmap = isset($ctxmatch['attendance_map']) && is_array($ctxmatch['attendance_map'])
+            ? $ctxmatch['attendance_map']
+            : [];
+        $attsesscols = $DB->get_columns('attendance_sessions');
+
+        foreach ($srcattsess as $srcas) {
+            $srcasid = isset($srcas['id']) ? (int)$srcas['id'] : 0;
+            $srcattid = isset($srcas['attendanceid']) ? (int)$srcas['attendanceid'] : 0;
+            $gkey = 'att_session:' . $srcasid;
+            $staged = [];
+            $targetasid = 0;
+
+            $transaction = $DB->start_delegated_transaction();
+            try {
+                $targetattid = isset($attmap[$srcattid]) ? (int)$attmap[$srcattid] : 0;
+                if ($targetattid <= 0) {
+                    throw new \RuntimeException('Missing target attendance mapping for source attendance #' . $srcattid);
+                }
+
+                $groupid = isset($srcas['groupid']) ? (int)$srcas['groupid'] : 0;
+                $sessdate = isset($srcas['sessdate']) ? (int)$srcas['sessdate'] : 0;
+                $duration = isset($srcas['duration']) ? (int)$srcas['duration'] : 0;
+                $desc = isset($srcas['description']) ? (string)$srcas['description'] : '';
+                $askey = 'att' . $targetattid . '|g' . $groupid . '|' . $sessdate . '|' . $duration . '|' . substr(sha1($desc), 0, 12);
+
+                $existing = preview_engine::find_existing_attendance_session(
+                    $targetattid,
+                    $groupid,
+                    $sessdate,
+                    $duration,
+                    $desc
+                );
+
+                $ashash = preview_engine::canonical_hash([
+                    'attendanceid' => $targetattid,
+                    'groupid' => $groupid,
+                    'sessdate' => $sessdate,
+                    'duration' => $duration,
+                    'description' => $desc,
+                ]);
+
+                if (!$existing) {
+                    $asrec = new \stdClass();
+                    $asrec->attendanceid = $targetattid;
+                    $asrec->groupid = $groupid;
+                    $asrec->sessdate = $sessdate;
+                    $asrec->duration = $duration;
+                    $asrec->timemodified = !empty($srcas['timemodified']) ? (int)$srcas['timemodified'] : time();
+                    $asrec->description = $desc;
+                    $asrec->descriptionformat = isset($srcas['descriptionformat']) ? (int)$srcas['descriptionformat'] : 1;
+
+                    $optionalas = [
+                        'lasttaken' => (isset($srcas['lasttaken']) && $srcas['lasttaken'] !== null && $srcas['lasttaken'] !== '')
+                            ? (int)$srcas['lasttaken']
+                            : null,
+                        'lasttakenby' => (isset($srcas['lasttakenby']) && isset($useridmap[(int)$srcas['lasttakenby']]))
+                            ? (int)$useridmap[(int)$srcas['lasttakenby']]
+                            : 0,
+                        'studentscanmark' => isset($srcas['studentscanmark']) ? (int)$srcas['studentscanmark'] : 0,
+                        'allowupdatestatus' => isset($srcas['allowupdatestatus']) ? (int)$srcas['allowupdatestatus'] : 0,
+                        'studentpassword' => isset($srcas['studentpassword']) ? (string)$srcas['studentpassword'] : '',
+                        'autoassignstatus' => isset($srcas['autoassignstatus']) ? (int)$srcas['autoassignstatus'] : 0,
+                        'subnet' => isset($srcas['subnet']) ? (string)$srcas['subnet'] : '',
+                        'automark' => isset($srcas['automark']) ? (int)$srcas['automark'] : 0,
+                        'automarkcompleted' => isset($srcas['automarkcompleted']) ? (int)$srcas['automarkcompleted'] : 0,
+                        'statusset' => isset($srcas['statusset']) ? (int)$srcas['statusset'] : 0,
+                        'absenteereport' => isset($srcas['absenteereport']) ? (int)$srcas['absenteereport'] : 1,
+                        'preventsharedip' => isset($srcas['preventsharedip']) ? (int)$srcas['preventsharedip'] : 0,
+                        'preventsharediptime' => isset($srcas['preventsharediptime']) ? (int)$srcas['preventsharediptime'] : 0,
+                        'caleventid' => 0,
+                        'calendarevent' => 0,
+                        'includeqrcode' => isset($srcas['includeqrcode']) ? (int)$srcas['includeqrcode'] : 0,
+                        'rotateqrcode' => isset($srcas['rotateqrcode']) ? (int)$srcas['rotateqrcode'] : 0,
+                        'rotateqrcodesecret' => '',
+                    ];
+                    foreach ($optionalas as $col => $val) {
+                        if (isset($attsesscols[$col])) {
+                            $asrec->$col = $val;
+                        }
+                    }
+
+                    $targetasid = (int)$DB->insert_record('attendance_sessions', $asrec);
+                    $afteras = $DB->get_record('attendance_sessions', ['id' => $targetasid], '*', MUST_EXIST);
+                    self::record_tracking($importid, $gkey, 'attendance_sessions', $targetasid, 'insert', null, $afteras);
+                    self::upsert_mig_map('attendance_session', $askey, $srcasid, $targetasid, $exporttime, (int)$afteras->timemodified, $ashash, $importid);
+                    $staged[] = ['attendance_sessions', 'added'];
+                } else {
+                    $targetasid = (int)$existing->id;
+                    self::upsert_mig_map('attendance_session', $askey, $srcasid, $targetasid, $exporttime, (int)($existing->timemodified ?? 0), $ashash, $importid);
+                    $staged[] = ['attendance_sessions', 'skipped'];
+                }
+
+                $transaction->allow_commit();
+                if ($srcasid > 0 && $targetasid > 0) {
+                    $attsessidmap[$srcasid] = $targetasid;
+                }
+                self::flush_staged_stats($counts, $summary, $staged);
+            } catch (\Throwable $e) {
+                try {
+                    $transaction->rollback($e);
+                } catch (\Throwable $re) {
+                    // Ignore.
+                }
+                self::add_stat($counts, $summary, 'attendance_sessions', 'failed', 1);
+                $errors[] = [
+                    'group' => $gkey,
+                    'error' => self::sanitize_error($e->getMessage()),
+                ];
+            }
+        }
+    }
+
+    /**
      * Group 3: Per-session transactional import (sessions + child enrols, rollcall, assess_res).
      *
      * @param int   $importid
@@ -1722,6 +1897,7 @@ class importer {
      * @param array $venuekeymap
      * @param array $compidmap
      * @param array $compkeymap
+     * @param array $attsessidmap
      * @param array $sessionidmap
      * @param array $sessionkeymap
      * @param array $enrolidmap
@@ -1743,6 +1919,7 @@ class importer {
         array $venuekeymap,
         array $compidmap,
         array $compkeymap,
+        array $attsessidmap,
         array &$sessionidmap,
         array &$sessionkeymap,
         array &$enrolidmap,
@@ -1834,6 +2011,14 @@ class importer {
                     : 0;
                 $tattcmid = ($sattcmid > 0 && isset($cmmap[$sattcmid])) ? (int)$cmmap[$sattcmid] : null;
 
+                // Resolve target attendance_sessions.id strictly from $attsessidmap (never raw source ID).
+                $sattsessid = (isset($s['attendancesessid']) && $s['attendancesessid'] !== null && $s['attendancesessid'] !== '')
+                    ? (int)$s['attendancesessid']
+                    : 0;
+                $tattsessid = ($sattsessid > 0 && isset($attsessidmap[$sattsessid]))
+                    ? (int)$attsessidmap[$sattsessid]
+                    : null;
+
                 $lv = (string)($s['certlevel'] ?? 'basic');
                 $st = isset($s['starttime']) ? (int)$s['starttime'] : 0;
                 $et = isset($s['endtime']) ? (int)$s['endtime'] : 0;
@@ -1872,7 +2057,7 @@ class importer {
                     $news->instructorid = $tinstid;
                     $news->status = $sstatus;
                     $news->attendancecmid = $tattcmid;
-                    $news->attendancesessid = null;
+                    $news->attendancesessid = $tattsessid;
                     $news->checkintoken = isset($s['checkintoken']) ? (string)$s['checkintoken'] : null;
                     $news->timecreated = !empty($s['timecreated']) ? (int)$s['timecreated'] : $now;
                     $news->timemodified = !empty($s['timemodified']) ? (int)$s['timemodified'] : $now;
@@ -1885,6 +2070,20 @@ class importer {
                     $staged[] = ['sessions', 'added'];
                 } else {
                     $tsid = (int)$existing->id;
+                    $existingattsessid = !empty($existing->attendancesessid) ? (int)$existing->attendancesessid : 0;
+
+                    // Conflict protection: never overwrite an existing non-empty attendancesessid that disagrees with mapped target.
+                    if ($tattsessid !== null && $existingattsessid > 0 && $existingattsessid !== $tattsessid) {
+                        throw new \RuntimeException(
+                            'Existing session #' . $tsid . ' has attendancesessid #' . $existingattsessid
+                            . ' which conflicts with mapped attendance_session #' . $tattsessid
+                            . ' (source #' . $sattsessid . ').'
+                        );
+                    }
+
+                    $needsattlink = ($tattsessid !== null && $existingattsessid <= 0);
+                    $pkgolder = preview_engine::is_package_older_than_map('session', $skey, $exporttime);
+
                     $th = preview_engine::hash_session(
                         (array)$existing,
                         (int)$existing->courseid,
@@ -1900,10 +2099,36 @@ class importer {
                         $th
                     );
                     if ($fresh['action'] === 'stale_skip') {
-                        $staged[] = ['sessions', 'stale_skipped'];
+                        if ($needsattlink && !$pkgolder) {
+                            // Target has newer business fields; backfill ONLY missing attendancesessid without overwriting other fields.
+                            $before = clone $existing;
+                            $upd = new \stdClass();
+                            $upd->id = $tsid;
+                            $upd->attendancesessid = $tattsessid;
+                            $DB->update_record('local_tm_cert_sessions', $upd);
+                            $after = $DB->get_record('local_tm_cert_sessions', ['id' => $tsid], '*', MUST_EXIST);
+                            self::record_tracking($importid, $gkey, 'local_tm_cert_sessions', $tsid, 'update', $before, $after);
+                            self::upsert_mig_map('session', $skey, $ssid, $tsid, $exporttime, (int)$after->timemodified, $th, $importid);
+                            $staged[] = ['sessions', 'updated'];
+                        } else {
+                            $staged[] = ['sessions', 'stale_skipped'];
+                        }
                     } else if ($fresh['action'] === 'skip') {
-                        self::upsert_mig_map('session', $skey, $ssid, $tsid, $exporttime, (int)$existing->timemodified, $th, $importid);
-                        $staged[] = ['sessions', 'skipped'];
+                        if ($needsattlink && !$pkgolder) {
+                            // Batch #1 patch case: session fields match, but attendancesessid is missing -> backfill safely.
+                            $before = clone $existing;
+                            $upd = new \stdClass();
+                            $upd->id = $tsid;
+                            $upd->attendancesessid = $tattsessid;
+                            $DB->update_record('local_tm_cert_sessions', $upd);
+                            $after = $DB->get_record('local_tm_cert_sessions', ['id' => $tsid], '*', MUST_EXIST);
+                            self::record_tracking($importid, $gkey, 'local_tm_cert_sessions', $tsid, 'update', $before, $after);
+                            self::upsert_mig_map('session', $skey, $ssid, $tsid, $exporttime, (int)$after->timemodified, $th, $importid);
+                            $staged[] = ['sessions', 'updated'];
+                        } else {
+                            self::upsert_mig_map('session', $skey, $ssid, $tsid, $exporttime, (int)$existing->timemodified, $th, $importid);
+                            $staged[] = ['sessions', 'skipped'];
+                        }
                     } else {
                         $before = clone $existing;
                         $upd = new \stdClass();
@@ -1913,6 +2138,9 @@ class importer {
                         $upd->venue = $venuetext;
                         $upd->status = $sstatus;
                         $upd->attendancecmid = $tattcmid;
+                        if ($needsattlink) {
+                            $upd->attendancesessid = $tattsessid;
+                        }
                         $srctm = (int)($s['timemodified'] ?? 0);
                         $upd->timemodified = ($srctm > (int)$existing->timemodified) ? $srctm : time();
 
