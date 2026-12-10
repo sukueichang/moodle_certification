@@ -76,6 +76,7 @@ class dashboard_helper {
                 'group' => 'personal',
                 'icon' => 'materials',
             ];
+            $items[] = self::venue_directory_nav_item('personal');
             $items[] = [
                 'key' => 'certs',
                 'label' => get_string('nav_my_certificates', 'local_tm_certification'),
@@ -108,13 +109,14 @@ class dashboard_helper {
                 ];
             }
             $items[] = [
-                'key' => 'apply',
-                'label' => get_string('dash_action_apply', 'local_tm_certification'),
-                'url' => new \moodle_url('/local/tm_certification/apply.php'),
+                'key' => 'my_courses',
+                'label' => get_string('nav_my_courses', 'local_tm_certification'),
+                'url' => new \moodle_url('/local/tm_certification/my_courses.php'),
                 'active' => false,
                 'group' => 'personal',
                 'icon' => 'apply',
             ];
+            $items[] = self::venue_directory_nav_item('personal');
             $items[] = [
                 'key' => 'certs',
                 'label' => get_string('nav_my_certificates', 'local_tm_certification'),
@@ -155,6 +157,7 @@ class dashboard_helper {
             'notify' => 'default',
             'about' => 'default',
         ];
+        $items[] = self::venue_directory_nav_item('ops');
         foreach (admin_menu::items() as $menuitem) {
             if (($menuitem['group'] ?? '') !== admin_menu::GROUP_OPS) {
                 continue;
@@ -204,10 +207,88 @@ class dashboard_helper {
     }
 
     /**
-     * @param array $items
-     * @param string $activekey
-     * @return array
+     * Local return target for session tools opened from 我的開課.
+     *
+     * Only the My courses page is accepted. External hosts, other plugin
+     * scripts, and action parameters are dropped. A missing or rejected value
+     * leaves the caller on its previous dashboard back link.
+     *
+     * @return \moodle_url|null
      */
+    public static function plugin_return_url() {
+        $raw = optional_param('returnurl', '', PARAM_LOCALURL);
+        if ($raw === '') {
+            return null;
+        }
+        try {
+            $url = new \moodle_url($raw);
+        } catch (\moodle_exception $e) {
+            return null;
+        }
+        if ($url->get_path() !== '/local/tm_certification/my_courses.php') {
+            return null;
+        }
+        $clean = new \moodle_url('/local/tm_certification/my_courses.php');
+        $tab = $url->get_param('tab');
+        if ($tab === 'sessions' || $tab === 'apply') {
+            $clean->param('tab', $tab);
+        }
+        $q = $url->get_param('q');
+        if (is_string($q) && $q !== '') {
+            $q = clean_param($q, PARAM_TEXT);
+            if (\core_text::strlen($q) > 200) {
+                $q = \core_text::substr($q, 0, 200);
+            }
+            if ($q !== '') {
+                $clean->param('q', $q);
+            }
+        }
+        $status = $url->get_param('status');
+        if ($status === 'open' || $status === 'ended' || $status === 'all') {
+            $clean->param('status', $status);
+        }
+        $level = $url->get_param('level');
+        if (is_string($level) && $level !== '') {
+            $level = clean_param($level, PARAM_ALPHANUMEXT);
+            if ($level !== '') {
+                $clean->param('level', $level);
+            }
+        }
+        $year = $url->get_param('year');
+        if ($year !== null && $year !== '') {
+            $year = (int)clean_param($year, PARAM_INT);
+            if ($year > 0) {
+                $clean->param('year', $year);
+            }
+        }
+        return $clean;
+    }
+
+    /**
+     * Keep a validated returnurl on links between session tools.
+     *
+     * @param \moodle_url $url
+     * @return \moodle_url
+     */
+    public static function with_plugin_return(\moodle_url $url) {
+        $return = self::plugin_return_url();
+        if ($return) {
+            $url->param('returnurl', $return->out_as_local_url(false));
+        }
+        return $url;
+    }
+
+    private static function venue_directory_nav_item(string $group): array {
+        return [
+            'key' => 'venue_directory',
+            'label' => get_string('nav_venue_directory', 'local_tm_certification'),
+            'url' => new \moodle_url('/local/tm_certification/venue_directory.php'),
+            'active' => false,
+            'group' => $group,
+            'icon' => 'venue',
+        ];
+    }
+
     public static function mark_nav_active(array $items, string $activekey): array {
         $found = false;
         foreach ($items as &$item) {
@@ -945,51 +1026,46 @@ JS;
         require_once(__DIR__ . '/permissions_manager.php');
 
         $levels = session_manager::level_options();
-        $statusopts = application_manager::status_options();
         $out = '';
 
         if ($view === 'instruct' || $view === 'examinee') {
             $out .= self::render_my_certificates_gallery($userid);
         }
 
-        $out .= \html_writer::start_div('aicc-actions');
+        $actions = '';
         if ($view === 'manage') {
-            $out .= \html_writer::link(
+            $actions .= \html_writer::link(
                 new \moodle_url('/local/tm_certification/admin/edit_session.php'),
                 get_string('dash_action_create_session', 'local_tm_certification'),
                 ['class' => 'aicc-btn aicc-btn--primary']
             );
-            $out .= \html_writer::link(
+            $actions .= \html_writer::link(
                 new \moodle_url('/local/tm_certification/admin/sessions.php'),
                 get_string('dash_action_manage_sessions', 'local_tm_certification'),
                 ['class' => 'aicc-btn aicc-btn--ghost']
             );
-            $out .= \html_writer::link(
+            $actions .= \html_writer::link(
                 new \moodle_url('/local/tm_certification/admin/review.php'),
                 get_string('dash_action_review_apps', 'local_tm_certification'),
                 ['class' => 'aicc-btn aicc-btn--ghost']
             );
-        } else if ($view === 'instruct') {
-            $out .= \html_writer::link(
-                new \moodle_url('/local/tm_certification/apply.php'),
-                get_string('dash_action_apply', 'local_tm_certification'),
-                ['class' => 'aicc-btn aicc-btn--primary']
-            );
         }
         if (permissions_manager::user_can_batch_download_certs()
                 && ($view === 'manage' || $view === 'instruct')) {
-            $out .= \html_writer::link(
+            $actions .= \html_writer::link(
                 new \moodle_url('/local/tm_certification/admin/cert_batch_site.php'),
                 get_string('dash_action_cert_batch', 'local_tm_certification'),
                 ['class' => 'aicc-btn aicc-btn--ghost']
             );
         }
-        $out .= \html_writer::end_div();
+        if ($actions !== '') {
+            $out .= \html_writer::div($actions, 'aicc-actions');
+        }
 
         if ($view === 'manage') {
             $out .= self::render_dashboard_manage_panels($levels);
         } else if ($view === 'instruct') {
-            $out .= self::render_dashboard_instruct_panels($userid, $levels, $statusopts);
+            $out .= self::render_dashboard_instruct_stats($userid);
         } else {
             $out .= self::render_dashboard_examinee_panels($userid);
         }
@@ -1109,76 +1185,119 @@ JS;
     }
 
     /**
-     * @param array $levels
-     * @param array $statusopts
+     * Instructor home is a personal results summary. Session lists live on my_courses.php.
      */
-    private static function render_dashboard_instruct_panels(int $userid, array $levels, array $statusopts): string {
-        $mysessions = session_manager::get_sessions(['instructorid' => $userid]);
-        $myapps = application_manager::get_applications(['applicantid' => $userid]);
-
-        $out = \html_writer::start_div('tm-cert-panel aicc-panel');
-        $out .= \html_writer::start_div('tm-cert-ph aicc-panel__head');
-        $out .= \html_writer::tag('h3', get_string('dash_section_my_sessions', 'local_tm_certification'));
-        $out .= \html_writer::end_div();
-        if (empty($mysessions)) {
-            $out .= self::render_empty_state(get_string('dash_empty_sessions', 'local_tm_certification'));
-        } else {
-            $out .= \html_writer::start_div('tm-cert-pb');
-            foreach ($mysessions as $s) {
-                $out .= self::render_manage_session_row($s, 'instruct');
-            }
+    private static function render_dashboard_instruct_stats(int $userid): string {
+        require_once(__DIR__ . '/instructor_stats.php');
+        $stats = \local_tm_certification\instructor_stats::summary($userid);
+        $cards = [
+            'dash_stat_sessions' => (int)$stats['sessions'],
+            'dash_stat_attempts' => (int)$stats['attempts'],
+            'dash_stat_passed' => (int)$stats['passed'],
+            'dash_stat_rate' => self::format_stat_rate($stats['rate']),
+        ];
+        $out = \html_writer::start_div('aicc-stat-grid');
+        foreach ($cards as $key => $value) {
+            $out .= \html_writer::start_div('aicc-panel aicc-stat-card');
+            $out .= \html_writer::div(get_string($key, 'local_tm_certification'), 'aicc-stat-card__label');
+            $out .= \html_writer::div(s((string)$value), 'aicc-stat-card__value');
             $out .= \html_writer::end_div();
         }
         $out .= \html_writer::end_div();
 
-        $out .= \html_writer::start_div('tm-cert-panel aicc-panel');
-        $out .= \html_writer::start_div('tm-cert-ph aicc-panel__head');
-        $out .= \html_writer::tag('h3', get_string('dash_section_my_applications', 'local_tm_certification'));
-        $out .= \html_writer::end_div();
-        if (empty($myapps)) {
-            $out .= self::render_empty_state(get_string('dash_empty_applications', 'local_tm_certification'));
-        } else {
-            $out .= \html_writer::start_div('tm-cert-pb');
-            foreach (array_slice($myapps, 0, 10) as $app) {
-                $venue = self::format_venue($app);
-                $level = $levels[$app->certlevel] ?? $app->certlevel;
-                $name = '[' . $level . ']' . get_string('session_name_suffix', 'local_tm_certification');
-                $when = userdate((int)$app->starttime, get_string('strftimedatetimeshort', 'langconfig'));
-                $statuslabel = $statusopts[(int)$app->status] ?? '';
-                $subparts = array_filter([
-                    $when,
-                    $venue !== '' ? s($venue) : null,
-                ]);
-                $sub = implode(' · ', $subparts) . ' · ' . self::render_pill([
-                    'label' => $statuslabel,
-                    'mod' => ((int)$app->status === application_manager::STATUS_PENDING) ? '' : 'dim',
-                ]);
-                $anote = trim((string)($app->applicantnote ?? ''));
-                $mnote = trim((string)($app->managernote ?? ''));
+        if ((int)$stats['sessions'] === 0) {
+            $out .= self::render_empty_state(get_string('dash_stat_empty', 'local_tm_certification'));
+            return $out;
+        }
 
-                $out .= \html_writer::start_div('tm-cert-row aicc-data-row aicc-session-card');
-                $out .= \html_writer::start_div();
-                $out .= \html_writer::div(s($name), 'tm-cert-row-name');
-                $out .= \html_writer::div($sub, 'tm-cert-row-sub');
-                if ($anote !== '') {
-                    $out .= \html_writer::div(
-                        get_string('app_applicant_note_short', 'local_tm_certification') . '：' . s($anote),
-                        'tm-cert-row-sub'
-                    );
-                }
-                if ($mnote !== '') {
-                    $out .= \html_writer::div(
-                        get_string('app_manager_note_short', 'local_tm_certification') . '：' . s($mnote),
-                        'tm-cert-row-sub'
-                    );
-                }
-                $out .= \html_writer::end_div();
-                $out .= \html_writer::end_div();
-            }
+        $out .= \html_writer::start_div('aicc-stat-charts');
+        $out .= self::render_stat_monthly($stats['monthly']);
+        $out .= self::render_stat_levels($stats['levels']);
+        $out .= \html_writer::end_div();
+        return $out;
+    }
+
+    /**
+     * @param float|null $rate
+     * @return string
+     */
+    private static function format_stat_rate($rate): string {
+        if ($rate === null) {
+            return get_string('dash_stat_rate_na', 'local_tm_certification');
+        }
+        return format_float(((float)$rate) * 100, 1) . '%';
+    }
+
+    /**
+     * @param array $monthly
+     * @return string
+     */
+    private static function render_stat_monthly(array $monthly): string {
+        $max = 1;
+        foreach ($monthly as $row) {
+            $max = max($max, (int)$row['attempts']);
+        }
+        $out = \html_writer::start_div('aicc-panel aicc-stat-panel');
+        $out .= \html_writer::tag('h3', get_string('dash_stat_monthly', 'local_tm_certification'), [
+            'class' => 'aicc-panel__title',
+        ]);
+        $out .= \html_writer::start_div('aicc-stat-bars');
+        foreach ($monthly as $row) {
+            $label = sprintf('%04d-%02d', (int)$row['year'], (int)$row['month']);
+            $width = (int)round(((int)$row['attempts'] / $max) * 100);
+            $out .= \html_writer::start_div('aicc-stat-bar');
+            $out .= \html_writer::div(s($label), 'aicc-stat-bar__label');
+            $out .= \html_writer::div(
+                \html_writer::span('', 'aicc-stat-bar__fill', ['style' => 'width:' . $width . '%']),
+                'aicc-stat-bar__track'
+            );
+            $out .= \html_writer::div(
+                s((string)(int)$row['passed'] . '/' . (string)(int)$row['attempts']),
+                'aicc-stat-bar__meta'
+            );
             $out .= \html_writer::end_div();
         }
         $out .= \html_writer::end_div();
+        $out .= \html_writer::end_div();
+        return $out;
+    }
 
+    /**
+     * @param array $levels
+     * @return string
+     */
+    private static function render_stat_levels(array $levels): string {
+        require_once(__DIR__ . '/session_manager.php');
+        $names = session_manager::level_options();
+        $order = array_keys($names);
+        uksort($levels, function ($a, $b) use ($order) {
+            $ia = array_search($a, $order, true);
+            $ib = array_search($b, $order, true);
+            $ia = $ia === false ? 99 : $ia;
+            $ib = $ib === false ? 99 : $ib;
+            if ($ia === $ib) {
+                return strcmp((string)$a, (string)$b);
+            }
+            return $ia <=> $ib;
+        });
+        $out = \html_writer::start_div('aicc-panel aicc-stat-panel');
+        $out .= \html_writer::tag('h3', get_string('dash_stat_levels', 'local_tm_certification'), [
+            'class' => 'aicc-panel__title',
+        ]);
+        $out .= \html_writer::start_tag('ul', ['class' => 'aicc-stat-levels']);
+        foreach ($levels as $code => $row) {
+            $label = $names[$code] ?? (string)$code;
+            $out .= \html_writer::start_tag('li');
+            $out .= \html_writer::span(s($label), 'aicc-stat-levels__name');
+            $out .= \html_writer::span(
+                s((string)(int)$row['passed'] . '/' . (string)(int)$row['attempts']
+                    . ' · ' . self::format_stat_rate($row['rate'])),
+                'aicc-stat-levels__value'
+            );
+            $out .= \html_writer::end_tag('li');
+        }
+        $out .= \html_writer::end_tag('ul');
+        $out .= \html_writer::end_div();
         return $out;
     }
 

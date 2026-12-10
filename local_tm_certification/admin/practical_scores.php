@@ -32,7 +32,7 @@ if (!$canmanage && !$caninstruct) {
 
 $context = context_system::instance();
 $PAGE->set_context($context);
-$PAGE->set_url(new moodle_url('/local/tm_certification/admin/practical_scores.php', ['sessionid' => $sessionid]));
+$PAGE->set_url(dashboard_helper::with_plugin_return(new moodle_url('/local/tm_certification/admin/practical_scores.php', ['sessionid' => $sessionid])));
 $PAGE->set_pagelayout('standard');
 $PAGE->set_title(get_string('practical_page_title', 'local_tm_certification'));
 $PAGE->set_heading(get_string('practical_page_title', 'local_tm_certification'));
@@ -44,7 +44,7 @@ $manuals = assessment_manager::get_components($level, assessment_manager::TYPE_M
 $attendances = assessment_manager::get_components($level, assessment_manager::TYPE_ATTENDANCE);
 $practicals = array_merge($attendances, $manuals);
 $haswritten = assessment_manager::has_written_exam($level);
-$rosterurl = new moodle_url('/local/tm_certification/admin/roster.php', ['sessionid' => $sessionid]);
+$rosterurl = dashboard_helper::with_plugin_return(new moodle_url('/local/tm_certification/admin/roster.php', ['sessionid' => $sessionid]));
 
 if (optional_param('save', 0, PARAM_INT) && confirm_sesskey()) {
     $ok = 0;

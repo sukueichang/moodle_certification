@@ -2,6 +2,10 @@
 /**
  * Instructor: apply to open a certification course (session only, no roster).
  *
+ * The form class and local_tm_certification_apply_render() are shared with
+ * my_courses.php. Define LOCAL_TM_CERT_APPLY_EMBED before including this file
+ * to skip the standalone page. Submit still goes through application_manager::submit().
+ *
  * @package    local_tm_certification
  */
 
@@ -18,46 +22,6 @@ use local_tm_certification\catalog_manager;
 use local_tm_certification\dashboard_helper;
 use local_tm_certification\permissions_manager;
 use local_tm_certification\session_manager;
-
-require_login();
-if (!permissions_manager::user_can_instruct() && !permissions_manager::user_can_manage()) {
-    throw new moodle_exception('error_view_access_denied', 'local_tm_certification');
-}
-
-$context = context_system::instance();
-$PAGE->set_context($context);
-$PAGE->set_url(new moodle_url('/local/tm_certification/apply.php'));
-$PAGE->set_pagelayout('standard');
-$PAGE->set_title(get_string('app_apply_title', 'local_tm_certification'));
-$PAGE->set_heading(get_string('app_apply_title', 'local_tm_certification'));
-dashboard_helper::prepare_shell_page();
-
-$applylevels = application_manager::applyable_levels_for_user((int)$USER->id);
-if (empty($applylevels) && !permissions_manager::user_can_manage()) {
-    echo $OUTPUT->header();
-    echo dashboard_helper::open_shell(
-        get_string('app_apply_title', 'local_tm_certification'),
-        '',
-        'apply'
-    );
-    echo html_writer::start_div('aicc-panel');
-    echo dashboard_helper::render_alert(get_string('error_app_no_qualified_level', 'local_tm_certification'), 'warn');
-    echo html_writer::div(
-        html_writer::link(
-            dashboard_helper::dashboard_landing_url(),
-            get_string('nav_dashboard', 'local_tm_certification'),
-            ['class' => 'aicc-btn aicc-btn--ghost aicc-btn--sm']
-        ),
-        'aicc-page-actions'
-    );
-    echo html_writer::end_div();
-    echo dashboard_helper::close_shell();
-    echo $OUTPUT->footer();
-    exit;
-}
-if (empty($applylevels)) {
-    $applylevels = session_manager::level_options();
-}
 
 class local_tm_certification_apply_form extends moodleform {
     protected function definition() {
@@ -99,63 +63,127 @@ class local_tm_certification_apply_form extends moodleform {
     }
 }
 
-$mform = new local_tm_certification_apply_form(null, [
-    'levels' => $applylevels,
-    'userid' => (int)$USER->id,
-    'user' => $USER,
-]);
-$mform->set_data([
-    'starttime' => time() + DAYSECS,
-    'endtime' => time() + DAYSECS + 4 * HOURSECS,
-    'instructorid' => (int)$USER->id,
-]);
+/**
+ * Same qualification gate as the standalone page. Unqualified non-managers
+ * do not reach application_manager::submit().
+ *
+ * @param moodle_url $actionurl
+ * @param moodle_url $cancelurl
+ * @param moodle_url $successurl
+ * @param bool $introinside Show the apply intro inside the form panel.
+ * @return array{blocked:bool,html:string}
+ */
+function local_tm_certification_apply_render(
+    moodle_url $actionurl,
+    moodle_url $cancelurl,
+    moodle_url $successurl,
+    $introinside = false
+) {
+    global $USER;
 
-if ($mform->is_cancelled()) {
-    redirect(dashboard_helper::dashboard_landing_url());
-}
-
-if ($data = $mform->get_data()) {
-    try {
-        $payload = [
-            'certlevel' => $data->certlevel,
-            'starttime' => (int)$data->starttime,
-            'endtime' => (int)$data->endtime,
-            'venueid' => (int)$data->venueid,
-            'instructorid' => (int)$data->instructorid,
-            'applicantnote' => (string)($data->applicantnote ?? ''),
-            'applicantid' => (int)$USER->id,
-        ];
-        $appid = application_manager::submit($payload);
-        redirect(
-            dashboard_helper::dashboard_landing_url(),
-            get_string('app_submit_success', 'local_tm_certification', $appid),
-            null,
-            \core\output\notification::NOTIFY_SUCCESS
+    $applylevels = application_manager::applyable_levels_for_user((int)$USER->id);
+    if (empty($applylevels) && !permissions_manager::user_can_manage()) {
+        return array(
+            'blocked' => true,
+            'html' => local_tm_certification_apply_blocked_html(),
         );
-    } catch (moodle_exception $e) {
-        \core\notification::error($e->getMessage());
-        $mform->set_data($data);
     }
+    if (empty($applylevels)) {
+        $applylevels = session_manager::level_options();
+    }
+
+    $mform = new local_tm_certification_apply_form($actionurl, array(
+        'levels' => $applylevels,
+        'userid' => (int)$USER->id,
+        'user' => $USER,
+    ));
+    $mform->set_data(array(
+        'starttime' => time() + DAYSECS,
+        'endtime' => time() + DAYSECS + 4 * HOURSECS,
+        'instructorid' => (int)$USER->id,
+    ));
+
+    if ($mform->is_cancelled()) {
+        redirect($cancelurl);
+    }
+
+    if ($data = $mform->get_data()) {
+        try {
+            $payload = array(
+                'certlevel' => $data->certlevel,
+                'starttime' => (int)$data->starttime,
+                'endtime' => (int)$data->endtime,
+                'venueid' => (int)$data->venueid,
+                'instructorid' => (int)$data->instructorid,
+                'applicantnote' => (string)(isset($data->applicantnote) ? $data->applicantnote : ''),
+                'applicantid' => (int)$USER->id,
+            );
+            $appid = application_manager::submit($payload);
+            redirect(
+                $successurl,
+                get_string('app_submit_success', 'local_tm_certification', $appid),
+                null,
+                \core\output\notification::NOTIFY_SUCCESS
+            );
+        } catch (moodle_exception $e) {
+            \core\notification::error($e->getMessage());
+            $mform->set_data($data);
+        }
+    }
+
+    $panelclass = 'aicc-panel';
+    if ($introinside) {
+        $panelclass .= ' aicc-my-courses__form';
+    }
+    $html = html_writer::start_div($panelclass);
+    if ($introinside) {
+        $html .= html_writer::tag(
+            'p',
+            s(get_string('app_apply_intro', 'local_tm_certification')),
+            array('class' => 'aicc-panel__intro')
+        );
+    }
+    $html .= $mform->render();
+    $html .= html_writer::end_div();
+    $html .= local_tm_certification_apply_script();
+    return array(
+        'blocked' => false,
+        'html' => $html,
+    );
 }
 
-echo $OUTPUT->header();
-echo dashboard_helper::open_shell(
-    get_string('app_apply_title', 'local_tm_certification'),
-    get_string('app_apply_intro', 'local_tm_certification'),
-    'apply'
-);
-echo html_writer::start_div('aicc-panel');
-$mform->display();
-echo html_writer::end_div();
+/**
+ * @return string
+ */
+function local_tm_certification_apply_blocked_html() {
+    $html = html_writer::start_div('aicc-panel');
+    $html .= dashboard_helper::render_alert(get_string('error_app_no_qualified_level', 'local_tm_certification'), 'warn');
+    $html .= html_writer::div(
+        html_writer::link(
+            dashboard_helper::dashboard_landing_url(),
+            get_string('nav_dashboard', 'local_tm_certification'),
+            array('class' => 'aicc-btn aicc-btn--ghost aicc-btn--sm')
+        ),
+        'aicc-page-actions'
+    );
+    $html .= html_writer::end_div();
+    return $html;
+}
 
-$venuesbylevel = catalog_manager::venue_options_by_level();
-$instructorsbylevel = catalog_manager::instructor_options_by_level();
-$venuesjson = json_encode($venuesbylevel, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '{}';
-$instjson = json_encode($instructorsbylevel, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '{}';
-$nonevenue = json_encode(get_string('session_venue_none', 'local_tm_certification'), JSON_UNESCAPED_UNICODE);
-$noneins = json_encode(get_string('session_instructor_none', 'local_tm_certification'), JSON_UNESCAPED_UNICODE);
+/**
+ * Venue and instructor selects follow the chosen level. Same script as before.
+ *
+ * @return string
+ */
+function local_tm_certification_apply_script() {
+    $venuesbylevel = catalog_manager::venue_options_by_level();
+    $instructorsbylevel = catalog_manager::instructor_options_by_level();
+    $venuesjson = json_encode($venuesbylevel, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '{}';
+    $instjson = json_encode($instructorsbylevel, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '{}';
+    $nonevenue = json_encode(get_string('session_venue_none', 'local_tm_certification'), JSON_UNESCAPED_UNICODE);
+    $noneins = json_encode(get_string('session_instructor_none', 'local_tm_certification'), JSON_UNESCAPED_UNICODE);
 
-echo html_writer::script("
+    return html_writer::script("
 (function() {
   try {
   var venueMap = $venuesjson || {};
@@ -202,6 +230,50 @@ echo html_writer::script("
   }
 })();
 ");
+}
 
-echo dashboard_helper::close_shell();
-echo $OUTPUT->footer();
+/**
+ * Standalone apply.php page. Skipped when my_courses.php embeds the form.
+ */
+function local_tm_certification_apply_page() {
+    global $OUTPUT, $PAGE;
+
+    require_login();
+    $context = context_system::instance();
+    $PAGE->set_context($context);
+    if (!permissions_manager::user_can_instruct() && !permissions_manager::user_can_manage()) {
+        throw new moodle_exception('error_view_access_denied', 'local_tm_certification');
+    }
+
+    $PAGE->set_url(new moodle_url('/local/tm_certification/apply.php'));
+    $PAGE->set_pagelayout('standard');
+    $PAGE->set_title(get_string('app_apply_title', 'local_tm_certification'));
+    $PAGE->set_heading(get_string('app_apply_title', 'local_tm_certification'));
+    dashboard_helper::prepare_shell_page();
+
+    $landing = dashboard_helper::dashboard_landing_url();
+    $rendered = local_tm_certification_apply_render(
+        new moodle_url('/local/tm_certification/apply.php'),
+        $landing,
+        $landing,
+        false
+    );
+    $subtitle = '';
+    if (empty($rendered['blocked'])) {
+        $subtitle = get_string('app_apply_intro', 'local_tm_certification');
+    }
+
+    echo $OUTPUT->header();
+    echo dashboard_helper::open_shell(
+        get_string('app_apply_title', 'local_tm_certification'),
+        $subtitle,
+        'my_courses'
+    );
+    echo $rendered['html'];
+    echo dashboard_helper::close_shell();
+    echo $OUTPUT->footer();
+}
+
+if (!defined('LOCAL_TM_CERT_APPLY_EMBED')) {
+    local_tm_certification_apply_page();
+}
