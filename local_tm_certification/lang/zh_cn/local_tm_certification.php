@@ -803,3 +803,47 @@ $string['legacy_migrate_decision_reclaim'] = '编号 {$a} 还给这人；现在�
 $string['legacy_migrate_decision_keep_existing'] = '维持现有编号 {$a}，之后只改姓名';
 $string['legacy_migrate_decision_switch_lastname'] = '改成姓栏里的编号 {$a}';
 
+// Site A certification migration export tool.
+$string['nav_migration_export'] = '检定资料导出（迁移用）';
+$string['mig_exp_intro'] = '依日期区间导出检定资料（仅限检定对应课程，并自动纳入完整相依资料），封装为经校验之迁移 ZIP 并永久加密封存。';
+$string['mig_exp_disk_heading'] = '封存空间状态';
+$string['mig_exp_disk_summary'] = '已封存 {$a->count} 笔档案、占用 {$a->used}、磁盘剩余 {$a->free}。';
+$string['mig_exp_disk_low_warning'] = '磁盘剩余空间不足（< 500 MB）';
+$string['mig_exp_form_title'] = '建立迁移导出资料包';
+$string['mig_exp_date_from'] = '开始日期';
+$string['mig_exp_date_to'] = '结束日期';
+$string['mig_exp_submit'] = '执行导出 ZIP';
+$string['mig_exp_disabled_notice'] = '迁移导出执行功能已停用；既有加密封存档仍可于下方历史纪录下载。';
+$string['mig_exp_success'] = '迁移资料包 {$a} 已导出并完成加密封存。';
+$string['mig_exp_result_title'] = '本次导出结果';
+$string['mig_exp_download_zip'] = '下载 ZIP';
+$string['mig_exp_count_entity'] = '资料项目';
+$string['mig_exp_count_value'] = '笔数';
+$string['mig_exp_history_title'] = '永久导出历史纪录';
+$string['mig_exp_history_empty'] = '尚无任何迁移导出纪录。';
+$string['mig_exp_col_time'] = '导出时间';
+$string['mig_exp_col_actor'] = '操作者';
+$string['mig_exp_col_range'] = '日期区间';
+$string['mig_exp_col_packageid'] = '资料包编号';
+$string['mig_exp_col_size'] = '大小 / SHA-256';
+$string['mig_exp_col_counts'] = '导出笔数摘要';
+$string['mig_exp_col_status'] = '状态';
+$string['mig_exp_status_completed'] = '已完成';
+$string['mig_exp_status_failed'] = '失败';
+$string['mig_exp_err_disabled'] = '迁移导出执行功能目前已停用。';
+$string['mig_exp_err_invalid_date'] = '日期格式无效，请使用 YYYY-MM-DD。';
+$string['mig_exp_err_date_order'] = '开始日期不可晚于结束日期。';
+$string['mig_exp_err_locked'] = '目前已有另一笔迁移导出作业执行中，请稍后再试。';
+$string['mig_exp_err_zip_ext'] = '系统缺少 PHP ZipArchive 扩充模组，无法建立导出封包。';
+$string['mig_exp_err_zip_create'] = '建立迁移 ZIP 封包失败。';
+$string['mig_exp_err_json'] = '迁移 JSON 资料序列化失败。';
+$string['mig_exp_err_file_hash'] = '导出附件时档案杂凑验证失败。';
+$string['mig_exp_err_archive_dir'] = '无法建立安全封存目录。';
+$string['mig_exp_err_archive_key'] = '无法读取或建立封存加密密钥。';
+$string['mig_exp_err_archive_write'] = '写入加密封存档失败。';
+$string['mig_exp_err_archive_missing'] = '找不到指定的加密封存档。';
+$string['mig_exp_err_invalid_path'] = '无效的封存档路径。';
+$string['mig_exp_err_openssl'] = '系统缺少 PHP OpenSSL 扩充模组，无法加密封存档。';
+$string['mig_exp_err_decrypt'] = '封存档解密或完整性验证失败。';
+
+

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" ?>
-<XMLDB PATH="local/tm_certification/db" VERSION="2026083110" COMMENT="TM Certification DB Schema">
+<XMLDB PATH="local/tm_certification/db" VERSION="2026120920" COMMENT="TM Certification DB Schema">
   <TABLES>
 
     <TABLE NAME="local_tm_cert_sessions" COMMENT="Certification exam sessions">
@@ -280,6 +280,30 @@
       <INDEXES>
         <INDEX NAME="idx_enrol" UNIQUE="false" FIELDS="enrolid"/>
         <INDEX NAME="idx_component" UNIQUE="false" FIELDS="componentid"/>
+      </INDEXES>
+    </TABLE>
+
+    <TABLE NAME="local_tm_cert_mig_exp" COMMENT="Site A certification migration export history">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="packageid" TYPE="char" LENGTH="64" NOTNULL="true"/>
+        <FIELD NAME="actorid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0"/>
+        <FIELD NAME="datefrom" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0"/>
+        <FIELD NAME="dateto" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0"/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0"/>
+        <FIELD NAME="status" TYPE="char" LENGTH="20" NOTNULL="true" DEFAULT="completed"/>
+        <FIELD NAME="archivepath" TYPE="char" LENGTH="255" NOTNULL="false"/>
+        <FIELD NAME="zipsize" TYPE="int" LENGTH="18" NOTNULL="true" DEFAULT="0"/>
+        <FIELD NAME="zipsha256" TYPE="char" LENGTH="64" NOTNULL="false"/>
+        <FIELD NAME="countsjson" TYPE="text" NOTNULL="false"/>
+        <FIELD NAME="errorlog" TYPE="text" NOTNULL="false"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="uq_packageid" UNIQUE="true" FIELDS="packageid"/>
+        <INDEX NAME="idx_timecreated" UNIQUE="false" FIELDS="timecreated"/>
       </INDEXES>
     </TABLE>
 

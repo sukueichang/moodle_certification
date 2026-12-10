@@ -804,3 +804,47 @@ $string['legacy_migrate_decision_reclaim'] = 'Return ID {$a} to this person; set
 $string['legacy_migrate_decision_keep_existing'] = 'Keep existing ID {$a}; only fix the name later';
 $string['legacy_migrate_decision_switch_lastname'] = 'Switch to the ID in the last name field ({$a})';
 
+// Site A certification migration export tool.
+$string['nav_migration_export'] = 'Certification Data Export (Migration)';
+$string['mig_exp_intro'] = 'Export certification data within a date range (including full dependency closure for mapped certification courses only) into an encrypted, verified migration ZIP package.';
+$string['mig_exp_disk_heading'] = 'Archive storage';
+$string['mig_exp_disk_summary'] = '{$a->count} archived package(s), {$a->used} used, {$a->free} free on disk.';
+$string['mig_exp_disk_low_warning'] = 'Low disk space (< 500 MB)';
+$string['mig_exp_form_title'] = 'Create Migration Export Package';
+$string['mig_exp_date_from'] = 'Start date';
+$string['mig_exp_date_to'] = 'End date';
+$string['mig_exp_submit'] = 'Export ZIP Package';
+$string['mig_exp_disabled_notice'] = 'Migration export execution has been disabled. Existing encrypted archives remain available for download below.';
+$string['mig_exp_success'] = 'Migration package {$a} exported and archived successfully.';
+$string['mig_exp_result_title'] = 'Latest Export Result';
+$string['mig_exp_download_zip'] = 'Download ZIP';
+$string['mig_exp_count_entity'] = 'Entity';
+$string['mig_exp_count_value'] = 'Count';
+$string['mig_exp_history_title'] = 'Permanent Export History';
+$string['mig_exp_history_empty'] = 'No migration exports have been recorded yet.';
+$string['mig_exp_col_time'] = 'Export Time';
+$string['mig_exp_col_actor'] = 'Actor';
+$string['mig_exp_col_range'] = 'Date Range';
+$string['mig_exp_col_packageid'] = 'Package ID';
+$string['mig_exp_col_size'] = 'Size / SHA-256';
+$string['mig_exp_col_counts'] = 'Counts';
+$string['mig_exp_col_status'] = 'Status';
+$string['mig_exp_status_completed'] = 'Completed';
+$string['mig_exp_status_failed'] = 'Failed';
+$string['mig_exp_err_disabled'] = 'Migration export execution is currently disabled.';
+$string['mig_exp_err_invalid_date'] = 'Invalid date format. Please use YYYY-MM-DD.';
+$string['mig_exp_err_date_order'] = 'Start date must be on or before end date.';
+$string['mig_exp_err_locked'] = 'Another migration export is currently in progress. Please try again shortly.';
+$string['mig_exp_err_zip_ext'] = 'PHP ZipArchive extension is required for migration export.';
+$string['mig_exp_err_zip_create'] = 'Failed to create migration ZIP package.';
+$string['mig_exp_err_json'] = 'Failed to encode migration JSON payload.';
+$string['mig_exp_err_file_hash'] = 'Attachment content hash verification failed during export.';
+$string['mig_exp_err_archive_dir'] = 'Failed to initialize secure migration archive directory.';
+$string['mig_exp_err_archive_key'] = 'Failed to load or create migration archive encryption key.';
+$string['mig_exp_err_archive_write'] = 'Failed to write encrypted migration archive.';
+$string['mig_exp_err_archive_missing'] = 'Requested migration archive file was not found.';
+$string['mig_exp_err_invalid_path'] = 'Invalid archive file path.';
+$string['mig_exp_err_openssl'] = 'PHP OpenSSL extension is required for archive encryption.';
+$string['mig_exp_err_decrypt'] = 'Failed to decrypt or verify migration archive integrity.';
+
+

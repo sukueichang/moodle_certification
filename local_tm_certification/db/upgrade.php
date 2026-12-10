@@ -388,5 +388,28 @@ function xmldb_local_tm_certification_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026083118, 'local', 'tm_certification');
     }
 
+    if ($oldversion < 2026120920) {
+        $exptable = new xmldb_table('local_tm_cert_mig_exp');
+        if (!$dbman->table_exists($exptable)) {
+            $exptable->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+            $exptable->add_field('packageid', XMLDB_TYPE_CHAR, '64', null, XMLDB_NOTNULL, null, null);
+            $exptable->add_field('actorid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $exptable->add_field('datefrom', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $exptable->add_field('dateto', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $exptable->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $exptable->add_field('status', XMLDB_TYPE_CHAR, '20', null, XMLDB_NOTNULL, null, 'completed');
+            $exptable->add_field('archivepath', XMLDB_TYPE_CHAR, '255', null, null, null, null);
+            $exptable->add_field('zipsize', XMLDB_TYPE_INTEGER, '18', null, XMLDB_NOTNULL, null, '0');
+            $exptable->add_field('zipsha256', XMLDB_TYPE_CHAR, '64', null, null, null, null);
+            $exptable->add_field('countsjson', XMLDB_TYPE_TEXT, null, null, null, null, null);
+            $exptable->add_field('errorlog', XMLDB_TYPE_TEXT, null, null, null, null, null);
+            $exptable->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+            $exptable->add_index('uq_packageid', XMLDB_INDEX_UNIQUE, ['packageid']);
+            $exptable->add_index('idx_timecreated', XMLDB_INDEX_NOTUNIQUE, ['timecreated']);
+            $dbman->create_table($exptable);
+        }
+        upgrade_plugin_savepoint(true, 2026120920, 'local', 'tm_certification');
+    }
+
     return true;
 }
