@@ -2,6 +2,15 @@
 
 ## 進行中
 
+### 2026-12-10 — AICC 0.22.1-AICC：遷移授權略過、匯入安全閘門、殘存資料清理與帳號刪除生命週期（0.22.1-AICC）**【進行中・未結案】**
+
+- 分支 `feature/aicc-migration-0.22.1`（自 `0.22.0-AICC` `0054dd2` 切出）；新增稽核表 `local_tm_cert_orphan_log`（savepoint `2026121001`，升級不自動清理既有帳號）。
+- 遷移工具：顯式授權略過指定 Grade Item（綁定來源站台＋Package ID）、前後端衝突安全閘門、考生編號 5 類衝突細分、6 欄一致報表（含 Authorized Skip）。
+- Admin 殘存資料管理：全量歷史保護（含 `grade_grades_history`）、原生 `quiz_delete_attempt()` 清理、獨立 `niduniq`/`pwbackup` 規則與稽核。
+- 帳號刪除生命週期：`local_tm_certification_pre_user_delete()`、`user_deleted` observer、`remove_from_roster()` `niduniq` 清理。
+- 進度詳見 `docs/migration/PROGRESS_0.22.1.md`。
+- **版本：** `0.22.1-AICC`（`2026121001`）。不合併、不建正式 Tag。
+
 ### 2026-12-10 — AICC Site B 檢定資料遷移匯入、安全還原與後台 UI（0.22.0-AICC）**【進行中・未結案】**
 
 - 分支 `feature/aicc-migration-import`；依 `docs/migration/MIGRATION_CONTRACT_V1.md`（v1.0.0）對齊 Site A 匯出契約。

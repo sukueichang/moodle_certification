@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" ?>
-<XMLDB PATH="local/tm_certification/db" VERSION="2026120920" COMMENT="TM Certification DB Schema">
+<XMLDB PATH="local/tm_certification/db" VERSION="2026121001" COMMENT="TM Certification DB Schema">
   <TABLES>
 
     <TABLE NAME="local_tm_cert_sessions" COMMENT="Certification exam sessions">
@@ -418,6 +418,30 @@
       <INDEXES>
         <INDEX NAME="idx_importid" UNIQUE="false" FIELDS="importid"/>
         <INDEX NAME="idx_table_rec" UNIQUE="false" FIELDS="tablename, recordid"/>
+      </INDEXES>
+    </TABLE>
+
+    <TABLE NAME="local_tm_cert_orphan_log" COMMENT="Audit log for deleted/missing user orphan cleanup actions">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="targetuserid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0"/>
+        <FIELD NAME="accountstate" TYPE="char" LENGTH="24" NOTNULL="true"/>
+        <FIELD NAME="category" TYPE="char" LENGTH="32" NOTNULL="true"/>
+        <FIELD NAME="action" TYPE="char" LENGTH="40" NOTNULL="true"/>
+        <FIELD NAME="status" TYPE="char" LENGTH="20" NOTNULL="true" DEFAULT="completed"/>
+        <FIELD NAME="actorid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0"/>
+        <FIELD NAME="reason" TYPE="char" LENGTH="255" NOTNULL="false"/>
+        <FIELD NAME="detailsjson" TYPE="text" NOTNULL="false"/>
+        <FIELD NAME="ip" TYPE="char" LENGTH="45" NOTNULL="false"/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="idx_targetuserid" UNIQUE="false" FIELDS="targetuserid"/>
+        <INDEX NAME="idx_timecreated" UNIQUE="false" FIELDS="timecreated"/>
+        <INDEX NAME="idx_action" UNIQUE="false" FIELDS="action"/>
       </INDEXES>
     </TABLE>
 
