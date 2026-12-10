@@ -22,6 +22,8 @@
 - [ ] 公開個資總開關：必須搭配可驗證隱私 ack；CAPTCHA／頻率限制不可取代
 - [ ] AICC CSS：禁止 `.aicc-shell *`／`.aicc-scope *` 設定 `font-family`（會毀 Moodle／FA 圖示；見 BUG-20261208-AICC-02）
 - [ ] AICC Shell 收合：必須用 document 事件委派 + `window.AICC_DASH_SHELL` 單例；禁止只綁定一次 getElementById（首頁搬移 DOM／腳本重複載入會失效；見 BUG-20261208-AICC-04）
+- [ ] AICC 滿版樣式只能掛在 `body.aicc-plugin-page`／`body.aicc-native-activity`（學員、講師）。禁止全站無條件隱藏 Header／Footer
+- [ ] 登入預設語系不得採用既有 `$SESSION->lang`（可能來自網站語言或瀏覽器偵測）。只有 `langset=1` 或 `aicc_lang_choice` cookie 才算主動選擇
 
 ---
 

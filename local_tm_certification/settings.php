@@ -21,6 +21,7 @@ if ($hassiteconfig) {
     require_once(__DIR__ . '/classes/admin_menu.php');
     require_once(__DIR__ . '/classes/attendance_helper.php');
     require_once(__DIR__ . '/classes/national_id_backfill.php');
+    require_once(__DIR__ . '/classes/admin_setting_cert_course.php');
 
     if (!$ADMIN->locate('local_tm_certification_cat')) {
         $ADMIN->add('localplugins', new admin_category(
@@ -89,7 +90,8 @@ if ($hassiteconfig) {
             get_string('setting_coursemap_desc', 'local_tm_certification')
         ));
         foreach (session_manager::level_options() as $level => $label) {
-            $map->add(new admin_setting_configselect(
+            $map->add(new \local_tm_certification\admin_setting_cert_course(
+                $level,
                 'local_tm_certification/mapping_course_' . $level,
                 get_string('setting_coursemap_one', 'local_tm_certification', $label),
                 '',
@@ -97,13 +99,38 @@ if ($hassiteconfig) {
                 $courseopts
             ));
         }
-        $map->add(new admin_setting_configselect(
+        $map->add(new \local_tm_certification\admin_setting_cert_course(
+            'instructor',
             'local_tm_certification/' . \local_tm_certification\course_access_helper::CFG_MAPPING_INSTRUCTOR,
             get_string('setting_coursemap_instructor', 'local_tm_certification'),
             get_string('setting_coursemap_instructor_desc', 'local_tm_certification'),
             0,
             $courseopts
         ));
+        $zoneid = (int)get_config(
+            'local_tm_certification',
+            \local_tm_certification\course_access_helper::CFG_MAPPING_INSTRUCTOR
+        );
+        if ($zoneid > 0 && empty($courses[$zoneid])) {
+            $map->add(new admin_setting_heading(
+                'local_tm_certification_coursemap_missing',
+                get_string('setting_coursemap_missing', 'local_tm_certification', $zoneid),
+                ''
+            ));
+        }
+        if ($zoneid > 0) {
+            foreach (session_manager::level_options() as $level => $label) {
+                $mapped = (int)get_config('local_tm_certification', 'mapping_course_' . $level);
+                if ($mapped === $zoneid) {
+                    $map->add(new admin_setting_heading(
+                        'local_tm_certification_coursemap_conflict',
+                        get_string('setting_coursemap_conflict', 'local_tm_certification'),
+                        ''
+                    ));
+                    break;
+                }
+            }
+        }
         $map->add(new admin_setting_heading(
             'local_tm_certification_coursemap_access_h',
             get_string('setting_coursemap_access_heading', 'local_tm_certification'),

@@ -1,0 +1,68 @@
+.aicc-material-level {
+  margin-bottom: 16px;
+}
+.aicc-material-level__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.aicc-material-list,
+.aicc-folder {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.aicc-material-item,
+.aicc-folder__file {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 0;
+  border-top: 1px solid var(--aicc-line, #c2d0d7);
+}
+.aicc-material-item__main,
+.aicc-material-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.aicc-material-kind {
+  display: inline-flex;
+  min-height: 24px;
+  align-items: center;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: rgba(0, 95, 126, .1);
+  color: var(--aicc-blue, #005f7e);
+  font-size: .75rem;
+  font-weight: 800;
+}
+.aicc-material-name {
+  font-weight: 700;
+}
+.aicc-material-lock {
+  color: var(--aicc-muted, #4f646e);
+}
+.aicc-material-preview {
+  display: block;
+  max-width: min(100%, 640px);
+  height: auto;
+}
+.aicc-folder {
+  width: 100%;
+  padding-left: 8px;
+}
+.aicc-folder__label {
+  font-weight: 800;
+}
+.aicc-folder__dir {
+  padding: 8px 0 0 8px;
+}
+.aicc-material-level.is-focus {
+  outline: 2px solid var(--aicc-blue, #005f7e);
+  outline-offset: 2px;
+}

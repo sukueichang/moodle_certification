@@ -1,0 +1,232 @@
+<?php
+/**
+ * Learner/instructor frame: course-home redirect, body class, activity bar.
+ *
+ * Admin and manager views are left on the existing Moodle chrome.
+ * Quiz, attendance, AJAX, web services, login, and file scripts are not redirected.
+ *
+ * @package    local_tm_certification
+ */
+
+namespace local_tm_certification;
+
+defined('MOODLE_INTERNAL') || die();
+
+class app_frame {
+
+    public static function is_learner_audience(): bool {
+        require_once(__DIR__ . '/permissions_manager.php');
+        if (!isloggedin() || isguestuser()) {
+            return false;
+        }
+        if (is_siteadmin()) {
+            return false;
+        }
+        $view = permissions_manager::resolve_dashboard_view();
+        return $view === 'instruct' || $view === 'examinee';
+    }
+
+    public static function script_path(): string {
+        $script = isset($_SERVER['SCRIPT_NAME']) ? (string)$_SERVER['SCRIPT_NAME'] : '';
+        return str_replace('\\', '/', $script);
+    }
+
+    public static function before_headers(): void {
+        global $PAGE;
+        if (defined('CLI_SCRIPT') && CLI_SCRIPT) {
+            return;
+        }
+        if (defined('AJAX_SCRIPT') && AJAX_SCRIPT) {
+            return;
+        }
+        if (defined('WS_SERVER') && WS_SERVER) {
+            return;
+        }
+        if (!self::is_learner_audience()) {
+            return;
+        }
+        self::reconcile_current_user();
+        self::mark_body();
+        if (!empty($PAGE)) {
+            // Body class is enough for CSS. Redirect only for course entry points.
+        }
+        self::maybe_redirect();
+    }
+
+    public static function head_markup(): string {
+        if (!self::is_learner_audience()) {
+            return '';
+        }
+        $href = (new \moodle_url('/local/tm_certification/styles/aicc_app_frame.css'))->out(false);
+        return \html_writer::empty_tag('link', [
+            'rel' => 'stylesheet',
+            'type' => 'text/css',
+            'href' => $href,
+        ]);
+    }
+
+    public static function native_activity_bar(): string {
+        global $PAGE;
+        if (!self::is_learner_audience() || empty($PAGE)) {
+            return '';
+        }
+        if (!self::is_quiz_or_attendance(self::script_path())) {
+            return '';
+        }
+        require_once(__DIR__ . '/dashboard_helper.php');
+        $back = dashboard_helper::dashboard_landing_url();
+        $html = \html_writer::start_div('aicc-activity-bar');
+        $html .= \html_writer::link(
+            $back,
+            get_string('aicc_activity_back', 'local_tm_certification'),
+            ['class' => 'aicc-activity-bar__back']
+        );
+        $html .= \html_writer::span(
+            get_string('aicc_activity_bar', 'local_tm_certification'),
+            'aicc-activity-bar__label'
+        );
+        $html .= \html_writer::end_div();
+        return $html;
+    }
+
+    protected static function reconcile_current_user(): void {
+        global $USER;
+        require_once(__DIR__ . '/material_access.php');
+        if (empty($USER->id)) {
+            return;
+        }
+        material_access::reconcile($USER);
+    }
+
+    protected static function mark_body(): void {
+        global $PAGE;
+        if (empty($PAGE)) {
+            return;
+        }
+        $path = self::script_path();
+        if (self::is_quiz_or_attendance($path)) {
+            $PAGE->add_body_class('aicc-app-page');
+            $PAGE->add_body_class('aicc-native-activity');
+            return;
+        }
+        if (self::is_shell_page($path)) {
+            $PAGE->add_body_class('aicc-app-page');
+            $PAGE->add_body_class('aicc-plugin-page');
+        }
+    }
+
+    protected static function maybe_redirect(): void {
+        $path = self::script_path();
+        if (self::is_sensitive($path) || self::is_quiz_or_attendance($path)) {
+            return;
+        }
+        if (self::is_course_home($path)) {
+            $courseid = optional_param('id', 0, PARAM_INT);
+            redirect(self::url_for_course($courseid));
+        }
+        if (self::is_material_module_view($path)) {
+            $cmid = optional_param('id', 0, PARAM_INT);
+            $cm = get_coursemodule_from_id('', $cmid, 0, false, IGNORE_MISSING);
+            $courseid = $cm ? (int)$cm->course : 0;
+            redirect(self::url_for_course($courseid));
+        }
+        if (self::is_course_index($path)) {
+            require_once(__DIR__ . '/dashboard_helper.php');
+            redirect(dashboard_helper::dashboard_landing_url());
+        }
+    }
+
+    /**
+     * Always a plugin page or the role dashboard. Never course/view.php.
+     *
+     * @param int $courseid
+     * @return \moodle_url
+     */
+    public static function url_for_course(int $courseid): \moodle_url {
+        require_once(__DIR__ . '/course_access_helper.php');
+        require_once(__DIR__ . '/dashboard_helper.php');
+        require_once(__DIR__ . '/material_access.php');
+        $zone = course_access_helper::get_instructor_zone_courseid();
+        if ($courseid > 0 && $zone > 0 && $courseid === $zone && !material_access::zone_overlaps_level($zone)) {
+            return new \moodle_url('/local/tm_certification/materials.php', ['scope' => 'instructor']);
+        }
+        $level = material_access::level_for_course($courseid);
+        if ($level !== '') {
+            return new \moodle_url('/local/tm_certification/materials.php', ['level' => $level]);
+        }
+        return dashboard_helper::dashboard_landing_url();
+    }
+
+    protected static function is_shell_page(string $path): bool {
+        global $PAGE;
+        if (strpos($path, '/local/tm_certification/') !== false) {
+            if (strpos($path, '/local/tm_certification/login.php') !== false) {
+                return false;
+            }
+            if (strpos($path, '/local/tm_certification/material_file.php') !== false) {
+                return false;
+            }
+            if (strpos($path, '/local/tm_certification/lang_switch.php') !== false) {
+                return false;
+            }
+            if (strpos($path, '/local/tm_certification/api/') !== false) {
+                return false;
+            }
+            return true;
+        }
+        if (empty($PAGE)) {
+            return false;
+        }
+        $layout = (string)($PAGE->pagelayout ?? '');
+        $pagetype = (string)($PAGE->pagetype ?? '');
+        if ($layout === 'frontpage' || $pagetype === 'site-index') {
+            return true;
+        }
+        if ($layout === 'mydashboard' || $pagetype === 'my-index') {
+            return true;
+        }
+        return false;
+    }
+
+    protected static function is_sensitive(string $path): bool {
+        $needles = [
+            '/pluginfile.php',
+            '/tokenpluginfile.php',
+            '/draftfile.php',
+            '/webservice/',
+            '/lib/ajax/',
+            '/lib/editor/',
+            '/repository/',
+            '/login/',
+            '/admin/',
+            '/local/tm_certification/material_file.php',
+            '/local/tm_certification/lang_switch.php',
+            '/local/tm_certification/login.php',
+            '/local/tm_certification/api/',
+        ];
+        foreach ($needles as $needle) {
+            if (strpos($path, $needle) !== false) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    protected static function is_quiz_or_attendance(string $path): bool {
+        return strpos($path, '/mod/quiz/') !== false || strpos($path, '/mod/attendance/') !== false;
+    }
+
+    protected static function is_course_home(string $path): bool {
+        return substr($path, -15) === '/course/view.php';
+    }
+
+    protected static function is_course_index(string $path): bool {
+        return substr($path, -16) === '/course/index.php';
+    }
+
+    protected static function is_material_module_view(string $path): bool {
+        return substr($path, -22) === '/mod/resource/view.php'
+            || substr($path, -20) === '/mod/folder/view.php'
+            || substr($path, -17) === '/mod/url/view.php';
+    }
+}

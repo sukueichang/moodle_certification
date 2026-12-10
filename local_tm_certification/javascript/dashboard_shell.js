@@ -109,6 +109,35 @@
         var existing = window.AICC_DASH_SHELL;
         if (existing && existing.version >= 2) {
             // Inline bootstrap already owns clicks via onclick — only refresh state.
+            if (typeof existing.toggleNav !== 'function') {
+                existing.toggleNav = function (btn) {
+                    if (!btn || !btn.closest) {
+                        return false;
+                    }
+                    var shell = btn.closest('.aicc-shell');
+                    if (!shell) {
+                        return false;
+                    }
+                    var open = shell.classList.toggle('is-nav-open');
+                    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+                    return false;
+                };
+                existing.closeNav = function (btn) {
+                    if (!btn || !btn.closest) {
+                        return false;
+                    }
+                    var shell = btn.closest('.aicc-shell');
+                    if (!shell) {
+                        return false;
+                    }
+                    shell.classList.remove('is-nav-open');
+                    var menu = shell.querySelector('.aicc-shell__menu-btn');
+                    if (menu) {
+                        menu.setAttribute('aria-expanded', 'false');
+                    }
+                    return false;
+                };
+            }
             existing.diagnose = existing.diagnose || diagnose;
             existing.refresh();
             return existing;

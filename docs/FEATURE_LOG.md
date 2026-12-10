@@ -15,6 +15,15 @@
 
 ## 進行中
 
+### 2026-12-10 — AICC 教材中心、滿版介面、登入語言（0.23.0-AICC）**【進行中・待 Owner 實機驗收】**
+
+- 基準 `0.22.2-AICC`（`2026121002`，`aicc/main` @ `3edbe7f`）。分支 `feature/aicc-material-center-layout-language`。版本 `0.23.0-AICC`（`2026121003`）。
+- 教材中心讀取等級課程的 resource／folder／url。核准報名（`local_tm_cert_enrols.status = 1`）永久授權；不新增資料表。
+- 講師專屬資源沿用 `mapping_course_instructor`，與等級課程不可重疊。
+- 學員／講師滿版與課程首頁導向在外掛內完成，不改 Theme／Core。Admin 維持原框架。
+- 登入頁無有效選擇時預設繁中；`langset=1` 才寫入選擇 cookie。登入後只更新該使用者的 `user.lang`。
+- **尚未**在 Moodle 3.10.4 實機跑 E2E。不得宣告 Release。
+
 ### 2026-12-09 — AICC Design System 動畫一致性（0.21.5-AICC）**【進行中・未結案】**
 
 - 實際 Dashboard 與 Admin 預覽共用 `.aicc-motion-play` + `aicc-enter-rise`（KPI／證書卡片）。

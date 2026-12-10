@@ -61,7 +61,18 @@ function local_tm_certification_before_standard_html_head(): string {
         \local_tm_certification\appearance_manager::css_variables_block(),
         ['id' => 'aicc-appearance-vars']
     );
+    require_once(__DIR__ . '/classes/app_frame.php');
+    $out .= \local_tm_certification\app_frame::head_markup();
     return $out;
+}
+
+/**
+ * Learner/instructor course-home redirect and full-frame body class.
+ * Admin views, quiz, attendance, AJAX, web services, and file scripts are not redirected.
+ */
+function local_tm_certification_before_http_headers() {
+    require_once(__DIR__ . '/classes/app_frame.php');
+    \local_tm_certification\app_frame::before_headers();
 }
 
 /**
@@ -72,11 +83,14 @@ function local_tm_certification_before_standard_html_head(): string {
 function local_tm_certification_before_standard_top_of_body_html(): string {
     global $PAGE;
 
+    require_once(__DIR__ . '/classes/app_frame.php');
+    $activitybar = \local_tm_certification\app_frame::native_activity_bar();
+
     if (!isloggedin() || isguestuser()) {
-        return '';
+        return $activitybar;
     }
     if (empty($PAGE)) {
-        return '';
+        return $activitybar;
     }
 
     $layout = (string)($PAGE->pagelayout ?? '');
@@ -84,22 +98,22 @@ function local_tm_certification_before_standard_top_of_body_html(): string {
     $onfrontpage = ($layout === 'frontpage');
     $onmyhome = ($layout === 'mydashboard' || $pagetype === 'my-index');
     if (!$onfrontpage && !$onmyhome) {
-        return '';
+        return $activitybar;
     }
 
     require_once(__DIR__ . '/classes/permissions_manager.php');
     require_once(__DIR__ . '/classes/dashboard_helper.php');
 
     if (!\local_tm_certification\permissions_manager::user_can_view_plugin()) {
-        return '';
+        return $activitybar;
     }
     if (!\local_tm_certification\permissions_manager::is_dashboard_globally_enabled()) {
         if (!\local_tm_certification\permissions_manager::user_can_manage()) {
-            return '';
+            return $activitybar;
         }
         // Managers still see a hint when globally disabled.
         $settingsurl = (new moodle_url('/admin/settings.php', ['section' => 'local_tm_certification_dashboard']))->out(false);
-        return html_writer::div(
+        return $activitybar . html_writer::div(
             get_string('dashboard_hidden_admin_hint', 'local_tm_certification')
             . ' '
             . html_writer::link($settingsurl, get_string('setting_dashboard_heading', 'local_tm_certification')),
@@ -111,14 +125,14 @@ function local_tm_certification_before_standard_top_of_body_html(): string {
     if ($view === 'none') {
         if (is_siteadmin() || \local_tm_certification\permissions_manager::user_can_manage()) {
             $rolesurl = (new moodle_url('/admin/settings.php', ['section' => 'local_tm_certification_roles']))->out(false);
-            return html_writer::div(
+            return $activitybar . html_writer::div(
                 get_string('error_dashboard_view_none', 'local_tm_certification')
                 . ' '
                 . html_writer::link($rolesurl, get_string('setting_roles_heading', 'local_tm_certification')),
                 'tm-cert-home-dashboard-wrapper alert alert-info'
             );
         }
-        return '';
+        return $activitybar;
     }
 
     $dashhref = (new moodle_url('/local/tm_certification/styles_dashboard.css'))->out(false);
@@ -172,7 +186,7 @@ function local_tm_certification_before_standard_top_of_body_html(): string {
         })();
     ");
 
-    return $out;
+    return $activitybar . $out;
 }
 
 /**

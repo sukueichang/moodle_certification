@@ -1,0 +1,171 @@
+/* Learner and instructor frame. Scoped to body.aicc-app-page so Admin chrome stays. */
+body.aicc-plugin-page {
+  background: #e4eaee;
+}
+body.aicc-plugin-page .navbar,
+body.aicc-plugin-page #page-header,
+body.aicc-plugin-page .page-header-headings,
+body.aicc-plugin-page #page-navbar,
+body.aicc-plugin-page .breadcrumb,
+body.aicc-plugin-page #nav-drawer,
+body.aicc-plugin-page .drawer,
+body.aicc-plugin-page .drawer-toggler,
+body.aicc-plugin-page [data-region="drawer"],
+body.aicc-plugin-page #page-footer,
+body.aicc-plugin-page .footer-popover,
+body.aicc-plugin-page #goto-top,
+body.aicc-plugin-page .footer-content-popover {
+  display: none !important;
+}
+body.aicc-plugin-page #page,
+body.aicc-plugin-page #page-wrapper,
+body.aicc-plugin-page #page-content,
+body.aicc-plugin-page #region-main-box,
+body.aicc-plugin-page #region-main {
+  max-width: none !important;
+  width: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+}
+body.aicc-plugin-page .aicc-shell {
+  min-height: 100vh;
+  height: 100vh;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  overflow: hidden;
+}
+body.aicc-plugin-page .aicc-shell__nav {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+}
+body.aicc-plugin-page .aicc-shell__main {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  min-width: 0;
+  overflow: hidden;
+}
+body.aicc-plugin-page .aicc-shell__top {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  flex: 0 0 auto;
+}
+body.aicc-plugin-page .aicc-shell__work {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+body.aicc-native-activity .navbar,
+body.aicc-native-activity #page-header,
+body.aicc-native-activity #page-navbar,
+body.aicc-native-activity .breadcrumb,
+body.aicc-native-activity #nav-drawer,
+body.aicc-native-activity .drawer,
+body.aicc-native-activity .drawer-toggler,
+body.aicc-native-activity #page-footer,
+body.aicc-native-activity .footer-popover {
+  display: none !important;
+}
+body.aicc-native-activity #page,
+body.aicc-native-activity #region-main-box,
+body.aicc-native-activity #region-main {
+  max-width: none !important;
+  width: 100% !important;
+  margin: 0 auto !important;
+  overflow: visible !important;
+}
+body.aicc-native-activity {
+  overflow: auto;
+}
+.aicc-activity-bar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 48px;
+  padding: 8px 16px;
+  background: #0e2430;
+  color: #e8f1f5;
+}
+.aicc-activity-bar__back {
+  color: #d4f0a4 !important;
+  font-weight: 700;
+  text-decoration: none;
+}
+.aicc-activity-bar__label {
+  font-size: .84rem;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.aicc-shell__menu-btn,
+.aicc-shell__backdrop {
+  display: none;
+}
+.aicc-lang-switch {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+}
+.aicc-lang-switch a {
+  color: #d7e6ec;
+  font-size: .78rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+.aicc-lang-switch a.is-active {
+  color: #d4f0a4;
+}
+@media (max-width: 900px) {
+  body.aicc-plugin-page .aicc-shell {
+    display: block !important;
+    height: 100vh;
+  }
+  body.aicc-plugin-page .aicc-shell__menu-btn {
+    display: inline-flex !important;
+    align-items: center;
+    min-height: 36px;
+    margin: 0 0 8px;
+    padding: 0 12px;
+    border: 1px solid rgba(255, 255, 255, .2);
+    border-radius: 8px;
+    background: rgba(0, 95, 126, .35);
+    color: #fff;
+    font-weight: 700;
+  }
+  body.aicc-plugin-page .aicc-shell__nav {
+    position: fixed !important;
+    z-index: 40;
+    left: 0;
+    top: 0;
+    width: min(280px, 86vw) !important;
+    flex-basis: auto !important;
+    height: 100vh;
+    transform: translateX(-110%);
+    transition: transform .28s ease;
+  }
+  body.aicc-plugin-page .aicc-shell.is-nav-open .aicc-shell__nav {
+    transform: none;
+  }
+  body.aicc-plugin-page .aicc-shell.is-nav-open .aicc-shell__backdrop {
+    display: block;
+    position: fixed;
+    z-index: 30;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    border: 0;
+    background: rgba(8, 24, 32, .45);
+  }
+  body.aicc-plugin-page .aicc-shell__main {
+    width: 100%;
+    height: 100vh;
+  }
+}

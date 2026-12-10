@@ -96,7 +96,7 @@ class login_view {
                 $cls = 'aicc-login__lang-link' . ($currentlang === $code ? ' is-active' : '');
                 $html .= \html_writer::span($label, $cls, ['data-lang' => $code]);
             } else {
-                $url = new \moodle_url(login_page_manager::login_url(), ['lang' => $code]);
+                $url = new \moodle_url(login_page_manager::login_url(), ['lang' => $code, 'langset' => 1]);
                 $cls = 'aicc-login__lang-link' . ($currentlang === $code ? ' is-active' : '');
                 $html .= \html_writer::link($url, $label, ['class' => $cls]);
             }
