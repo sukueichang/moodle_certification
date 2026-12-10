@@ -9,9 +9,9 @@
 | 指標 | 資料表 | 狀態值 | 日期欄位 | 不計入 |
 |---|---|---|---|---|
 | 累積完成場次 `sessions` | `local_tm_cert_sessions` | `status = 0`（`STATUS_ENDED`）；`instructorid` 為該講師 | `starttime`（只用於月份，場次本身不依日期剔除） | 進行中 `status = 1`；`instructorid = 0`；其他講師 |
-| 累積檢定人次 `attempts` | `local_tm_cert_enrols`（上述場次） | `status = 1`（`ENROL_APPROVED`），且點名不是缺考 | 所屬場次的 `starttime` | 待審 `0`、已移除 `2`；`local_tm_cert_rollcall.status = absent`；`quiz_attempts` 列數。重考是另一筆核准名冊，缺考的重考列不計 |
-| 累積通過人次 `passed` | 同上名冊，加上分項結果 | `evaluate_overall` 的 `overall === true`，且點名不是缺考 | 所屬場次的 `starttime` | `overall === false`、`overall === null`、點名 `absent` |
-| 通過率分母 `denominator` | 同上 | `overall` 已是 `true` 或 `false`，且點名不是缺考 | 所屬場次的 `starttime` | 未評完（`null`）；`local_tm_cert_rollcall.status = absent` |
+| 累積檢定人次 `attempts` | `local_tm_cert_enrols`（上述場次）加上 `local_tm_cert_rollcall` | `status = 1`（`ENROL_APPROVED`），且同一名冊有一筆點名 `present` 或 `late` | 所屬場次的 `starttime` | 待審 `0`、已移除 `2`、點名 `absent`、沒有點名列、只有名冊。同一名冊只計一次，不計 `quiz_attempts` 列數。重考是另一筆核准名冊 |
+| 累積通過人次 `passed` | 已計入人次的名冊 | `evaluate_overall` 的 `overall === true`。不看證書是否核發 | 所屬場次的 `starttime` | `overall === false`、`overall === null`、未計入人次者 |
+| 通過率分母 `denominator` | 已計入人次的名冊 | `overall` 已是 `true` 或 `false` | 所屬場次的 `starttime` | 未評完（`null`）、未計入人次者。分母為 0 時比率是 `null`，畫面顯示「—」 |
 | 檢定通過率 `rate` | 同上 | `passed / denominator` | 所屬場次的 `starttime` | 分母 0 → `null` |
 | 每月趨勢 `monthly` | 同上 | 與上面相同 | 場次 `starttime` 的年＋月（1–12） | 不把不同年合併；不提供年度篩選 |
 | 各等級 `levels` | `local_tm_cert_sessions.certlevel` | 與上面相同 | 無（不依日期切等級） | 不新增等級。鍵是既有 `certlevel` |
@@ -31,7 +31,7 @@
 ## 限制
 
 - **沒有取消場次。** 不把已結束當成取消，也不另建狀態。
-- **缺考只認點名。** `local_tm_cert_rollcall` 對同一場次與名冊只有一列，`mark()` 會覆寫狀態。`status = absent` 才排除人次與通過率分母。沒有點名列時，無法分辨「還沒點名」和「實際應試但尚未評分」，因此仍計入人次、不計入分母。不為這個差別加欄位。點名表不存在時也無法判缺考，同樣不把未點名編成缺考。
+- **人次只認已確認出席。** `local_tm_cert_rollcall` 對同一場次與名冊只有一列，`mark()` 會覆寫狀態。狀態值是既有的 `present`、`late`、`absent`；來源是 `self` 或 `staff`。`present` 與 `late` 計入人次（遲到仍是到場）。`absent`、沒有點名列、待審與已移除名冊都不計。未評完的出席者計入人次，不計入通過人次與通過率分母。不把成績反推成出席，也不補點名列。點名表不存在時，沒有人被當成已出席。
 
 ## 本機 QA 重算（moodle0240，合成資料，不是正式站統計）
 

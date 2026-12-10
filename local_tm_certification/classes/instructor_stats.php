@@ -2,10 +2,10 @@
 /**
  * Read-only instructor dashboard statistics.
  *
- * Counts ended sessions for one instructor and the approved enrols on those
- * sessions, excluding rollcall absences from the attempt count. Pass / fail
- * follows assessment_manager::evaluate_overall() without calling it per enrol
- * and without writing.
+ * Counts ended sessions for one instructor. An attempt is an approved enrol
+ * with rollcall present or late. Absent and missing rollcall are not attempts.
+ * Pass / fail follows assessment_manager::evaluate_overall() without calling
+ * it per enrol and without writing.
  *
  * @package    local_tm_certification
  * @copyright  2026 Techman Robot
@@ -55,7 +55,7 @@ class instructor_stats {
         }
 
         $enrols = self::load_approved_enrols(array_keys($sessions));
-        $absent = self::load_absent_enrol_ids(array_keys($enrols));
+        $attended = self::load_attended_enrol_ids(array_keys($enrols));
         $levels = [];
         foreach ($sessions as $session) {
             $levels[(string)$session->certlevel] = (string)$session->certlevel;
@@ -108,10 +108,10 @@ class instructor_stats {
             $month = self::month_bucket_key((int)$session->starttime);
             $level = (string)$session->certlevel;
             $overall = self::overall_for($enrol, $session, $context);
-            $isabsent = isset($absent[(int)$enrol->id]);
-            self::add_attempt($total, $isabsent, $overall);
-            self::add_attempt($months[$month['key']], $isabsent, $overall);
-            self::add_attempt($levelbuckets[$level], $isabsent, $overall);
+            $isattended = isset($attended[(int)$enrol->id]);
+            self::add_attempt($total, $isattended, $overall);
+            self::add_attempt($months[$month['key']], $isattended, $overall);
+            self::add_attempt($levelbuckets[$level], $isattended, $overall);
         }
 
         ksort($months, SORT_STRING);
@@ -173,17 +173,18 @@ class instructor_stats {
     }
 
     /**
-     * Approved enrols count as attempts only when rollcall is not absent.
-     * An explicit absent mark is the only reliable no-show signal. Missing
-     * rollcall stays in the attempt count: the person may have sat and still
-     * be ungraded. Ungraded attempts stay out of the pass-rate denominator.
+     * An attempt is one approved enrol with a rollcall row of present or late.
+     * Absent, a missing rollcall row, and a roster-only enrol are not attempts.
+     * Late is an existing check-in status (self check-in after the on-time
+     * window, or a staff mark). It is attendance, not a no-show.
+     * Ungraded attendance stays out of the pass-rate denominator.
      *
      * @param array $bucket
-     * @param bool $absent
+     * @param bool $attended
      * @param bool|null $overall
      */
-    private static function add_attempt(array &$bucket, $absent, $overall): void {
-        if ($absent) {
+    private static function add_attempt(array &$bucket, $attended, $overall): void {
+        if (!$attended) {
             return;
         }
         $bucket['attempts']++;
@@ -332,25 +333,28 @@ class instructor_stats {
      * @param int[] $enrolids
      * @return array<int,bool>
      */
-    private static function load_absent_enrol_ids(array $enrolids): array {
+    private static function load_attended_enrol_ids(array $enrolids): array {
         $enrolids = self::int_ids($enrolids);
         if (empty($enrolids) || !self::table_exists('local_tm_cert_rollcall')) {
             return [];
         }
-        $absent = rollcall_manager::STATUS_ABSENT;
-        $rows = self::fetch_in($enrolids, 'eid', function ($insql, array $params) use ($absent) {
+        $present = rollcall_manager::STATUS_PRESENT;
+        $late = rollcall_manager::STATUS_LATE;
+        $rows = self::fetch_in($enrolids, 'eid', function ($insql, array $params) use ($present, $late) {
             global $DB;
-            $params['absent'] = $absent;
+            $params['present'] = $present;
+            $params['late'] = $late;
             $sql = "SELECT r.id, r.enrolid, r.status
                       FROM {local_tm_cert_rollcall} r
-                     WHERE r.status = :absent
+                     WHERE r.status IN (:present, :late)
                        AND r.enrolid {$insql}";
             $found = $DB->get_records_sql($sql, $params);
             return is_array($found) ? $found : [];
         });
         $out = [];
         foreach ($rows as $row) {
-            if ((string)$row->status === rollcall_manager::STATUS_ABSENT) {
+            $status = (string)$row->status;
+            if ($status === rollcall_manager::STATUS_PRESENT || $status === rollcall_manager::STATUS_LATE) {
                 $out[(int)$row->enrolid] = true;
             }
         }
