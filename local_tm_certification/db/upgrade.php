@@ -665,5 +665,54 @@ function xmldb_local_tm_certification_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026121001, 'local', 'tm_certification');
     }
 
+    if ($oldversion < 2026121008) {
+        // Public directory columns. listed DEFAULT 1 fills existing rows; do not update them.
+        $table = new xmldb_table('local_tm_cert_venues');
+
+        $country = new xmldb_field('country', XMLDB_TYPE_CHAR, '100', null, null, null, null, 'createdby');
+        if (!$dbman->field_exists($table, $country)) {
+            $dbman->add_field($table, $country);
+        }
+
+        $city = new xmldb_field('city', XMLDB_TYPE_CHAR, '100', null, null, null, null, 'country');
+        if (!$dbman->field_exists($table, $city)) {
+            $dbman->add_field($table, $city);
+        }
+
+        $address = new xmldb_field('address', XMLDB_TYPE_CHAR, '500', null, null, null, null, 'city');
+        if (!$dbman->field_exists($table, $address)) {
+            $dbman->add_field($table, $address);
+        }
+
+        $latitude = new xmldb_field('latitude', XMLDB_TYPE_NUMBER, '10', null, null, null, null, 'address');
+        $latitude->setDecimals(6);
+        if (!$dbman->field_exists($table, $latitude)) {
+            $dbman->add_field($table, $latitude);
+        }
+
+        $longitude = new xmldb_field('longitude', XMLDB_TYPE_NUMBER, '10', null, null, null, null, 'latitude');
+        $longitude->setDecimals(6);
+        if (!$dbman->field_exists($table, $longitude)) {
+            $dbman->add_field($table, $longitude);
+        }
+
+        $listed = new xmldb_field('listed', XMLDB_TYPE_INTEGER, '1', null, XMLDB_NOTNULL, null, '1', 'longitude');
+        if (!$dbman->field_exists($table, $listed)) {
+            $dbman->add_field($table, $listed);
+        }
+
+        $website = new xmldb_field('website', XMLDB_TYPE_CHAR, '255', null, null, null, null, 'listed');
+        if (!$dbman->field_exists($table, $website)) {
+            $dbman->add_field($table, $website);
+        }
+
+        $contact = new xmldb_field('contact', XMLDB_TYPE_CHAR, '255', null, null, null, null, 'website');
+        if (!$dbman->field_exists($table, $contact)) {
+            $dbman->add_field($table, $contact);
+        }
+
+        upgrade_plugin_savepoint(true, 2026121008, 'local', 'tm_certification');
+    }
+
     return true;
 }

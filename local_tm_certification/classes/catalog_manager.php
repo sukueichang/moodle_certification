@@ -120,6 +120,19 @@ class catalog_manager {
         $record->certlevel = $level;
         $record->passedat = $passedat;
         $record->active = $active;
+        $record->country = self::optional_limited_text($data['country'] ?? null, 100, false);
+        $record->city = self::optional_limited_text($data['city'] ?? null, 100, false);
+        $record->address = self::optional_limited_text($data['address'] ?? null, 500, false);
+        $record->contact = self::optional_limited_text($data['contact'] ?? null, 255, true);
+        $record->website = self::require_venue_website($data['website'] ?? null);
+        $coords = self::venue_coordinates($data);
+        $record->latitude = $coords[0];
+        $record->longitude = $coords[1];
+        if (array_key_exists('listed', $data)) {
+            $record->listed = !empty($data['listed']) ? 1 : 0;
+        } else if ($id <= 0) {
+            $record->listed = 1;
+        }
         $record->timemodified = time();
         if ($id > 0) {
             $record->id = $id;
@@ -129,6 +142,148 @@ class catalog_manager {
         $record->timecreated = time();
         $record->createdby = (int)$USER->id;
         return (int)$DB->insert_record('local_tm_cert_venues', $record);
+    }
+
+    /**
+     * Trimmed public text, or null when empty. Contact over the limit throws.
+     *
+     * @param mixed $value
+     * @param int $max
+     * @param bool $toolongthrows
+     * @return string|null
+     */
+    private static function optional_limited_text($value, int $max, bool $toolongthrows): ?string {
+        if ($value === null || is_array($value) || is_object($value)) {
+            $text = '';
+        } else {
+            $text = trim((string)clean_param((string)$value, PARAM_TEXT));
+        }
+        if ($text === '') {
+            return null;
+        }
+        if (\core_text::strlen($text) > $max) {
+            if ($toolongthrows) {
+                throw new \moodle_exception('error_venue_contact_length', 'local_tm_certification');
+            }
+            $text = \core_text::substr($text, 0, $max);
+        }
+        return $text;
+    }
+
+    /**
+     * Empty becomes null. Any other value must be an http or https URL.
+     *
+     * @param mixed $value
+     * @return string|null
+     */
+    private static function require_venue_website($value): ?string {
+        if ($value === null || is_array($value) || is_object($value)) {
+            $website = '';
+        } else {
+            $website = trim((string)$value);
+        }
+        if ($website === '') {
+            return null;
+        }
+        $safe = self::http_website_or_null($website);
+        if ($safe === null) {
+            throw new \moodle_exception('error_venue_website', 'local_tm_certification');
+        }
+        return $safe;
+    }
+
+    /**
+     * http(s) website for public output, or '' when missing or unsafe.
+     *
+     * @param mixed $value
+     * @return string
+     */
+    public static function public_website($value): string {
+        $safe = self::http_website_or_null($value);
+        return $safe === null ? '' : $safe;
+    }
+
+    /**
+     * @param mixed $value
+     * @return string|null
+     */
+    private static function http_website_or_null($value): ?string {
+        if ($value === null || is_array($value) || is_object($value)) {
+            return null;
+        }
+        $website = trim((string)$value);
+        if ($website === '') {
+            return null;
+        }
+        if (\core_text::strlen($website) > 255) {
+            return null;
+        }
+        if (preg_match('/[\s<>"\'\\\\]/', $website)) {
+            return null;
+        }
+        if (!preg_match('#^https?://#i', $website)) {
+            return null;
+        }
+        $parts = parse_url($website);
+        if (!is_array($parts) || empty($parts['scheme']) || empty($parts['host'])) {
+            return null;
+        }
+        $scheme = \core_text::strtolower((string)$parts['scheme']);
+        if ($scheme !== 'http' && $scheme !== 'https') {
+            return null;
+        }
+        $host = (string)$parts['host'];
+        if ($host === '' || strpos($host, ':') !== false) {
+            return null;
+        }
+        $rest = substr($website, strlen((string)$parts['scheme']));
+        return $scheme . $rest;
+    }
+
+    /**
+     * Both empty, or both inside range. One side alone is rejected.
+     *
+     * @param array $data
+     * @return array
+     */
+    private static function venue_coordinates(array $data): array {
+        $latraw = self::coord_raw($data['latitude'] ?? null);
+        $lngraw = self::coord_raw($data['longitude'] ?? null);
+        if ($latraw === '' && $lngraw === '') {
+            return [null, null];
+        }
+        if ($latraw === '') {
+            throw new \moodle_exception('error_venue_latitude', 'local_tm_certification');
+        }
+        if ($lngraw === '') {
+            throw new \moodle_exception('error_venue_longitude', 'local_tm_certification');
+        }
+        if (!is_numeric($latraw)) {
+            throw new \moodle_exception('error_venue_latitude', 'local_tm_certification');
+        }
+        if (!is_numeric($lngraw)) {
+            throw new \moodle_exception('error_venue_longitude', 'local_tm_certification');
+        }
+        $lat = (float)$latraw;
+        $lng = (float)$lngraw;
+        if (!is_finite($lat) || $lat < -90 || $lat > 90) {
+            throw new \moodle_exception('error_venue_latitude', 'local_tm_certification');
+        }
+        if (!is_finite($lng) || $lng < -180 || $lng > 180) {
+            throw new \moodle_exception('error_venue_longitude', 'local_tm_certification');
+        }
+        return [round($lat, 6), round($lng, 6)];
+    }
+
+    /**
+     * @param mixed $value
+     * @return string
+     */
+    private static function coord_raw($value): string {
+        if ($value === null || is_array($value) || is_object($value)) {
+            return '';
+        }
+        return trim((string)$value);
     }
 
     public static function delete_venue(int $id): void {
