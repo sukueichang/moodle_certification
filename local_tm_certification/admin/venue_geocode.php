@@ -49,9 +49,14 @@ $url = 'https://nominatim.openstreetmap.org/search?' . http_build_query($query, 
 
 $decoded = null;
 try {
-    $decoded = local_tm_certification_geocode_fetch($url);
+    $decoded = local_tm_certification_geocode_lookup($url);
 } catch (Throwable $e) {
     $decoded = null;
+}
+
+if ($decoded === 'busy') {
+    echo json_encode(['ok' => false, 'busy' => true]);
+    exit;
 }
 
 $lat = null;
@@ -79,6 +84,63 @@ echo json_encode([
     'longitude' => round($lngf, 6),
 ]);
 exit;
+
+/**
+ * Same-address cache plus a site-wide pause so outbound Nominatim stays
+ * at about one request per second across admins. A cache hit does not
+ * call the service. Nothing is written to the venue tables.
+ *
+ * @param string $url
+ * @return array|null|string busy when the shared lock cannot be taken
+ */
+function local_tm_certification_geocode_lookup($url) {
+    $key = sha1($url);
+    $cache = null;
+    try {
+        $cache = \cache::make('local_tm_certification', 'geocode');
+        $hit = $cache->get($key);
+        if (is_array($hit) && isset($hit[0]['lat'])) {
+            return $hit;
+        }
+    } catch (Throwable $e) {
+        $cache = null;
+    }
+
+    $lockfactory = \core\lock\lock_config::get_lock_factory('local_tm_certification');
+    $lock = $lockfactory->get_lock('nominatim', 4);
+    if (!$lock) {
+        return 'busy';
+    }
+    try {
+        if ($cache) {
+            $hit = $cache->get($key);
+            if (is_array($hit) && isset($hit[0]['lat'])) {
+                return $hit;
+            }
+            $last = $cache->get('nominatimlast');
+            if (is_numeric($last)) {
+                $wait = 1.1 - (microtime(true) - (float)$last);
+                if ($wait > 0 && $wait < 3) {
+                    usleep((int)ceil($wait * 1000000));
+                }
+            }
+        }
+        $decoded = local_tm_certification_geocode_fetch($url);
+        if ($cache) {
+            $cache->set('nominatimlast', microtime(true));
+            if (is_array($decoded) && isset($decoded[0]['lat'], $decoded[0]['lon'])) {
+                $decoded = [[
+                    'lat' => (string)$decoded[0]['lat'],
+                    'lon' => (string)$decoded[0]['lon'],
+                ]];
+                $cache->set($key, $decoded);
+            }
+        }
+        return $decoded;
+    } finally {
+        $lock->release();
+    }
+}
 
 /**
  * Nominatim HTTPS only. Redirects to any other scheme or host are refused.
@@ -115,7 +177,7 @@ function local_tm_certification_geocode_fetch($url) {
             'CURLOPT_CONNECTTIMEOUT' => $timeout,
             'CURLOPT_FOLLOWLOCATION' => false,
             'CURLOPT_MAXREDIRS' => 0,
-            'CURLOPT_USERAGENT' => 'AICC-local_tm_certification/0.24.0 (admin geocode)',
+            'CURLOPT_USERAGENT' => 'AICC-local_tm_certification/0.24.1 (admin geocode)',
         ]);
         $info = $curl->get_info();
         if (!is_array($info)) {

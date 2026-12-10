@@ -714,5 +714,10 @@ function xmldb_local_tm_certification_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026121008, 'local', 'tm_certification');
     }
 
+    if ($oldversion < 2026121021) {
+        // Attendance stats, admin map preview, and Nominatim cache. No schema change.
+        upgrade_plugin_savepoint(true, 2026121021, 'local', 'tm_certification');
+    }
+
     return true;
 }

@@ -99,6 +99,16 @@ class local_tm_certification_venue_form extends moodleform {
             'aicc-help'
         ));
 
+        $maphtml = html_writer::div('', 'aicc-venue-admin-map__canvas', ['id' => 'aicc-venue-admin-map']);
+        $maphtml .= html_writer::div(get_string('venue_admin_map_hint', 'local_tm_certification'),
+            'aicc-help aicc-venue-admin-map__hint');
+        $maphtml .= html_writer::div(get_string('venue_admin_map_unavailable', 'local_tm_certification'),
+            'aicc-help aicc-venue-admin-map__unavailable', [
+                'id' => 'aicc-venue-admin-map-unavailable',
+                'hidden' => 'hidden',
+            ]);
+        $mform->addElement('static', 'adminmap', get_string('venue_admin_map_label', 'local_tm_certification'), $maphtml);
+
         $mform->addElement('text', 'website', get_string('venue_website', 'local_tm_certification'), [
             'size' => 50,
             'maxlength' => 255,
@@ -120,6 +130,10 @@ class local_tm_certification_venue_form extends moodleform {
         $mform->setDefault('listed', 1);
 
         $this->add_action_buttons(false, get_string('venue_save', 'local_tm_certification'));
+        $mform->addElement('static', 'editcancel', '', html_writer::link(
+            new moodle_url('/local/tm_certification/admin/venues.php'),
+            get_string('cancel')
+        ));
     }
 }
 
@@ -165,6 +179,9 @@ if ($data = $form->get_data()) {
 $venues = catalog_manager::get_venues(null, false);
 $levels = session_manager::level_options();
 
+$PAGE->requires->css(new moodle_url('/local/tm_certification/thirdparty/maplibre/maplibre-gl.css'));
+$PAGE->requires->css(new moodle_url('/local/tm_certification/styles/venue_map.css'));
+
 echo $OUTPUT->header();
 echo dashboard_helper::open_shell(get_string('nav_venues', 'local_tm_certification'), '', 'venues');
 
@@ -177,6 +194,7 @@ $geocodecfg = json_encode([
     'sesskey' => sesskey(),
     'ok' => get_string('venue_geocode_ok', 'local_tm_certification'),
     'fail' => get_string('venue_geocode_fail', 'local_tm_certification'),
+    'busy' => get_string('venue_geocode_busy', 'local_tm_certification'),
 ], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
 if ($geocodecfg === false) {
     $geocodecfg = '{}';
@@ -196,9 +214,13 @@ $geocodescript = <<<'JS'
   }
   btn.setAttribute('data-geocode-bound', '1');
   btn.type = 'button';
+  var inflight = false;
   btn.addEventListener('click', function(ev) {
     if (ev && ev.preventDefault) {
       ev.preventDefault();
+    }
+    if (inflight || btn.disabled) {
+      return;
     }
     var status = document.getElementById('venue-geocode-status');
     var addressEl = document.getElementById('id_address');
@@ -215,10 +237,20 @@ $geocodescript = <<<'JS'
       }
       return;
     }
+    inflight = true;
+    btn.disabled = true;
+    if (status) {
+      status.textContent = cfg.busy || '';
+    }
     var xhr = new XMLHttpRequest();
+    function finish() {
+      inflight = false;
+      btn.disabled = false;
+    }
     xhr.open('POST', cfg.url, true);
     xhr.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded; charset=UTF-8');
     xhr.onload = function() {
+      finish();
       var data = null;
       try {
         data = JSON.parse(xhr.responseText);
@@ -232,11 +264,19 @@ $geocodescript = <<<'JS'
         if (status) {
           status.textContent = cfg.ok;
         }
+        try {
+          window.dispatchEvent(new CustomEvent('aicc-venue-geocoded', {
+            detail: {latitude: data.latitude, longitude: data.longitude}
+          }));
+        } catch (ignore) {
+          latEl.dispatchEvent(new Event('change'));
+        }
       } else if (status) {
-        status.textContent = cfg.fail;
+        status.textContent = (data && data.busy) ? (cfg.busy || cfg.fail) : cfg.fail;
       }
     };
     xhr.onerror = function() {
+      finish();
       if (status) {
         status.textContent = cfg.fail;
       }
@@ -250,6 +290,29 @@ $geocodescript = <<<'JS'
 JS;
 $geocodescript = str_replace('__CFG__', $geocodecfg, $geocodescript);
 echo html_writer::script($geocodescript);
+$maplibreurl = (new moodle_url('/local/tm_certification/thirdparty/maplibre/maplibre-gl.js'))->out(false);
+$adminmapurl = (new moodle_url('/local/tm_certification/javascript/venue_admin_map.js'))->out(false);
+$loader = '(function () {' . "\n"
+    . 'var src = ' . json_encode($maplibreurl) . ';' . "\n"
+    . 'var had = (typeof window.define === "function");' . "\n"
+    . 'var savedDefine = had ? window.define : undefined;' . "\n"
+    . 'var savedAmd;' . "\n"
+    . 'var cleared = false;' . "\n"
+    . 'var replaced = false;' . "\n"
+    . 'if (had) {' . "\n"
+    . 'savedAmd = window.define.amd;' . "\n"
+    . 'try { window.define.amd = undefined; cleared = (window.define.amd === undefined); } catch (ignore) { cleared = false; }' . "\n"
+    . 'if (!cleared) { window.define = undefined; replaced = true; }' . "\n"
+    . '}' . "\n"
+    . 'try {' . "\n"
+    . 'document.write("<script src=\\"" + String(src).replace(/"/g, "") + "\\"><\\/script>");' . "\n"
+    . '} finally {' . "\n"
+    . 'if (cleared) { window.define.amd = savedAmd; }' . "\n"
+    . 'if (replaced) { window.define = savedDefine; }' . "\n"
+    . '}' . "\n"
+    . '})();';
+echo html_writer::script($loader);
+echo html_writer::script('', $adminmapurl);
 echo html_writer::end_div();
 
 echo html_writer::start_div('aicc-panel');
