@@ -69,6 +69,14 @@ class dashboard_helper {
 
         if ($view === 'examinee') {
             $items[] = [
+                'key' => 'materials',
+                'label' => get_string('nav_materials', 'local_tm_certification'),
+                'url' => new \moodle_url('/local/tm_certification/materials.php'),
+                'active' => false,
+                'group' => 'personal',
+                'icon' => 'materials',
+            ];
+            $items[] = [
                 'key' => 'certs',
                 'label' => get_string('nav_my_certificates', 'local_tm_certification'),
                 'url' => new \moodle_url('/local/tm_certification/my_certificates.php'),
@@ -80,6 +88,25 @@ class dashboard_helper {
         }
 
         if ($view === 'instruct') {
+            $items[] = [
+                'key' => 'materials',
+                'label' => get_string('nav_materials', 'local_tm_certification'),
+                'url' => new \moodle_url('/local/tm_certification/materials.php'),
+                'active' => false,
+                'group' => 'personal',
+                'icon' => 'materials',
+            ];
+            require_once(__DIR__ . '/material_catalog.php');
+            if (material_catalog::instructor_course_state() === 'ok') {
+                $items[] = [
+                    'key' => 'instructor_resources',
+                    'label' => get_string('nav_instructor_resources', 'local_tm_certification'),
+                    'url' => new \moodle_url('/local/tm_certification/materials.php', ['scope' => 'instructor']),
+                    'active' => false,
+                    'group' => 'personal',
+                    'icon' => 'materials',
+                ];
+            }
             $items[] = [
                 'key' => 'apply',
                 'label' => get_string('dash_action_apply', 'local_tm_certification'),
@@ -225,14 +252,18 @@ class dashboard_helper {
     public static function shell_toggle_bootstrap_script(): string {
         // Keep compact; mirrors javascript/dashboard_shell.js API v2 core.
         $js = <<<'JS'
-(function(){if(window.AICC_DASH_SHELL&&window.AICC_DASH_SHELL.version>=2){return;}
+(function(){if(window.AICC_DASH_SHELL&&window.AICC_DASH_SHELL.version>=3){return;}
 var K='aicc_dash_shell_collapsed';
 function read(){try{var s=localStorage.getItem(K);if(s==='1'||s==='0')return s==='1';}catch(e){}return null;}
 function apply(shell,c){if(!shell)return;if(c)shell.classList.add('is-collapsed');else shell.classList.remove('is-collapsed');var b=shell.querySelector('.aicc-shell__toggle');if(b){b.setAttribute('aria-expanded',c?'false':'true');var lab=c?(b.getAttribute('data-label-expand')||'Expand'):(b.getAttribute('data-label-collapse')||'Collapse');var n=b.querySelector('.aicc-shell__toggle-label');if(n)n.textContent=lab;else b.textContent=lab;}try{localStorage.setItem(K,c?'1':'0');}catch(e){}}
 function sync(){var list=document.querySelectorAll('.aicc-shell');for(var i=0;i<list.length;i++){var st=read();apply(list[i],st!==null?st:list[i].getAttribute('data-collapsed-default')==='1');}}
 function toggleFrom(btn){if(!btn||!btn.closest)return false;var shell=btn.closest('.aicc-shell');if(!shell)return false;apply(shell,!shell.classList.contains('is-collapsed'));return false;}
-/* Click path = button onclick only (no document listener). Document+onclick double-fires and cancels. */
-window.AICC_DASH_SHELL={version:2,clickBound:'onclick',refresh:sync,toggleFrom:toggleFrom,apply:function(c){var list=document.querySelectorAll('.aicc-shell');for(var i=0;i<list.length;i++)apply(list[i],!!c);},diagnose:function(){var shell=document.querySelector('.aicc-shell');var btn=shell&&shell.querySelector('.aicc-shell__toggle');var nav=shell&&shell.querySelector('.aicc-shell__nav');var rect=btn&&btn.getBoundingClientRect();var top=rect?document.elementFromPoint(rect.left+rect.width/2,rect.top+rect.height/2):null;return{version:2,shellCount:document.querySelectorAll('.aicc-shell').length,collapsed:shell?shell.classList.contains('is-collapsed'):null,storage:read(),navWidth:nav?Math.round(nav.getBoundingClientRect().width):null,mq900:window.matchMedia('(max-width:900px)').matches,topElement:top?(top.id||top.className||top.tagName):null,blockedByOverlay:!!(btn&&top&&top!==btn&&!btn.contains(top)),hasOnclick:!!(btn&&btn.getAttribute('onclick'))};}};
+function toggleNav(btn){if(!btn||!btn.closest)return false;var shell=btn.closest('.aicc-shell');if(!shell)return false;var open=shell.classList.toggle('is-nav-open');btn.setAttribute('aria-expanded',open?'true':'false');return false;}
+function closeNav(btn){if(!btn||!btn.closest)return false;var shell=btn.closest('.aicc-shell');if(!shell)return false;shell.classList.remove('is-nav-open');var b=shell.querySelector('.aicc-shell__menu-btn');if(b)b.setAttribute('aria-expanded','false');return false;}
+function closeUserMenus(keep){var all=document.querySelectorAll('.aicc-user-menu.is-open');for(var i=0;i<all.length;i++){if(all[i]===keep)continue;all[i].classList.remove('is-open');var b=all[i].querySelector('.aicc-user-menu__btn');if(b)b.setAttribute('aria-expanded','false');}}
+document.addEventListener('click',function(e){var m=e.target&&e.target.closest?e.target.closest('.aicc-user-menu'):null;closeUserMenus(m);});
+/* Collapse click path = button onclick only (no document listener on toggleFrom). */
+window.AICC_DASH_SHELL={version:3,clickBound:'onclick',refresh:sync,toggleFrom:toggleFrom,toggleNav:toggleNav,closeNav:closeNav,apply:function(c){var list=document.querySelectorAll('.aicc-shell');for(var i=0;i<list.length;i++)apply(list[i],!!c);},diagnose:function(){var shell=document.querySelector('.aicc-shell');var btn=shell&&shell.querySelector('.aicc-shell__toggle');var nav=shell&&shell.querySelector('.aicc-shell__nav');var rect=btn&&btn.getBoundingClientRect();var top=rect?document.elementFromPoint(rect.left+rect.width/2,rect.top+rect.height/2):null;return{version:3,shellCount:document.querySelectorAll('.aicc-shell').length,collapsed:shell?shell.classList.contains('is-collapsed'):null,storage:read(),navWidth:nav?Math.round(nav.getBoundingClientRect().width):null,mq900:window.matchMedia('(max-width:900px)').matches,topElement:top?(top.id||top.className||top.tagName):null,blockedByOverlay:!!(btn&&top&&top!==btn&&!btn.contains(top)),hasOnclick:!!(btn&&btn.getAttribute('onclick'))};}};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',sync);else sync();
 })();
 JS;
@@ -257,6 +288,112 @@ JS;
             // Inline handler: works even if external JS file is stale/missing.
             'onclick' => 'return window.AICC_DASH_SHELL ? window.AICC_DASH_SHELL.toggleFrom(this) : false;',
         ];
+    }
+
+    /**
+     * Mobile menu control. Language switching lives on login and account settings.
+     *
+     * @param string $controls Shell element id
+     */
+    public static function shell_header_tools(string $controls): string {
+        $menu = \html_writer::tag(
+            'button',
+            \html_writer::span(get_string('aicc_shell_open_menu', 'local_tm_certification'), 'aicc-shell__menu-label'),
+            [
+                'type' => 'button',
+                'class' => 'aicc-shell__menu-btn',
+                'aria-expanded' => 'false',
+                'aria-controls' => $controls,
+                'onclick' => 'return window.AICC_DASH_SHELL && window.AICC_DASH_SHELL.toggleNav ? window.AICC_DASH_SHELL.toggleNav(this) : false;',
+            ]
+        );
+        return \html_writer::div($menu, 'aicc-shell__tools');
+    }
+
+    /**
+     * Shared user menu: AICC account tabs plus native sesskey logout.
+     */
+    public static function shell_user_menu(?\stdClass $user = null, string $menuid = 'aicc-user-menu-list'): string {
+        global $USER, $OUTPUT;
+        $user = $user ?? $USER;
+        if (empty($user->id)) {
+            return '';
+        }
+        $userid = (int)$user->id;
+        $fullname = fullname($user);
+        $avatar = '';
+        if (!empty($OUTPUT) && is_object($OUTPUT) && method_exists($OUTPUT, 'user_picture')) {
+            $avatar = $OUTPUT->user_picture($user, [
+                'size' => 32,
+                'link' => false,
+                'class' => 'aicc-user-menu__photo',
+                'alt' => $fullname,
+            ]);
+        }
+        if ($avatar === '') {
+            $avatar = \html_writer::span(
+                \core_text::strtoupper(\core_text::substr($fullname, 0, 1)),
+                'aicc-user-menu__fallback',
+                ['aria-hidden' => 'true']
+            );
+        }
+
+        require_once(__DIR__ . '/account_settings.php');
+        $items = [
+            [
+                'url' => account_settings::url('profile'),
+                'label' => get_string('aicc_user_profile', 'local_tm_certification'),
+            ],
+            [
+                'url' => account_settings::url('avatar'),
+                'label' => get_string('aicc_user_avatar', 'local_tm_certification'),
+            ],
+            [
+                'url' => account_settings::url('password'),
+                'label' => get_string('aicc_user_password', 'local_tm_certification'),
+            ],
+            [
+                'url' => account_settings::url('language'),
+                'label' => get_string('aicc_user_language', 'local_tm_certification'),
+            ],
+            [
+                'url' => new \moodle_url('/login/logout.php', ['sesskey' => sesskey()]),
+                'label' => get_string('aicc_user_logout', 'local_tm_certification'),
+                'mod' => 'logout',
+            ],
+        ];
+
+        $out = \html_writer::start_div('aicc-user-menu');
+        $out .= \html_writer::start_tag('button', [
+            'type' => 'button',
+            'class' => 'aicc-user-menu__btn',
+            'aria-expanded' => 'false',
+            'aria-haspopup' => 'true',
+            'aria-controls' => $menuid,
+            'onclick' => 'var m=this.closest(".aicc-user-menu");if(!m)return false;var on=m.classList.toggle("is-open");this.setAttribute("aria-expanded",on?"true":"false");return false;',
+        ]);
+        $out .= \html_writer::span($avatar, 'aicc-user-menu__avatar');
+        $out .= \html_writer::span(s($fullname), 'aicc-user-menu__name aicc-shell__user');
+        $out .= \html_writer::end_tag('button');
+        $out .= \html_writer::start_tag('ul', [
+            'class' => 'aicc-user-menu__list',
+            'id' => $menuid,
+            'role' => 'menu',
+        ]);
+        foreach ($items as $item) {
+            $cls = 'aicc-user-menu__link';
+            if (!empty($item['mod'])) {
+                $cls .= ' aicc-user-menu__link--' . $item['mod'];
+            }
+            $out .= \html_writer::tag(
+                'li',
+                \html_writer::link($item['url'], s($item['label']), ['class' => $cls, 'role' => 'menuitem']),
+                ['role' => 'none']
+            );
+        }
+        $out .= \html_writer::end_tag('ul');
+        $out .= \html_writer::end_div();
+        return $out;
     }
 
     /**
@@ -369,7 +506,6 @@ JS;
         $collapseddefault = appearance_manager::sidebar_collapsed_default();
         $navitems = self::shell_nav_for_view($view, $activekey);
         $rolelabel = self::role_label_for_view($view);
-        $fullname = fullname($USER);
 
         $shellclass = 'aicc-shell aicc-scope aicc-motion-play' . ($collapseddefault ? ' is-collapsed' : '');
         // Inline bootstrap before shell markup — not subject to external JS file cache.
@@ -387,6 +523,11 @@ JS;
         $out .= \html_writer::start_div('aicc-shell__brand');
         $out .= \html_writer::div(s($brand['mark']), 'aicc-shell__mark');
         $out .= \html_writer::div(s($brand['sub']), 'aicc-shell__mark-sub');
+        $out .= \html_writer::tag('button', get_string('aicc_shell_close_menu', 'local_tm_certification'), [
+            'type' => 'button',
+            'class' => 'aicc-shell__nav-close',
+            'onclick' => 'return window.AICC_DASH_SHELL && window.AICC_DASH_SHELL.closeNav ? window.AICC_DASH_SHELL.closeNav(this) : false;',
+        ]);
         $out .= \html_writer::end_div();
         $out .= self::render_shell_nav($navitems);
         $out .= \html_writer::start_div('aicc-shell__nav-foot');
@@ -399,10 +540,17 @@ JS;
         );
         $out .= \html_writer::end_div();
         $out .= \html_writer::end_tag('aside');
+        $out .= \html_writer::tag('button', '', [
+            'type' => 'button',
+            'class' => 'aicc-shell__backdrop',
+            'aria-label' => get_string('aicc_shell_close_menu', 'local_tm_certification'),
+            'onclick' => 'return window.AICC_DASH_SHELL && window.AICC_DASH_SHELL.closeNav ? window.AICC_DASH_SHELL.closeNav(this) : false;',
+        ]);
 
         $out .= \html_writer::start_div('aicc-shell__main');
         $out .= \html_writer::start_tag('header', ['class' => 'aicc-shell__top']);
         $out .= \html_writer::start_div('aicc-shell__top-text');
+        $out .= self::shell_header_tools('aicc-shell');
         $out .= \html_writer::div(s($brand['eyebrow']), 'aicc-shell__eyebrow');
         $out .= \html_writer::tag('h1', s($pagetitle), ['class' => 'aicc-shell__title']);
         if ($pagesubtitle !== '') {
@@ -411,7 +559,7 @@ JS;
         $out .= \html_writer::end_div();
         $out .= \html_writer::start_div('aicc-shell__top-meta');
         $out .= \html_writer::span(s($rolelabel), 'aicc-shell__role');
-        $out .= \html_writer::span(s($fullname), 'aicc-shell__user');
+        $out .= self::shell_user_menu($USER, 'aicc-user-menu-shell');
         $out .= \html_writer::end_div();
         $out .= \html_writer::end_tag('header');
         $out .= \html_writer::start_div('aicc-shell__work aicc-page-work');
@@ -475,6 +623,7 @@ JS;
                 $out .= \html_writer::link($item['url'], $label, [
                     'class' => $classes,
                     'title' => $item['label'],
+                    'onclick' => "var s=this.closest('.aicc-shell');if(s){s.classList.remove('is-nav-open');}",
                 ]);
             }
             $out .= \html_writer::end_div();
@@ -500,6 +649,7 @@ JS;
             'search' => '<path d="M11 18a7 7 0 1 1 0-14 7 7 0 0 1 0 14zm6-2 4 4"/>',
             'id' => '<path d="M4 6h16v12H4V6zm3 3h4M7 13h6M15 12.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z"/>',
             'batch' => '<path d="M12 3v12M8 11l4 4 4-4M5 19h14"/>',
+            'materials' => '<path d="M6 4h9l3 3v13a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM15 4v4h4M8 12h8M8 16h6"/>',
             'default' => '<path d="M6 12h12M6 7h12M6 17h8"/>',
         ];
         $path = $paths[$icon] ?? $paths['default'];
@@ -720,6 +870,11 @@ JS;
         $out .= \html_writer::start_div('aicc-shell__brand');
         $out .= \html_writer::div(s($brand['mark']), 'aicc-shell__mark');
         $out .= \html_writer::div(s($brand['sub']), 'aicc-shell__mark-sub');
+        $out .= \html_writer::tag('button', get_string('aicc_shell_close_menu', 'local_tm_certification'), [
+            'type' => 'button',
+            'class' => 'aicc-shell__nav-close',
+            'onclick' => 'return window.AICC_DASH_SHELL && window.AICC_DASH_SHELL.closeNav ? window.AICC_DASH_SHELL.closeNav(this) : false;',
+        ]);
         $out .= \html_writer::end_div();
         $out .= self::render_shell_nav($navitems);
         $out .= \html_writer::start_div('aicc-shell__nav-foot');
@@ -732,17 +887,24 @@ JS;
         );
         $out .= \html_writer::end_div();
         $out .= \html_writer::end_tag('aside');
+        $out .= \html_writer::tag('button', '', [
+            'type' => 'button',
+            'class' => 'aicc-shell__backdrop',
+            'aria-label' => get_string('aicc_shell_close_menu', 'local_tm_certification'),
+            'onclick' => 'return window.AICC_DASH_SHELL && window.AICC_DASH_SHELL.closeNav ? window.AICC_DASH_SHELL.closeNav(this) : false;',
+        ]);
 
         $out .= \html_writer::start_div('aicc-shell__main');
         $out .= \html_writer::start_tag('header', ['class' => 'aicc-shell__top']);
         $out .= \html_writer::start_div('aicc-shell__top-text');
+        $out .= self::shell_header_tools('aicc-shell-home');
         $out .= \html_writer::div(s($brand['eyebrow']), 'aicc-shell__eyebrow');
         $out .= \html_writer::tag('h1', s($cover['title']), ['class' => 'aicc-shell__title']);
         $out .= \html_writer::div(s($hello), 'aicc-shell__hello');
         $out .= \html_writer::end_div();
         $out .= \html_writer::start_div('aicc-shell__top-meta');
         $out .= \html_writer::span(s($rolelabel), 'aicc-shell__role');
-        $out .= \html_writer::span(s($fullname), 'aicc-shell__user');
+        $out .= self::shell_user_menu($USER, 'aicc-user-menu-home');
         // Level / candidate id / deadline — once in header only (not repeated in work body).
         if (!empty($cover['badges'])) {
             $out .= \html_writer::start_div('tm-cert-facts aicc-shell__facts');

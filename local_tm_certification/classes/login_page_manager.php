@@ -25,6 +25,20 @@ class login_page_manager {
         return new \moodle_url('/local/tm_certification/login.php');
     }
 
+    /**
+     * AICC forgot-password request page. Token/set-password stays on native
+     * /login/forgot_password.php. Do not write $CFG->forgottenpasswordurl
+     * (Moodle 3.10 redirects token links there and would drop the token).
+     */
+    public static function forgot_url(): \moodle_url {
+        return new \moodle_url('/local/tm_certification/forgot_password.php');
+    }
+
+    public static function forgottenpasswordurl_is_set(): bool {
+        global $CFG;
+        return !empty($CFG->forgottenpasswordurl);
+    }
+
     public static function is_enabled(): bool {
         return (int)get_config('local_tm_certification', self::CFG_ENABLED) === 1;
     }

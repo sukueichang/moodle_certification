@@ -4,11 +4,12 @@
  *
  * Policy:
  * - Brochure category/courses are site-managed (always open); not mapped here.
- * - Level courses unlock when the user has an active session roster for that level.
- * - Instructor identity unlocks all mapped level courses + instructor zone.
- * - Never bulk-unenrol historical students. Unenrol level courses only when the
- *   plugin removes the last active roster for that level (and user is not an instructor).
- * - Losing instructor identity unenrols instructor zone only (level enrols kept).
+ * - Level courses unlock only for an approved roster row (not pending or cancelled).
+ * - Pass/fail and session close do not remove that grant.
+ * - Instructor identity unlocks all mapped level courses + instructor zone,
+ *   including after a qualification expires naturally.
+ * - Losing instructor identity unenrols the instructor zone only.
+ *   Level enrolments are not bulk-removed; material files are gated separately.
  *
  * Note: Auto-hide / disable self-enrol for mapped courses is deferred — some learners
  * need course access without being on a plugin roster. Do not reintroduce without that case.
@@ -32,7 +33,7 @@ class course_access_helper {
     }
 
     /**
-     * Active roster levels for a user (non-cancelled enrols).
+     * Approved roster levels for a user. Pending and cancelled do not count.
      *
      * @return string[] level codes
      */
@@ -44,10 +45,10 @@ class course_access_helper {
         $sql = "SELECT DISTINCT s.certlevel
                   FROM {local_tm_cert_enrols} e
                   JOIN {local_tm_cert_sessions} s ON s.id = e.sessionid
-                 WHERE e.userid = :userid AND e.status <> :cancelled";
+                 WHERE e.userid = :userid AND e.status = :approved";
         $levels = $DB->get_fieldset_sql($sql, [
             'userid' => $userid,
-            'cancelled' => enrolment_manager::ENROL_CANCELLED,
+            'approved' => enrolment_manager::ENROL_APPROVED,
         ]);
         $allowed = session_manager::level_options();
         $out = [];
@@ -61,7 +62,7 @@ class course_access_helper {
     }
 
     /**
-     * True when user still has another active roster whose mapped course equals $courseid.
+     * True when another approved roster still maps to $courseid.
      */
     public static function user_has_active_roster_for_course(
         int $userid,
@@ -84,7 +85,7 @@ class course_access_helper {
         }
         list($insql, $params) = $DB->get_in_or_equal($levels, SQL_PARAMS_NAMED, 'lv');
         $params['userid'] = $userid;
-        $params['cancelled'] = enrolment_manager::ENROL_CANCELLED;
+        $params['approved'] = enrolment_manager::ENROL_APPROVED;
         $exclude = '';
         if ($excludingenrolid > 0) {
             $exclude = ' AND e.id <> :exid';
@@ -94,7 +95,7 @@ class course_access_helper {
                   FROM {local_tm_cert_enrols} e
                   JOIN {local_tm_cert_sessions} s ON s.id = e.sessionid
                  WHERE e.userid = :userid
-                   AND e.status <> :cancelled
+                   AND e.status = :approved
                    AND s.certlevel {$insql}
                    {$exclude}";
         return ((int)$DB->count_records_sql($sql, $params)) > 0;
@@ -144,11 +145,15 @@ class course_access_helper {
     }
 
     /**
-     * Enrol instructor into all mapped level courses + instructor zone.
-     * If user is no longer an instructor identity: unenrol instructor zone only
-     * (level course enrolments are grandfathered / kept).
+     * Enrol an instructor into all mapped level courses and the instructor zone.
+     * After the instructor identity is removed, unenrol the instructor zone only.
+     * Level course enrolments are not bulk-removed here (quiz/attendance/grades stay).
      */
     public static function sync_instructor_access(int $userid): void {
+        require_once(__DIR__ . '/catalog_manager.php');
+        require_once(__DIR__ . '/enrolment_manager.php');
+        require_once(__DIR__ . '/permissions_manager.php');
+        require_once(__DIR__ . '/session_manager.php');
         if ($userid <= 0) {
             return;
         }

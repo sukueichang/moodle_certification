@@ -22,6 +22,87 @@
 - [ ] 公開個資總開關：必須搭配可驗證隱私 ack；CAPTCHA／頻率限制不可取代
 - [ ] AICC CSS：禁止 `.aicc-shell *`／`.aicc-scope *` 設定 `font-family`（會毀 Moodle／FA 圖示；見 BUG-20261208-AICC-02）
 - [ ] AICC Shell 收合：必須用 document 事件委派 + `window.AICC_DASH_SHELL` 單例；禁止只綁定一次 getElementById（首頁搬移 DOM／腳本重複載入會失效；見 BUG-20261208-AICC-04）
+- [ ] AICC 滿版樣式只能掛在 `body.aicc-plugin-page`／`body.aicc-native-activity`（學員、講師）。禁止全站無條件隱藏 Header／Footer
+- [ ] 登入預設語系不得採用既有 `$SESSION->lang`（可能來自網站語言或瀏覽器偵測）。只有 `langset=1` 或 `aicc_lang_choice` cookie 才算主動選擇
+- [ ] AICC 教材授權不得用 GET 取消 Moodle `enrol_manual` 當 ACL；外掛無法分辨自己建立的選課。原生檔案改走 `after_require_login`（見 0.23.1）
+- [ ] Moodle 3.10 `html_writer::script($code, $url)` 第二參數是 URL 字串／`moodle_url`，禁止傳 attributes 陣列（見 BUG-001／BUG-20261210-AICC-02）
+- [ ] 路徑結尾比對必須用實際 suffix 長度（`/course/view.php` 是 16 字元）。禁止 `substr($path, -15) === '/course/view.php'`（見 BUG-002）
+- [ ] 不得寫入 `$CFG->forgottenpasswordurl` 接管忘記密碼：Moodle 3.10 會在處理 token 前整頁轉走並丢掉 token（見 ENH-002）
+- [ ] 學員／講師個人設定不得授予 `moodle/user:editownprofile`；身分證／考生編號／講師資格唯讀；頭像與密碼只允許目前使用者（見 BUG-003）
+- [ ] 隱藏 Moodle 首頁課程類別必須限定學員／講師的 frontpage／myhome，禁止全站 `display:none`（見 BUG-005）
+- [ ] AICC 章節卡片禁止依賴父層 flex shrink + `overflow:hidden` 裁切操作按鈕（見 BUG-006）
+- [ ] Moodle 3.10 `get_string()` 必須是 Core 或外掛既有 key。禁止 `moodle/newpasswordagain`；變更密碼標籤用 `local_tm_certification` 自有字串（見 BUG-007）
+- [ ] 學員／講師 AICC Header 不得再放語言切換；登入頁、使用者選單、個人設定語言維持（見 UI-001）
+- [ ] 講師場次名單不得輸出既有身分證（含遮罩、隱藏欄、data 屬性）；補登走 preview token，空白不得清除（見 ENH-005）
+
+## 2026-12-10
+
+### [BUG-20261210-AICC-09] BUG-007 變更密碼頁 Invalid get_string newpasswordagain
+- **現象** Owner 以 0.23.3-AICC（`2026121006`）實機開個人設定「變更密碼」出現 `Invalid get_string() identifier: 'newpasswordagain' or component 'moodle'`，stack 指向 `account.php` 約第 280 行。
+- **根因** Moodle 3.10.4 核心沒有 `newpasswordagain`。`oldpassword`／`newpassword` 存在，但本頁需要「目前密碼／新密碼／確認新密碼」三個標籤，不宜綁死 Core 用詞。
+- **修復（0.23.4-AICC）** 改用外掛字串 `aicc_account_password_current_label`／`new_label`／`confirm_label`（en＋zh_tw＋zh_cn）。未關 debug、未改 Core 語系。密碼驗證仍走 auth plugin、`check_password_policy`、`user_update_password`。
+- **預防** 個人設定頁所有 `get_string` 必須存在於外掛語系；靜態測試 `tools/aicc_0234_regression_test.php`。
+
+### [BUG-20261210-AICC-10] UI-001 Header 頂端語言切換重複
+- **現象** 學員／講師所有 AICC 頁 Header 左上有「繁體中文 English」，與登入頁、使用者選單、個人設定語言重複。
+- **修復（0.23.4-AICC）** 共用 `dashboard_helper::shell_header_tools()` 只保留手機選單鈕。桌面隱藏 `.aicc-shell__tools`，避免空白。登入頁 `aicc-login__lang`、個人設定語言、預設繁中與 cookie、Admin 原生語言不變。
+
+### [ENH-20261210-AICC-04] ENH-004 場次名單所屬單位
+- **需求** 講師檢定場次學員名單新增唯讀「所屬單位／Institution」，位置在身分證欄與電子郵件之間，來源 `user.institution`，空白顯示「—」。
+- **實作** `enrolment_manager::get_session_roster()` 已 SELECT `u.institution`；名單一次讀出，不另查。未改匯出格式。
+
+### [ENH-20261210-AICC-05] ENH-005 身分證補登改 Modal
+- **現象** 每一列都有身分證輸入框與儲存，名單可能暴露資料。
+- **修復（0.23.4-AICC）** 名單只顯示已登錄／未登錄；`has_value_map()` 一次查 `niduniq` 且不回傳字號。補登按鈕開三步驟 Modal（輸入／預覽／確認）。預覽只寫 `$SESSION` token，確認才 `national_id_manager::set_for_user`。空白不清除。不擴大 `can_edit`。AJAX `nid_roster_ajax.php` 含 sesskey、roster ACL、預覽與確認皆重驗權限與重複。
+
+### [BUG-20261210-AICC-08] BUG-006 講師專屬資源章節卡片裁切按鈕
+- **現象** 0.23.2 實機：章節卡片高度不足，說明文字與下載按鈕被裁切。
+- **根因** `.aicc-page-work` 為 column flex；`.aicc-panel` 預設 `flex-shrink:1` 且 `overflow:hidden`。工作區高度被 100vh shell 限制後，多張章節卡互相擠壓。
+- **修復（0.23.3-AICC）** 章節／等級卡 `flex: 0 0 auto; overflow: visible; height: auto`。講師庫改為只顯示原生 Section 標題與支援教材（不含摘要、Label、說明、修訂日期）。空白章節不顯示。
+
+### [BUG-20261210-AICC-07] BUG-005 手機版底部仍見 Moodle 課程類別
+- **現象** 學員／講師在首頁向下捲動仍看到原生課程類別。
+- **根因** Dashboard 注入 `#region-main` 第一個子節點後，Boost 仍輸出 frontpage 課程清單／類別於後方卡片。滿版 CSS 只藏 Header／Footer。
+- **修復（0.23.3-AICC）** 僅 `body.aicc-plugin-page` 且 frontpage／myhome：隱藏 `#region-main` 中非 Dashboard 的兄弟節點，並以 JS 加上 `hidden`。Admin 無 `aicc-plugin-page`，不受影響。Quiz／Attendance／教材頁不是 frontpage，規則不套用。
+
+### [BUG-20261210-AICC-06] BUG-003 原生個人設定 cannotedityourprofile
+- **現象** 語言設定與頭像開原生 `/user/language.php`、`/user/edit.php` 出現權限錯誤；個人資料與改密跳出 AICC。
+- **根因** Moodle 3.10 這些頁需要 `moodle/user:editownprofile`。學員／講師角色通常沒有此權限。不得為了讓功能可用而授予完整個資編輯權。
+- **修復（0.23.3-AICC）** 共用 `account.php`：資料唯讀、頭像走 `process_new_icon`、密碼走 auth plugin `user_login`／`check_password_policy`／`user_update_password`、語言只寫 `user.lang`。選單不再連原生 profile／edit／language。登出仍 `/login/logout.php?sesskey=`。Posted `userid` 不符即拒絕。
+
+### [BUG-20261210-AICC-05] BUG-004 手機版 Sidebar 橫向排列與空白
+- **現象** UI08 FAIL：群組間大量空白、選單變橫向、出現水平捲軸、Header 過高、各頁 Layout 不一致；講師資源截圖看不到 Sidebar。
+- **根因** `styles_dashboard.css` `@media (max-width:900px)` 把 `.aicc-shell__menu` 設成 `flex-direction:row; flex-wrap:wrap`，Dashboard 與教材中心各用一套規則。Dashboard 沒有抽屜按鈕。
+- **修復（0.23.2-AICC）** 共用抽屜：預設收合、垂直項目、關閉鈕、遮罩、精簡 Header、右上角使用者選單。教材中心與講師庫走同一 `open_shell`。
+- **預防** 禁止手機版把導覽改成 row wrap。
+
+### [BUG-20261210-AICC-04] BUG-003 滿版後沒有使用者選單／登出
+- **現象** 隱藏 Moodle Header 後無法開個人資料、頭像、改密、語言、登出。
+- **根因** 滿版 CSS 關掉原生 usermenu，外掛未提供替代入口。
+- **修復（0.23.2-AICC）** 共用 `dashboard_helper::shell_user_menu()`：連到 Moodle `/user/profile.php`、`/user/edit.php`（頭像）、`/login/change_password.php`、`/user/language.php`、`/login/logout.php?sesskey=`。桌面右上、手機圖示。不另建帳號後台。
+- **預防** 滿版頁必須走共用 shell 元件，含使用者選單與 Sidebar。
+
+### [BUG-20261210-AICC-03] BUG-002 原生課程網址未導回 AICC
+- **現象** T08／S10 FAIL：學員與講師直接開檢定課程 `course/view.php` 仍停在原生課程頁。
+- **根因** `is_course_home()` 寫成 `substr($path, -15) === '/course/view.php'`。needle 長度 16，比對永遠為假。`after_require_login` 只攔 pluginfile／resource／folder／url，不管課程首頁。`before_http_headers` 因此從未 redirect。
+- **修復（0.23.2-AICC）** `request_path::ends_with()` 用 suffix 實際長度。`after_require_login` 對學員／講師的 mapped `course/view.php` 立刻 redirect（`$courseorid`，`preventredirect` 時不轉）。講師資源課轉 `materials.php?scope=instructor`，等級課轉 `materials.php?level=`。Admin、未對應課程、Quiz、Attendance、AJAX、檔案、登入不轉。未授權原生檔仍 deny，不寫 enrolment。
+- **預防** 路徑比對測試見 `tools/aicc_0232_regression_test.php`。
+
+### [BUG-20261210-AICC-02] BUG-001 Dashboard 頂端 htmlspecialchars array warning
+
+### [BUG-20261210-AICC-02] BUG-001 Dashboard 頂端 htmlspecialchars array warning
+- **現象** Owner 以講師帳號驗收 `0.23.1-AICC`（`2026121004`）時，AICC Dashboard 最上方出現 `Warning: htmlspecialchars() expects parameter 1 to be string, array given in /usr/moodle/mymoodle/lib/weblib.php on line 100`。滿版、教材中心與講師專屬資源入口仍可顯示。
+- **比對** `0.22.2-AICC`（`3edbe7f`）→ `0.23.1-AICC` 新增 Layout／語言切換／教材導覽皆把字串傳入 `html_writer`。本 warning 來自更早（`0.13.6-AICC`）的 Dashboard 注入，`0.22.2` 亦含同一呼叫；本輪開啟 PHP Warning 後才被看到。
+- **根因** Moodle 3.10.4 `html_writer::script($jscode, $url)` 第二參數是 script URL。`lib.php` `before_standard_top_of_body_html` 寫成 `html_writer::script('', ['src' => $jsurl])`。空字串 `$jscode` 為 falsy，函式把整個陣列當 `$url` 再包成 `['src' => $array]`，`html_writer::attribute()` 對非 `moodle_url` 的值呼叫 `s()`，`s()` 再呼叫 `htmlspecialchars()`。GitHub `v3.10.4` 的 `htmlspecialchars` 在 `s()`（約第 86 行），`p()` 在第 100 行；測站 weblib 行號可能因註解差異落在 100。不得把 Array 強制轉成 String，也不得關 Warning。
+- **影響角色** 任何會注入 Dashboard 的帳號：學員、講師、Admin（只要看得到網站首頁儀表板）。語言切換僅學員／講師，不是本 warning 來源。
+- **修復（0.23.2-AICC / `2026121005`，尚未封 ZIP）** 改為 `html_writer::script('', $jsurl)`。未改 Core／Theme，未關 debug。
+- **預防** `tools/aicc_htmlspecialchars_array_regression.php`。禁止 `html_writer::script('', ['src' => …])`。
+
+### [BUG-20261210-AICC-01] 教材中心 GET 會誤取消既有 manual 選課
+- **現象** 0.23.0 在學員／講師每次 HTML 請求呼叫 `material_access::reconcile()`，對應不到核准名冊就 `unenrol` 任何 `enrol=manual` 列。
+- **根因** 外掛沒有自己的 enrolment 標記；`sync_moodle_enrolment(..., 'unenrol')` 會拆掉該課所有 manual 選課，連帶 Quiz／Attendance／角色。`pluginfile.php` 也不走 `before_http_headers`，用選課當 ACL 無效。
+- **修復（0.23.1-AICC / `2026121004`）** 刪除 GET reconcile。原生 resource／folder／url／pluginfile／tokenpluginfile 在 `after_require_login` 依 AICC 授權拒絕。既有選課只由原本名冊／講師區路徑處理。Quiz／Attendance CSS 不再隱藏 `#nav-drawer`。
+- **預防** 禁止以 GET 寫入 `user_enrolments` 作為檔案權限。
 
 ---
 

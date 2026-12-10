@@ -61,7 +61,33 @@ function local_tm_certification_before_standard_html_head(): string {
         \local_tm_certification\appearance_manager::css_variables_block(),
         ['id' => 'aicc-appearance-vars']
     );
+    require_once(__DIR__ . '/classes/app_frame.php');
+    $out .= \local_tm_certification\app_frame::head_markup();
     return $out;
+}
+
+/**
+ * Learner/instructor course-home redirect and full-frame body class.
+ * Admin views, quiz, attendance, AJAX, web services, and file scripts are not redirected.
+ */
+function local_tm_certification_before_http_headers() {
+    require_once(__DIR__ . '/classes/app_frame.php');
+    \local_tm_certification\app_frame::before_headers();
+}
+
+/**
+ * Moodle 3.7+ callback. Intercept native resource/folder/url after require_login,
+ * including pluginfile.php and tokenpluginfile.php. Does not change enrolments.
+ *
+ * @param mixed $courseorid
+ * @param mixed $autologinguest
+ * @param mixed $cm
+ * @param mixed $setwantsurltome
+ * @param mixed $preventredirect
+ */
+function local_tm_certification_after_require_login($courseorid = null, $autologinguest = false, $cm = null, $setwantsurltome = true, $preventredirect = false) {
+    require_once(__DIR__ . '/classes/material_guard.php');
+    \local_tm_certification\material_guard::after_login($courseorid, $cm, $preventredirect);
 }
 
 /**
@@ -72,11 +98,14 @@ function local_tm_certification_before_standard_html_head(): string {
 function local_tm_certification_before_standard_top_of_body_html(): string {
     global $PAGE;
 
+    require_once(__DIR__ . '/classes/app_frame.php');
+    $activitybar = \local_tm_certification\app_frame::native_activity_bar();
+
     if (!isloggedin() || isguestuser()) {
-        return '';
+        return $activitybar;
     }
     if (empty($PAGE)) {
-        return '';
+        return $activitybar;
     }
 
     $layout = (string)($PAGE->pagelayout ?? '');
@@ -84,22 +113,22 @@ function local_tm_certification_before_standard_top_of_body_html(): string {
     $onfrontpage = ($layout === 'frontpage');
     $onmyhome = ($layout === 'mydashboard' || $pagetype === 'my-index');
     if (!$onfrontpage && !$onmyhome) {
-        return '';
+        return $activitybar;
     }
 
     require_once(__DIR__ . '/classes/permissions_manager.php');
     require_once(__DIR__ . '/classes/dashboard_helper.php');
 
     if (!\local_tm_certification\permissions_manager::user_can_view_plugin()) {
-        return '';
+        return $activitybar;
     }
     if (!\local_tm_certification\permissions_manager::is_dashboard_globally_enabled()) {
         if (!\local_tm_certification\permissions_manager::user_can_manage()) {
-            return '';
+            return $activitybar;
         }
         // Managers still see a hint when globally disabled.
         $settingsurl = (new moodle_url('/admin/settings.php', ['section' => 'local_tm_certification_dashboard']))->out(false);
-        return html_writer::div(
+        return $activitybar . html_writer::div(
             get_string('dashboard_hidden_admin_hint', 'local_tm_certification')
             . ' '
             . html_writer::link($settingsurl, get_string('setting_dashboard_heading', 'local_tm_certification')),
@@ -111,14 +140,14 @@ function local_tm_certification_before_standard_top_of_body_html(): string {
     if ($view === 'none') {
         if (is_siteadmin() || \local_tm_certification\permissions_manager::user_can_manage()) {
             $rolesurl = (new moodle_url('/admin/settings.php', ['section' => 'local_tm_certification_roles']))->out(false);
-            return html_writer::div(
+            return $activitybar . html_writer::div(
                 get_string('error_dashboard_view_none', 'local_tm_certification')
                 . ' '
                 . html_writer::link($rolesurl, get_string('setting_roles_heading', 'local_tm_certification')),
                 'tm-cert-home-dashboard-wrapper alert alert-info'
             );
         }
-        return '';
+        return $activitybar;
     }
 
     $dashhref = (new moodle_url('/local/tm_certification/styles_dashboard.css'))->out(false);
@@ -136,12 +165,37 @@ function local_tm_certification_before_standard_top_of_body_html(): string {
     // Toggle bootstrap is already inlined inside render_home_panel(); external JS
     // is cache-busted. Refresh after DOM move so localStorage state applies.
     $jsurl = \local_tm_certification\dashboard_helper::shell_js_url()->out(false);
-    $out .= html_writer::script('', ['src' => $jsurl]);
+    // Moodle 3.10 html_writer::script($code, $url): second argument is the script URL,
+    // not an attributes array. Passing ['src' => $url] makes html_writer::attribute()
+    // call s() on that array → weblib htmlspecialchars() warning (BUG-001).
+    $out .= html_writer::script('', $jsurl);
     $out .= html_writer::script("
         (function() {
             function refreshShell() {
                 if (window.AICC_DASH_SHELL && typeof window.AICC_DASH_SHELL.refresh === 'function') {
                     window.AICC_DASH_SHELL.refresh();
+                }
+            }
+            function isLearnerHome() {
+                var b = document.body.classList;
+                return b.contains('aicc-plugin-page') && (
+                    b.contains('pagelayout-frontpage')
+                    || b.contains('page-site-index')
+                    || b.contains('pagelayout-mydashboard')
+                    || b.contains('path-my')
+                );
+            }
+            function hideNativeFrontpage(main) {
+                if (!isLearnerHome() || !main) { return; }
+                var kids = main.children;
+                for (var i = 0; i < kids.length; i++) {
+                    var el = kids[i];
+                    if (el.classList && (el.classList.contains('tm-cert-home-dashboard-wrapper')
+                            || el.classList.contains('aicc-home-wrap'))) {
+                        continue;
+                    }
+                    el.setAttribute('hidden', 'hidden');
+                    el.classList.add('aicc-native-frontpage-hidden');
                 }
             }
             function placeCertDashboard() {
@@ -155,6 +209,7 @@ function local_tm_certification_before_standard_top_of_body_html(): string {
                 if (block.parentNode !== main) {
                     main.insertBefore(block, main.firstChild);
                 }
+                hideNativeFrontpage(main);
                 refreshShell();
                 return true;
             }
@@ -172,7 +227,7 @@ function local_tm_certification_before_standard_top_of_body_html(): string {
         })();
     ");
 
-    return $out;
+    return $activitybar . $out;
 }
 
 /**
@@ -216,7 +271,7 @@ function local_tm_certification_aicc_shell_critical_css(): string {
 .aicc-shell .aicc-kpi .n,.aicc-shell .tm-cert-home-kpi .n{font-family:var(--aicc-font-en);font-size:2.15rem;font-weight:800;color:var(--aicc-blue);line-height:1.05}
 .aicc-shell .aicc-session-card,.aicc-shell .tm-cert-home-item{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;padding:14px 16px;border:1px solid var(--aicc-line);border-radius:10px;background:#fff}
 .aicc-empty{display:flex;flex-direction:column;align-items:center;gap:10px;padding:28px 16px;text-align:center;border:1px dashed #b7c9d1;border-radius:10px;background:#eef3f5;color:var(--aicc-muted)}
-@media (max-width:900px){.aicc-shell{flex-direction:column}.aicc-shell__nav,.aicc-shell.is-collapsed .aicc-shell__nav{width:100%;flex-basis:auto}.aicc-shell .aicc-kpis,.aicc-shell .tm-cert-home-kpis{grid-template-columns:1fr}}
+@media (max-width:900px){.aicc-shell__menu-btn{display:inline-flex!important}.aicc-shell__nav{position:fixed!important;z-index:40;left:0;top:0;width:min(280px,88vw)!important;max-width:min(280px,88vw)!important;height:100vh!important;transform:translateX(-105%);overflow-x:hidden!important}.aicc-shell.is-nav-open .aicc-shell__nav{transform:none}.aicc-shell__menu{flex-direction:column!important;flex-wrap:nowrap!important;gap:4px}.aicc-shell .aicc-kpis,.aicc-shell .tm-cert-home-kpis{grid-template-columns:1fr}}
 CSS;
 }
 

@@ -1,0 +1,165 @@
+/* Learner and instructor frame. Scoped to body.aicc-app-page so Admin chrome stays. */
+body.aicc-plugin-page {
+  background: #e4eaee;
+}
+body.aicc-plugin-page .navbar,
+body.aicc-plugin-page #page-header,
+body.aicc-plugin-page .page-header-headings,
+body.aicc-plugin-page #page-navbar,
+body.aicc-plugin-page .breadcrumb,
+body.aicc-plugin-page #nav-drawer,
+body.aicc-plugin-page .drawer,
+body.aicc-plugin-page .drawer-toggler,
+body.aicc-plugin-page [data-region="drawer"],
+body.aicc-plugin-page #page-footer,
+body.aicc-plugin-page .footer-popover,
+body.aicc-plugin-page #goto-top,
+body.aicc-plugin-page .footer-content-popover {
+  display: none !important;
+}
+body.aicc-plugin-page #page,
+body.aicc-plugin-page #page-wrapper,
+body.aicc-plugin-page #page-content,
+body.aicc-plugin-page #region-main-box,
+body.aicc-plugin-page #region-main {
+  max-width: none !important;
+  width: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+}
+body.aicc-plugin-page .aicc-shell {
+  min-height: 100vh;
+  height: 100vh;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  overflow: hidden;
+}
+body.aicc-plugin-page .aicc-shell__nav {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+body.aicc-plugin-page .aicc-shell__main {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  min-width: 0;
+  overflow: hidden;
+}
+body.aicc-plugin-page .aicc-shell__top {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  flex: 0 0 auto;
+}
+body.aicc-plugin-page .aicc-shell__work {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+body.aicc-plugin-page.pagelayout-frontpage,
+body.aicc-plugin-page.page-site-index,
+body.aicc-plugin-page.pagelayout-mydashboard {
+  overflow: hidden;
+}
+body.aicc-plugin-page.pagelayout-frontpage .tm-cert-home-dashboard-wrapper,
+body.aicc-plugin-page.page-site-index .aicc-home-wrap,
+body.aicc-plugin-page.pagelayout-mydashboard .tm-cert-home-dashboard-wrapper {
+  margin: 0;
+  min-height: 100vh;
+}
+body.aicc-plugin-page.pagelayout-frontpage #region-main > :not(.tm-cert-home-dashboard-wrapper):not(.aicc-home-wrap),
+body.aicc-plugin-page.page-site-index #region-main > :not(.tm-cert-home-dashboard-wrapper):not(.aicc-home-wrap),
+body.aicc-plugin-page.pagelayout-mydashboard #region-main > :not(.tm-cert-home-dashboard-wrapper):not(.aicc-home-wrap) {
+  display: none !important;
+}
+body.aicc-plugin-page.pagelayout-frontpage #frontpage-available-course-list,
+body.aicc-plugin-page.pagelayout-frontpage #frontpage-course-list,
+body.aicc-plugin-page.pagelayout-frontpage #frontpage-category-combo,
+body.aicc-plugin-page.pagelayout-frontpage #frontpage-category-names,
+body.aicc-plugin-page.pagelayout-frontpage .frontpage-course-list,
+body.aicc-plugin-page.pagelayout-frontpage .course_category_tree,
+body.aicc-plugin-page.pagelayout-frontpage #site-news-forum,
+body.aicc-plugin-page.pagelayout-frontpage .sitetopic,
+body.aicc-plugin-page.pagelayout-mydashboard #frontpage-available-course-list,
+body.aicc-plugin-page.pagelayout-mydashboard .course_category_tree,
+body.aicc-plugin-page .aicc-native-frontpage-hidden {
+  display: none !important;
+}
+body.aicc-native-activity .navbar,
+body.aicc-native-activity #page-header,
+body.aicc-native-activity #page-navbar,
+body.aicc-native-activity .breadcrumb,
+body.aicc-native-activity #page-footer,
+body.aicc-native-activity .footer-popover {
+  display: none !important;
+}
+body.aicc-native-activity #page,
+body.aicc-native-activity #region-main-box,
+body.aicc-native-activity #region-main {
+  max-width: none !important;
+  width: 100% !important;
+  margin: 0 auto !important;
+  overflow: visible !important;
+}
+body.aicc-native-activity {
+  overflow: auto;
+}
+.aicc-activity-bar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 48px;
+  padding: 8px 16px;
+  background: #0e2430;
+  color: #e8f1f5;
+}
+.aicc-activity-bar__back {
+  color: #d4f0a4 !important;
+  font-weight: 700;
+  text-decoration: none;
+}
+.aicc-activity-bar__label {
+  font-size: .84rem;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.aicc-shell__menu-btn,
+.aicc-shell__backdrop {
+  display: none;
+}
+.aicc-lang-switch {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+}
+.aicc-lang-switch a {
+  color: #d7e6ec;
+  font-size: .78rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+.aicc-lang-switch a.is-active {
+  color: #d4f0a4;
+}
+@media (max-width: 900px) {
+  body.aicc-plugin-page .aicc-shell {
+    display: flex !important;
+    height: 100vh;
+  }
+  body.aicc-plugin-page .aicc-shell__nav {
+    position: fixed !important;
+    height: 100vh;
+  }
+  body.aicc-plugin-page .aicc-shell__main {
+    width: 100%;
+    height: 100vh;
+  }
+}

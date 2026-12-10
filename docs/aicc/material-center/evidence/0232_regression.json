@@ -1,0 +1,78 @@
+{
+    "summary": "PASS",
+    "pass": 14,
+    "fail": 0,
+    "php": "8.3.30",
+    "results": [
+        {
+            "id": "BUG002-OLD-LEN",
+            "result": "PASS",
+            "detail": "legacy substr(..., -15) cannot match /course/view.php (16 chars)"
+        },
+        {
+            "id": "BUG002-PATH",
+            "result": "PASS",
+            "detail": "course/view.php matches with and without wwwroot prefix"
+        },
+        {
+            "id": "BUG002-INDEX",
+            "result": "PASS",
+            "detail": "course/index.php uses full suffix length"
+        },
+        {
+            "id": "BUG002-QUIZ",
+            "result": "PASS",
+            "detail": "quiz/attendance are not treated as course home"
+        },
+        {
+            "id": "BUG002-FILES",
+            "result": "PASS",
+            "detail": "pluginfile, tokenpluginfile, resource, folder still identified"
+        },
+        {
+            "id": "BUG002-CALLBACK",
+            "result": "PASS",
+            "detail": "Moodle 3.10 lib.php callbacks keep 5-arg after_require_login and before_http_headers"
+        },
+        {
+            "id": "SEC-NO-GET-ENROL",
+            "result": "PASS",
+            "detail": "GET path does not create or remove enrolments"
+        },
+        {
+            "id": "SEC-POLICY-SELF",
+            "result": "PASS",
+            "detail": "self-enrol without approved roster does not grant; approved roster does"
+        },
+        {
+            "id": "SEC-REVOKED-INSTR",
+            "result": "PASS",
+            "detail": "revoked instructor identity loses library and ungranted levels"
+        },
+        {
+            "id": "BUG003-MENU",
+            "result": "PASS",
+            "detail": "shared user menu uses AICC account tabs plus native logout+sesskey"
+        },
+        {
+            "id": "BUG003-SHELL",
+            "result": "PASS",
+            "detail": "materials.php uses shared open_shell; drawer has a close control"
+        },
+        {
+            "id": "BUG004-NO-ROW-MENU",
+            "result": "PASS",
+            "detail": "mobile CSS uses a vertical drawer, not a wrapping row menu"
+        },
+        {
+            "id": "ENH001-SECTIONS",
+            "result": "PASS",
+            "detail": "instructor library keeps native section order/names; no hardcoded section titles"
+        },
+        {
+            "id": "ENH002-NO-CFG",
+            "result": "PASS",
+            "detail": "forgot request uses core reset; token stays native; forgottenpasswordurl is not set"
+        }
+    ]
+}

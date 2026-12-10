@@ -1,0 +1,183 @@
+{
+    "suite": "material-center-policy",
+    "fail": 0,
+    "pass": 35,
+    "total": 35,
+    "results": [
+        {
+            "id": "POL-CONST",
+            "result": "PASS",
+            "detail": "policy status constants match enrolment_manager"
+        },
+        {
+            "id": "POL-PENDING",
+            "result": "PASS",
+            "detail": "pending does not grant"
+        },
+        {
+            "id": "POL-APPROVED",
+            "result": "PASS",
+            "detail": "approved grants"
+        },
+        {
+            "id": "POL-CANCEL",
+            "result": "PASS",
+            "detail": "cancelled does not grant"
+        },
+        {
+            "id": "POL-NONE",
+            "result": "PASS",
+            "detail": "no roster does not grant"
+        },
+        {
+            "id": "POL-KEEP",
+            "result": "PASS",
+            "detail": "one approved row keeps the grant"
+        },
+        {
+            "id": "POL-REVIEW",
+            "result": "PASS",
+            "detail": "pending plus cancelled does not grant"
+        },
+        {
+            "id": "POL-FAIL",
+            "result": "PASS",
+            "detail": "pass\/fail is not an input; approved still grants"
+        },
+        {
+            "id": "POL-DEL",
+            "result": "PASS",
+            "detail": "deleted blocked"
+        },
+        {
+            "id": "POL-SUS",
+            "result": "PASS",
+            "detail": "suspended blocked"
+        },
+        {
+            "id": "POL-NOLOGIN",
+            "result": "PASS",
+            "detail": "nologin blocked"
+        },
+        {
+            "id": "POL-OK",
+            "result": "PASS",
+            "detail": "active account allowed"
+        },
+        {
+            "id": "POL-INST-LEVEL",
+            "result": "PASS",
+            "detail": "instructor identity reads every level without a roster and without an expiry input"
+        },
+        {
+            "id": "POL-INST-REVOKED",
+            "result": "PASS",
+            "detail": "revoked instructor without a roster loses level access"
+        },
+        {
+            "id": "POL-INST-KEEP-STUDENT",
+            "result": "PASS",
+            "detail": "revoked instructor keeps a level that still has an approved roster"
+        },
+        {
+            "id": "POL-LIB",
+            "result": "PASS",
+            "detail": "instructor library open"
+        },
+        {
+            "id": "POL-LIB-REVOKED",
+            "result": "PASS",
+            "detail": "revoked identity loses the instructor library"
+        },
+        {
+            "id": "POL-LIB-SUS",
+            "result": "PASS",
+            "detail": "suspended account loses the instructor library"
+        },
+        {
+            "id": "POL-BLOCK-LEVEL",
+            "result": "PASS",
+            "detail": "blocked account loses level access even with a roster and instructor identity"
+        },
+        {
+            "id": "LANG-FIRST",
+            "result": "PASS",
+            "detail": "no choice defaults to zh_tw"
+        },
+        {
+            "id": "LANG-IGNORE-PARAM",
+            "result": "PASS",
+            "detail": "lang without langset is not a choice"
+        },
+        {
+            "id": "LANG-EXPLICIT-EN",
+            "result": "PASS",
+            "detail": "langset chooses en"
+        },
+        {
+            "id": "LANG-COOKIE",
+            "result": "PASS",
+            "detail": "cookie remembers en"
+        },
+        {
+            "id": "LANG-EXPLICIT-WINS",
+            "result": "PASS",
+            "detail": "new explicit choice wins"
+        },
+        {
+            "id": "LANG-BAD",
+            "result": "PASS",
+            "detail": "unknown lang falls back to zh_tw"
+        },
+        {
+            "id": "LANG-BAD-COOKIE",
+            "result": "PASS",
+            "detail": "unknown cookie falls back to zh_tw"
+        },
+        {
+            "id": "GRD-PLUGINFILE",
+            "result": "PASS",
+            "detail": "pluginfile is a native file script"
+        },
+        {
+            "id": "GRD-TOKEN",
+            "result": "PASS",
+            "detail": "tokenpluginfile is a native file script"
+        },
+        {
+            "id": "GRD-QUIZ-FILE",
+            "result": "PASS",
+            "detail": "quiz view is not a native file script"
+        },
+        {
+            "id": "GRD-RESOURCE",
+            "result": "PASS",
+            "detail": "resource view is guarded"
+        },
+        {
+            "id": "GRD-FOLDER",
+            "result": "PASS",
+            "detail": "folder view is guarded"
+        },
+        {
+            "id": "GRD-QUIZ-SKIP",
+            "result": "PASS",
+            "detail": "quiz attempt is not a material guard target"
+        },
+        {
+            "id": "GRD-ATT-SKIP",
+            "result": "PASS",
+            "detail": "attendance take is not a material guard target"
+        },
+        {
+            "id": "GRD-MOD-RES",
+            "result": "PASS",
+            "detail": "resource is a material module"
+        },
+        {
+            "id": "GRD-MOD-QUIZ",
+            "result": "PASS",
+            "detail": "quiz is not a material module"
+        }
+    ]
+}

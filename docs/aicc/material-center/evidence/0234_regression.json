@@ -1,0 +1,83 @@
+{
+    "summary": "PASS",
+    "pass": 15,
+    "fail": 0,
+    "php": "8.3.30",
+    "results": [
+        {
+            "id": "VER-0234",
+            "result": "PASS",
+            "detail": "plugin version is 0.23.4-AICC / 2026121007"
+        },
+        {
+            "id": "BUG007-NO-CORE-MISSING",
+            "result": "PASS",
+            "detail": "account.php does not call missing Moodle 3.10 password string ids"
+        },
+        {
+            "id": "BUG007-PLUGIN-LABELS",
+            "result": "PASS",
+            "detail": "password field labels are plugin strings with required EN/ZH copy"
+        },
+        {
+            "id": "BUG007-ACCOUNT-KEYS",
+            "result": "PASS",
+            "detail": "all account.php plugin get_string keys exist in en+zh_tw"
+        },
+        {
+            "id": "UI001-HEADER-NO-SWITCH",
+            "result": "PASS",
+            "detail": "shared header has no language switch; tools wrapper hidden on desktop"
+        },
+        {
+            "id": "UI001-LOGIN-KEPT",
+            "result": "PASS",
+            "detail": "login page language switch and account language settings remain"
+        },
+        {
+            "id": "ENH004-INSTITUTION",
+            "result": "PASS",
+            "detail": "roster shows institution from existing get_session_roster query between NID and email"
+        },
+        {
+            "id": "ENH004-NO-EXPORT-CHANGE",
+            "result": "PASS",
+            "detail": "roster export file is unchanged for national ID"
+        },
+        {
+            "id": "ENH005-NO-INLINE-FORM",
+            "result": "PASS",
+            "detail": "per-row NID inputs removed; modal + 補登 button present"
+        },
+        {
+            "id": "ENH005-NO-STORED-NID-HTML",
+            "result": "PASS",
+            "detail": "list HTML has status only; presence and edit ACL are batched without NID values"
+        },
+        {
+            "id": "ENH005-PREVIEW-NO-WRITE",
+            "result": "PASS",
+            "detail": "preview stores session token only; confirm writes via national_id_manager"
+        },
+        {
+            "id": "ENH005-AJAX-GUARD",
+            "result": "PASS",
+            "detail": "AJAX uses sesskey, context, roster ACL, and empty input never clears"
+        },
+        {
+            "id": "ENH005-NO-CLEAR",
+            "result": "PASS",
+            "detail": "roster modal does not call clear"
+        },
+        {
+            "id": "INV001-BATCH-FILL-ONLY",
+            "result": "PASS",
+            "detail": "enrol CSV/single still fill-only and never auto-overwrite"
+        },
+        {
+            "id": "LANG-ZHCN",
+            "result": "PASS",
+            "detail": "zh_cn has 0.23.4 strings"
+        }
+    ]
+}

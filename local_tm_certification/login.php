@@ -6,9 +6,9 @@
  * Uses Moodle core authenticate_user_login + logintoken — does not rewrite auth.
  * Renders a standalone HTML document (no Moodle theme chrome / footer).
  *
- * Language: Moodle native $SESSION->lang (not a permanent user profile field).
- * After complete_user_login, re-apply session lang because core login/index.php
- * unsets $SESSION->lang when the user record has a lang preference.
+ * Language: explicit login choice (default zh_tw) is copied onto $SESSION->lang
+ * and this user's lang field so later pages follow the login screen.
+ * Other accounts are not updated.
  *
  * @package    local_tm_certification
  */
@@ -20,11 +20,13 @@ require_once(__DIR__ . '/classes/appearance_manager.php');
 require_once(__DIR__ . '/classes/dashboard_helper.php');
 require_once(__DIR__ . '/classes/login_view.php');
 require_once(__DIR__ . '/classes/account_query_service.php');
+require_once(__DIR__ . '/classes/login_language.php');
 
 use local_tm_certification\account_query_service;
 use local_tm_certification\appearance_manager;
 use local_tm_certification\dashboard_helper;
 use local_tm_certification\login_page_manager;
+use local_tm_certification\login_language;
 use local_tm_certification\login_view;
 
 // Already logged in → site home (avoid login loop). Does not alter logged-in lang prefs here.
@@ -33,44 +35,40 @@ if (isloggedin() && !isguestuser()) {
 }
 
 /**
- * Guest login language via Moodle native $SESSION->lang.
- * Allowed: zh_tw (default) | en. No Admin setting; no user DB write.
+ * Guest login language.
+ * Site language, browser autodetect, and a pre-filled $SESSION->lang are not a
+ * choice. Default is zh_tw until the user hits a language control (langset=1)
+ * or already has the aicc_lang_choice cookie.
  */
-$allowedlang = ['zh_tw' => true, 'en' => true];
-$langparam = optional_param('lang', null, PARAM_ALPHANUMEXT);
-
-// One-time migrate from older aicc_login_lang helper → native session.
-if (!empty($SESSION->aicc_login_lang) && empty($SESSION->lang)
-        && isset($allowedlang[$SESSION->aicc_login_lang])) {
-    $SESSION->lang = $SESSION->aicc_login_lang;
+$langparam = optional_param('lang', '', PARAM_ALPHANUMEXT);
+$explicit = optional_param('langset', 0, PARAM_BOOL);
+// Language already fixed by setup.php for this request, before we override the session.
+$loadedlang = current_language();
+$cookie = isset($_COOKIE[login_language::COOKIE]) ? (string)$_COOKIE[login_language::COOKIE] : '';
+if (!empty($SESSION->aicc_login_lang) && $cookie === ''
+        && login_language::is_allowed((string)$SESSION->aicc_login_lang)) {
+    $cookie = (string)$SESSION->aicc_login_lang;
+    login_language::persist_choice($cookie);
 }
 unset($SESSION->aicc_login_lang);
 
-if ($langparam !== null && $langparam !== '' && isset($allowedlang[$langparam])) {
-    $SESSION->lang = $langparam;
-} else if (empty($SESSION->lang) || !isset($allowedlang[$SESSION->lang])) {
-    $SESSION->lang = 'zh_tw';
-    if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-        $redirectparams = ['lang' => 'zh_tw'];
-        $u = optional_param('username', '', PARAM_RAW);
-        if ($u !== '') {
-            $redirectparams['username'] = $u;
-        }
-        $ec = optional_param('errorcode', 0, PARAM_INT);
-        if ($ec) {
-            $redirectparams['errorcode'] = $ec;
-        }
-        redirect(new moodle_url(login_page_manager::login_url(), $redirectparams));
-    }
-} else if (current_language() !== $SESSION->lang
-        && $_SERVER['REQUEST_METHOD'] !== 'POST'
-        && ($langparam === null || $langparam === '')) {
-    // Keep Moodle string packs aligned with session choice.
-    redirect(new moodle_url(login_page_manager::login_url(), ['lang' => $SESSION->lang]));
+$loginlang = login_language::resolve($langparam, $cookie, (bool)$explicit);
+if ($explicit && login_language::is_allowed($langparam)) {
+    login_language::persist_choice($loginlang);
 }
-
-// Chosen login language for post-auth session re-apply.
-$loginlang = isset($allowedlang[$SESSION->lang]) ? $SESSION->lang : 'zh_tw';
+$SESSION->lang = $loginlang;
+if ($_SERVER['REQUEST_METHOD'] !== 'POST' && $loadedlang !== $loginlang) {
+    $redirectparams = ['lang' => $loginlang];
+    $u = optional_param('username', '', PARAM_RAW);
+    if ($u !== '') {
+        $redirectparams['username'] = $u;
+    }
+    $ec = optional_param('errorcode', 0, PARAM_INT);
+    if ($ec) {
+        $redirectparams['errorcode'] = $ec;
+    }
+    redirect(new moodle_url(login_page_manager::login_url(), $redirectparams));
+}
 
 $customenabled = login_page_manager::is_enabled();
 $querystatus = account_query_service::status();
@@ -105,11 +103,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && confirm_sesskey()) {
     }
 
     if ($user) {
-        // Moodle core login/index.php unsets $SESSION->lang when $user->lang is set,
-        // so profile lang wins. We re-apply the login-page choice to $SESSION->lang
-        // (session override only — never write user.lang / preferences).
+        // Core login clears $SESSION->lang when the account already has a lang.
+        // Keep the login-page choice for this user only. Other accounts are untouched.
         complete_user_login($user);
         $SESSION->lang = $loginlang;
+        $USER->lang = $loginlang;
+        if ((int)$user->id > 0 && (string)$user->lang !== $loginlang) {
+            $DB->set_field('user', 'lang', $loginlang, ['id' => (int)$user->id]);
+        }
 
         if (!empty($SESSION->wantsurl)) {
             $wants = $SESSION->wantsurl;

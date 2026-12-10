@@ -304,6 +304,21 @@ body.aicc-login-page {
   border-radius: calc(var(--aicc-login-card-radius) - 2px);
 }
 
+.aicc-login__lead {
+  margin: 0 0 1rem;
+  color: var(--aicc-muted, #4f646e);
+  font-size: 0.92rem;
+  line-height: 1.45;
+}
+
+.aicc-login__or {
+  margin: 0.35rem 0;
+  text-align: center;
+  color: var(--aicc-muted, #4f646e);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
 .aicc-login__links {
   margin-top: 1rem;
   display: flex;

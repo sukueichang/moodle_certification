@@ -1,0 +1,18 @@
+# 0.23.0-AICC delivery (awaiting Owner site acceptance)
+
+- Plugin: local_tm_certification
+- Release: 0.23.0-AICC
+- Moodle version id: 2026121003
+- Baseline: 0.22.2-AICC (2026121002, aicc/main 3edbe7f)
+- Branch: feature/aicc-material-center-layout-language
+- ZIP: dist/aicc/local_tm_certification_AICC_v0.23.0_20261210.zip
+- Bytes: 3672802
+- SHA-256: 4e4ef03cb1b16193faa1bc301e13962bf8765500e0472b5aabe79a3245828572
+- Zip root: local_tm_certification/
+- Backslash entries: 0
+- Theme source: not included
+- Moodle core: not included
+- Database schema change: none
+- Theme advanced CSS: not required unless the theme overrides the plugin stylesheet
+- Production release: no. Do not tag aicc-v0.23.0 until Owner acceptance.
+- This build is for the AICC certification site only, not the original certification site.

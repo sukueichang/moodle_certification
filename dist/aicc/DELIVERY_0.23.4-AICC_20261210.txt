@@ -1,0 +1,27 @@
+# 0.23.4-AICC delivery (Owner live 30/30 PASS; official AICC release)
+
+- Plugin: local_tm_certification
+- Release: 0.23.4-AICC
+- Moodle version id: 2026121007
+- Baseline: 0.23.3-AICC (2026121006, dcf84a0)
+- Branch: feature/aicc-material-center-layout-language
+- Commit: 3cfb97e
+- ZIP: dist/aicc/local_tm_certification_AICC_v0.23.4_20261210.zip
+- Bytes: 3695947
+- SHA-256: 9ed09b4fa5bd468c71b063a787e00774fa3c2e2bdab0aa102f6c8188a12afa82
+- Zip root: local_tm_certification/
+- Backslash entries: 0
+- Theme source: not included
+- Moodle core: not included
+- Database schema change: none
+- Production release: no
+- aicc/main merge: no
+- Release tag: no
+- This build is for the AICC certification site only, not the original certification site
+
+Scope:
+- BUG-007 password labels use plugin lang strings
+- UI-001 remove AICC header language switch
+- ENH-004 roster institution column from user.institution
+- ENH-005 national ID backfill modal (preview then write)
+- INV-001 investigation only; no new batch overwrite

@@ -13,12 +13,10 @@ require_once(__DIR__ . '/../classes/dashboard_helper.php');
 require_once(__DIR__ . '/../classes/assessment_manager.php');
 require_once(__DIR__ . '/../classes/rollcall_manager.php');
 require_once(__DIR__ . '/../classes/national_id_manager.php');
-require_once(__DIR__ . '/../classes/national_id_helper.php');
 
 use local_tm_certification\assessment_manager;
 use local_tm_certification\dashboard_helper;
 use local_tm_certification\enrolment_manager;
-use local_tm_certification\national_id_helper;
 use local_tm_certification\national_id_manager;
 use local_tm_certification\permissions_manager;
 use local_tm_certification\rollcall_manager;
@@ -43,6 +41,10 @@ $PAGE->set_pagelayout('standard');
 $PAGE->set_title(get_string('session_roster', 'local_tm_certification'));
 $PAGE->set_heading(format_string($session->name));
 dashboard_helper::prepare_shell_page();
+$nidjs = __DIR__ . '/../javascript/nid_roster.js';
+$PAGE->requires->js(new moodle_url('/local/tm_certification/javascript/nid_roster.js', [
+    't' => file_exists($nidjs) ? filemtime($nidjs) : time(),
+]));
 
 $cancelid = optional_param('cancelid', 0, PARAM_INT);
 $confirmremove = optional_param('confirmremove', 0, PARAM_INT);
@@ -66,34 +68,6 @@ if ($action !== '' && confirm_sesskey()) {
         rollcall_manager::mark_all_present($sessionid, (int)$USER->id);
         redirect($rosterurl, get_string('rollcall_all_present_done', 'local_tm_certification'),
             null, \core\output\notification::NOTIFY_SUCCESS);
-    }
-    if ($action === 'save_nationalid') {
-        $targetuserid = required_param('userid', PARAM_INT);
-        $onroster = false;
-        foreach (enrolment_manager::get_session_roster($sessionid) as $r) {
-            if ((int)$r->userid === $targetuserid) {
-                $onroster = true;
-                break;
-            }
-        }
-        if (!$onroster) {
-            throw new moodle_exception('error_view_access_denied', 'local_tm_certification');
-        }
-        $raw = optional_param('nationalid', '', PARAM_RAW_TRIMMED);
-        try {
-            if ($raw === '') {
-                if (!national_id_manager::can_clear($targetuserid)) {
-                    // Instructors: empty submit = keep existing (cannot clear).
-                    redirect($rosterurl, get_string('nationalid_roster_unchanged', 'local_tm_certification'),
-                        null, \core\output\notification::NOTIFY_INFO);
-                }
-            }
-            national_id_manager::set_for_user($targetuserid, $raw, $USER, false);
-            redirect($rosterurl, get_string('nationalid_roster_saved', 'local_tm_certification'),
-                null, \core\output\notification::NOTIFY_SUCCESS);
-        } catch (moodle_exception $e) {
-            redirect($rosterurl, $e->getMessage(), null, \core\output\notification::NOTIFY_ERROR);
-        }
     }
 }
 
@@ -176,6 +150,11 @@ if ($cancelid && !$confirmremove && $canremove) {
 }
 
 $roster = enrolment_manager::get_session_roster($sessionid);
+$rosteruserids = array_map(static function ($row) {
+    return (int)$row->userid;
+}, $roster);
+$nidfilled = national_id_manager::has_value_map($rosteruserids);
+$nidedit = national_id_manager::can_edit_map($rosteruserids);
 $rollmap = rollcall_manager::get_map_for_session($sessionid);
 $rollcounts = rollcall_manager::count_for_roster($sessionid, $roster);
 $levels = session_manager::level_options();
@@ -292,11 +271,12 @@ if (empty($roster)) {
     }
 } else {
     $rostertable = new html_table();
-    $rostertable->attributes['class'] = 'aicc-table aicc-table--dense';
+    $rostertable->attributes['class'] = 'aicc-table aicc-table--dense aicc-roster-table';
     $rostertable->head = [
         get_string('fullname'),
         get_string('candidate_id', 'local_tm_certification'),
         get_string('nationalid_field_name', 'local_tm_certification'),
+        get_string('roster_col_institution', 'local_tm_certification'),
         get_string('email'),
         get_string('rollcall_col', 'local_tm_certification'),
         get_string('cert_col_pass', 'local_tm_certification'),
@@ -372,65 +352,54 @@ if (empty($roster)) {
         }
 
         $uid = (int)$row->userid;
-        $nidcell = '—';
-        $visible = national_id_manager::get_for_viewer($uid);
-        if ($visible !== null) {
-            if (national_id_manager::can_edit($uid)) {
-                $full = national_id_manager::viewer_sees_full($uid);
-                $rawnid = national_id_manager::get_raw($uid);
-                $form = '';
-                if (!$full && $rawnid !== '') {
-                    $form .= html_writer::div(s(national_id_helper::mask($rawnid)), 'tm-cert-muted');
-                }
-                $form .= html_writer::start_tag('form', [
-                    'method' => 'post',
-                    'action' => $rosterurl->out(false),
-                    'class' => 'tm-cert-nid-form',
-                ]);
-                $form .= html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()]);
-                $form .= html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'action', 'value' => 'save_nationalid']);
-                $form .= html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'userid', 'value' => $uid]);
-                $form .= html_writer::empty_tag('input', [
-                    'type' => 'text',
-                    'name' => 'nationalid',
-                    'value' => $full ? $rawnid : '',
-                    'maxlength' => 10,
-                    'size' => 12,
-                    'placeholder' => get_string('nationalid_roster_placeholder', 'local_tm_certification'),
-                    'autocomplete' => 'off',
-                ]);
-                $form .= ' ' . html_writer::empty_tag('input', [
-                    'type' => 'submit',
-                    'class' => 'aicc-btn aicc-btn--ghost aicc-btn--sm',
-                    'value' => get_string('save'),
-                ]);
-                $form .= html_writer::end_tag('form');
-                if (!national_id_manager::can_clear($uid)) {
-                    $form .= html_writer::div(
-                        get_string('nationalid_roster_noclear_hint', 'local_tm_certification'),
-                        'tm-cert-muted small'
-                    );
-                }
-                $nidcell = $form;
-            } else {
-                $nidcell = s((string)$visible);
-            }
+        $filled = !empty($nidfilled[$uid]);
+        $statushtml = html_writer::span(
+            get_string($filled ? 'nationalid_roster_status_filled' : 'nationalid_roster_status_missing', 'local_tm_certification'),
+            'aicc-nid-status' . ($filled ? ' is-filled' : ' is-missing')
+        );
+        if (!empty($nidedit[$uid])) {
+            $statushtml .= ' ' . html_writer::tag('button', get_string('nationalid_roster_backfill', 'local_tm_certification'), [
+                'type' => 'button',
+                'class' => 'aicc-btn aicc-btn--ghost aicc-btn--sm aicc-nid-open',
+                'data-userid' => $uid,
+                'data-name' => fullname($row),
+                'data-candidate' => (string)($row->candidateid ?? ''),
+            ]);
+        }
+        $institution = trim((string)($row->institution ?? ''));
+        if ($institution === '') {
+            $institution = '—';
         }
 
+        $cellname = new html_table_cell(fullname($row));
+        $cellname->attributes['data-label'] = get_string('fullname');
         $cellcid = new html_table_cell(s((string)($row->candidateid ?? '')));
         $cellcid->attributes['class'] = 'tm-cert-id';
+        $cellcid->attributes['data-label'] = get_string('candidate_id', 'local_tm_certification');
+        $cellnid = new html_table_cell($statushtml);
+        $cellnid->attributes['class'] = 'aicc-nid-cell';
+        $cellnid->attributes['data-label'] = get_string('nationalid_field_name', 'local_tm_certification');
+        $cellinst = new html_table_cell(s($institution));
+        $cellinst->attributes['data-label'] = get_string('roster_col_institution', 'local_tm_certification');
         $cellmail = new html_table_cell(s($row->email));
         $cellmail->attributes['class'] = 'tm-cert-muted';
+        $cellmail->attributes['data-label'] = get_string('email');
         $cellrc = new html_table_cell($toggle);
         $cellrc->attributes['class'] = 'tm-cert-rc-cell';
+        $cellrc->attributes['data-label'] = get_string('rollcall_col', 'local_tm_certification');
+        $cellpass = new html_table_cell($passpill);
+        $cellpass->attributes['data-label'] = get_string('cert_col_pass', 'local_tm_certification');
+        $cellops = new html_table_cell(html_writer::div($ops ? implode(' ', $ops) : '—', 'aicc-ops-row'));
+        $cellops->attributes['data-label'] = get_string('cert_batch_col_action', 'local_tm_certification');
         $rostertable->data[] = new html_table_row([
-            fullname($row),
+            $cellname,
             $cellcid,
-            $nidcell,
+            $cellnid,
+            $cellinst,
             $cellmail,
             $cellrc,
-            $passpill,
-            html_writer::div($ops ? implode(' ', $ops) : '—', 'aicc-ops-row'),
+            $cellpass,
+            $cellops,
         ]);
     }
     echo dashboard_helper::render_data_table($rostertable);
@@ -438,4 +407,107 @@ if (empty($roster)) {
 
 echo html_writer::end_div();
 echo dashboard_helper::close_shell();
+
+echo html_writer::start_div('aicc-nid-modal', [
+    'id' => 'aicc-nid-modal',
+    'hidden' => 'hidden',
+    'role' => 'dialog',
+    'aria-modal' => 'true',
+    'aria-labelledby' => 'aicc-nid-title',
+]);
+echo html_writer::start_div('aicc-nid-modal__panel');
+echo html_writer::tag('h2', get_string('nationalid_roster_backfill', 'local_tm_certification'), [
+    'id' => 'aicc-nid-title',
+    'class' => 'aicc-nid-modal__title',
+]);
+echo html_writer::div('', 'aicc-alert aicc-alert--error', ['id' => 'aicc-nid-error', 'hidden' => 'hidden']);
+
+echo html_writer::start_div('aicc-nid-step', ['id' => 'aicc-nid-step-input']);
+echo html_writer::div(
+    html_writer::span(get_string('fullname') . '：', 'aicc-nid-label')
+    . html_writer::span('', 'aicc-nid-value', ['id' => 'aicc-nid-name']),
+    'aicc-nid-row'
+);
+echo html_writer::div(
+    html_writer::span(get_string('candidate_id', 'local_tm_certification') . '：', 'aicc-nid-label')
+    . html_writer::span('', 'aicc-nid-value', ['id' => 'aicc-nid-candidate']),
+    'aicc-nid-row'
+);
+echo html_writer::start_div('aicc-field');
+echo html_writer::tag('label', get_string('nationalid_field_name', 'local_tm_certification'), ['for' => 'aicc-nid-input']);
+echo html_writer::empty_tag('input', [
+    'type' => 'text',
+    'id' => 'aicc-nid-input',
+    'name' => 'nationalid',
+    'maxlength' => 10,
+    'autocomplete' => 'off',
+    'class' => 'aicc-input',
+    'placeholder' => get_string('nationalid_roster_placeholder', 'local_tm_certification'),
+]);
+echo html_writer::end_div();
+echo html_writer::start_div('aicc-page-actions');
+echo html_writer::tag('button', get_string('nationalid_roster_preview', 'local_tm_certification'), [
+    'type' => 'button',
+    'class' => 'aicc-btn aicc-btn--primary',
+    'id' => 'aicc-nid-preview',
+]);
+echo html_writer::tag('button', get_string('cancel'), [
+    'type' => 'button',
+    'class' => 'aicc-btn aicc-btn--ghost',
+    'data-aicc-nid-close' => '1',
+]);
+echo html_writer::end_div();
+echo html_writer::end_div();
+
+echo html_writer::start_div('aicc-nid-step', ['id' => 'aicc-nid-step-preview', 'hidden' => 'hidden']);
+echo html_writer::div('', 'aicc-nid-preview-msg', ['id' => 'aicc-nid-preview-msg']);
+echo html_writer::div(
+    html_writer::span(get_string('fullname') . '：', 'aicc-nid-label')
+    . html_writer::span('', 'aicc-nid-value', ['id' => 'aicc-nid-preview-name']),
+    'aicc-nid-row'
+);
+echo html_writer::div(
+    html_writer::span(get_string('candidate_id', 'local_tm_certification') . '：', 'aicc-nid-label')
+    . html_writer::span('', 'aicc-nid-value', ['id' => 'aicc-nid-preview-candidate']),
+    'aicc-nid-row'
+);
+echo html_writer::div(
+    html_writer::span(get_string('nationalid_field_name', 'local_tm_certification') . '：', 'aicc-nid-label')
+    . html_writer::span('', 'aicc-nid-value', ['id' => 'aicc-nid-preview-value']),
+    'aicc-nid-row'
+);
+echo html_writer::start_div('aicc-page-actions');
+echo html_writer::tag('button', get_string('nationalid_roster_confirm', 'local_tm_certification'), [
+    'type' => 'button',
+    'class' => 'aicc-btn aicc-btn--primary',
+    'id' => 'aicc-nid-save',
+]);
+echo html_writer::tag('button', get_string('nationalid_roster_back', 'local_tm_certification'), [
+    'type' => 'button',
+    'class' => 'aicc-btn aicc-btn--ghost',
+    'id' => 'aicc-nid-back',
+]);
+echo html_writer::tag('button', get_string('cancel'), [
+    'type' => 'button',
+    'class' => 'aicc-btn aicc-btn--ghost',
+    'data-aicc-nid-close' => '1',
+]);
+echo html_writer::end_div();
+echo html_writer::end_div();
+
+echo html_writer::end_div();
+echo html_writer::end_div();
+
+$nidcfg = [
+    'ajaxurl' => (new moodle_url('/local/tm_certification/admin/nid_roster_ajax.php'))->out(false),
+    'sesskey' => sesskey(),
+    'sessionid' => $sessionid,
+    'strError' => get_string('nationalid_roster_error', 'local_tm_certification'),
+    'strExpired' => get_string('nationalid_roster_preview_expired', 'local_tm_certification'),
+    'strFilled' => get_string('nationalid_roster_status_filled', 'local_tm_certification'),
+];
+$PAGE->requires->js_init_code(
+    'if (window.AICC_NID_ROSTER) { window.AICC_NID_ROSTER.init(' . json_encode($nidcfg) . '); }'
+);
+
 echo $OUTPUT->footer();

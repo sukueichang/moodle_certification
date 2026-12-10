@@ -1,0 +1,83 @@
+{
+    "summary": "PASS",
+    "pass": 15,
+    "fail": 0,
+    "php": "8.3.30",
+    "results": [
+        {
+            "id": "VER-0233",
+            "result": "PASS",
+            "detail": "plugin version remains 0.23.4-AICC / 2026121007 after 0.23.3 checks"
+        },
+        {
+            "id": "BUG003-ACCOUNT-PAGE",
+            "result": "PASS",
+            "detail": "account.php uses shared shell, sesskey, and self-only settings"
+        },
+        {
+            "id": "BUG003-MENU-AICC",
+            "result": "PASS",
+            "detail": "user menu points at AICC account tabs; logout stays native+sesskey"
+        },
+        {
+            "id": "BUG003-NO-CAP-GRANT",
+            "result": "PASS",
+            "detail": "does not grant moodle/user:editownprofile"
+        },
+        {
+            "id": "BUG003-PROTECTED",
+            "result": "PASS",
+            "detail": "identity fields stay read-only; profile POST does not update user records"
+        },
+        {
+            "id": "BUG003-AVATAR-SELF",
+            "result": "PASS",
+            "detail": "avatar uses Moodle File/GD API and rejects other user ids"
+        },
+        {
+            "id": "BUG003-PASSWORD-CORE",
+            "result": "PASS",
+            "detail": "password goes through auth plugin and policy; no direct hash write"
+        },
+        {
+            "id": "BUG003-LANG-ONLY",
+            "result": "PASS",
+            "detail": "language writes only user.lang (plus picture field elsewhere)"
+        },
+        {
+            "id": "BUG005-SCOPE",
+            "result": "PASS",
+            "detail": "frontpage hide is scoped to learner home, not site-wide"
+        },
+        {
+            "id": "BUG006-NO-CLIP",
+            "result": "PASS",
+            "detail": "section cards do not shrink or clip actions"
+        },
+        {
+            "id": "ENH001-SIMPLE-SECTIONS",
+            "result": "PASS",
+            "detail": "instructor library is section title + supported files only; names not hardcoded"
+        },
+        {
+            "id": "SEC-NO-GET-ENROL",
+            "result": "PASS",
+            "detail": "GET path still does not create or remove enrolments"
+        },
+        {
+            "id": "BUG002-PATH",
+            "result": "PASS",
+            "detail": "course-home matching and quiz exception still hold"
+        },
+        {
+            "id": "SEC-POLICY",
+            "result": "PASS",
+            "detail": "material grants unchanged"
+        },
+        {
+            "id": "ENH002-NO-CFG",
+            "result": "PASS",
+            "detail": "forgottenpasswordurl is still not written"
+        }
+    ]
+}
