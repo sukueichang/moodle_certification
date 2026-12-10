@@ -40,8 +40,8 @@ class my_courses_view {
         }
 
         $q = trim(optional_param('q', '', PARAM_TEXT));
-        if (core_text::strlen($q) > 200) {
-            $q = core_text::substr($q, 0, 200);
+        if (\core_text::strlen($q) > 200) {
+            $q = \core_text::substr($q, 0, 200);
         }
 
         $status = optional_param('status', 'all', PARAM_ALPHA);
@@ -174,9 +174,9 @@ class my_courses_view {
         if ($q === '') {
             return true;
         }
-        $name = core_text::strtolower((string)$session->name);
-        $needle = core_text::strtolower($q);
-        if ($needle !== '' && core_text::strpos($name, $needle) !== false) {
+        $name = \core_text::strtolower((string)$session->name);
+        $needle = \core_text::strtolower($q);
+        if ($needle !== '' && \core_text::strpos($name, $needle) !== false) {
             return true;
         }
         if (preg_match('/^\d+$/', $q)) {

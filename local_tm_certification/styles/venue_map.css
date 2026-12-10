@@ -183,7 +183,7 @@
 
 .aicc-venue-dir.is-map-unavailable .aicc-venue-dir__map,
 .aicc-venue-dir.is-map-unavailable .aicc-venue-dir__fit {
-  display: none;
+  display: none !important;
 }
 
 .aicc-venue-dir.is-map-unavailable .aicc-venue-dir__unavailable {
@@ -228,6 +228,16 @@
   .aicc-venue-dir__list-panel,
   .aicc-venue-dir__map-panel {
     height: 100%;
+  }
+
+  .aicc-venue-dir.is-map-unavailable .aicc-venue-dir__stage {
+    height: auto;
+    min-height: 0;
+  }
+
+  .aicc-venue-dir.is-map-unavailable .aicc-venue-dir__list-panel,
+  .aicc-venue-dir.is-map-unavailable .aicc-venue-dir__map-panel {
+    height: auto;
   }
 
   .aicc-venue-dir__list {

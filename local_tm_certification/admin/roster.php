@@ -238,11 +238,11 @@ if (!empty($roster)) {
     echo html_writer::link($qrurl, get_string('rollcall_qr_title', 'local_tm_certification'),
         ['class' => 'aicc-btn aicc-btn--ghost aicc-btn--sm']);
     echo html_writer::link(
-        new moodle_url('/local/tm_certification/admin/roster.php', [
+        dashboard_helper::with_plugin_return(new moodle_url('/local/tm_certification/admin/roster.php', [
             'sessionid' => $sessionid,
             'action' => 'rollcall_all_present',
             'sesskey' => sesskey(),
-        ]),
+        ])),
         get_string('rollcall_all_present', 'local_tm_certification'),
         ['class' => 'aicc-btn aicc-btn--ghost aicc-btn--sm']
     );
@@ -314,13 +314,13 @@ if (empty($roster)) {
             rollcall_manager::STATUS_LATE => 'on-late',
             rollcall_manager::STATUS_ABSENT => 'on-absent',
         ] as $st => $onclass) {
-            $markurl = new moodle_url('/local/tm_certification/admin/roster.php', [
+            $markurl = dashboard_helper::with_plugin_return(new moodle_url('/local/tm_certification/admin/roster.php', [
                 'sessionid' => $sessionid,
                 'action' => 'rollcall',
                 'enrolid' => $eid,
                 'status' => $st,
                 'sesskey' => sesskey(),
-            ]);
+            ]));
             $cls = 'tm-cert-rc-btn' . ($cur === $st ? ' ' . $onclass : '');
             $toggle .= html_writer::link($markurl, $statuslabels[$st], ['class' => $cls]);
         }
@@ -342,10 +342,10 @@ if (empty($roster)) {
         }
         if ($canremove && !$ended) {
             $ops[] = html_writer::link(
-                new moodle_url('/local/tm_certification/admin/roster.php', [
+                dashboard_helper::with_plugin_return(new moodle_url('/local/tm_certification/admin/roster.php', [
                     'sessionid' => $sessionid,
                     'cancelid' => $row->id,
-                ]),
+                ])),
                 get_string('enrol_cancel', 'local_tm_certification'),
                 ['class' => 'aicc-btn aicc-btn--warn aicc-btn--sm']
             );

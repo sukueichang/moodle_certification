@@ -826,7 +826,15 @@
                 if (state.mapReady || state.mapFailed) {
                     return;
                 }
-                if (isStyleFailure(event && event.error)) {
+                var styleLoaded = false;
+                try {
+                    styleLoaded = state.map.isStyleLoaded();
+                } catch (ignore) {
+                    styleLoaded = false;
+                }
+                // A failed style fetch often has no "style" in the message.
+                // Before the style is loaded, keep the list and show the fallback.
+                if (isStyleFailure(event && event.error) || !styleLoaded) {
                     showUnavailable();
                 }
             });

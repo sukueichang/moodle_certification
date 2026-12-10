@@ -49,8 +49,6 @@ $PAGE->set_title($title);
 $PAGE->set_heading($title);
 $PAGE->requires->css(new moodle_url('/local/tm_certification/thirdparty/maplibre/maplibre-gl.css'));
 $PAGE->requires->css(new moodle_url('/local/tm_certification/styles/venue_map.css'));
-$PAGE->requires->js(new moodle_url('/local/tm_certification/thirdparty/maplibre/maplibre-gl.js'));
-$PAGE->requires->js(new moodle_url('/local/tm_certification/javascript/venue_map.js'));
 dashboard_helper::prepare_shell_page();
 
 $jsonflags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT;
@@ -170,6 +168,15 @@ echo html_writer::tag('script', $json, [
 echo html_writer::end_div();
 
 echo dashboard_helper::close_shell();
+// Moodle's page already defines AMD `define`. MapLibre's UMD build would
+// register a module and never set window.maplibregl. Hide define only while
+// that file loads.
+$maplibregl = new moodle_url('/local/tm_certification/thirdparty/maplibre/maplibre-gl.js');
+$venuemap = new moodle_url('/local/tm_certification/javascript/venue_map.js');
+echo html_writer::script("var aiccMaplibreDefine = window.define;\nwindow.define = undefined;");
+echo html_writer::tag('script', '', ['src' => $maplibregl->out(false)]);
+echo html_writer::script('if (typeof aiccMaplibreDefine === "function") { window.define = aiccMaplibreDefine; }');
+echo html_writer::tag('script', '', ['src' => $venuemap->out(false)]);
 echo $OUTPUT->footer();
 
 /**

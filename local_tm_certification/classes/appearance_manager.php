@@ -816,7 +816,7 @@ class appearance_manager {
         if ($s === '') {
             return '';
         }
-        if (!preg_match('#^https?://#i', $s) || core_text::strlen($s) > 255) {
+        if (!preg_match('#^https?://#i', $s) || \core_text::strlen($s) > 255) {
             if ($collecterrors) {
                 $errors[] = 'url';
             }
