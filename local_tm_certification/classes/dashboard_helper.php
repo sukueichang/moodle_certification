@@ -119,6 +119,7 @@ class dashboard_helper {
             'account_query' => 'search',
             'nationalid_backfill' => 'id',
             'migration_import' => 'default',
+            'orphan_cleanup' => 'default',
             'settings_center' => 'default',
             'appearance' => 'default',
             'dashboard' => 'default',

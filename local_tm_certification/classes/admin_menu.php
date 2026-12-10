@@ -113,6 +113,15 @@ class admin_menu {
                 'section' => 'local_tm_certification_mig_import_ext',
             ],
             [
+                'key' => 'orphan_cleanup',
+                'group' => self::GROUP_OPS,
+                'labelkey' => 'nav_orphan_cleanup',
+                'url' => new \moodle_url('/local/tm_certification/admin/orphan_cleanup.php'),
+                'caps' => ['siteadmin'],
+                'kind' => 'external',
+                'section' => 'local_tm_certification_orphan_cleanup_ext',
+            ],
+            [
                 'key' => 'settings_center',
                 'group' => self::GROUP_SETTINGS,
                 'labelkey' => 'nav_settings_center',
