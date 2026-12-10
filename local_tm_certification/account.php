@@ -275,9 +275,9 @@ function local_tm_certification_render_account_password(int $userid): string {
     $html .= html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'userid', 'value' => $userid]);
     $html .= html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'action', 'value' => 'password']);
     $fields = [
-        'currentpassword' => [get_string('oldpassword'), 'current-password'],
-        'newpassword' => [get_string('newpassword'), 'new-password'],
-        'confirmpassword' => [get_string('newpasswordagain'), 'new-password'],
+        'currentpassword' => [get_string('aicc_account_password_current_label', 'local_tm_certification'), 'current-password'],
+        'newpassword' => [get_string('aicc_account_password_new_label', 'local_tm_certification'), 'new-password'],
+        'confirmpassword' => [get_string('aicc_account_password_confirm_label', 'local_tm_certification'), 'new-password'],
     ];
     foreach ($fields as $name => $meta) {
         $html .= html_writer::start_div('aicc-field');

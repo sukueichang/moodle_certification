@@ -291,13 +291,11 @@ JS;
     }
 
     /**
-     * Mobile menu control and learner language switch. Hidden for Admin by CSS / view.
+     * Mobile menu control. Language switching lives on login and account settings.
      *
      * @param string $controls Shell element id
      */
     public static function shell_header_tools(string $controls): string {
-        global $PAGE;
-        require_once(__DIR__ . '/permissions_manager.php');
         $menu = \html_writer::tag(
             'button',
             \html_writer::span(get_string('aicc_shell_open_menu', 'local_tm_certification'), 'aicc-shell__menu-label'),
@@ -309,31 +307,7 @@ JS;
                 'onclick' => 'return window.AICC_DASH_SHELL && window.AICC_DASH_SHELL.toggleNav ? window.AICC_DASH_SHELL.toggleNav(this) : false;',
             ]
         );
-        $lang = '';
-        $view = permissions_manager::resolve_dashboard_view();
-        if ($view === 'instruct' || $view === 'examinee') {
-            $current = current_language();
-            $back = '';
-            if (!empty($PAGE->url) && $PAGE->url instanceof \moodle_url) {
-                $back = $PAGE->url->out_as_local_url(false);
-            }
-            $lang .= \html_writer::start_div('aicc-lang-switch', [
-                'aria-label' => get_string('aicc_lang_switch', 'local_tm_certification'),
-            ]);
-            $labels = ['zh_tw' => '繁體中文', 'en' => 'English'];
-            foreach ($labels as $code => $label) {
-                $url = new \moodle_url('/local/tm_certification/lang_switch.php', [
-                    'lang' => $code,
-                    'sesskey' => sesskey(),
-                    'redirect' => $back,
-                ]);
-                $lang .= \html_writer::link($url, $label, [
-                    'class' => $current === $code ? 'is-active' : '',
-                ]);
-            }
-            $lang .= \html_writer::end_div();
-        }
-        return \html_writer::div($menu . $lang, 'aicc-shell__tools');
+        return \html_writer::div($menu, 'aicc-shell__tools');
     }
 
     /**

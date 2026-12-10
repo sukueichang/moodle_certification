@@ -7,7 +7,7 @@
         {
             "id": "VER-0233",
             "result": "PASS",
-            "detail": "plugin version is 0.23.3-AICC / 2026121006"
+            "detail": "plugin version remains 0.23.4-AICC / 2026121007 after 0.23.3 checks"
         },
         {
             "id": "BUG003-ACCOUNT-PAGE",

@@ -695,7 +695,8 @@ body.aicc-dash-page .aicc-shell,
 
 .aicc-shell__menu-btn,
 .aicc-shell__backdrop,
-.aicc-shell__nav-close {
+.aicc-shell__nav-close,
+.aicc-shell__tools {
   display: none;
 }
 
@@ -786,6 +787,10 @@ body.aicc-dash-page .aicc-shell,
 @media (max-width: 900px) {
   .aicc-shell {
     flex-direction: row;
+  }
+
+  .aicc-shell__tools {
+    display: block;
   }
 
   .aicc-shell__menu-btn {

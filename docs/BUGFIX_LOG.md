@@ -31,8 +31,29 @@
 - [ ] 學員／講師個人設定不得授予 `moodle/user:editownprofile`；身分證／考生編號／講師資格唯讀；頭像與密碼只允許目前使用者（見 BUG-003）
 - [ ] 隱藏 Moodle 首頁課程類別必須限定學員／講師的 frontpage／myhome，禁止全站 `display:none`（見 BUG-005）
 - [ ] AICC 章節卡片禁止依賴父層 flex shrink + `overflow:hidden` 裁切操作按鈕（見 BUG-006）
+- [ ] Moodle 3.10 `get_string()` 必須是 Core 或外掛既有 key。禁止 `moodle/newpasswordagain`；變更密碼標籤用 `local_tm_certification` 自有字串（見 BUG-007）
+- [ ] 學員／講師 AICC Header 不得再放語言切換；登入頁、使用者選單、個人設定語言維持（見 UI-001）
+- [ ] 講師場次名單不得輸出既有身分證（含遮罩、隱藏欄、data 屬性）；補登走 preview token，空白不得清除（見 ENH-005）
 
 ## 2026-12-10
+
+### [BUG-20261210-AICC-09] BUG-007 變更密碼頁 Invalid get_string newpasswordagain
+- **現象** Owner 以 0.23.3-AICC（`2026121006`）實機開個人設定「變更密碼」出現 `Invalid get_string() identifier: 'newpasswordagain' or component 'moodle'`，stack 指向 `account.php` 約第 280 行。
+- **根因** Moodle 3.10.4 核心沒有 `newpasswordagain`。`oldpassword`／`newpassword` 存在，但本頁需要「目前密碼／新密碼／確認新密碼」三個標籤，不宜綁死 Core 用詞。
+- **修復（0.23.4-AICC）** 改用外掛字串 `aicc_account_password_current_label`／`new_label`／`confirm_label`（en＋zh_tw＋zh_cn）。未關 debug、未改 Core 語系。密碼驗證仍走 auth plugin、`check_password_policy`、`user_update_password`。
+- **預防** 個人設定頁所有 `get_string` 必須存在於外掛語系；靜態測試 `tools/aicc_0234_regression_test.php`。
+
+### [BUG-20261210-AICC-10] UI-001 Header 頂端語言切換重複
+- **現象** 學員／講師所有 AICC 頁 Header 左上有「繁體中文 English」，與登入頁、使用者選單、個人設定語言重複。
+- **修復（0.23.4-AICC）** 共用 `dashboard_helper::shell_header_tools()` 只保留手機選單鈕。桌面隱藏 `.aicc-shell__tools`，避免空白。登入頁 `aicc-login__lang`、個人設定語言、預設繁中與 cookie、Admin 原生語言不變。
+
+### [ENH-20261210-AICC-04] ENH-004 場次名單所屬單位
+- **需求** 講師檢定場次學員名單新增唯讀「所屬單位／Institution」，位置在身分證欄與電子郵件之間，來源 `user.institution`，空白顯示「—」。
+- **實作** `enrolment_manager::get_session_roster()` 已 SELECT `u.institution`；名單一次讀出，不另查。未改匯出格式。
+
+### [ENH-20261210-AICC-05] ENH-005 身分證補登改 Modal
+- **現象** 每一列都有身分證輸入框與儲存，名單可能暴露資料。
+- **修復（0.23.4-AICC）** 名單只顯示已登錄／未登錄；`has_value_map()` 一次查 `niduniq` 且不回傳字號。補登按鈕開三步驟 Modal（輸入／預覽／確認）。預覽只寫 `$SESSION` token，確認才 `national_id_manager::set_for_user`。空白不清除。不擴大 `can_edit`。AJAX `nid_roster_ajax.php` 含 sesskey、roster ACL、預覽與確認皆重驗權限與重複。
 
 ### [BUG-20261210-AICC-08] BUG-006 講師專屬資源章節卡片裁切按鈕
 - **現象** 0.23.2 實機：章節卡片高度不足，說明文字與下載按鈕被裁切。

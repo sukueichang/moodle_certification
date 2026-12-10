@@ -169,10 +169,10 @@ $dash = file_get_contents($pluginroot . DIRECTORY_SEPARATOR . 'classes' . DIRECT
 aicc_check(
     'BUG001-LANG-ATTR',
     is_string($dash)
-        && strpos($dash, "'aria-label' => get_string('aicc_lang_switch'") !== false
-        && strpos($dash, "html_writer::link(\$url, \$label, [") !== false
-        && strpos($dash, "'class' => \$current === \$code ? 'is-active' : ''") !== false,
-    'language switch attributes are strings (get_string / class), not nested arrays'
+        && strpos($dash, 'aicc-lang-switch') === false
+        && strpos($dash, 'shell_header_tools') !== false
+        && strpos($dash, 'aicc-shell__menu-btn') !== false,
+    'shared header has no language switch; tools attributes remain strings'
 );
 aicc_check(
     'BUG001-NAV-ONCLICK',

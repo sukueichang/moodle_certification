@@ -1,6 +1,65 @@
 # Owner 實機驗收
 
-升級外掛 ZIP 後，到「網站管理 → 通知」完成升級。本版沒有資料表變更。升級前先備份資料庫。失敗時把外掛 ZIP 換回 `0.23.2-AICC` 或 `0.22.2-AICC` 再升級回去；報名與場次資料沒有被這版刪除。
+升級外掛 ZIP 後，到「網站管理 → 通知」完成升級。本版沒有資料表變更。升級前先備份資料庫。失敗時把外掛 ZIP 換回 `0.23.3-AICC` 或 `0.22.2-AICC` 再升級回去；報名與場次資料沒有被這版刪除。
+
+## 0.23.4 第四輪（本輪缺陷／增修）
+
+先**清除所有快取**（Theme、Moodle、瀏覽器）。PHP debug 維持顯示 Warning。前三輪已通過項目不要重做完整流程，抽查不退化即可。
+
+### BUG-007 變更密碼語系
+1. 學員與講師開個人設定 → 變更密碼。不得出現 `Invalid get_string() identifier: 'newpasswordagain'` 或任何語系 stack。
+2. 繁中標籤：目前密碼、新密碼、確認新密碼。英文：Current password、New password、Confirm new password。
+3. 填錯目前密碼仍失敗；不符合密碼政策仍失敗；成功後可用新密碼登入。不得略過禁止變更密碼的帳號類型。
+
+### UI-001 Header 語言切換
+1. 學員／講師：Dashboard、教材中心、講師庫、場次名單、個人設定 Header **左上角**不得再有「繁體中文 English」。
+2. 登入頁語言切換仍可用。右上角使用者選單「語言」仍進個人設定。個人設定語言仍可改自己的語系。
+3. 未主動選擇時預設繁中；已選過的語言仍記住。Admin 維持 Moodle 原生語言設定。
+4. 移除後 Header 不得留下異常空白，手機選單鈕仍在。
+
+### ENH-004 所屬單位
+講師開檢定場次學員名單：身分證狀態與電子郵件之間有「所屬單位」（英文 Institution）。值來自 Moodle `user.institution`。空白顯示「—」。唯讀。點名、成績、證書操作不變。本輪不驗匯出欄位是否新增。
+
+### ENH-005 身分證補登 Modal
+1. 名單每一列不得再有身分證輸入框與列上儲存鈕。不得顯示完整或遮罩身分證。
+2. 只顯示已登錄／未登錄。有權限時出現「補登」。
+3. 點補登：Modal 顯示該列姓名與考生編號，輸入框空白（不預填）。
+4. 格式錯誤、重複身分證、空白送出：預覽失敗，資料庫不變。
+5. 預覽顯示本次輸入與學員，提供返回修改／取消。此時資料庫仍不變。
+6. 確認儲存後 Modal 關閉，該列變已登錄，不必整頁重載。名單仍不顯示字號。
+7. 把請求裡的 userid 改成非本場次學員：預期拒絕。
+8. 已有身分證且講師依既有權限可更新時，預覽會明確提示將更新；空白不得被當成清除。
+9. 手機版可開關 Modal，名單欄位可讀。
+
+### INV-001 學員上傳與身分證（僅調查，未新做批次更新）
+
+| 情境 | 是否支援 | 現行行為 | 程式依據 | 風險 |
+|------|----------|----------|----------|------|
+| 新增學員帶入身分證 | 是 | 單筆表單與 CSV 有選填 `nationalid`；預覽後確認才寫入 | `admin/enrol.php`、`batch_helper::apply_optional_nationalid()` | 格式錯或與他人重複則該筆身分證失敗，報名仍可能成功 |
+| 已存在學員沒有身分證，上傳補登 | 有條件 | 以 **Email** 對到既有帳號後，若該帳號身分證為空則寫入。已在本場次名單時再上傳同一 Email 仍會走 `add_to_session`（不重複列）再補登 | `enrolment_manager::provision_or_link_user()`、`add_to_session()`、`apply_optional_nationalid()` | Email 打錯會建成另一個帳號 |
+| 已存在學員已有身分證，上傳更新 | 否（自動覆蓋） | 既有值不同 → `conflict`，不覆蓋。相同則略過 | `apply_optional_nationalid()`；Admin `national_id_backfill` 同樣不覆蓋 | 講師場次名單 Modal 若 `can_edit` 仍可依既有權限更新，這不是上傳 |
+| 如何識別既有學員 | Email | 報名／CSV 只比 Email。考生編號是對到帳號後核發或沿用，**不是**匯入比對鍵。Admin 補登另以 Email 再退回完整姓名 | `provision_or_link_user()`、`national_id_backfill::evaluate_row()` | 同人不同 Email 會開新帳號；姓名撞名需人工 |
+| 身分證欄留空 | 維持原值 | 報名／CSV 空白 = 不寫入、不清除。Admin 補登檔若該列沒有身分證會當列錯誤略過，仍不清除 | `apply_optional_nationalid()` 空字串直接 return；`national_id_backfill` 必填 nationalid | 低 |
+| 格式驗證與重複檢查 | 是 | 字母+9 碼＋檢查碼；`niduniq` 唯一 | `national_id_helper`、`national_id_manager` | 並行寫入靠 unique index |
+| 匯入預覽及確認 | 是 | 單筆／CSV 先 preview 再 confirm。Admin 補登同樣兩段 | `enrol.php` `$store_batch_preview`、`nationalid_backfill.php` | 預覽過期需重傳 |
+| 講師可更新範圍 | 本場次 | 講師只能操作自己場次（或未指定講師的場次）核准名單。Admin 補登頁僅 `user_can_manage` | `session_manager::can_add_examinees`、`national_id_manager::instructor_can_manage_examinee`、`admin/nationalid_backfill.php` | 不得拿 userid 改他人 |
+| 異動紀錄 | 是 | 寫入走 `set_for_user` → 遮罩 `nidaudit` | `national_id_manager::write_value()` | 一般 debug 不含完整字號 |
+| 誤建重複帳號／改到其他人 | 可能（Email） | 報名不依考生編號或身分證找人。Admin 補登不建帳、多名符合則需人工、已有不同身分證不覆蓋 | 同上 | **高**：Email 錯誤會新開帳號。不建議用講師 CSV 當「批次改身分證」工具 |
+
+**Owner 若只要安全補登（不覆蓋、不建錯帳）：**
+
+1. **已在場次名單、缺身分證：** 用本版名單「補登」Modal（建議）。或到該場次「新增學員」，用**正確 Email** 單筆／CSV 帶 `nationalid`，預覽確認後寫入。
+2. **CSV 欄位：** 姓／lastname、名／firstname、信箱／email、學校名／institution（選填）、身分證字號／nationalid（選填）。講師上傳只接受 CSV／TXT，不是 XLSX。
+3. **全站既有帳號、不建帳、不覆蓋：** 由 Admin 開「身分證資料補登」（`admin/nationalid_backfill.php`），CSV／XLSX，必要欄位 `nationalid` + 姓名（或 lastname+firstname），Email 選填。預覽後確認。
+
+**不支援、待 Owner 確認才開發（本輪未做）：** 講師專用「只更新身分證、不報名」批次檔；以考生編號當比對鍵；上傳覆蓋既有不同身分證。最小方案會是：限定本場次名單、Email 或考生編號單一鍵、只填空不覆蓋、預覽確認、沿用 `can_edit` 與 `nidaudit`。擴大覆蓋或跨場次會提高改到他人的風險。
+
+### 回歸抽查
+- Header 不再有語言切換；登入頁與個人設定語言仍可用。
+- 點名、術科成績、證書下載、教材中心、講師庫抽查不退化。
+- 未授權原生檔仍拒絕。已選課 `/course/view.php` 仍導回 AICC。
+
+---
 
 ## 0.23.3 第三輪（本輪缺陷）
 

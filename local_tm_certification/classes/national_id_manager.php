@@ -186,6 +186,53 @@ class national_id_manager {
         return self::instructor_can_manage_examinee((int)$actor->id, $targetuserid);
     }
 
+    /**
+     * Batch can_edit() for a roster page. Same ACL, one instructor-scope query.
+     *
+     * @param int[] $userids
+     * @return array<int,bool>
+     */
+    public static function can_edit_map(array $userids, ?\stdClass $actor = null): array {
+        global $USER, $DB;
+        $actor = $actor ?? $USER;
+        $out = [];
+        foreach ($userids as $userid) {
+            $userid = (int)$userid;
+            if ($userid > 0) {
+                $out[$userid] = false;
+            }
+        }
+        if (empty($out) || empty($actor->id) || isguestuser($actor)) {
+            return $out;
+        }
+        if (is_siteadmin($actor) || permissions_manager::user_can_manage($actor)) {
+            foreach (array_keys($out) as $userid) {
+                $out[$userid] = true;
+            }
+            return $out;
+        }
+        if (!permissions_manager::user_has_identity(permissions_manager::IDENTITY_INSTRUCT, $actor)) {
+            return $out;
+        }
+        $ids = array_keys($out);
+        list($insql, $params) = $DB->get_in_or_equal($ids, SQL_PARAMS_NAMED, 'u');
+        $sql = "SELECT DISTINCT e.userid
+                  FROM {local_tm_cert_enrols} e
+                  JOIN {local_tm_cert_sessions} s ON s.id = e.sessionid
+                 WHERE e.userid $insql
+                   AND e.status = 1
+                   AND s.instructorid = :iid";
+        $params['iid'] = (int)$actor->id;
+        $rows = $DB->get_records_sql($sql, $params);
+        foreach ($rows as $row) {
+            $out[(int)$row->userid] = true;
+        }
+        if (isset($out[(int)$actor->id])) {
+            $out[(int)$actor->id] = false;
+        }
+        return $out;
+    }
+
     public static function can_clear(int $targetuserid, ?\stdClass $actor = null): bool {
         global $USER;
         $actor = $actor ?? $USER;
@@ -420,6 +467,37 @@ class national_id_manager {
             return (string)getremoteaddr(null);
         }
         return '';
+    }
+
+    /**
+     * Whether each userid has a stored national ID. Values are not returned.
+     *
+     * @param int[] $userids
+     * @return array<int,bool>
+     */
+    public static function has_value_map(array $userids): array {
+        global $DB;
+        $clean = [];
+        foreach ($userids as $userid) {
+            $userid = (int)$userid;
+            if ($userid > 0) {
+                $clean[$userid] = false;
+            }
+        }
+        if (empty($clean)) {
+            return [];
+        }
+        $ids = array_keys($clean);
+        list($insql, $params) = $DB->get_in_or_equal($ids, SQL_PARAMS_NAMED, 'u');
+        $sql = "SELECT userid, id
+                  FROM {local_tm_cert_niduniq}
+                 WHERE userid $insql AND nationalid <> :empty";
+        $params['empty'] = '';
+        $rows = $DB->get_records_sql($sql, $params);
+        foreach ($rows as $row) {
+            $clean[(int)$row->userid] = true;
+        }
+        return $clean;
     }
 
     /**

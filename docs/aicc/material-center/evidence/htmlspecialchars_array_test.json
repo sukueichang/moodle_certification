@@ -27,7 +27,7 @@
         {
             "id": "BUG001-LANG-ATTR",
             "result": "PASS",
-            "detail": "language switch attributes are strings (get_string / class), not nested arrays"
+            "detail": "shared header has no language switch; tools attributes remain strings"
         },
         {
             "id": "BUG001-NAV-ONCLICK",

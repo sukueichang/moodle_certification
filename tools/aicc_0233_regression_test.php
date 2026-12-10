@@ -56,8 +56,8 @@ $version = file_get_contents($pluginroot . DIRECTORY_SEPARATOR . 'version.php');
 
 aicc_check(
     'VER-0233',
-    strpos($version, '2026121006') !== false && strpos($version, '0.23.3-AICC') !== false,
-    'plugin version is 0.23.3-AICC / 2026121006'
+    strpos($version, '2026121007') !== false && strpos($version, '0.23.4-AICC') !== false,
+    'plugin version remains 0.23.4-AICC / 2026121007 after 0.23.3 checks'
 );
 
 aicc_check(

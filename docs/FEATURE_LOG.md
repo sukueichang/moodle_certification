@@ -15,12 +15,13 @@
 
 ## 進行中
 
-### 2026-12-10 — AICC 教材中心、滿版介面、登入語言（0.23.3-AICC）**【進行中・待 Owner 第三輪實機驗收】**
+### 2026-12-10 — AICC 教材中心、滿版介面、登入語言（0.23.4-AICC）**【進行中・待 Owner 實機驗收】**
 
 - 基準 `0.22.2-AICC`（`2026121002`，`aicc/main` @ `3edbe7f`）。分支 `feature/aicc-material-center-layout-language`。
 - **0.23.1-AICC**（`2026121004`）：P4 審查後拿掉 GET 時的 enrolment 寫入；原生 pluginfile／resource／folder 改由 `after_require_login` 依授權拒絕；Quiz／Attendance 滿版 CSS 不再隱藏 drawer／計時。
 - **0.23.2-AICC**（`2026121005`）：第一輪實機缺陷＋補充規格。BUG-001 htmlspecialchars；BUG-002 課程首頁路徑比對；BUG-003 共用使用者選單；BUG-004 共用手機抽屜；ENH-001 講師庫依原生章節；ENH-002 忘記密碼申請頁且不寫 `forgottenpasswordurl`。第二輪實機：Warning、課程導向、手機 Sidebar、忘記密碼申請頁通過。
-- **0.23.3-AICC**（`2026121006`）：第二輪缺陷。BUG-003 AICC 個人設定頁接管資料／頭像／密碼／語言（不授予 `editownprofile`；個資欄位唯讀）；BUG-005 學員／講師首頁隱藏原生課程類別；BUG-006／ENH-001 講師庫只保留章節標題＋教材清單，卡片高度隨內容延伸。Quiz 倒數維持 N/A。
+- **0.23.3-AICC**（`2026121006`）：第二輪缺陷。BUG-003 AICC 個人設定頁；BUG-005 隱藏學員／講師首頁課程類別；BUG-006／ENH-001 講師庫章節標題＋教材清單。
+- **0.23.4-AICC**（`2026121007`）：BUG-007 變更密碼語系字串改外掛自有；UI-001 移除 Header 語言切換；ENH-004 場次名單所屬單位；ENH-005 身分證補登改 Modal。INV-001 僅調查不上線新匯入。
 - 教材中心讀取等級課程的 resource／folder／url。核准報名（`local_tm_cert_enrols.status = 1`）永久授權；不新增資料表。
 - 講師專屬資源沿用 `mapping_course_instructor`，與等級課程不可重疊。
 - 學員／講師滿版與課程首頁導向在外掛內完成，不改 Theme／Core。Admin 維持原框架。
