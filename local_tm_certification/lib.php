@@ -395,3 +395,18 @@ function local_tm_certification_pluginfile($course, $cm, $context, $filearea, $a
     send_stored_file($file, 0, 0, $forcedownload, $options);
     return true;
 }
+
+/**
+ * Capture pre-deletion inspection snapshot before Moodle core delete_user()
+ * removes grade_grades, user_enrolments, role_assignments, and user_info_data.
+ *
+ * @param stdClass $user
+ * @return void
+ */
+function local_tm_certification_pre_user_delete($user) {
+    if (!($user instanceof \stdClass)) {
+        return;
+    }
+    require_once(__DIR__ . '/classes/user_delete_lifecycle.php');
+    \local_tm_certification\user_delete_lifecycle::handle_pre_user_delete($user);
+}

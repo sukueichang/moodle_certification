@@ -589,9 +589,10 @@ class enrolment_manager {
      * @return array{removed:bool,deleted_user:bool,released_candidate_id:bool,restored_password:bool,assessment:array}
      */
     public static function remove_from_roster(int $enrolid, bool $confirmdeleteuser = false): array {
-        global $CFG, $DB;
+        global $CFG, $DB, $USER;
         require_once($CFG->dirroot . '/user/lib.php');
         require_once(__DIR__ . '/candidate_manager.php');
+        require_once(__DIR__ . '/user_delete_lifecycle.php');
 
         $assessment = self::assess_roster_removal($enrolid);
         // Cancel roster row; maybe unenrol mapped course (see course_access_helper).
@@ -612,6 +613,7 @@ class enrolment_manager {
             if (!is_siteadmin($user) && $userid > 1 && empty($user->deleted)) {
                 candidate_manager::release_for_userid($userid);
                 self::discard_password_backup($userid);
+                user_delete_lifecycle::release_niduniq_for_deleted_user($userid, (int)$USER->id);
                 \delete_user($user);
                 $deleted = true;
                 $released = true;
