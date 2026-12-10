@@ -15,10 +15,18 @@ namespace local_tm_certification\migration;
 defined('MOODLE_INTERNAL') || die();
 
 require_once(__DIR__ . '/context_matcher.php');
+require_once(__DIR__ . '/../orphan_cleanup_manager.php');
 
 class preview_engine {
 
     const MAX_DETAIL_ITEMS = 200;
+
+    /** 5-way candidate ID conflict classification codes (0.22.1-AICC). */
+    const CAND_CONFLICT_ACTIVE_USER = 'CANDIDATE_CONFLICT_ACTIVE_USER';
+    const CAND_CONFLICT_DELETED_CLEAN = 'CANDIDATE_CONFLICT_DELETED_USER_CLEAN';
+    const CAND_CONFLICT_DELETED_INPROGRESS = 'CANDIDATE_CONFLICT_DELETED_USER_INPROGRESS_ONLY';
+    const CAND_CONFLICT_DELETED_HISTORY = 'CANDIDATE_CONFLICT_DELETED_USER_HAS_HISTORY';
+    const CAND_CONFLICT_MISSING_USER = 'CANDIDATE_CONFLICT_MISSING_USER';
 
     /**
      * Compute deterministic SHA-256 hash over an associative array of fields.
@@ -420,6 +428,7 @@ class preview_engine {
         // =====================================================================
         // 3. Candidates & pwbackup (protect B site existing candidate IDs!)
         // =====================================================================
+        $candidateconflicts = [];
         $srccands = isset($userspkg['candidates']) && is_array($userspkg['candidates']) ? $userspkg['candidates'] : [];
         foreach ($srccands as $c) {
             $suid = isset($c['userid']) ? (int)$c['userid'] : 0;
@@ -443,10 +452,75 @@ class preview_engine {
                     continue;
                 }
                 if ($bycid && ($tuid <= 0 || (int)$bycid->userid !== $tuid)) {
+                    $occupieruid = (int)$bycid->userid;
+                    $insp = \local_tm_certification\orphan_cleanup_manager::inspect_user($occupieruid, true);
+                    $accstate = (string)($insp['account_state'] ?? '');
+                    $cat = (string)($insp['category'] ?? '');
+                    $details = '';
+                    $remediation = '';
+                    $showcleanuplink = false;
+
+                    if ($accstate === \local_tm_certification\orphan_cleanup_manager::STATE_ACTIVE_USER) {
+                        $code = self::CAND_CONFLICT_ACTIVE_USER;
+                        $occuser = isset($insp['user']['username']) ? (string)$insp['user']['username'] : '';
+                        $details = 'Occupied by active user #' . $occupieruid
+                            . ($occuser !== '' ? (' (' . $occuser . ')') : '') . '.';
+                        $remediation = 'Do NOT release or overwrite. Investigate duplicate candidate ID assignment on Site A/B with Site Admin.';
+                        $showcleanuplink = false;
+                    } else if ($accstate === \local_tm_certification\orphan_cleanup_manager::STATE_MISSING_USER) {
+                        $code = self::CAND_CONFLICT_MISSING_USER;
+                        $details = 'Occupier user #' . $occupieruid . ' does not exist in {user} (category=' . $cat . ').';
+                        $remediation = 'Review in Orphan Record Cleanup tool before taking any manual action.';
+                        $showcleanuplink = true;
+                    } else if ($cat === \local_tm_certification\orphan_cleanup_manager::CAT_A_CLEAN) {
+                        $code = self::CAND_CONFLICT_DELETED_CLEAN;
+                        $details = 'Occupied by deleted user #' . $occupieruid . ' with no quiz/grade/cert history (Category A).';
+                        $remediation = 'Safe to release via Orphan Record Cleanup tool, then re-run Dry-run Preview.';
+                        $showcleanuplink = true;
+                    } else if ($cat === \local_tm_certification\orphan_cleanup_manager::CAT_B_INPROGRESS_ONLY) {
+                        $code = self::CAND_CONFLICT_DELETED_INPROGRESS;
+                        $attparts = [];
+                        $inprog = isset($insp['inprogress_attempts']) && is_array($insp['inprogress_attempts'])
+                            ? $insp['inprogress_attempts']
+                            : [];
+                        foreach ($inprog as $ia) {
+                            $attparts[] = 'attempt#' . (int)($ia['attemptid'] ?? 0)
+                                . '(quiz#' . (int)($ia['quizid'] ?? 0)
+                                . ',uniqueid=' . (int)($ia['uniqueid'] ?? 0) . ')';
+                        }
+                        $details = 'Occupied by deleted user #' . $occupieruid
+                            . ' with in-progress quiz attempt(s) only (Category B): '
+                            . (!empty($attparts) ? implode(', ', $attparts) : 'none listed') . '.';
+                        $remediation = 'Inspect and clean via Orphan Record Cleanup tool (native quiz_delete_attempt), then re-run Dry-run Preview.';
+                        $showcleanuplink = true;
+                    } else {
+                        $code = self::CAND_CONFLICT_DELETED_HISTORY;
+                        $preasons = isset($insp['protection_reasons']) && is_array($insp['protection_reasons'])
+                            ? $insp['protection_reasons']
+                            : [];
+                        $details = 'Occupied by deleted user #' . $occupieruid
+                            . ' with protected history (Category C): '
+                            . (!empty($preasons) ? implode(', ', $preasons) : 'protected records present') . '.';
+                        $remediation = 'Protected history — NEVER delete or reuse this candidate ID. Resolve manually with Site Admin.';
+                        $showcleanuplink = true;
+                    }
+
+                    $candidateconflicts[] = [
+                        'candidateid' => $cidstr,
+                        'source_user_key' => $ukey,
+                        'occupier_userid' => $occupieruid,
+                        'code' => $code,
+                        'account_state' => $accstate,
+                        'category' => $cat,
+                        'details' => $details,
+                        'remediation' => $remediation,
+                        'show_orphan_cleanup_link' => $showcleanuplink,
+                    ];
+
                     $addconflict(
                         'candidates',
                         $ukey,
-                        'candidateid ' . $cidstr . ' is already assigned to different target user #' . $bycid->userid
+                        '[' . $code . '] candidateid ' . $cidstr . ' is occupied by target user #' . $occupieruid . ' — ' . $details
                     );
                     continue;
                 }
@@ -1369,6 +1443,7 @@ class preview_engine {
             'stale_items' => $staleitems,
             'unmapped_grade_items' => array_values($unmappedgradeitems),
             'authorized_skipped_items' => $authorizedskippeditems,
+            'candidate_conflicts' => $candidateconflicts,
         ];
     }
 }

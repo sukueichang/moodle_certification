@@ -146,6 +146,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'preview') {
                                 'zipsha256' => (string)$validated['zipsha256'],
                                 'zipsize' => (int)$validated['zipsize'],
                                 'state_fingerprint' => (string)$preview['state_fingerprint'],
+                                'authorized_skip' => [],
                                 'preview' => [
                                     'summary' => $preview['summary'],
                                     'totals' => $preview['totals'],
@@ -153,6 +154,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'preview') {
                                     'warnings' => $preview['warnings'],
                                     'conflicts' => $preview['conflicts'],
                                     'stale_items' => $preview['stale_items'],
+                                    'unmapped_grade_items' => isset($preview['unmapped_grade_items']) ? $preview['unmapped_grade_items'] : [],
+                                    'authorized_skipped_items' => isset($preview['authorized_skipped_items']) ? $preview['authorized_skipped_items'] : [],
+                                    'candidate_conflicts' => isset($preview['candidate_conflicts']) ? $preview['candidate_conflicts'] : [],
+                                    'unresolved_conflicts' => (int)($preview['unresolved_conflicts'] ?? 0),
+                                    'block_reasons' => isset($preview['block_reasons']) ? $preview['block_reasons'] : [],
                                     'can_import' => !empty($preview['can_import']),
                                 ],
                                 'created' => time(),
@@ -189,6 +195,92 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'cancel_preview') {
 }
 
 // -------------------------------------------------------------------------
+// Action (c2): Apply Authorized Skip for Unmapped Grade Items & Re-evaluate (POST + sesskey).
+// -------------------------------------------------------------------------
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'apply_auth_skip') {
+    require_sesskey();
+    if (!importer::MIGRATION_EXECUTION_ENABLED) {
+        redirect(
+            $pageurl,
+            get_string('mig_imp_err_disabled', 'local_tm_certification'),
+            null,
+            \core\output\notification::NOTIFY_WARNING
+        );
+    }
+
+    $posttoken = optional_param('preview_token', '', PARAM_ALPHANUMEXT);
+    $stage = (isset($SESSION->tm_cert_mig_preview) && is_array($SESSION->tm_cert_mig_preview))
+        ? $SESSION->tm_cert_mig_preview
+        : null;
+
+    if ($stage === null || (int)($stage['userid'] ?? 0) !== (int)$USER->id) {
+        $formerror = get_string('mig_imp_err_preview_expired', 'local_tm_certification');
+    } else if ($posttoken === '' || !hash_equals((string)($stage['token'] ?? ''), $posttoken)) {
+        $formerror = get_string('mig_imp_err_preview_token', 'local_tm_certification');
+    } else if (empty($stage['stagepath']) || !is_file((string)$stage['stagepath'])) {
+        $cleanup_stage($stagedir);
+        $formerror = get_string('mig_imp_err_preview_expired', 'local_tm_certification');
+    } else {
+        $rawids = optional_param_array('skip_grade_item_ids', [], PARAM_INT);
+        $cleanids = [];
+        foreach ($rawids as $rid) {
+            $rid = (int)$rid;
+            if ($rid > 0) {
+                $cleanids[$rid] = $rid;
+            }
+        }
+        $cleanids = array_values($cleanids);
+        $reason = trim((string)optional_param('auth_skip_reason', '', PARAM_TEXT));
+
+        $manifest = isset($stage['manifest']) && is_array($stage['manifest']) ? $stage['manifest'] : [];
+        $authorizedskip = [
+            'package_id' => (string)($manifest['package_id'] ?? ''),
+            'source_wwwroot' => isset($manifest['source_site']['wwwroot']) ? (string)$manifest['source_site']['wwwroot'] : '',
+            'grade_item_ids' => $cleanids,
+            'reason' => $reason,
+        ];
+
+        $validated = package_validator::validate_and_load((string)$stage['stagepath'], false);
+        if (empty($validated['ok'])) {
+            $cleanup_stage($stagedir);
+            $formerror = get_string(
+                'mig_imp_err_invalid_zip',
+                'local_tm_certification',
+                implode('; ', $validated['errors'])
+            );
+        } else {
+            try {
+                $preview = preview_engine::build_preview($validated['manifest'], $validated['data'], null, $authorizedskip);
+                $SESSION->tm_cert_mig_preview['state_fingerprint'] = (string)$preview['state_fingerprint'];
+                $SESSION->tm_cert_mig_preview['authorized_skip'] = $authorizedskip;
+                $SESSION->tm_cert_mig_preview['preview'] = [
+                    'summary' => $preview['summary'],
+                    'totals' => $preview['totals'],
+                    'structural_errors' => $preview['structural_errors'],
+                    'warnings' => $preview['warnings'],
+                    'conflicts' => $preview['conflicts'],
+                    'stale_items' => $preview['stale_items'],
+                    'unmapped_grade_items' => isset($preview['unmapped_grade_items']) ? $preview['unmapped_grade_items'] : [],
+                    'authorized_skipped_items' => isset($preview['authorized_skipped_items']) ? $preview['authorized_skipped_items'] : [],
+                    'candidate_conflicts' => isset($preview['candidate_conflicts']) ? $preview['candidate_conflicts'] : [],
+                    'unresolved_conflicts' => (int)($preview['unresolved_conflicts'] ?? 0),
+                    'block_reasons' => isset($preview['block_reasons']) ? $preview['block_reasons'] : [],
+                    'can_import' => !empty($preview['can_import']),
+                ];
+                redirect(
+                    $pageurl,
+                    'Authorized skip rules updated and Dry-run Preview re-evaluated (' . count($cleanids) . ' grade item(s) authorized).',
+                    null,
+                    \core\output\notification::NOTIFY_INFO
+                );
+            } catch (\Throwable $e) {
+                $formerror = $e->getMessage();
+            }
+        }
+    }
+}
+
+// -------------------------------------------------------------------------
 // Action (d): Execute confirmed import (POST + sesskey + execution gate).
 // -------------------------------------------------------------------------
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'execute') {
@@ -214,17 +306,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'execute') {
         $formerror = get_string('mig_imp_err_preview_token', 'local_tm_certification');
     } else if ($confirmimport !== 1) {
         $formerror = get_string('mig_imp_err_confirm_required', 'local_tm_certification');
-    } else if (empty($stage['preview']['can_import'])) {
+    } else if (empty($stage['preview']['can_import']) || (int)($stage['preview']['unresolved_conflicts'] ?? 0) > 0) {
         $formerror = get_string('mig_imp_err_cannot_import', 'local_tm_certification');
     } else if (empty($stage['stagepath']) || !is_file((string)$stage['stagepath'])) {
         $cleanup_stage($stagedir);
         $formerror = get_string('mig_imp_err_preview_expired', 'local_tm_certification');
     } else {
         try {
+            $authorizedskip = (isset($stage['authorized_skip']) && is_array($stage['authorized_skip']))
+                ? $stage['authorized_skip']
+                : [];
             $result = importer::execute_import(
                 (string)$stage['stagepath'],
                 (int)$USER->id,
-                (string)($stage['state_fingerprint'] ?? '')
+                (string)($stage['state_fingerprint'] ?? ''),
+                $authorizedskip
             );
             $cleanup_stage($stagedir);
 
@@ -612,25 +708,39 @@ if (importer::MIGRATION_EXECUTION_ENABLED && $activepreview !== null) {
         );
     }
 
-    // Per-entity counts table.
+    // Per-entity counts table (6 columns: Add / Update / Skip (Duplicate) / Stale Skip / Authorized Skip / Conflict).
     $ptable = new html_table();
     $ptable->head = [
         get_string('mig_imp_entity', 'local_tm_certification'),
         get_string('mig_imp_cnt_add', 'local_tm_certification'),
         get_string('mig_imp_cnt_update', 'local_tm_certification'),
-        get_string('mig_imp_cnt_skip', 'local_tm_certification'),
+        get_string('mig_imp_cnt_skip', 'local_tm_certification') . ' (Duplicate)',
         get_string('mig_imp_cnt_stale_skip', 'local_tm_certification'),
+        'Authorized Skip',
         get_string('mig_imp_cnt_conflict', 'local_tm_certification'),
     ];
     $ptable->data = [];
     $pvsummary = isset($pv['summary']) && is_array($pv['summary']) ? $pv['summary'] : [];
+    $sumadd = 0;
+    $sumupd = 0;
+    $sumskp = 0;
+    $sumstl = 0;
+    $sumauth = 0;
+    $sumcnf = 0;
     foreach ($pvsummary as $ent => $ec) {
         $add = (int)($ec['add'] ?? 0);
         $upd = (int)($ec['update'] ?? 0);
         $skp = (int)($ec['skip'] ?? 0);
         $stl = (int)($ec['stale_skip'] ?? 0);
+        $auth = (int)($ec['authorized_skip'] ?? 0);
         $cnf = (int)($ec['conflict'] ?? 0);
-        if (($add + $upd + $skp + $stl + $cnf) === 0) {
+        $sumadd += $add;
+        $sumupd += $upd;
+        $sumskp += $skp;
+        $sumstl += $stl;
+        $sumauth += $auth;
+        $sumcnf += $cnf;
+        if (($add + $upd + $skp + $stl + $auth + $cnf) === 0) {
             continue;
         }
         $ptable->data[] = [
@@ -639,19 +749,170 @@ if (importer::MIGRATION_EXECUTION_ENABLED && $activepreview !== null) {
             $upd,
             $skp,
             $stl,
+            $auth,
             $cnf,
         ];
     }
     $totals = isset($pv['totals']) && is_array($pv['totals']) ? $pv['totals'] : [];
     $ptable->data[] = [
         html_writer::tag('strong', get_string('mig_imp_totals', 'local_tm_certification')),
-        html_writer::tag('strong', (string)(int)($totals['add'] ?? 0)),
-        html_writer::tag('strong', (string)(int)($totals['update'] ?? 0)),
-        html_writer::tag('strong', (string)(int)($totals['skip'] ?? 0)),
-        html_writer::tag('strong', (string)(int)($totals['stale_skip'] ?? 0)),
-        html_writer::tag('strong', (string)(int)($totals['conflict'] ?? 0)),
+        html_writer::tag('strong', (string)(int)($totals['add'] ?? $sumadd)),
+        html_writer::tag('strong', (string)(int)($totals['update'] ?? $sumupd)),
+        html_writer::tag('strong', (string)(int)($totals['skip'] ?? $sumskp)),
+        html_writer::tag('strong', (string)(int)($totals['stale_skip'] ?? $sumstl)),
+        html_writer::tag('strong', (string)(int)($totals['authorized_skip'] ?? $sumauth)),
+        html_writer::tag('strong', (string)(int)($totals['conflict'] ?? $sumcnf)),
     ];
     echo dashboard_helper::render_data_table($ptable);
+
+    // Unmapped Grade Items (Authorized Skip) card.
+    $unmappedgi = isset($pv['unmapped_grade_items']) && is_array($pv['unmapped_grade_items'])
+        ? $pv['unmapped_grade_items']
+        : [];
+    $activeauthskip = isset($activepreview['authorized_skip']) && is_array($activepreview['authorized_skip'])
+        ? $activepreview['authorized_skip']
+        : [];
+    $activeauthids = isset($activeauthskip['grade_item_ids']) && is_array($activeauthskip['grade_item_ids'])
+        ? array_map('intval', $activeauthskip['grade_item_ids'])
+        : [];
+    $activeauthreason = isset($activeauthskip['reason']) ? (string)$activeauthskip['reason'] : '';
+
+    if (!empty($unmappedgi)) {
+        echo html_writer::start_div('aicc-panel mt-3');
+        echo html_writer::tag('h4', 'Unmapped Grade Items (Authorized Skip)', ['class' => 'aicc-panel__title']);
+        echo dashboard_helper::render_alert(
+            'Warning: Authorized skip is strictly bound ONLY to this package (' . s($pkgid) . ') and source site (' . s($srcsite) . '). It will NOT carry over to any other package or site.',
+            'warn'
+        );
+
+        echo html_writer::start_tag('form', [
+            'method' => 'post',
+            'action' => $pageurl->out(false),
+        ]);
+        echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()]);
+        echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'action', 'value' => 'apply_auth_skip']);
+        echo html_writer::empty_tag('input', [
+            'type' => 'hidden',
+            'name' => 'preview_token',
+            'value' => s((string)($activepreview['token'] ?? '')),
+        ]);
+
+        $gitable = new html_table();
+        $gitable->head = [
+            'Skip?',
+            'Source Grade Item ID',
+            'Item Name',
+            'Module',
+            'Course Shortname',
+            'Affected Learners',
+            'Status',
+        ];
+        $gitable->data = [];
+        foreach ($unmappedgi as $ugi) {
+            $sgiid = (int)($ugi['source_grade_item_id'] ?? 0);
+            $checked = in_array($sgiid, $activeauthids, true) || !empty($ugi['authorized']);
+            $cb = html_writer::empty_tag('input', [
+                'type' => 'checkbox',
+                'name' => 'skip_grade_item_ids[]',
+                'value' => $sgiid,
+                'checked' => $checked ? 'checked' : null,
+            ]);
+            $stbadge = $checked
+                ? html_writer::tag('span', 'Authorized Skip', ['class' => 'badge badge-info'])
+                : html_writer::tag('span', 'Unresolved Conflict', ['class' => 'badge badge-danger']);
+            $gitable->data[] = [
+                $cb,
+                $sgiid,
+                s((string)($ugi['itemname'] ?? '')),
+                s((string)($ugi['itemmodule'] ?? '')),
+                s((string)($ugi['course_shortname'] ?? '')),
+                (int)($ugi['count'] ?? 0),
+                $stbadge,
+            ];
+        }
+        echo dashboard_helper::render_data_table($gitable);
+
+        echo html_writer::start_div('form-group mt-2 mb-2');
+        echo html_writer::tag('label', 'Authorization Reason (audit log):', [
+            'for' => 'id_auth_skip_reason',
+            'class' => 'font-weight-bold d-block',
+        ]);
+        echo html_writer::empty_tag('input', [
+            'type' => 'text',
+            'id' => 'id_auth_skip_reason',
+            'name' => 'auth_skip_reason',
+            'value' => s($activeauthreason),
+            'placeholder' => 'e.g. Legacy grade item intentionally omitted on Site B',
+            'class' => 'form-control',
+            'style' => 'max-width: 560px;',
+        ]);
+        echo html_writer::end_div();
+
+        echo html_writer::tag('button', 'Apply Authorized Skip & Re-evaluate Preview', [
+            'type' => 'submit',
+            'class' => 'aicc-btn aicc-btn--secondary',
+        ]);
+        echo html_writer::end_tag('form');
+        echo html_writer::end_div();
+    }
+
+    // Candidate ID Conflicts card (5-way classification).
+    $candconflicts = isset($pv['candidate_conflicts']) && is_array($pv['candidate_conflicts'])
+        ? $pv['candidate_conflicts']
+        : [];
+    if (!empty($candconflicts)) {
+        echo html_writer::start_div('aicc-panel mt-3');
+        echo html_writer::tag('h4', 'Candidate ID Conflicts (' . count($candconflicts) . ')', ['class' => 'aicc-panel__title']);
+
+        $cctable = new html_table();
+        $cctable->head = [
+            'Classification',
+            'Candidate ID',
+            'Source User',
+            'Occupier User ID',
+            'Details & Attempt Info',
+            'Remediation',
+            'Action',
+        ];
+        $cctable->data = [];
+        foreach ($candconflicts as $cc) {
+            $ccode = (string)($cc['code'] ?? '');
+            $occuid = (int)($cc['occupier_userid'] ?? 0);
+            if ($ccode === preview_engine::CAND_CONFLICT_ACTIVE_USER) {
+                $shortbadge = html_writer::tag('span', 'ACTIVE_USER', ['class' => 'badge badge-danger']);
+            } else if ($ccode === preview_engine::CAND_CONFLICT_DELETED_CLEAN) {
+                $shortbadge = html_writer::tag('span', 'DELETED_USER_CLEAN', ['class' => 'badge badge-warning']);
+            } else if ($ccode === preview_engine::CAND_CONFLICT_DELETED_INPROGRESS) {
+                $shortbadge = html_writer::tag('span', 'DELETED_USER_INPROGRESS_ONLY', ['class' => 'badge badge-warning']);
+            } else if ($ccode === preview_engine::CAND_CONFLICT_DELETED_HISTORY) {
+                $shortbadge = html_writer::tag('span', 'DELETED_USER_HAS_HISTORY', ['class' => 'badge badge-danger']);
+            } else {
+                $shortbadge = html_writer::tag('span', 'MISSING_USER', ['class' => 'badge badge-secondary']);
+            }
+
+            $actionhtml = '-';
+            if (!empty($cc['show_orphan_cleanup_link']) && $occuid > 0) {
+                $orphanurl = new moodle_url('/local/tm_certification/admin/orphan_cleanup.php', ['userid' => $occuid]);
+                $actionhtml = html_writer::link(
+                    $orphanurl,
+                    'Open Orphan Cleanup',
+                    ['class' => 'aicc-btn aicc-btn--ghost aicc-btn--sm', 'target' => '_blank']
+                );
+            }
+
+            $cctable->data[] = [
+                $shortbadge,
+                html_writer::tag('code', s((string)($cc['candidateid'] ?? ''))),
+                s((string)($cc['source_user_key'] ?? '')),
+                '#' . $occuid,
+                s((string)($cc['details'] ?? '')),
+                s((string)($cc['remediation'] ?? '')),
+                $actionhtml,
+            ];
+        }
+        echo dashboard_helper::render_data_table($cctable);
+        echo html_writer::end_div();
+    }
 
     // Conflicts list.
     $conflicts = isset($pv['conflicts']) && is_array($pv['conflicts']) ? $pv['conflicts'] : [];
@@ -685,9 +946,23 @@ if (importer::MIGRATION_EXECUTION_ENABLED && $activepreview !== null) {
         );
     }
 
-    // Confirm Import & Cancel Preview forms.
+    // Pre-Import Conflict Safety Gate UI & Confirm Import / Cancel Preview forms.
+    $unresolvedconflicts = (int)($pv['unresolved_conflicts'] ?? (int)($totals['conflict'] ?? $sumcnf));
+    $blockreasons = isset($pv['block_reasons']) && is_array($pv['block_reasons']) ? $pv['block_reasons'] : [];
+    $canimportgate = ($canimport && $unresolvedconflicts === 0);
+
     echo html_writer::start_div('mt-3');
-    if ($canimport) {
+    if ($canimportgate) {
+        if (!empty($activeauthids)) {
+            echo dashboard_helper::render_alert(
+                'Active Authorized Skip: ' . count($activeauthids) . ' unmapped Grade Item ID(s) ['
+                . s(implode(', ', $activeauthids)) . ']'
+                . ($activeauthreason !== '' ? (' — Reason: ' . s($activeauthreason)) : '')
+                . '. Please verify before clicking Confirm Import.',
+                'info'
+            );
+        }
+
         echo html_writer::start_tag('form', [
             'method' => 'post',
             'action' => $pageurl->out(false),
@@ -716,10 +991,23 @@ if (importer::MIGRATION_EXECUTION_ENABLED && $activepreview !== null) {
         ]);
         echo html_writer::end_tag('form');
     } else {
-        echo dashboard_helper::render_alert(
-            get_string('mig_imp_err_cannot_import', 'local_tm_certification'),
-            'error'
+        $brli = '';
+        foreach ($blockreasons as $br) {
+            $brli .= html_writer::tag('li', s((string)$br));
+        }
+        if ($brli === '') {
+            $brli = html_writer::tag('li', s(get_string('mig_imp_err_cannot_import', 'local_tm_certification')));
+        }
+        echo html_writer::div(
+            html_writer::tag('strong', 'Import Blocked — Pre-Import Conflict Safety Gate')
+            . html_writer::tag('ul', $brli, ['class' => 'mb-0 mt-1']),
+            'aicc-alert aicc-alert--error'
         );
+        echo html_writer::tag('button', get_string('mig_imp_execute_submit', 'local_tm_certification'), [
+            'type' => 'button',
+            'class' => 'aicc-btn aicc-btn--primary mr-2',
+            'disabled' => 'disabled',
+        ]);
     }
 
     echo html_writer::start_tag('form', [
@@ -755,9 +1043,14 @@ if ($importedrec) {
     $rrange = ((int)$importedrec->datefrom > 0 && (int)$importedrec->dateto > 0)
         ? (userdate((int)$importedrec->datefrom, '%Y-%m-%d') . ' ~ ' . userdate((int)$importedrec->dateto, '%Y-%m-%d'))
         : '-';
+    $ressummary = !empty($importedrec->summaryjson) ? json_decode((string)$importedrec->summaryjson, true) : [];
+    $resauthskipcount = (is_array($ressummary) && isset($ressummary['authorized_skipped_count']))
+        ? (int)$ressummary['authorized_skipped_count']
+        : 0;
     $rcountline = '+' . (int)$importedrec->addedcount
         . ' / ~' . (int)$importedrec->updatedcount
         . ' / =' . (int)$importedrec->skippedcount
+        . ($resauthskipcount > 0 ? (' / auth-skip:' . $resauthskipcount) : '')
         . ' / !' . (int)$importedrec->failedcount;
 
     echo dashboard_helper::render_alert(
@@ -783,6 +1076,37 @@ if ($importedrec) {
         . html_writer::tag('strong', 'SHA-256: ')
         . html_writer::tag('code', s((string)$importedrec->zipsha256))
     );
+
+    // Authorized-skip audit table in Recent Import Result card when present.
+    $resauthitems = (is_array($ressummary) && isset($ressummary['authorized_skipped_grade_items']) && is_array($ressummary['authorized_skipped_grade_items']))
+        ? $ressummary['authorized_skipped_grade_items']
+        : [];
+    if (!empty($resauthitems)) {
+        echo html_writer::tag('h4', 'Authorized Skipped Grade Items Audit (' . count($resauthitems) . ')', ['class' => 'mt-3']);
+        $astable = new html_table();
+        $astable->head = [
+            'Package ID',
+            'Source Grade Item ID',
+            'Item Name',
+            'Module',
+            'Source User ID',
+            'Target User ID',
+            'Reason',
+        ];
+        $astable->data = [];
+        foreach ($resauthitems as $ai) {
+            $astable->data[] = [
+                html_writer::tag('code', s((string)($ai['package_id'] ?? $importedrec->packageid))),
+                (int)($ai['source_grade_item_id'] ?? 0),
+                s((string)($ai['itemname'] ?? '')),
+                s((string)($ai['itemmodule'] ?? '')),
+                (int)($ai['source_userid'] ?? 0),
+                (int)($ai['target_userid'] ?? 0),
+                s((string)($ai['reason'] ?? '')),
+            ];
+        }
+        echo dashboard_helper::render_data_table($astable);
+    }
 
     $reserrors = !empty($importedrec->errorjson) ? json_decode((string)$importedrec->errorjson, true) : [];
     if (is_array($reserrors) && !empty($reserrors)) {
@@ -838,9 +1162,14 @@ if (empty($history)) {
         $sizecell = ((int)$h->zipsize > 0 ? display_size((int)$h->zipsize) : '-')
             . '<br>' . html_writer::tag('small', html_writer::tag('code', s($shaprefix)), ['class' => 'text-muted']);
 
+        $hsummary = !empty($h->summaryjson) ? json_decode((string)$h->summaryjson, true) : [];
+        $hauthskip = (is_array($hsummary) && isset($hsummary['authorized_skipped_count']))
+            ? (int)$hsummary['authorized_skipped_count']
+            : 0;
         $countsstr = '+' . (int)$h->addedcount
             . ' / ~' . (int)$h->updatedcount
             . ' / =' . (int)$h->skippedcount
+            . ($hauthskip > 0 ? (' / auth-skip:' . $hauthskip) : '')
             . ' / !' . (int)$h->failedcount;
 
         if ($h->status === 'completed') {
