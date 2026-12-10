@@ -16,11 +16,13 @@
 
 範例：
 
-- 歷史 RC：`aicc-v0.13.3-rc1`／`aicc-v0.13.3-rc2`（`0.13.3-AICC`，保留不覆蓋）
-- 目前測試候選：`aicc-v0.13.4-rc1`（對應外掛 `0.13.4-AICC`）
-- 之後正式：`aicc-v0.13.4`（同一版本號、去掉 `-rc`；**新建** Tag，不改寫 RC）
+- 歷史 RC：`aicc-v0.13.3-rc1`／`aicc-v0.13.3-rc2`（保留不覆蓋）
+- 契約對齊安裝候選：`aicc-v0.13.4-rc1`／`aicc-v0.13.4-rc2`（外掛 `0.13.4-AICC`；建議用 **rc2**）
+- 之後正式外掛 Tag：`aicc-v0.13.4`（**僅**測站外掛驗收通過後新建，不改寫 RC）
 
 ## 目前狀態
 
-- **不是**正式驗收完成。
-- 僅建立／推送 **RC** Tag；不建立無 `-rc` 的正式 Tag，直到 Owner 核准。
+- 外掛正式驗收 Tag：`aicc-v0.22.2`（遷移）、**`aicc-v0.23.4`**（教材中心／滿版／登入語言／0.23.x 缺陷收斂）。本版本僅適用於 AICC 檢定站。
+- API Interface Contract：**Approved**（2026-12-08）。
+- 原始站 `master`／`feature/site-a-migration-export`（`site-a-v0.12.12`）與既有非 AICC Tag／ZIP：**未覆蓋**。
+- 禁止把 AICC Tag 當作原始站正式版。

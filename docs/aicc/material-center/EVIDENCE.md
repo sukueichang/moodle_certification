@@ -4,10 +4,12 @@
 - BUG-001：`docs/aicc/material-center/evidence/htmlspecialchars_array_test.json`（6 PASS / 0 FAIL）
 - 0.23.2：`docs/aicc/material-center/evidence/0232_regression.json`
 - 0.23.3：`docs/aicc/material-center/evidence/0233_regression.json`（15 PASS / 0 FAIL）
+- 0.23.4：`docs/aicc/material-center/evidence/0234_regression.json`（15 PASS / 0 FAIL）
 - P4 審查：`docs/aicc/material-center/P4_REVIEW.md`
-- PHP `php -l`：本次變更的 17 個 PHP 檔，0 失敗（執行環境是 PHP 8.3 CLI，語法維持 PHP 7.2 可用範圍）
-- `dashboard_shell.js`：`node --check` 通過
-- Moodle 3.10.4 實機：沒有。不可把純規則測試說成實機測試。
+- Owner 實機 0.23.4：30/30 PASS（2026-12-10）。細節 `docs/aicc/RELEASE_0.23.4.md`
+- PHP `php -l`：0.23.4 變更檔 0 失敗（CLI 可為 PHP 8.3；語法維持 PHP 7.2）
+- Moodle 3.10.4 實機：Owner 四輪驗收。靜態測試不可冒充未跑過的實機項。
+- 仍為 **NOT TESTED（實機）**：無名冊 self／manual 越權、撤銷講師角色、教材操作前後 `user_enrolments` SQL。
 
 ## 靜態審查
 

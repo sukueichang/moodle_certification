@@ -2,6 +2,15 @@
 
 ## 已結案（AICC 正式驗收通過）
 
+### 2026-12-10 — AICC 教材中心、滿版介面、登入語言（0.23.1-AICC → 0.23.4-AICC）**【已結案・Tag `aicc-v0.23.4`】**
+
+- **正式版本**：`0.23.4-AICC`（`2026121007`），合併至 `aicc/main`，正式標籤 `aicc-v0.23.4`。
+- **已驗收 Commit**：`3cfb97e`。ZIP `dist/aicc/local_tm_certification_AICC_v0.23.4_20261210.zip`（`3,695,947` bytes，SHA-256 `9ed09b4fa5bd468c71b063a787e00774fa3c2e2bdab0aa102f6c8188a12afa82`；與 `3cfb97e` 外掛 138 檔一致）。
+- **Owner 第四輪實機（2026-12-10）**：30/30 PASS（變更密碼與語言 7/7、學員名單 5/5、身分證補登 13/13、既有功能抽查 5/5）。
+- **系列演進**：0.23.1 教材中心／滿版／登入語言並拿掉 GET enrolment ACL；0.23.2 BUG-001～004、ENH-001／002；0.23.3 個人設定、首頁類別、講師庫簡化；0.23.4 BUG-007、UI-001、ENH-004／005。INV-001 僅調查。
+- **延後**：Quiz 倒數 N/A；忘記密碼 SMTP／token 頁；身分證批次更新；學員自改聯絡欄位。
+- **隔離**：未改 Core／Theme；未合併 Site A（`site-a-v0.12.12` @ `149a453`）。發布紀錄：`docs/aicc/RELEASE_0.23.4.md`。
+
 ### 2026-12-10 — AICC 資料遷移完整系列（0.22.0-AICC → 0.22.1-AICC → 0.22.2-AICC）**【已結案・Tag `aicc-v0.22.2`】**
 
 - **正式版本**：`0.22.2-AICC`（`2026121002`），合併至 `aicc/main`，正式標籤 `aicc-v0.22.2`。
@@ -14,19 +23,6 @@
 - **Site A 隔離紀錄**：Site A 匯出版本 `0.12.12`（`2026120920`）獨立保存於 `feature/site-a-migration-export` 分支（Commit `149a453`、獨立 annotated tag **`site-a-v0.12.12`**）與 `dist/aicc/local_tm_certification_SiteA_v0.12.12.zip`（SHA-256 `e26d24e1dd847e24c76bd59388757b3e2dd501cc0bfa57869b522a01a581c71a`，62/62 檔逐位元一致），與 `aicc/main` 及 `master` 完全隔離。
 
 ## 進行中
-
-### 2026-12-10 — AICC 教材中心、滿版介面、登入語言（0.23.4-AICC）**【進行中・待 Owner 實機驗收】**
-
-- 基準 `0.22.2-AICC`（`2026121002`，`aicc/main` @ `3edbe7f`）。分支 `feature/aicc-material-center-layout-language`。
-- **0.23.1-AICC**（`2026121004`）：P4 審查後拿掉 GET 時的 enrolment 寫入；原生 pluginfile／resource／folder 改由 `after_require_login` 依授權拒絕；Quiz／Attendance 滿版 CSS 不再隱藏 drawer／計時。
-- **0.23.2-AICC**（`2026121005`）：第一輪實機缺陷＋補充規格。BUG-001 htmlspecialchars；BUG-002 課程首頁路徑比對；BUG-003 共用使用者選單；BUG-004 共用手機抽屜；ENH-001 講師庫依原生章節；ENH-002 忘記密碼申請頁且不寫 `forgottenpasswordurl`。第二輪實機：Warning、課程導向、手機 Sidebar、忘記密碼申請頁通過。
-- **0.23.3-AICC**（`2026121006`）：第二輪缺陷。BUG-003 AICC 個人設定頁；BUG-005 隱藏學員／講師首頁課程類別；BUG-006／ENH-001 講師庫章節標題＋教材清單。
-- **0.23.4-AICC**（`2026121007`）：BUG-007 變更密碼語系字串改外掛自有；UI-001 移除 Header 語言切換；ENH-004 場次名單所屬單位；ENH-005 身分證補登改 Modal。INV-001 僅調查不上線新匯入。
-- 教材中心讀取等級課程的 resource／folder／url。核准報名（`local_tm_cert_enrols.status = 1`）永久授權；不新增資料表。
-- 講師專屬資源沿用 `mapping_course_instructor`，與等級課程不可重疊。
-- 學員／講師滿版與課程首頁導向在外掛內完成，不改 Theme／Core。Admin 維持原框架。
-- 登入頁無有效選擇時預設繁中；`langset=1` 才寫入選擇 cookie。登入後只更新該使用者的 `user.lang`。
-- **尚未**在 Moodle 3.10.4 實機跑 E2E。不得宣告 Release。
 
 ### 2026-12-09 — AICC Design System 動畫一致性（0.21.5-AICC）**【進行中・未結案】**
 

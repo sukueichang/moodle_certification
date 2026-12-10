@@ -13,3 +13,5 @@
 13. **首頁課程類別。** 學員／講師的 frontpage／myhome 隱藏 `#region-main` 中 Dashboard 以外的兄弟內容。Admin 沒有 `aicc-plugin-page`，維持原生首頁。
 10. **忘記密碼。** 只接管申請頁。禁止設定 `forgottenpasswordurl`，否則 Moodle 3.10 會丢掉信件 token。設新密碼維持原生頁。
 11. **課程導向。** 在 `after_require_login` 處理 mapped `course/view.php`，路徑比對用 suffix 實際長度。不恢復 GET enrolment ACL。
+14. **Header 語言。** 學員／講師 AICC Header 不放語言切換（UI-001）。登入頁、個人設定、Admin 原生語言維持。
+15. **場次名單。** 所屬單位讀 `user.institution`。身分證補登走 Modal；名單不輸出既有字號；空白不清除。

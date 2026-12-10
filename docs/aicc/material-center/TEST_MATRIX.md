@@ -17,7 +17,12 @@
 | BUG006 | 講師卡片 | 章節卡 overflow visible、flex 不收縮 | 見 0233 |
 | ENH001 | 講師章節 | `sections_for_course`＋`get_section_name`；0.23.3 僅標題＋教材 | 見 0233 |
 | ENH002 | 忘記密碼 | 申請頁呼叫 core reset；不寫 forgottenpasswordurl | 同上 |
-| SEC-* | 授權 | 無 GET enrolment 寫入；無核准名冊不授權；撤銷講師失講師庫 | 同上 |
+| SEC-* | 授權 | 無 GET enrolment 寫入；無核准名冊不授權；撤銷講師失講師庫 | 靜態 0232 PASS。無名冊／撤銷講師／enrolment SQL **實機 NOT TESTED** |
+| BUG007 | 變更密碼語系 | 外掛 label；無 newpasswordagain | Owner 0.23.4 7/7 |
+| UI001 | Header 語言 | AICC Header 無切換；登入／個人設定仍可 | Owner 0.23.4 |
+| ENH004 | 所屬單位 | institution 唯讀，空白 — | Owner 0.23.4 名單 5/5 |
+| ENH005 | 身分證 Modal | 預覽不寫入；名單不暴露字號 | Owner 0.23.4 13/13 |
+| LIVE-0234 | 第四輪整包 | 30 項 | Owner **30/30 PASS** |
 | MC-LIVE-01 | #1 #5 | 等級課程的 PDF、Office、ZIP、圖片、影片、Folder、URL 出現在單一清單 | NOT TESTED |
 | MC-LIVE-02 | #2 | 未報名、待審、取消看不到檔案；成功、通過、未通過、歷史核准看得到 | NOT TESTED |
 | MC-LIVE-03 | #3 #16 | 講師含過期資格可看全部；撤銷身分後只留學員授權；停用帳號不行 | NOT TESTED |
