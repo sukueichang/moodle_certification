@@ -17,4 +17,4 @@ BACKSLASH_ENTRIES: 0
 - 模擬自動化測試: 313/313 PASS（aicc_0222_regression_test.php 87/87 + aicc_migration_import_test.php 93/93 + aicc_0221_regression_test.php 133/133）
 - 靜態檢查與安全審查: php -l 95/95 PASS；PHP 7.2.24 語法 0 違規（docs/migration/TEST_REPORT_0.22.2.md）
 - 真實 Moodle 3.10.4 正式站實機驗收: PASS（0.22.2-AICC 安裝成功；原 ZIP 批次 #2 補匯入成功；#808/#809 補建成功；3 筆檢定場次關聯補正成功；CLI 抽查 10/10 LINKED OK；預覽與實跑統計一致；前台 Attendance／點名／術科出席分項同步正常；相同 ZIP 重複匯入防重通過；安全還原檢查通過未執行還原；批次 #1 與 #2 資料均保留）
-Site A 隔離與追溯: Site A 匯出版本 0.12.12 (2026120920) 獨立保留於 feature/site-a-migration-export 分支與 local_tm_certification_SiteA_v0.12.12.zip（SHA-256: e26d24e1dd847e24c76bd59388757b3e2dd501cc0bfa57869b522a01a581c71a），與 aicc/main 及 master 完全隔離。
+Site A 隔離與追溯: Site A 匯出版本 0.12.12 (2026120920) 獨立保留於 feature/site-a-migration-export 分支（Commit 149a453、正式標籤 site-a-v0.12.12）與 local_tm_certification_SiteA_v0.12.12.zip（SHA-256: e26d24e1dd847e24c76bd59388757b3e2dd501cc0bfa57869b522a01a581c71a，62/62 檔逐位元一致），與 aicc/main 及 master 完全隔離。

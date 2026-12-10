@@ -11,7 +11,7 @@
   - **`0.22.1-AICC`（`2026121001`，`feature/aicc-migration-0.22.1` @ `99ae30e`）**：新增 Grade Item 顯式授權略過（綁定來源站台＋Package ID，解決 `#1163` 四筆成績）、前後端衝突安全閘門、考生編號 5 類衝突細分、6 欄一致報表、Admin 已刪除帳號殘存資料安全清理（`local_tm_cert_orphan_log`、原生 `quiz_delete_attempt()` 清理 `userid 6614`/Attempt `11293` 釋放考生編號 `115475`）、帳號刪除生命週期預防（`pre_user_delete`＋`user_deleted`＋`remove_from_roster`）；於 AICC 正式站完成批次 #1 首次正式匯入。
   - **`0.22.2-AICC`（`2026121002`，`feature/aicc-migration-0.22.2` @ `8487195`）**：獨立遷移 `attendance_sessions`（Group 2b，支援 0 學員／0 點名／歷史 `#809` 與未來 `#808`、5 元組防誤合併、1x 頂層略過統計）、建立 `source_attsessid → target_attsessid` 映射並補回批次 #1 缺失之 `local_tm_cert_sessions.attendancesessid`（不覆蓋既有關聯、異常關聯衝突阻擋）、預覽／匯入共用 15 組 `canonical_hash`（修正 `enrols` 等全實體一致化）。
 - **Owner 實機驗收結果（2026-12-10 PASS）**：`0.22.2-AICC` 安裝成功、原 ZIP（`mig_20261210_012407_d98642df`）批次 #2 補匯入成功、`#808`/`#809` 補建成功、3 筆檢定場次關聯補正成功、CLI 抽查 10/10 `LINKED OK`、預覽與實跑統計一致、前台 Attendance／點名／出席型術科分項正常、重複匯入防重通過、安全還原檢查通過（未實際還原）、批次 #1 與 #2 資料完整保留。
-- **Site A 隔離紀錄**：Site A 匯出版本 `0.12.12`（`2026120920`）獨立保存於 `feature/site-a-migration-export` 分支與 `dist/aicc/local_tm_certification_SiteA_v0.12.12.zip`（SHA-256 `e26d24e1dd847e24c76bd59388757b3e2dd501cc0bfa57869b522a01a581c71a`），與 `aicc/main` 及 `master` 完全隔離。
+- **Site A 隔離紀錄**：Site A 匯出版本 `0.12.12`（`2026120920`）獨立保存於 `feature/site-a-migration-export` 分支（Commit `149a453`、獨立 annotated tag **`site-a-v0.12.12`**）與 `dist/aicc/local_tm_certification_SiteA_v0.12.12.zip`（SHA-256 `e26d24e1dd847e24c76bd59388757b3e2dd501cc0bfa57869b522a01a581c71a`，62/62 檔逐位元一致），與 `aicc/main` 及 `master` 完全隔離。
 
 ## 進行中
 
