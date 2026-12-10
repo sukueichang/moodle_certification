@@ -2,6 +2,15 @@
 
 ## 進行中
 
+### 2026-12-10 — AICC 0.22.2-AICC：Attendance 場次獨立遷移、檢定場次關聯補正與預覽／統計一致性（0.22.2-AICC）**【進行中・未結案】**
+
+- 分支 `feature/aicc-migration-0.22.2`（自 `0.22.1-AICC` `99ae30e` 切出）；不異動 DB schema、升級不自動修改正式資料。
+- 獨立遷移 `attendance_sessions`（不依賴 `attendance_log`，支援 0 學員／0 點名／歷史與未來場次，補齊 #808、#809），維持防重與獨立交易保護。
+- 建立 `source_attsessid → target_attsessid` 映射並回填／補正 `local_tm_cert_sessions.attendancesessid`（不覆蓋既有關聯，不一致列為衝突阻擋，含追蹤與安全還原）。
+- 預覽與匯入共用 `canonical_hash` 邏輯（對齊 `enrols` 等全實體），並修正 `attendance_sessions` 頂層略過統計與 1x 計數。
+- 進度詳見 `docs/migration/PROGRESS_0.22.2.md`。
+- **版本：** `0.22.2-AICC`（`2026121002`）。不合併、不建正式 Tag。
+
 ### 2026-12-10 — AICC 0.22.1-AICC：遷移授權略過、匯入安全閘門、殘存資料清理與帳號刪除生命週期（0.22.1-AICC）**【進行中・未結案】**
 
 - 分支 `feature/aicc-migration-0.22.1`（自 `0.22.0-AICC` `0054dd2` 切出）；新增稽核表 `local_tm_cert_orphan_log`（savepoint `2026121001`，升級不自動清理既有帳號）。
