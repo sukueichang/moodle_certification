@@ -10,7 +10,7 @@
 |------|------|------|------|
 | Stage 0（接手前） | `MIGRATION_CONTRACT_V1.md`、`version.php`、`install.xml`、`upgrade.php`、`archive_store.php`、`package_validator.php` | 已完成 | `php -l` PASS |
 | Stage 1 | `archive_store.php` 補齊 `archive_exists`/`low_space_warning`、`context_matcher.php`、`preview_engine.php` | 已完成 | `php -l` PASS |
-| Stage 2 | `importer.php`（匯入前加密備份、分組交易、追蹤與對照表寫入、AICC 保護） | 待執行 | — |
+| Stage 2 | `importer.php`、`importer_quiz_gac.php`（匯入前加密備份、分組交易、追蹤與對照表寫入、AICC 保護） | 已完成 | `php -l` PASS |
 | Stage 3 | `restorer.php`（安全檢核與反序批次還原） | 待執行 | — |
 | Stage 4 | `admin/migration_import.php`、`admin_menu.php`、`dashboard_helper.php`、`lang/{en,zh_tw,zh_cn}` | 待執行 | — |
 | Stage 5 | 自動化測試套件 `tools/aicc_migration_import_test.php`、PHP 7.2 語法稽核與審查 | 待執行 | — |
