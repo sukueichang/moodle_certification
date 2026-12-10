@@ -1389,3 +1389,4 @@ $string['aicc_shell_close_menu'] = 'Close menu';
 $string['aicc_lang_switch'] = 'Language';
 $string['aicc_activity_bar'] = 'Certification';
 $string['aicc_activity_back'] = 'Back to dashboard';
+$string['materials_native_denied'] = 'You do not have access to this material.';

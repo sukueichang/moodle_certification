@@ -1387,3 +1387,4 @@ $string['aicc_shell_close_menu'] = '關閉選單';
 $string['aicc_lang_switch'] = '語言';
 $string['aicc_activity_bar'] = '檢定';
 $string['aicc_activity_back'] = '返回儀表板';
+$string['materials_native_denied'] = '你沒有此教材的存取權限。';

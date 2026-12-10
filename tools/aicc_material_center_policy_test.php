@@ -10,10 +10,12 @@ define('MOODLE_INTERNAL', true);
 
 require_once __DIR__ . '/../local_tm_certification/classes/material_policy.php';
 require_once __DIR__ . '/../local_tm_certification/classes/login_language.php';
+require_once __DIR__ . '/../local_tm_certification/classes/material_guard.php';
 require_once __DIR__ . '/../local_tm_certification/classes/enrolment_manager.php';
 
 use local_tm_certification\enrolment_manager;
 use local_tm_certification\login_language;
+use local_tm_certification\material_guard;
 use local_tm_certification\material_policy;
 
 $results = [];
@@ -100,6 +102,16 @@ aicc_check('LANG-COOKIE', login_language::resolve('', 'en', false) === 'en', 'co
 aicc_check('LANG-EXPLICIT-WINS', login_language::resolve('zh_tw', 'en', true) === 'zh_tw', 'new explicit choice wins');
 aicc_check('LANG-BAD', login_language::resolve('fr', '', true) === 'zh_tw', 'unknown lang falls back to zh_tw');
 aicc_check('LANG-BAD-COOKIE', login_language::resolve('', 'de', false) === 'zh_tw', 'unknown cookie falls back to zh_tw');
+
+aicc_check('GRD-PLUGINFILE', material_guard::is_native_file_script('/moodle/pluginfile.php') === true, 'pluginfile is a native file script');
+aicc_check('GRD-TOKEN', material_guard::is_native_file_script('/moodle/tokenpluginfile.php') === true, 'tokenpluginfile is a native file script');
+aicc_check('GRD-QUIZ-FILE', material_guard::is_native_file_script('/mod/quiz/view.php') === false, 'quiz view is not a native file script');
+aicc_check('GRD-RESOURCE', material_guard::is_material_view_script('/mod/resource/view.php') === true, 'resource view is guarded');
+aicc_check('GRD-FOLDER', material_guard::is_material_view_script('/mod/folder/view.php') === true, 'folder view is guarded');
+aicc_check('GRD-QUIZ-SKIP', material_guard::is_quiz_or_attendance('/mod/quiz/attempt.php') === true, 'quiz attempt is not a material guard target');
+aicc_check('GRD-ATT-SKIP', material_guard::is_quiz_or_attendance('/mod/attendance/take.php') === true, 'attendance take is not a material guard target');
+aicc_check('GRD-MOD-RES', material_guard::is_material_mod('resource') === true, 'resource is a material module');
+aicc_check('GRD-MOD-QUIZ', material_guard::is_material_mod('quiz') === false, 'quiz is not a material module');
 
 $dir = __DIR__ . '/../docs/aicc/material-center/evidence';
 if (!is_dir($dir)) {

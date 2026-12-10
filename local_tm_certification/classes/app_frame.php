@@ -45,7 +45,6 @@ class app_frame {
         if (!self::is_learner_audience()) {
             return;
         }
-        self::reconcile_current_user();
         self::mark_body();
         if (!empty($PAGE)) {
             // Body class is enough for CSS. Redirect only for course entry points.
@@ -89,15 +88,6 @@ class app_frame {
         return $html;
     }
 
-    protected static function reconcile_current_user(): void {
-        global $USER;
-        require_once(__DIR__ . '/material_access.php');
-        if (empty($USER->id)) {
-            return;
-        }
-        material_access::reconcile($USER);
-    }
-
     protected static function mark_body(): void {
         global $PAGE;
         if (empty($PAGE)) {
@@ -122,13 +112,18 @@ class app_frame {
         }
         if (self::is_course_home($path)) {
             $courseid = optional_param('id', 0, PARAM_INT);
-            redirect(self::url_for_course($courseid));
+            if (self::is_mapped_course($courseid)) {
+                redirect(self::url_for_course($courseid));
+            }
+            return;
         }
         if (self::is_material_module_view($path)) {
             $cmid = optional_param('id', 0, PARAM_INT);
             $cm = get_coursemodule_from_id('', $cmid, 0, false, IGNORE_MISSING);
             $courseid = $cm ? (int)$cm->course : 0;
-            redirect(self::url_for_course($courseid));
+            if (self::is_mapped_course($courseid)) {
+                redirect(self::url_for_course($courseid));
+            }
         }
         if (self::is_course_index($path)) {
             require_once(__DIR__ . '/dashboard_helper.php');
@@ -137,7 +132,23 @@ class app_frame {
     }
 
     /**
-     * Always a plugin page or the role dashboard. Never course/view.php.
+     * Level course or instructor-resource course. Brochure courses stay native.
+     */
+    public static function is_mapped_course(int $courseid): bool {
+        require_once(__DIR__ . '/course_access_helper.php');
+        require_once(__DIR__ . '/material_access.php');
+        if ($courseid <= 0) {
+            return false;
+        }
+        $zone = course_access_helper::get_instructor_zone_courseid();
+        if ($zone > 0 && $courseid === $zone && !material_access::zone_overlaps_level($zone)) {
+            return true;
+        }
+        return material_access::level_for_course($courseid) !== '';
+    }
+
+    /**
+     * Mapped courses go to the material center. Unmapped courses are not passed here.
      *
      * @param int $courseid
      * @return \moodle_url

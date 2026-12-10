@@ -4,7 +4,7 @@
 2. **歷史資料。** 遷移把來源 `enrols.status` 原樣寫入，缺值時匯入器預設 1。因此已匯入的有效名冊就是永久授權，不改歷史列。
 3. **講師。** 用 `permissions_manager::user_has_identity(instruct)`，不讀資格到期。撤銷角色後失去額外授權；若仍有學員 status 1，該等級保留。帳號 `deleted`、`suspended` 或 `auth=nologin` 全部拒絕。
 4. **講師課程。** 沿用 `mapping_course_instructor`，不硬編 ID。與等級課程相同時拒絕儲存。未設定、課程消失、課程隱藏或重疊時，前台不顯示入口。
-5. **檔案。** 清單與下載走外掛，不把 pluginfile 網址印到頁面。授權者會同步 manual enrol，使 Quiz／Attendance 與「已授權的 pluginfile」一致；未授權者在進 pluginfile 前被取消 manual enrol。其他選課方式（例如自行選課）外掛不會拆掉。
+5. **檔案。** 清單與下載走外掛閘道，不把 pluginfile 網址印到頁面。原生 `pluginfile.php`／`tokenpluginfile.php`／resource／folder／url 在 `after_require_login` 依 AICC 授權拒絕，**不**以 GET 取消 Moodle enrolment 當作 ACL。既有 manual／self／cohort 選課維持原樣；Quiz 與 Attendance 不攔截。管理員與網站管理員仍走原生課程管理。
 6. **不改 Core／Theme。** 導向用 `before_http_headers`。滿版 CSS 只在學員／講師 body class。Quiz、Attendance、AJAX、Web Service、登入、pluginfile 不導向。
 7. **語言。** 根因是登入頁把「setup 已經寫進 session 的網站語言或瀏覽器語言」當成使用者選擇。現在只有語言按鈕（`langset=1`）或 cookie `aicc_lang_choice` 算選擇，否則 zh_tw。登入成功只更新這一位的 `user.lang`，不批次改其他帳號。
 8. **雙重身分。** 既有儀表板優先序是管理／審核 > 講師 > 學員。同時具備審核身分的講師維持 Admin 框架，不套滿版。

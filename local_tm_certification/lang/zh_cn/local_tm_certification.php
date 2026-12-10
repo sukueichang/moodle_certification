@@ -1373,6 +1373,7 @@ $string['aicc_shell_close_menu'] = '关闭菜单';
 $string['aicc_lang_switch'] = '语言';
 $string['aicc_activity_bar'] = '检定';
 $string['aicc_activity_back'] = '返回仪表板';
+$string['materials_native_denied'] = '你没有此教材的访问权限。';
 
 // Privacy metadata (national ID)
 $string['privacy:metadata:niduniq'] = '用户与唯一身份证号对照。';

@@ -1,7 +1,7 @@
 # 接手
 
-- 分支 `feature/aicc-material-center-layout-language`，版本 `0.23.0-AICC`（`2026121003`）。
-- 授權規則在 `classes/material_policy.php`，資料庫查詢在 `classes/material_access.php`。
+- 分支 `feature/aicc-material-center-layout-language`，版本 `0.23.1-AICC`（`2026121004`）。
+- 授權規則在 `classes/material_policy.php`，資料庫查詢在 `classes/material_access.php`。原生檔案攔截在 `classes/material_guard.php`（`after_require_login`）。不得在 GET 取消 enrolment。
 - 頁面 `materials.php`，檔案 `material_file.php`，導向與 body class 在 `classes/app_frame.php`。
 - 登入語言在 `login.php` + `classes/login_language.php`。登入後切換是 `lang_switch.php`。
 - 不要改 `theme/aicc`、Moodle Core、Site A 分支。

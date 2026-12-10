@@ -67,9 +67,6 @@ body.aicc-native-activity .navbar,
 body.aicc-native-activity #page-header,
 body.aicc-native-activity #page-navbar,
 body.aicc-native-activity .breadcrumb,
-body.aicc-native-activity #nav-drawer,
-body.aicc-native-activity .drawer,
-body.aicc-native-activity .drawer-toggler,
 body.aicc-native-activity #page-footer,
 body.aicc-native-activity .footer-popover {
   display: none !important;

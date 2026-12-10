@@ -53,7 +53,6 @@ class material_catalog {
         require_once(__DIR__ . '/session_manager.php');
         require_once(__DIR__ . '/catalog_manager.php');
 
-        material_access::reconcile($user);
         $rows = [];
         foreach (session_manager::level_options() as $level => $label) {
             $courseid = (int)catalog_manager::get_moodle_courseid_for_level($level);
@@ -96,7 +95,6 @@ class material_catalog {
     public static function instructor_rows(\stdClass $user): array {
         require_once(__DIR__ . '/course_access_helper.php');
         require_once(__DIR__ . '/material_access.php');
-        material_access::reconcile($user);
         $state = self::instructor_course_state();
         $items = [];
         if ($state === 'ok' && material_access::may_read_instructor_library($user)) {

@@ -24,6 +24,15 @@
 - [ ] AICC Shell 收合：必須用 document 事件委派 + `window.AICC_DASH_SHELL` 單例；禁止只綁定一次 getElementById（首頁搬移 DOM／腳本重複載入會失效；見 BUG-20261208-AICC-04）
 - [ ] AICC 滿版樣式只能掛在 `body.aicc-plugin-page`／`body.aicc-native-activity`（學員、講師）。禁止全站無條件隱藏 Header／Footer
 - [ ] 登入預設語系不得採用既有 `$SESSION->lang`（可能來自網站語言或瀏覽器偵測）。只有 `langset=1` 或 `aicc_lang_choice` cookie 才算主動選擇
+- [ ] AICC 教材授權不得用 GET 取消 Moodle `enrol_manual` 當 ACL；外掛無法分辨自己建立的選課。原生檔案改走 `after_require_login`（見 0.23.1）
+
+## 2026-12-10
+
+### [BUG-20261210-AICC-01] 教材中心 GET 會誤取消既有 manual 選課
+- **現象** 0.23.0 在學員／講師每次 HTML 請求呼叫 `material_access::reconcile()`，對應不到核准名冊就 `unenrol` 任何 `enrol=manual` 列。
+- **根因** 外掛沒有自己的 enrolment 標記；`sync_moodle_enrolment(..., 'unenrol')` 會拆掉該課所有 manual 選課，連帶 Quiz／Attendance／角色。`pluginfile.php` 也不走 `before_http_headers`，用選課當 ACL 無效。
+- **修復（0.23.1-AICC / `2026121004`）** 刪除 GET reconcile。原生 resource／folder／url／pluginfile／tokenpluginfile 在 `after_require_login` 依 AICC 授權拒絕。既有選課只由原本名冊／講師區路徑處理。Quiz／Attendance CSS 不再隱藏 `#nav-drawer`。
+- **預防** 禁止以 GET 寫入 `user_enrolments` 作為檔案權限。
 
 ---
 

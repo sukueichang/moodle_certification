@@ -8,8 +8,8 @@
  * - Pass/fail and session close do not remove that grant.
  * - Instructor identity unlocks all mapped level courses + instructor zone,
  *   including after a qualification expires naturally.
- * - Losing instructor identity unenrols the instructor zone and any level course
- *   that no longer has an approved roster row.
+ * - Losing instructor identity unenrols the instructor zone only.
+ *   Level enrolments are not bulk-removed; material files are gated separately.
  *
  * Note: Auto-hide / disable self-enrol for mapped courses is deferred — some learners
  * need course access without being on a plugin roster. Do not reintroduce without that case.
@@ -146,8 +146,8 @@ class course_access_helper {
 
     /**
      * Enrol an instructor into all mapped level courses and the instructor zone.
-     * After the instructor identity is removed, drop the zone and any level course
-     * that has no approved roster row. Qualification expiry does not remove identity.
+     * After the instructor identity is removed, unenrol the instructor zone only.
+     * Level course enrolments are not bulk-removed here (quiz/attendance/grades stay).
      */
     public static function sync_instructor_access(int $userid): void {
         require_once(__DIR__ . '/catalog_manager.php');
@@ -173,12 +173,6 @@ class course_access_helper {
             return;
         }
 
-        foreach (array_keys(session_manager::level_options()) as $level) {
-            $courseid = catalog_manager::get_moodle_courseid_for_level($level);
-            if ($courseid > 0 && !self::user_has_active_roster_for_course($userid, $courseid)) {
-                enrolment_manager::sync_moodle_enrolment($userid, $courseid, 'unenrol');
-            }
-        }
         if ($zoneid > 0) {
             enrolment_manager::sync_moodle_enrolment($userid, $zoneid, 'unenrol');
         }

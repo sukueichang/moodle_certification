@@ -1,8 +1,8 @@
 {
     "suite": "material-center-policy",
     "fail": 0,
-    "pass": 26,
-    "total": 26,
+    "pass": 35,
+    "total": 35,
     "results": [
         {
             "id": "POL-CONST",
@@ -133,6 +133,51 @@
             "id": "LANG-BAD-COOKIE",
             "result": "PASS",
             "detail": "unknown cookie falls back to zh_tw"
+        },
+        {
+            "id": "GRD-PLUGINFILE",
+            "result": "PASS",
+            "detail": "pluginfile is a native file script"
+        },
+        {
+            "id": "GRD-TOKEN",
+            "result": "PASS",
+            "detail": "tokenpluginfile is a native file script"
+        },
+        {
+            "id": "GRD-QUIZ-FILE",
+            "result": "PASS",
+            "detail": "quiz view is not a native file script"
+        },
+        {
+            "id": "GRD-RESOURCE",
+            "result": "PASS",
+            "detail": "resource view is guarded"
+        },
+        {
+            "id": "GRD-FOLDER",
+            "result": "PASS",
+            "detail": "folder view is guarded"
+        },
+        {
+            "id": "GRD-QUIZ-SKIP",
+            "result": "PASS",
+            "detail": "quiz attempt is not a material guard target"
+        },
+        {
+            "id": "GRD-ATT-SKIP",
+            "result": "PASS",
+            "detail": "attendance take is not a material guard target"
+        },
+        {
+            "id": "GRD-MOD-RES",
+            "result": "PASS",
+            "detail": "resource is a material module"
+        },
+        {
+            "id": "GRD-MOD-QUIZ",
+            "result": "PASS",
+            "detail": "quiz is not a material module"
         }
     ]
 }

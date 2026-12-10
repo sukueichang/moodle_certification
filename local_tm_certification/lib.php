@@ -76,6 +76,21 @@ function local_tm_certification_before_http_headers() {
 }
 
 /**
+ * Moodle 3.7+ callback. Intercept native resource/folder/url after require_login,
+ * including pluginfile.php and tokenpluginfile.php. Does not change enrolments.
+ *
+ * @param mixed $courseorid
+ * @param mixed $autologinguest
+ * @param mixed $cm
+ * @param mixed $setwantsurltome
+ * @param mixed $preventredirect
+ */
+function local_tm_certification_after_require_login($courseorid = null, $autologinguest = false, $cm = null, $setwantsurltome = true, $preventredirect = false) {
+    require_once(__DIR__ . '/classes/material_guard.php');
+    \local_tm_certification\material_guard::after_login($courseorid, $cm);
+}
+
+/**
  * Inject certification dashboard onto site home (and My home) — same approach as local_tm_course.
  *
  * @return string

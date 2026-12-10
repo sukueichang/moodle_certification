@@ -1,6 +1,7 @@
 # 證據
 
-- 純規則：`docs/aicc/material-center/evidence/policy_test.json`（26 PASS / 0 FAIL）
+- 純規則：`docs/aicc/material-center/evidence/policy_test.json`（35 PASS / 0 FAIL）
+- P4 審查：`docs/aicc/material-center/P4_REVIEW.md`
 - PHP `php -l`：本次變更的 17 個 PHP 檔，0 失敗（執行環境是 PHP 8.3 CLI，語法維持 PHP 7.2 可用範圍）
 - `dashboard_shell.js`：`node --check` 通過
 - Moodle 3.10.4 實機：沒有。不可把純規則測試說成實機測試。

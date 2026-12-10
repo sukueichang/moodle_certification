@@ -24,8 +24,6 @@ if (!$cm || !material_access::may_read_cm($USER, $cm)) {
     send_file_not_found();
 }
 
-material_access::reconcile($USER);
-
 $filepath = local_tm_certification_material_filepath($filepath);
 $info = local_tm_certification_visible_file_cm($cmid, (int)$USER->id);
 if (!$info) {
