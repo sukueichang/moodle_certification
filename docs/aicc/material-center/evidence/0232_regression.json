@@ -52,7 +52,7 @@
         {
             "id": "BUG003-MENU",
             "result": "PASS",
-            "detail": "shared user menu uses native profile/avatar/password/language/logout+sesskey"
+            "detail": "shared user menu uses AICC account tabs plus native logout+sesskey"
         },
         {
             "id": "BUG003-SHELL",

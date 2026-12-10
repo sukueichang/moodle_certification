@@ -28,8 +28,26 @@
 - [ ] Moodle 3.10 `html_writer::script($code, $url)` 第二參數是 URL 字串／`moodle_url`，禁止傳 attributes 陣列（見 BUG-001／BUG-20261210-AICC-02）
 - [ ] 路徑結尾比對必須用實際 suffix 長度（`/course/view.php` 是 16 字元）。禁止 `substr($path, -15) === '/course/view.php'`（見 BUG-002）
 - [ ] 不得寫入 `$CFG->forgottenpasswordurl` 接管忘記密碼：Moodle 3.10 會在處理 token 前整頁轉走並丢掉 token（見 ENH-002）
+- [ ] 學員／講師個人設定不得授予 `moodle/user:editownprofile`；身分證／考生編號／講師資格唯讀；頭像與密碼只允許目前使用者（見 BUG-003）
+- [ ] 隱藏 Moodle 首頁課程類別必須限定學員／講師的 frontpage／myhome，禁止全站 `display:none`（見 BUG-005）
+- [ ] AICC 章節卡片禁止依賴父層 flex shrink + `overflow:hidden` 裁切操作按鈕（見 BUG-006）
 
 ## 2026-12-10
+
+### [BUG-20261210-AICC-08] BUG-006 講師專屬資源章節卡片裁切按鈕
+- **現象** 0.23.2 實機：章節卡片高度不足，說明文字與下載按鈕被裁切。
+- **根因** `.aicc-page-work` 為 column flex；`.aicc-panel` 預設 `flex-shrink:1` 且 `overflow:hidden`。工作區高度被 100vh shell 限制後，多張章節卡互相擠壓。
+- **修復（0.23.3-AICC）** 章節／等級卡 `flex: 0 0 auto; overflow: visible; height: auto`。講師庫改為只顯示原生 Section 標題與支援教材（不含摘要、Label、說明、修訂日期）。空白章節不顯示。
+
+### [BUG-20261210-AICC-07] BUG-005 手機版底部仍見 Moodle 課程類別
+- **現象** 學員／講師在首頁向下捲動仍看到原生課程類別。
+- **根因** Dashboard 注入 `#region-main` 第一個子節點後，Boost 仍輸出 frontpage 課程清單／類別於後方卡片。滿版 CSS 只藏 Header／Footer。
+- **修復（0.23.3-AICC）** 僅 `body.aicc-plugin-page` 且 frontpage／myhome：隱藏 `#region-main` 中非 Dashboard 的兄弟節點，並以 JS 加上 `hidden`。Admin 無 `aicc-plugin-page`，不受影響。Quiz／Attendance／教材頁不是 frontpage，規則不套用。
+
+### [BUG-20261210-AICC-06] BUG-003 原生個人設定 cannotedityourprofile
+- **現象** 語言設定與頭像開原生 `/user/language.php`、`/user/edit.php` 出現權限錯誤；個人資料與改密跳出 AICC。
+- **根因** Moodle 3.10 這些頁需要 `moodle/user:editownprofile`。學員／講師角色通常沒有此權限。不得為了讓功能可用而授予完整個資編輯權。
+- **修復（0.23.3-AICC）** 共用 `account.php`：資料唯讀、頭像走 `process_new_icon`、密碼走 auth plugin `user_login`／`check_password_policy`／`user_update_password`、語言只寫 `user.lang`。選單不再連原生 profile／edit／language。登出仍 `/login/logout.php?sesskey=`。Posted `userid` 不符即拒絕。
 
 ### [BUG-20261210-AICC-05] BUG-004 手機版 Sidebar 橫向排列與空白
 - **現象** UI08 FAIL：群組間大量空白、選單變橫向、出現水平捲軸、Header 過高、各頁 Layout 不一致；講師資源截圖看不到 Sidebar。

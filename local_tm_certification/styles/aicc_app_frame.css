@@ -64,6 +64,35 @@ body.aicc-plugin-page .aicc-shell__work {
   overflow-y: auto;
   overflow-x: hidden;
 }
+body.aicc-plugin-page.pagelayout-frontpage,
+body.aicc-plugin-page.page-site-index,
+body.aicc-plugin-page.pagelayout-mydashboard {
+  overflow: hidden;
+}
+body.aicc-plugin-page.pagelayout-frontpage .tm-cert-home-dashboard-wrapper,
+body.aicc-plugin-page.page-site-index .aicc-home-wrap,
+body.aicc-plugin-page.pagelayout-mydashboard .tm-cert-home-dashboard-wrapper {
+  margin: 0;
+  min-height: 100vh;
+}
+body.aicc-plugin-page.pagelayout-frontpage #region-main > :not(.tm-cert-home-dashboard-wrapper):not(.aicc-home-wrap),
+body.aicc-plugin-page.page-site-index #region-main > :not(.tm-cert-home-dashboard-wrapper):not(.aicc-home-wrap),
+body.aicc-plugin-page.pagelayout-mydashboard #region-main > :not(.tm-cert-home-dashboard-wrapper):not(.aicc-home-wrap) {
+  display: none !important;
+}
+body.aicc-plugin-page.pagelayout-frontpage #frontpage-available-course-list,
+body.aicc-plugin-page.pagelayout-frontpage #frontpage-course-list,
+body.aicc-plugin-page.pagelayout-frontpage #frontpage-category-combo,
+body.aicc-plugin-page.pagelayout-frontpage #frontpage-category-names,
+body.aicc-plugin-page.pagelayout-frontpage .frontpage-course-list,
+body.aicc-plugin-page.pagelayout-frontpage .course_category_tree,
+body.aicc-plugin-page.pagelayout-frontpage #site-news-forum,
+body.aicc-plugin-page.pagelayout-frontpage .sitetopic,
+body.aicc-plugin-page.pagelayout-mydashboard #frontpage-available-course-list,
+body.aicc-plugin-page.pagelayout-mydashboard .course_category_tree,
+body.aicc-plugin-page .aicc-native-frontpage-hidden {
+  display: none !important;
+}
 body.aicc-native-activity .navbar,
 body.aicc-native-activity #page-header,
 body.aicc-native-activity #page-navbar,

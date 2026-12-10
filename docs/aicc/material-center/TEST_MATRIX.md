@@ -10,9 +10,12 @@
 | GRD-* | #6 | pluginfile／tokenpluginfile 列為原生檔案；quiz／attendance 不列為教材攔截 | 見 evidence/policy_test.json |
 | BUG001 | Dashboard 注入 | Moodle 3.10 `html_writer::script` 第二參數必須是 URL 字串；禁止 `['src'=>…]` 陣列（學員／講師／Admin 首頁皆會走到此路徑） | 見 evidence/htmlspecialchars_array_test.json |
 | BUG002 | 課程首頁導向 | `/course/view.php` 16 字元比對；after_require_login 導 mapped 課；Quiz 不轉 | 見 evidence/0232_regression.json |
-| BUG003 | 使用者選單 | 共用 shell 連原生 profile／edit／password／language／logout+sesskey | 同上 |
+| BUG003 | 使用者選單 | 共用 shell 連原生 profile／edit／password／language／logout+sesskey（0.23.2）；0.23.3 改連 AICC `account.php` | 見 0232／0233 |
+| BUG003-23.3 | 個人設定 | 不授予 editownprofile；個資唯讀；頭像／密碼／語言只改自己 | 見 evidence/0233_regression.json |
 | BUG004 | 手機抽屜 | 禁止 row wrap 導覽；抽屜＋關閉＋遮罩 | 同上 |
-| ENH001 | 講師章節 | `sections_for_course`＋`get_section_name`／`format_text`；無硬編章節名 | 同上 |
+| BUG005 | 首頁課程類別 | 學員／講師 frontpage 隱藏原生清單；Admin 不套用 | 見 0233 |
+| BUG006 | 講師卡片 | 章節卡 overflow visible、flex 不收縮 | 見 0233 |
+| ENH001 | 講師章節 | `sections_for_course`＋`get_section_name`；0.23.3 僅標題＋教材 | 見 0233 |
 | ENH002 | 忘記密碼 | 申請頁呼叫 core reset；不寫 forgottenpasswordurl | 同上 |
 | SEC-* | 授權 | 無 GET enrolment 寫入；無核准名冊不授權；撤銷講師失講師庫 | 同上 |
 | MC-LIVE-01 | #1 #5 | 等級課程的 PDF、Office、ZIP、圖片、影片、Folder、URL 出現在單一清單 | NOT TESTED |

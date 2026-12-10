@@ -176,6 +176,28 @@ function local_tm_certification_before_standard_top_of_body_html(): string {
                     window.AICC_DASH_SHELL.refresh();
                 }
             }
+            function isLearnerHome() {
+                var b = document.body.classList;
+                return b.contains('aicc-plugin-page') && (
+                    b.contains('pagelayout-frontpage')
+                    || b.contains('page-site-index')
+                    || b.contains('pagelayout-mydashboard')
+                    || b.contains('path-my')
+                );
+            }
+            function hideNativeFrontpage(main) {
+                if (!isLearnerHome() || !main) { return; }
+                var kids = main.children;
+                for (var i = 0; i < kids.length; i++) {
+                    var el = kids[i];
+                    if (el.classList && (el.classList.contains('tm-cert-home-dashboard-wrapper')
+                            || el.classList.contains('aicc-home-wrap'))) {
+                        continue;
+                    }
+                    el.setAttribute('hidden', 'hidden');
+                    el.classList.add('aicc-native-frontpage-hidden');
+                }
+            }
             function placeCertDashboard() {
                 var block = document.querySelector('.tm-cert-home-dashboard-wrapper');
                 if (!block) { return false; }
@@ -187,6 +209,7 @@ function local_tm_certification_before_standard_top_of_body_html(): string {
                 if (block.parentNode !== main) {
                     main.insertBefore(block, main.firstChild);
                 }
+                hideNativeFrontpage(main);
                 refreshShell();
                 return true;
             }

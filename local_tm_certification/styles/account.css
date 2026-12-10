@@ -1,0 +1,112 @@
+.aicc-account-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 16px;
+}
+.aicc-account-tabs__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid var(--aicc-line, #c2d0d7);
+  background: #fff;
+  color: var(--aicc-blue, #005f7e) !important;
+  text-decoration: none !important;
+  font-weight: 700;
+  font-size: .9rem;
+}
+.aicc-account-tabs__link.is-active {
+  background: var(--aicc-blue, #005f7e);
+  border-color: #003d52;
+  color: #fff !important;
+}
+.aicc-account-panel {
+  overflow: visible;
+  height: auto;
+  max-height: none;
+}
+.aicc-account-dl {
+  display: grid;
+  grid-template-columns: minmax(8rem, 12rem) 1fr;
+  gap: 8px 16px;
+  margin: 0;
+}
+.aicc-account-dl dt {
+  margin: 0;
+  font-size: .78rem;
+  font-weight: 800;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--aicc-muted, #4f646e);
+}
+.aicc-account-dl dd {
+  margin: 0;
+  font-weight: 600;
+  color: var(--aicc-ink, #102028);
+  overflow-wrap: anywhere;
+}
+.aicc-account-note,
+.aicc-account-form {
+  margin-top: 16px;
+}
+.aicc-account-form .aicc-field {
+  margin: 0 0 12px;
+}
+.aicc-account-form label {
+  display: block;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+.aicc-account-form .aicc-input,
+.aicc-account-form input[type="file"] {
+  display: block;
+  width: 100%;
+  max-width: 28rem;
+}
+.aicc-account-form .aicc-input {
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--aicc-line, #c2d0d7);
+  border-radius: 8px;
+  background: #fff;
+}
+.aicc-account-avatar__preview {
+  margin: 0 0 16px;
+}
+.aicc-account-avatar__preview img,
+.aicc-account-avatar__photo {
+  width: 100px;
+  height: 100px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.aicc-account-langs {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0 0 16px;
+}
+.aicc-account-lang {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+@media (max-width: 900px) {
+  .aicc-account-dl {
+    grid-template-columns: 1fr;
+    gap: 2px 0;
+  }
+  .aicc-account-dl dt {
+    margin-top: 8px;
+  }
+  .aicc-account-tabs__link,
+  .aicc-account-form .aicc-btn,
+  .aicc-account-form .aicc-input,
+  .aicc-account-form input[type="file"] {
+    width: 100%;
+    max-width: none;
+    justify-content: center;
+  }
+}

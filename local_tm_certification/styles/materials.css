@@ -66,7 +66,14 @@
   outline: 2px solid var(--aicc-blue, #005f7e);
   outline-offset: 2px;
 }
-.aicc-material-section {
+.aicc-shell .aicc-panel.aicc-material-section,
+.aicc-shell .aicc-panel.aicc-material-level,
+.aicc-material-section,
+.aicc-material-level {
+  flex: 0 0 auto;
+  height: auto !important;
+  max-height: none !important;
+  overflow: visible;
   margin: 0 0 20px;
 }
 .aicc-material-section__title {

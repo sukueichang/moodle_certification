@@ -138,16 +138,14 @@ function local_tm_certification_render_instructor_state(string $state, array $it
 function local_tm_certification_render_sections(array $sections): string {
     $html = '';
     foreach ($sections as $section) {
+        if (empty($section['items'])) {
+            continue;
+        }
         $html .= html_writer::start_div('aicc-panel aicc-material-section');
         if (!empty($section['name'])) {
             $html .= html_writer::tag('h2', s($section['name']), ['class' => 'aicc-material-section__title']);
         }
-        if (!empty($section['summaryhtml'])) {
-            $html .= html_writer::div($section['summaryhtml'], 'aicc-material-section__summary');
-        }
-        if (!empty($section['items'])) {
-            $html .= local_tm_certification_render_items($section['items']);
-        }
+        $html .= local_tm_certification_render_items($section['items'], true);
         $html .= html_writer::end_div();
     }
     return $html;
@@ -157,9 +155,12 @@ function local_tm_certification_render_sections(array $sections): string {
  * @param array $items
  * @return string
  */
-function local_tm_certification_render_items(array $items): string {
+function local_tm_certification_render_items(array $items, bool $plain = false): string {
     $html = html_writer::start_tag('ul', ['class' => 'aicc-material-list']);
     foreach ($items as $item) {
+        if ($plain && $item['mod'] === 'label') {
+            continue;
+        }
         $html .= html_writer::start_tag('li', ['class' => 'aicc-material-item']);
         $html .= html_writer::start_div('aicc-material-item__main');
         if ($item['mod'] !== 'label') {
@@ -173,10 +174,10 @@ function local_tm_certification_render_items(array $items): string {
             $html .= html_writer::span(s($item['name']), 'aicc-material-name');
         }
         $html .= html_writer::end_div();
-        if (!empty($item['introhtml'])) {
+        if (!$plain && !empty($item['introhtml'])) {
             $html .= html_writer::div($item['introhtml'], $item['mod'] === 'label' ? 'aicc-material-label' : 'aicc-material-item__intro');
         }
-        if (!empty($item['modified'])) {
+        if (!$plain && !empty($item['modified'])) {
             $html .= html_writer::span(
                 get_string('materials_updated', 'local_tm_certification', userdate((int)$item['modified'])),
                 'aicc-material-item__when'

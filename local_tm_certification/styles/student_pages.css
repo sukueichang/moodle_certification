@@ -7,6 +7,12 @@
   display: flex;
   flex-direction: column;
   gap: 14px;
+  align-items: stretch;
+}
+.aicc-shell .aicc-page-work > * {
+  flex: 0 0 auto;
+  height: auto;
+  max-height: none;
 }
 
 .aicc-shell .aicc-panel {

@@ -337,7 +337,7 @@ JS;
     }
 
     /**
-     * Shared user menu: native Moodle profile, avatar, password, language, logout.
+     * Shared user menu: AICC account tabs plus native sesskey logout.
      */
     public static function shell_user_menu(?\stdClass $user = null, string $menuid = 'aicc-user-menu-list'): string {
         global $USER, $OUTPUT;
@@ -364,21 +364,22 @@ JS;
             );
         }
 
+        require_once(__DIR__ . '/account_settings.php');
         $items = [
             [
-                'url' => new \moodle_url('/user/profile.php', ['id' => $userid]),
+                'url' => account_settings::url('profile'),
                 'label' => get_string('aicc_user_profile', 'local_tm_certification'),
             ],
             [
-                'url' => new \moodle_url('/user/edit.php', ['id' => $userid, 'course' => SITEID]),
+                'url' => account_settings::url('avatar'),
                 'label' => get_string('aicc_user_avatar', 'local_tm_certification'),
             ],
             [
-                'url' => new \moodle_url('/login/change_password.php'),
+                'url' => account_settings::url('password'),
                 'label' => get_string('aicc_user_password', 'local_tm_certification'),
             ],
             [
-                'url' => new \moodle_url('/user/language.php'),
+                'url' => account_settings::url('language'),
                 'label' => get_string('aicc_user_language', 'local_tm_certification'),
             ],
             [

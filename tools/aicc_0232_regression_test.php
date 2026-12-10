@@ -113,14 +113,11 @@ $dash = file_get_contents($pluginroot . DIRECTORY_SEPARATOR . 'classes' . DIRECT
 aicc_check(
     'BUG003-MENU',
     strpos($dash, 'function shell_user_menu') !== false
-        && strpos($dash, '/user/profile.php') !== false
-        && strpos($dash, '/user/edit.php') !== false
-        && strpos($dash, '/login/change_password.php') !== false
-        && strpos($dash, '/user/language.php') !== false
+        && strpos($dash, 'account_settings::url') !== false
         && strpos($dash, '/login/logout.php') !== false
         && strpos($dash, 'sesskey') !== false
         && substr_count($dash, 'shell_user_menu(') >= 3,
-    'shared user menu uses native profile/avatar/password/language/logout+sesskey'
+    'shared user menu uses AICC account tabs plus native logout+sesskey'
 );
 aicc_check(
     'BUG003-SHELL',
@@ -146,8 +143,6 @@ aicc_check(
     'ENH001-SECTIONS',
     strpos($catalog, 'function sections_for_course') !== false
         && strpos($catalog, 'get_section_name') !== false
-        && strpos($catalog, 'format_text') !== false
-        && strpos($catalog, 'format_module_intro') !== false
         && strpos($materials, 'local_tm_certification_render_sections') !== false
         && strpos($catalog, '最新資訊') === false
         && strpos($materials, '管理辦法') === false,

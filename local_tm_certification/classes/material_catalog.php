@@ -113,7 +113,7 @@ class material_catalog {
     /**
      * Native course sections in course order. Names come from Moodle, not plugin constants.
      *
-     * @return array<int,array{sectionnum:int,name:string,summaryhtml:string,items:array}>
+     * @return array<int,array{sectionnum:int,name:string,items:array}>
      */
     public static function sections_for_course(int $courseid, int $userid): array {
         if ($courseid <= 0 || $userid <= 0) {
@@ -130,15 +130,6 @@ class material_catalog {
             if (empty($section->visible)) {
                 continue;
             }
-            $summaryhtml = '';
-            if (!empty($section->summary)) {
-                $ctx = \context_course::instance($courseid);
-                $summaryhtml = format_text(
-                    $section->summary,
-                    $section->summaryformat,
-                    ['context' => $ctx, 'noclean' => false, 'overflowdiv' => true]
-                );
-            }
             $items = [];
             $cmids = [];
             if (!empty($modinfo->sections[$section->section])) {
@@ -152,26 +143,21 @@ class material_catalog {
                 if (isset($cm->available) && !$cm->available) {
                     continue;
                 }
-                if ($cm->modname === 'label') {
-                    $items[] = self::label_item($cm);
-                    continue;
-                }
                 if (!in_array($cm->modname, self::supported_modules(), true)) {
                     continue;
                 }
                 if ($cm->modname === 'url') {
-                    $items[] = self::url_item($cm);
+                    $items[] = self::url_item($cm, false);
                 } else {
-                    $items[] = self::file_item($cm);
+                    $items[] = self::file_item($cm, false);
                 }
             }
-            if ($summaryhtml === '' && empty($items)) {
+            if (empty($items)) {
                 continue;
             }
             $out[] = [
                 'sectionnum' => (int)$section->section,
                 'name' => get_section_name($course, $section),
-                'summaryhtml' => $summaryhtml,
                 'items' => $items,
             ];
         }
@@ -215,7 +201,7 @@ class material_catalog {
      * @param \cm_info $cm
      * @return array
      */
-    protected static function url_item($cm): array {
+    protected static function url_item($cm, bool $withdetail = true): array {
         global $DB;
         $external = (string)$DB->get_field('url', 'externalurl', ['id' => $cm->instance]);
         $safe = self::safe_http_url($external);
@@ -226,8 +212,8 @@ class material_catalog {
             'kind' => 'url',
             'url' => $safe,
             'files' => [],
-            'introhtml' => self::formatted_intro('url', $cm),
-            'modified' => self::cm_modified($cm),
+            'introhtml' => $withdetail ? self::formatted_intro('url', $cm) : '',
+            'modified' => $withdetail ? self::cm_modified($cm) : 0,
         ];
     }
 
@@ -252,7 +238,7 @@ class material_catalog {
      * @param \cm_info $cm
      * @return array
      */
-    protected static function file_item($cm): array {
+    protected static function file_item($cm, bool $withdetail = true): array {
         $component = $cm->modname === 'folder' ? 'mod_folder' : 'mod_resource';
         $context = \context_module::instance($cm->id);
         $fs = get_file_storage();
@@ -285,8 +271,8 @@ class material_catalog {
             'kind' => $kind,
             'url' => '',
             'files' => $files,
-            'introhtml' => self::formatted_intro((string)$cm->modname, $cm),
-            'modified' => self::cm_modified($cm),
+            'introhtml' => $withdetail ? self::formatted_intro((string)$cm->modname, $cm) : '',
+            'modified' => $withdetail ? self::cm_modified($cm) : 0,
         ];
     }
 

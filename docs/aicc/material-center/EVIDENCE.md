@@ -2,7 +2,8 @@
 
 - 純規則：`docs/aicc/material-center/evidence/policy_test.json`（35 PASS / 0 FAIL）
 - BUG-001：`docs/aicc/material-center/evidence/htmlspecialchars_array_test.json`（6 PASS / 0 FAIL）
-- 0.23.2：`docs/aicc/material-center/evidence/0232_regression.json`（14 PASS / 0 FAIL）
+- 0.23.2：`docs/aicc/material-center/evidence/0232_regression.json`
+- 0.23.3：`docs/aicc/material-center/evidence/0233_regression.json`（15 PASS / 0 FAIL）
 - P4 審查：`docs/aicc/material-center/P4_REVIEW.md`
 - PHP `php -l`：本次變更的 17 個 PHP 檔，0 失敗（執行環境是 PHP 8.3 CLI，語法維持 PHP 7.2 可用範圍）
 - `dashboard_shell.js`：`node --check` 通過
