@@ -31,6 +31,7 @@
 - **目標**：`0.24.0-AICC`。P1 文案盤點優先；P2–P4 於盤點交付後接續。未改 Core／Theme／Site A／master。
 - **P1 文案盤點**：`docs/aicc/AICC_UI_Copy_Inventory.md`（184 筆、45 頁）。原文未改，待 Owner 修訂後才套用。
 - **紀錄**：`docs/aicc/AICC_0240_PROGRESS.md`、`docs/aicc/AICC_0240_SPEC.md`。
+- **我的開課（進行中，未 commit）**：`my_courses.php` 同一頁 `tab=sessions|apply`。場次只列目前使用者的 `instructorid`。申請表單仍由 `apply.php` 呼叫 `application_manager::submit()`，未改申請資格、狀態或審核流程。未改 `dashboard_helper.php`、語系、`version.php`、`db/*`。
 
 ### 2026-12-09 — AICC Design System 動畫一致性（0.21.5-AICC）**【進行中・未結案】**
 
