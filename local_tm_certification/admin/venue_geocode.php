@@ -8,6 +8,7 @@
 define('AJAX_SCRIPT', true);
 
 require_once(__DIR__ . '/../../../config.php');
+require_once($CFG->libdir . '/filelib.php');
 require_once(__DIR__ . '/../classes/permissions_manager.php');
 
 use local_tm_certification\permissions_manager;

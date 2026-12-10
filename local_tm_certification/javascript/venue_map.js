@@ -58,11 +58,9 @@
     }
 
     function featureId(venue) {
-        var number = Number(venue.id);
-        if (isFinite(number) && String(number) === String(venue.id)) {
-            return number;
-        }
-        return String(venue.id);
+        // String ids stay clear of MapLibre's numeric cluster ids. A numeric
+        // venue id can collide with a cluster and the clustered marker disappears.
+        return 'venue-' + String(venue.id);
     }
 
     function appendLine(parent, className, value) {
@@ -564,14 +562,15 @@
             if (!state.map || !state.mapReady || !state.map.getSource('venues')) {
                 return;
             }
-            if (state.prevFeatureId !== null && String(state.prevFeatureId) !== String(state.selectedId)) {
+            var selected = state.selectedId !== null ? byId[String(state.selectedId)] : null;
+            var nextFeatureId = (selected && hasCoords(selected)) ? featureId(selected) : null;
+            if (state.prevFeatureId !== null && state.prevFeatureId !== nextFeatureId) {
                 try {
                     state.map.removeFeatureState({source: 'venues', id: state.prevFeatureId});
                 } catch (ignore) {
                     // Source may not have this id after a filter refresh.
                 }
             }
-            var selected = state.selectedId !== null ? byId[String(state.selectedId)] : null;
             if (selected && hasCoords(selected)) {
                 var id = featureId(selected);
                 try {
@@ -664,6 +663,7 @@
                 filter: ['has', 'point_count'],
                 layout: {
                     'text-field': ['get', 'point_count_abbreviated'],
+                    'text-font': ['Noto Sans Bold'],
                     'text-size': 12
                 },
                 paint: {

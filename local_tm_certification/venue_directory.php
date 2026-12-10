@@ -168,15 +168,33 @@ echo html_writer::tag('script', $json, [
 echo html_writer::end_div();
 
 echo dashboard_helper::close_shell();
-// Moodle's page already defines AMD `define`. MapLibre's UMD build would
-// register a module and never set window.maplibregl. Hide define only while
-// that file loads.
-$maplibregl = new moodle_url('/local/tm_certification/thirdparty/maplibre/maplibre-gl.js');
-$venuemap = new moodle_url('/local/tm_certification/javascript/venue_map.js');
-echo html_writer::script("var aiccMaplibreDefine = window.define;\nwindow.define = undefined;");
-echo html_writer::tag('script', '', ['src' => $maplibregl->out(false)]);
-echo html_writer::script('if (typeof aiccMaplibreDefine === "function") { window.define = aiccMaplibreDefine; }');
-echo html_writer::tag('script', '', ['src' => $venuemap->out(false)]);
+// MapLibre's UMD header treats Moodle's RequireJS `define` as AMD and then
+// never assigns window.maplibregl. Clear only define.amd while that classic
+// script is inserted, and always put the flag back before venue_map.js or
+// the page footer runs. define itself stays in place.
+$maplibreurl = (new moodle_url('/local/tm_certification/thirdparty/maplibre/maplibre-gl.js'))->out(false);
+$venueurl = (new moodle_url('/local/tm_certification/javascript/venue_map.js'))->out(false);
+$loader = '(function () {' . "\n"
+    . 'var src = ' . json_encode($maplibreurl) . ';' . "\n"
+    . 'var had = (typeof window.define === "function");' . "\n"
+    . 'var savedDefine = had ? window.define : undefined;' . "\n"
+    . 'var savedAmd;' . "\n"
+    . 'var cleared = false;' . "\n"
+    . 'var replaced = false;' . "\n"
+    . 'if (had) {' . "\n"
+    . 'savedAmd = window.define.amd;' . "\n"
+    . 'try { window.define.amd = undefined; cleared = (window.define.amd === undefined); } catch (ignore) { cleared = false; }' . "\n"
+    . 'if (!cleared) { window.define = undefined; replaced = true; }' . "\n"
+    . '}' . "\n"
+    . 'try {' . "\n"
+    . 'document.write("<script src=\\"" + String(src).replace(/"/g, "") + "\\"><\\/script>");' . "\n"
+    . '} finally {' . "\n"
+    . 'if (cleared) { window.define.amd = savedAmd; }' . "\n"
+    . 'if (replaced) { window.define = savedDefine; }' . "\n"
+    . '}' . "\n"
+    . '})();';
+echo html_writer::script($loader);
+echo html_writer::script('', $venueurl);
 echo $OUTPUT->footer();
 
 /**

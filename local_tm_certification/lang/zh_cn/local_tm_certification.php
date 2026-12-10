@@ -1452,6 +1452,7 @@ $string['venue_listed'] = '公开于考场一览';
 $string['venue_website'] = '官方网站';
 $string['venue_contact'] = '公开联络信息';
 $string['venue_geocode_button'] = '由地址带入坐标';
+$string['venue_geocode_attrib'] = '地址查询使用 OpenStreetMap Nominatim，一次只查一笔。';
 $string['venue_geocode_ok'] = '已带入坐标。保存后才会写入考场。';
 $string['venue_geocode_fail'] = '地址定位失败。请手动输入纬度与经度。';
 $string['error_venue_latitude'] = '纬度必须介于 -90 与 90。';

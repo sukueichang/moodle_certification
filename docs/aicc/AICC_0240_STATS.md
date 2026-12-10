@@ -9,7 +9,7 @@
 | 指標 | 資料表 | 狀態值 | 日期欄位 | 不計入 |
 |---|---|---|---|---|
 | 累積完成場次 `sessions` | `local_tm_cert_sessions` | `status = 0`（`STATUS_ENDED`）；`instructorid` 為該講師 | `starttime`（只用於月份，場次本身不依日期剔除） | 進行中 `status = 1`；`instructorid = 0`；其他講師 |
-| 累積檢定人次 `attempts` | `local_tm_cert_enrols`（上述場次） | `status = 1`（`ENROL_APPROVED`） | 所屬場次的 `starttime` | 待審 `0`、已移除 `2`；`quiz_attempts` 列數。重考是另一筆核准名冊。缺考仍計入人次 |
+| 累積檢定人次 `attempts` | `local_tm_cert_enrols`（上述場次） | `status = 1`（`ENROL_APPROVED`），且點名不是缺考 | 所屬場次的 `starttime` | 待審 `0`、已移除 `2`；`local_tm_cert_rollcall.status = absent`；`quiz_attempts` 列數。重考是另一筆核准名冊，缺考的重考列不計 |
 | 累積通過人次 `passed` | 同上名冊，加上分項結果 | `evaluate_overall` 的 `overall === true`，且點名不是缺考 | 所屬場次的 `starttime` | `overall === false`、`overall === null`、點名 `absent` |
 | 通過率分母 `denominator` | 同上 | `overall` 已是 `true` 或 `false`，且點名不是缺考 | 所屬場次的 `starttime` | 未評完（`null`）；`local_tm_cert_rollcall.status = absent` |
 | 檢定通過率 `rate` | 同上 | `passed / denominator` | 所屬場次的 `starttime` | 分母 0 → `null` |
@@ -31,6 +31,18 @@
 ## 限制
 
 - **沒有取消場次。** 不把已結束當成取消，也不另建狀態。
+- **缺考只認點名。** `local_tm_cert_rollcall` 對同一場次與名冊只有一列，`mark()` 會覆寫狀態。`status = absent` 才排除人次與通過率分母。沒有點名列時，無法分辨「還沒點名」和「實際應試但尚未評分」，因此仍計入人次、不計入分母。不為這個差別加欄位。點名表不存在時也無法判缺考，同樣不把未點名編成缺考。
+
+## 本機 QA 重算（moodle0240，合成資料，不是正式站統計）
+
+講師 3。修正前公式把缺考列進人次；修正後 `instructor_stats::summary()` 與獨立的 `evaluate_overall()` 計數一致。
+
+| | 場次 | 人次 | 通過 | 分母 | 通過率 | 2026-01 人次 |
+|---|---|---|---|---|---|---|
+| 修正前 | 3 | 6 | 3 | 4 | 0.75 | 4 |
+| 修正後 | 3 | 5 | 3 | 4 | 0.75 | 3 |
+
+2026-01 少掉的 1 人是點名 `absent`。同月另有 1 人已核准、尚未評完，仍算人次、不算分母。講師 4 仍是 1 場、1 人次、通過率 1。`instructorid = 0` 為 0。
 - **`gradebook_needsupdate`：** 不呼叫 `grade_get_grades()`，因此不會重新計分。筆試用已儲存的 `finalgrade`。若成績項目 `needsupdate` 且該欄是過期的非空值，統計可能與當場呼叫 `evaluate_overall()`（它會先重算）不同。`finalgrade` 為空時仍走同一套已完成作答公式。
 - **`quiz_attempt_table_missing`：** `quiz` 或 `quiz_attempts` 表不存在、而且成績冊也沒有分數時，該筆試分項視為尚未評完，不把「沒有成績」編成未通過。一般 Moodle 有這兩張表，已完成作答的換算會照常進行。
 - **`attendance_tables_missing`：** `attendance`、`attendance_sessions`、`attendance_log`、`attendance_statuses` 缺任一張時，出席分項視為尚未評完，不編成通過或未通過。

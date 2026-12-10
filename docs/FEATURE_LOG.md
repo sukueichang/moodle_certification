@@ -31,7 +31,10 @@
 - **目標**：`0.24.0-AICC`。P1 文案盤點優先；P2–P4 於盤點交付後接續。未改 Core／Theme／Site A／master。
 - **P1 文案盤點**：`docs/aicc/AICC_UI_Copy_Inventory.md`（184 筆、45 頁）。原文未改，待 Owner 修訂後才套用。
 - **紀錄**：`docs/aicc/AICC_0240_PROGRESS.md`、`docs/aicc/AICC_0240_SPEC.md`。
-- **我的開課（進行中，未 commit）**：`my_courses.php` 同一頁 `tab=sessions|apply`。場次只列目前使用者的 `instructorid`。申請表單仍由 `apply.php` 呼叫 `application_manager::submit()`，未改申請資格、狀態或審核流程。未改 `dashboard_helper.php`、語系、`version.php`、`db/*`。
+- **P5 補充文案**：已套用審查檔 12 筆修改（en／zh_tw）。UI-039、UI-040、UI-045 未重套。zh_cn 不覆寫既有審查範圍；僅新增 Nominatim 署名鍵。
+- **統計**：缺考（點名 `absent`）不再計入檢定人次，也不計入通過率分母。尚未評分的實際應試仍計入人次。未加欄位。見 `docs/aicc/AICC_0240_STATS.md`。
+- **地圖**：MapLibre 只暫時清 `define.amd`。聚合數字指定 `Noto Sans Bold`，避免缺字型把聚合圖磚標成失敗。
+- **地址定位**：`admin/venue_geocode.php` 載入 `filelib.php` 後才使用 Moodle `curl`。
 
 ### 2026-12-09 — AICC Design System 動畫一致性（0.21.5-AICC）**【進行中・未結案】**
 

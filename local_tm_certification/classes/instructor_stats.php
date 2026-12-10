@@ -3,8 +3,9 @@
  * Read-only instructor dashboard statistics.
  *
  * Counts ended sessions for one instructor and the approved enrols on those
- * sessions. Pass / fail follows assessment_manager::evaluate_overall() without
- * calling it per enrol and without writing.
+ * sessions, excluding rollcall absences from the attempt count. Pass / fail
+ * follows assessment_manager::evaluate_overall() without calling it per enrol
+ * and without writing.
  *
  * @package    local_tm_certification
  * @copyright  2026 Techman Robot
@@ -172,18 +173,20 @@ class instructor_stats {
     }
 
     /**
-     * Approved enrols always count as attempts. Absent and pending overalls
-     * stay out of passed and out of the rate denominator.
+     * Approved enrols count as attempts only when rollcall is not absent.
+     * An explicit absent mark is the only reliable no-show signal. Missing
+     * rollcall stays in the attempt count: the person may have sat and still
+     * be ungraded. Ungraded attempts stay out of the pass-rate denominator.
      *
      * @param array $bucket
      * @param bool $absent
      * @param bool|null $overall
      */
     private static function add_attempt(array &$bucket, $absent, $overall): void {
-        $bucket['attempts']++;
         if ($absent) {
             return;
         }
+        $bucket['attempts']++;
         if ($overall === true) {
             $bucket['passed']++;
             $bucket['denominator']++;

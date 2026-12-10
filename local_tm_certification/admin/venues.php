@@ -94,6 +94,10 @@ class local_tm_certification_venue_form extends moodleform {
             'id' => 'venue-geocode-status',
             'aria-live' => 'polite',
         ]));
+        $mform->addElement('static', 'geocodeattrib', '', html_writer::div(
+            get_string('venue_geocode_attrib', 'local_tm_certification'),
+            'aicc-help'
+        ));
 
         $mform->addElement('text', 'website', get_string('venue_website', 'local_tm_certification'), [
             'size' => 50,
