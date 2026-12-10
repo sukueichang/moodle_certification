@@ -1,32 +1,19 @@
 ﻿# FEATURE_LOG — 檢定外掛
 
+## 已結案（AICC 正式驗收通過）
+
+### 2026-12-10 — AICC 資料遷移完整系列（0.22.0-AICC → 0.22.1-AICC → 0.22.2-AICC）**【已結案・Tag `aicc-v0.22.2`】**
+
+- **正式版本**：`0.22.2-AICC`（`2026121002`），合併至 `aicc/main`，正式標籤 `aicc-v0.22.2`。
+- **交付包**：`dist/aicc/local_tm_certification_AICC_v0.22.2.zip`（`3,652,403` bytes，SHA-256 `d13f4174e86403861c7417781007eea27f926239a5ec0aee24163c755f7c7113`）。
+- **完整演進歷程**：
+  - **`0.22.0-AICC`（`2026120920`，`feature/aicc-migration-import` @ `0054dd2`）**：建立 Site B 遷移匯入主架構（`archive_store`、`package_validator`、`context_matcher`、`preview_engine`、`importer`、`importer_quiz_gac`、`restorer`、`admin/migration_import.php`）、三張追蹤稽核表（`mig_imp`/`mig_map`/`mig_trk`）、Group 1–5 原子交易、加密封存與安全還原。
+  - **`0.22.1-AICC`（`2026121001`，`feature/aicc-migration-0.22.1` @ `99ae30e`）**：新增 Grade Item 顯式授權略過（綁定來源站台＋Package ID，解決 `#1163` 四筆成績）、前後端衝突安全閘門、考生編號 5 類衝突細分、6 欄一致報表、Admin 已刪除帳號殘存資料安全清理（`local_tm_cert_orphan_log`、原生 `quiz_delete_attempt()` 清理 `userid 6614`/Attempt `11293` 釋放考生編號 `115475`）、帳號刪除生命週期預防（`pre_user_delete`＋`user_deleted`＋`remove_from_roster`）；於 AICC 正式站完成批次 #1 首次正式匯入。
+  - **`0.22.2-AICC`（`2026121002`，`feature/aicc-migration-0.22.2` @ `8487195`）**：獨立遷移 `attendance_sessions`（Group 2b，支援 0 學員／0 點名／歷史 `#809` 與未來 `#808`、5 元組防誤合併、1x 頂層略過統計）、建立 `source_attsessid → target_attsessid` 映射並補回批次 #1 缺失之 `local_tm_cert_sessions.attendancesessid`（不覆蓋既有關聯、異常關聯衝突阻擋）、預覽／匯入共用 15 組 `canonical_hash`（修正 `enrols` 等全實體一致化）。
+- **Owner 實機驗收結果（2026-12-10 PASS）**：`0.22.2-AICC` 安裝成功、原 ZIP（`mig_20261210_012407_d98642df`）批次 #2 補匯入成功、`#808`/`#809` 補建成功、3 筆檢定場次關聯補正成功、CLI 抽查 10/10 `LINKED OK`、預覽與實跑統計一致、前台 Attendance／點名／出席型術科分項正常、重複匯入防重通過、安全還原檢查通過（未實際還原）、批次 #1 與 #2 資料完整保留。
+- **Site A 隔離紀錄**：Site A 匯出版本 `0.12.12`（`2026120920`）獨立保存於 `feature/site-a-migration-export` 分支與 `dist/aicc/local_tm_certification_SiteA_v0.12.12.zip`（SHA-256 `e26d24e1dd847e24c76bd59388757b3e2dd501cc0bfa57869b522a01a581c71a`），與 `aicc/main` 及 `master` 完全隔離。
+
 ## 進行中
-
-### 2026-12-10 — AICC 0.22.2-AICC：Attendance 場次獨立遷移、檢定場次關聯補正與預覽／統計一致性（0.22.2-AICC）**【進行中・未結案】**
-
-- 分支 `feature/aicc-migration-0.22.2`（自 `0.22.1-AICC` `99ae30e` 切出）；不異動 DB schema、升級不自動修改正式資料。
-- 獨立遷移 `attendance_sessions`（不依賴 `attendance_log`，支援 0 學員／0 點名／歷史與未來場次，補齊 #808、#809），維持防重與獨立交易保護。
-- 建立 `source_attsessid → target_attsessid` 映射並回填／補正 `local_tm_cert_sessions.attendancesessid`（不覆蓋既有關聯，不一致列為衝突阻擋，含追蹤與安全還原）。
-- 預覽與匯入共用 `canonical_hash` 邏輯（對齊 `enrols` 等全實體），並修正 `attendance_sessions` 頂層略過統計與 1x 計數。
-- 進度詳見 `docs/migration/PROGRESS_0.22.2.md`。
-- **版本：** `0.22.2-AICC`（`2026121002`）。不合併、不建正式 Tag。
-
-### 2026-12-10 — AICC 0.22.1-AICC：遷移授權略過、匯入安全閘門、殘存資料清理與帳號刪除生命週期（0.22.1-AICC）**【進行中・未結案】**
-
-- 分支 `feature/aicc-migration-0.22.1`（自 `0.22.0-AICC` `0054dd2` 切出）；新增稽核表 `local_tm_cert_orphan_log`（savepoint `2026121001`，升級不自動清理既有帳號）。
-- 遷移工具：顯式授權略過指定 Grade Item（綁定來源站台＋Package ID）、前後端衝突安全閘門、考生編號 5 類衝突細分、6 欄一致報表（含 Authorized Skip）。
-- Admin 殘存資料管理：全量歷史保護（含 `grade_grades_history`）、原生 `quiz_delete_attempt()` 清理、獨立 `niduniq`/`pwbackup` 規則與稽核。
-- 帳號刪除生命週期：`local_tm_certification_pre_user_delete()`、`user_deleted` observer、`remove_from_roster()` `niduniq` 清理。
-- 進度詳見 `docs/migration/PROGRESS_0.22.1.md`。
-- **版本：** `0.22.1-AICC`（`2026121001`）。不合併、不建正式 Tag。
-
-### 2026-12-10 — AICC Site B 檢定資料遷移匯入、安全還原與後台 UI（0.22.0-AICC）**【進行中・未結案】**
-
-- 分支 `feature/aicc-migration-import`；依 `docs/migration/MIGRATION_CONTRACT_V1.md`（v1.0.0）對齊 Site A 匯出契約。
-- 新增資料表 `local_tm_cert_mig_imp`、`local_tm_cert_mig_map`、`local_tm_cert_mig_trk`（savepoint `2026120920`）。
-- 嚴格保護 AICC 專屬資料表／自訂欄位／設定／檔案；僅 Site Admin 可操作；含退場閘門 `MIGRATION_EXECUTION_ENABLED`。
-- 進度與 Checkpoint 詳見 `docs/migration/PROGRESS_SITE_B.md`。
-- **版本：** `0.22.0-AICC`（`2026120920`）。不合併 aicc/main、不建正式 Tag。
 
 ### 2026-12-09 — AICC Design System 動畫一致性（0.21.5-AICC）**【進行中・未結案】**
 

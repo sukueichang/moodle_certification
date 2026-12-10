@@ -1,8 +1,10 @@
-適用站台: AICC（Site B）
-說明: 0.22.2-AICC Attendance 場次獨立遷移（支援 0 學員／0 點名／歷史 #809 與未來 #808 場次）、local_tm_cert_sessions.attendancesessid 關聯映射與批次 #1 缺失關聯補正（衝突阻擋＋不覆蓋既有正確關聯）、預覽／匯入共用 canonical_hash（對齊 enrols 等全實體）及 attendance_sessions 1x 頂層略過統計修正。非正式 Release。
+適用站台: AICC（Site B）— 本版本僅適用於 AICC 檢定站，不適用於原始 Moodle 檢定站（Site A）。
+狀態: 正式驗收通過並結案（Owner 2026-12-10 AICC 正式站實機驗收 PASS）
+正式版本標籤: aicc-v0.22.2
+說明: 0.22.2-AICC 完整涵蓋 0.22.0–0.22.2 資料遷移系列（加密封存與安全還原、Grade Item #1163 授權略過與前後端衝突閘門、已刪除帳號殘存資料原生安全清理與帳號刪除生命週期預防、Attendance 場次獨立遷移與 local_tm_cert_sessions.attendancesessid 關聯補正、預覽與匯入共用 canonical_hash 及 1x 統計一致性）。
 外掛版本: 0.22.2-AICC (2026121002)
-分支: feature/aicc-migration-0.22.2（自 0.22.1-AICC 基線 99ae30e 建立）
-外掛程式 Commit: 8487195
+合併目標分支: aicc/main（來源開發分支 feature/aicc-migration-0.22.2）
+外掛程式 Commit: 8487195（與本 ZIP 內容 100% 一致，結案僅更新文件與交付清單）
 ZIP: local_tm_certification_AICC_v0.22.2.zip
 路徑: C:\Users\waylon.su\Desktop\tm_course_registration\Moodle certification plugin\dist\aicc\local_tm_certification_AICC_v0.22.2.zip
 大小: 3652403 bytes
@@ -13,6 +15,6 @@ BACKSLASH_ENTRIES: 0
 保留既有安裝包: local_tm_certification_AICC_v0.22.1.zip、local_tm_certification_AICC_v0.22.0.zip、local_tm_certification_AICC_v0.21.6.zip、local_tm_certification_AICC_v0.21.5.zip、local_tm_certification_AICC_Login-Rollback.zip、local_tm_certification_SiteA_v0.12.12.zip
 測試驗證:
 - 模擬自動化測試: 313/313 PASS（aicc_0222_regression_test.php 87/87 + aicc_migration_import_test.php 93/93 + aicc_0221_regression_test.php 133/133）
-- 靜態檢查與安全審查: php -l 95/95 PASS；PHP 7.2.24 語法 0 違規；安全與關聯保護審查通過（docs/migration/TEST_REPORT_0.22.2.md）
-- 真實 Moodle 環境 E2E: NOT RUN（待 Owner 於 AICC 站台安裝並使用原套件 mig_20261210_012407_d98642df 執行補匯入驗收）
-隔離宣告: 未修改 Site A、未修改 Moodle Core/Theme、未操作 VM、未修改線上資料庫、未還原批次 #1、未合併、未推送遠端、未建立正式 Tag。
+- 靜態檢查與安全審查: php -l 95/95 PASS；PHP 7.2.24 語法 0 違規（docs/migration/TEST_REPORT_0.22.2.md）
+- 真實 Moodle 3.10.4 正式站實機驗收: PASS（0.22.2-AICC 安裝成功；原 ZIP 批次 #2 補匯入成功；#808/#809 補建成功；3 筆檢定場次關聯補正成功；CLI 抽查 10/10 LINKED OK；預覽與實跑統計一致；前台 Attendance／點名／術科出席分項同步正常；相同 ZIP 重複匯入防重通過；安全還原檢查通過未執行還原；批次 #1 與 #2 資料均保留）
+Site A 隔離與追溯: Site A 匯出版本 0.12.12 (2026120920) 獨立保留於 feature/site-a-migration-export 分支與 local_tm_certification_SiteA_v0.12.12.zip（SHA-256: e26d24e1dd847e24c76bd59388757b3e2dd501cc0bfa57869b522a01a581c71a），與 aicc/main 及 master 完全隔離。
