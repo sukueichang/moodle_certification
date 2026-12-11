@@ -377,9 +377,14 @@ JS;
      * @param string $controls Shell element id
      */
     public static function shell_header_tools(string $controls): string {
+        $burgersvg = '<svg class="aicc-icon-morph aicc-icon-morph--burger" width="16" height="16" viewBox="0 0 18 18" aria-hidden="true" focusable="false">'
+            . '<line class="aicc-burger-top" x1="3" y1="5" x2="15" y2="5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'
+            . '<line class="aicc-burger-mid" x1="3" y1="9" x2="15" y2="9" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'
+            . '<line class="aicc-burger-bot" x1="3" y1="13" x2="15" y2="13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'
+            . '</svg>';
         $menu = \html_writer::tag(
             'button',
-            \html_writer::span(get_string('aicc_shell_open_menu', 'local_tm_certification'), 'aicc-shell__menu-label'),
+            $burgersvg . \html_writer::span(get_string('aicc_shell_open_menu', 'local_tm_certification'), 'aicc-shell__menu-label'),
             [
                 'type' => 'button',
                 'class' => 'aicc-shell__menu-btn',
@@ -455,6 +460,7 @@ JS;
         ]);
         $out .= \html_writer::span($avatar, 'aicc-user-menu__avatar');
         $out .= \html_writer::span(s($fullname), 'aicc-user-menu__name aicc-shell__user');
+        $out .= '<svg class="aicc-icon-morph aicc-icon-morph--caret" width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
         $out .= \html_writer::end_tag('button');
         $out .= \html_writer::start_tag('ul', [
             'class' => 'aicc-user-menu__list',
@@ -614,9 +620,10 @@ JS;
         $out .= \html_writer::start_div('aicc-shell__nav-foot');
         $toggleattrs = self::shell_toggle_button_attrs('aicc-shell', (bool)$collapseddefault);
         $toggleattrs['id'] = 'aicc-shell-toggle';
+        $chevronsvg = '<svg class="aicc-icon-morph aicc-icon-morph--chevron" width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M10 3.5L5.5 8 10 12.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
         $out .= \html_writer::tag(
             'button',
-            \html_writer::span(get_string('aicc_shell_collapse', 'local_tm_certification'), 'aicc-shell__toggle-label'),
+            $chevronsvg . \html_writer::span(get_string('aicc_shell_collapse', 'local_tm_certification'), 'aicc-shell__toggle-label'),
             $toggleattrs
         );
         $out .= \html_writer::end_div();
@@ -961,9 +968,10 @@ JS;
         $out .= \html_writer::start_div('aicc-shell__nav-foot');
         $toggleattrs = self::shell_toggle_button_attrs('aicc-shell-home', $collapseddefault === '1');
         $toggleattrs['id'] = 'aicc-shell-home-toggle';
+        $chevronsvg = '<svg class="aicc-icon-morph aicc-icon-morph--chevron" width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M10 3.5L5.5 8 10 12.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
         $out .= \html_writer::tag(
             'button',
-            \html_writer::span(get_string('aicc_shell_collapse', 'local_tm_certification'), 'aicc-shell__toggle-label'),
+            $chevronsvg . \html_writer::span(get_string('aicc_shell_collapse', 'local_tm_certification'), 'aicc-shell__toggle-label'),
             $toggleattrs
         );
         $out .= \html_writer::end_div();
@@ -1083,17 +1091,17 @@ JS;
 
         $out = \html_writer::start_div('tm-cert-kpis aicc-kpis');
         $out .= \html_writer::div(
-            \html_writer::div((string)count($pending), 'n')
+            \html_writer::div(self::render_stat_number((string)count($pending)), 'n')
             . \html_writer::div(get_string('dash_kpi_pending', 'local_tm_certification'), 'l'),
             'tm-cert-kpi aicc-kpi'
         );
         $out .= \html_writer::div(
-            \html_writer::div((string)count($openonly), 'n')
+            \html_writer::div(self::render_stat_number((string)count($openonly)), 'n')
             . \html_writer::div(get_string('dash_kpi_open', 'local_tm_certification'), 'l'),
             'tm-cert-kpi aicc-kpi'
         );
         $out .= \html_writer::div(
-            \html_writer::div((string)$weekcount, 'n')
+            \html_writer::div(self::render_stat_number((string)$weekcount), 'n')
             . \html_writer::div(get_string('dash_kpi_week', 'local_tm_certification'), 'l'),
             'tm-cert-kpi aicc-kpi'
         );
@@ -1200,7 +1208,7 @@ JS;
             $out .= \html_writer::start_div('aicc-panel aicc-stat-card');
             $out .= \html_writer::div(self::shell_nav_icon_svg((string)$card['icon']), 'aicc-stat-card__icon');
             $out .= \html_writer::div(get_string($card['key'], 'local_tm_certification'), 'aicc-stat-card__label');
-            $out .= \html_writer::div(s((string)$card['value']), 'aicc-stat-card__value');
+            $out .= \html_writer::div(self::render_stat_number((string)$card['value']), 'aicc-stat-card__value');
             $out .= \html_writer::end_div();
         }
         $out .= \html_writer::end_div();
@@ -1215,6 +1223,27 @@ JS;
         $out .= self::render_stat_levels($stats['levels']);
         $out .= \html_writer::end_div();
         return $out;
+    }
+
+    /**
+     * Render a non-critical Dashboard stat value with separated accessibility truth
+     * and progressive-enhancement count-up visual layer (#3).
+     *
+     * @param string $value
+     * @return string
+     */
+    private static function render_stat_number(string $value): string {
+        $safe = s($value);
+        if (!preg_match('/^[0-9,]+(?:\.[0-9]+)?%?$/', $value)) {
+            return $safe;
+        }
+        $sr = \html_writer::span($safe, 'accesshide aicc-countup-sr');
+        $vis = \html_writer::span($safe, 'aicc-countup-vis', [
+            'aria-hidden' => 'true',
+            'data-aicc-countup' => '1',
+            'data-target' => $value,
+        ]);
+        return $sr . $vis;
     }
 
     /**

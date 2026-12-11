@@ -103,6 +103,8 @@
   border-radius: var(--aicc-radius, 10px);
   background: #fff;
   padding: 12px;
+  transition: border-color var(--aicc-motion, 280ms) var(--aicc-ease, ease),
+    box-shadow var(--aicc-motion, 280ms) var(--aicc-ease, ease);
 }
 
 .aicc-venue-card.is-selected {

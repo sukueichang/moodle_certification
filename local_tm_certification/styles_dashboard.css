@@ -453,6 +453,72 @@ body.aicc-dash-page .aicc-shell,
   pointer-events: none;
 }
 
+/* Press feedback: darken immediately, release with --aicc-motion. No transform. */
+.aicc-shell .aicc-btn:active:not(.is-disabled):not(.disabled):not([aria-disabled="true"]):not(:disabled),
+.aicc-login .aicc-btn:active:not(.is-disabled):not(.disabled):not([aria-disabled="true"]):not(:disabled),
+.aicc-shell .btn-primary:active:not(.disabled):not([disabled]):not([aria-disabled="true"]),
+.aicc-shell .btn-secondary:active:not(.disabled):not([disabled]):not([aria-disabled="true"]),
+.aicc-shell .tm-cert-btn-accent:active:not(.disabled),
+.aicc-shell .tm-cert-btn-warn:active:not(.disabled) {
+  transition: background 0s linear,
+    border-color var(--aicc-motion, 280ms) var(--aicc-ease, ease),
+    color var(--aicc-motion, 280ms) var(--aicc-ease, ease),
+    transform var(--aicc-motion, 280ms) var(--aicc-ease, ease),
+    box-shadow var(--aicc-motion, 280ms) var(--aicc-ease, ease);
+}
+
+.aicc-shell .aicc-btn--primary:active:not(.is-disabled):not(.disabled):not([aria-disabled="true"]),
+.aicc-login .aicc-btn--primary:active:not(.is-disabled):not(.disabled):not([aria-disabled="true"]),
+.aicc-shell .btn-primary:active:not(.disabled):not([disabled]):not([aria-disabled="true"]),
+.aicc-shell .mform input[type="submit"].btn-primary:active:not([disabled]),
+.aicc-shell .mform .btn-primary:active:not([disabled]):not(.disabled) {
+  background: linear-gradient(180deg, var(--aicc-blue), var(--aicc-blue-deep)) !important;
+  border-color: var(--aicc-blue-deep) !important;
+  color: #fff !important;
+}
+
+.aicc-shell .aicc-btn--accent:active:not(.is-disabled):not(.disabled):not([aria-disabled="true"]),
+.aicc-login .aicc-btn--accent:active:not(.is-disabled):not(.disabled):not([aria-disabled="true"]),
+.aicc-shell .tm-cert-btn-accent:active:not(.disabled) {
+  background: linear-gradient(180deg, var(--aicc-green), var(--aicc-green-deep)) !important;
+  border-color: var(--aicc-green-deep) !important;
+  color: #fff !important;
+}
+
+.aicc-shell .aicc-btn--ghost:active:not(.is-disabled):not(.disabled):not([aria-disabled="true"]),
+.aicc-login .aicc-btn--ghost:active:not(.is-disabled):not(.disabled):not([aria-disabled="true"]),
+.aicc-shell .btn-secondary:active:not(.disabled):not([disabled]) {
+  background: #d5e4eb !important;
+  border-color: var(--aicc-blue) !important;
+  color: var(--aicc-blue-deep) !important;
+}
+
+.aicc-shell .aicc-btn--warn:active:not(.is-disabled):not(.disabled):not([aria-disabled="true"]),
+.aicc-login .aicc-btn--warn:active:not(.is-disabled):not(.disabled):not([aria-disabled="true"]),
+.aicc-shell .tm-cert-btn-warn:active:not(.disabled) {
+  background: #f0ddb8 !important;
+  border-color: #c4923d !important;
+  color: #7a4200 !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .aicc-shell .aicc-btn:active:not(.is-disabled):not(.disabled):not([aria-disabled="true"]):not(:disabled),
+  .aicc-login .aicc-btn:active:not(.is-disabled):not(.disabled):not([aria-disabled="true"]):not(:disabled),
+  .aicc-shell .btn-primary:active:not(.disabled):not([disabled]):not([aria-disabled="true"]),
+  .aicc-shell .btn-secondary:active:not(.disabled):not([disabled]):not([aria-disabled="true"]) {
+    transform: translateY(0) scale(0.98);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aicc-shell .aicc-btn:active,
+  .aicc-login .aicc-btn:active,
+  .aicc-shell .btn-primary:active,
+  .aicc-shell .btn-secondary:active {
+    transform: none !important;
+  }
+}
+
 /* ——— KPI ——— */
 .aicc-shell .aicc-kpis,
 .aicc-shell .tm-cert-kpis,
@@ -662,6 +728,24 @@ body.aicc-dash-page .aicc-shell,
   border-radius: 0 10px 10px 0;
 }
 
+/* Row tracking only. No size change. Status rows keep their own colors. */
+.aicc-shell table.aicc-table > tbody > tr > td,
+.aicc-shell table.tm-cert-data > tbody > tr > td {
+  transition: background-color var(--aicc-motion, 280ms) var(--aicc-ease, ease);
+}
+
+.aicc-shell table.aicc-table > tbody > tr:not(.tm-cert-row-ok):not(.tm-cert-row-miss):not(.tm-cert-row-blocked):focus-within:has(:focus-visible) > td,
+.aicc-shell table.tm-cert-data > tbody > tr:not(.tm-cert-row-ok):not(.tm-cert-row-miss):not(.tm-cert-row-blocked):focus-within:has(:focus-visible) > td {
+  background-color: #e7f2f6 !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .aicc-shell table.aicc-table > tbody > tr:not(.tm-cert-row-ok):not(.tm-cert-row-miss):not(.tm-cert-row-blocked):hover > td,
+  .aicc-shell table.tm-cert-data > tbody > tr:not(.tm-cert-row-ok):not(.tm-cert-row-miss):not(.tm-cert-row-blocked):hover > td {
+    background-color: #e7f2f6 !important;
+  }
+}
+
 /* ——— Empty state ——— */
 .aicc-empty,
 .aicc-shell .tm-cert-empty,
@@ -745,7 +829,7 @@ body.aicc-dash-page .aicc-shell,
 }
 
 .aicc-user-menu__list {
-  display: none;
+  display: block;
   position: absolute;
   right: 0;
   top: calc(100% + 6px);
@@ -758,10 +842,23 @@ body.aicc-dash-page .aicc-shell,
   border: 1px solid #1e3f4c;
   border-radius: 10px;
   box-shadow: 0 12px 28px rgba(8, 24, 32, 0.35);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(-4px);
+  transition: opacity var(--aicc-motion, 280ms) var(--aicc-ease, ease),
+    transform var(--aicc-motion, 280ms) var(--aicc-ease, ease),
+    visibility 0s linear var(--aicc-motion, 280ms);
 }
 
 .aicc-user-menu.is-open .aicc-user-menu__list {
-  display: block;
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateY(0);
+  transition: opacity var(--aicc-motion, 280ms) var(--aicc-ease, ease),
+    transform var(--aicc-motion, 280ms) var(--aicc-ease, ease),
+    visibility 0s linear 0s;
 }
 
 .aicc-user-menu__link {
@@ -1181,5 +1278,136 @@ body.aicc-plugin-page .aicc-shell .aicc-stat-panel > .aicc-panel__title {
 @media (prefers-reduced-motion: reduce) {
   .aicc-stat-bar__fill {
     transition: none;
+    animation: none !important;
+  }
+}
+
+/* ——— 0.25.0 UX micro-interactions (#2, #6, #7, #23) ——— */
+
+/* #23 Stat bar scaleX entrance (zero reflow, gated on .aicc-motion-play) */
+@keyframes aicc-bar-grow {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.aicc-shell.aicc-motion-play .aicc-stat-bar__fill {
+  transform-origin: left center;
+  animation: aicc-bar-grow var(--aicc-motion, 280ms) var(--aicc-ease, cubic-bezier(0.22, 1, 0.36, 1)) both;
+}
+
+.aicc-shell.aicc-motion-play .aicc-stat-bar:nth-child(2) .aicc-stat-bar__fill { animation-delay: 30ms; }
+.aicc-shell.aicc-motion-play .aicc-stat-bar:nth-child(3) .aicc-stat-bar__fill { animation-delay: 60ms; }
+.aicc-shell.aicc-motion-play .aicc-stat-bar:nth-child(4) .aicc-stat-bar__fill { animation-delay: 90ms; }
+.aicc-shell.aicc-motion-play .aicc-stat-bar:nth-child(5) .aicc-stat-bar__fill { animation-delay: 120ms; }
+.aicc-shell.aicc-motion-play .aicc-stat-bar:nth-child(6) .aicc-stat-bar__fill { animation-delay: 150ms; }
+
+/* #7 Icon morphing (chevron / hamburger inline SVG transform) */
+.aicc-icon-morph {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: transform var(--aicc-motion, 280ms) var(--aicc-ease, ease);
+}
+
+.aicc-shell.is-collapsed .aicc-shell__toggle .aicc-icon-morph--chevron,
+.aicc-user-menu.is-open .aicc-user-menu__btn .aicc-icon-morph--caret {
+  transform: rotate(180deg);
+}
+
+.aicc-icon-morph--burger line {
+  transform-origin: 9px 9px;
+  transition: transform var(--aicc-motion, 280ms) var(--aicc-ease, ease),
+    opacity var(--aicc-motion, 280ms) var(--aicc-ease, ease);
+}
+
+.aicc-shell.is-nav-open .aicc-icon-morph--burger .aicc-burger-top {
+  transform: translateY(4px) rotate(45deg);
+}
+
+.aicc-shell.is-nav-open .aicc-icon-morph--burger .aicc-burger-mid {
+  opacity: 0;
+}
+
+.aicc-shell.is-nav-open .aicc-icon-morph--burger .aicc-burger-bot {
+  transform: translateY(-4px) rotate(-45deg);
+}
+
+/* #6 Static card sheen on fine-pointer hover (no pointermove, excluded from map) */
+@media (hover: hover) and (pointer: fine) {
+  .aicc-shell .aicc-kpi,
+  .aicc-shell .aicc-stat-card,
+  .aicc-shell .aicc-cert-gallery__card {
+    position: relative;
+    overflow: hidden;
+  }
+
+  .aicc-shell .aicc-kpi::after,
+  .aicc-shell .aicc-stat-card::after,
+  .aicc-shell .aicc-cert-gallery__card::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0;
+    background: radial-gradient(
+      140% 90% at 50% 0%,
+      rgba(10, 122, 156, 0.1) 0%,
+      rgba(116, 180, 42, 0.04) 45%,
+      transparent 75%
+    );
+    transition: opacity var(--aicc-motion, 280ms) var(--aicc-ease, ease);
+  }
+
+  .aicc-shell .aicc-kpi:hover::after,
+  .aicc-shell .aicc-stat-card:hover::after,
+  .aicc-shell .aicc-cert-gallery__card:hover::after {
+    opacity: 1;
+  }
+}
+
+/* #2 Appearance admin in-page sliding tab indicator */
+.aicc-appearance-tabs {
+  position: relative;
+}
+
+.aicc-appearance-tab-indicator {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 3px;
+  border-radius: 99px;
+  background: var(--aicc-blue, #005f7e);
+  pointer-events: none;
+  opacity: 0;
+  transition: transform var(--aicc-motion, 280ms) var(--aicc-ease, cubic-bezier(0.22, 1, 0.36, 1)),
+    width var(--aicc-motion, 280ms) var(--aicc-ease, cubic-bezier(0.22, 1, 0.36, 1)),
+    opacity 150ms ease;
+}
+
+.aicc-appearance-tab-indicator.is-ready {
+  opacity: 1;
+}
+
+/* #3 Keep screen-reader truth non-selectable so copy returns single visual truth */
+.aicc-countup-sr {
+  user-select: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aicc-icon-morph,
+  .aicc-icon-morph--burger line,
+  .aicc-appearance-tab-indicator {
+    transition: none !important;
+  }
+
+  .aicc-shell .aicc-kpi::after,
+  .aicc-shell .aicc-stat-card::after,
+  .aicc-shell .aicc-cert-gallery__card::after {
+    display: none !important;
   }
 }

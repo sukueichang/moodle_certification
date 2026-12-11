@@ -181,5 +181,81 @@
         return api;
     }
 
+    function initCountUp() {
+        if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            return;
+        }
+        var nodes = document.querySelectorAll('.aicc-shell.aicc-motion-play [data-aicc-countup="1"]');
+        if (!nodes.length || typeof window.requestAnimationFrame !== 'function') {
+            return;
+        }
+        var activeFrames = [];
+        function cancelAll() {
+            for (var c = 0; c < activeFrames.length; c++) {
+                window.cancelAnimationFrame(activeFrames[c]);
+            }
+            activeFrames = [];
+        }
+        window.addEventListener('pagehide', cancelAll);
+
+        for (var i = 0; i < nodes.length; i++) {
+            (function (el) {
+                if (el.getAttribute('data-aicc-counted') === '1') {
+                    return;
+                }
+                var raw = (el.getAttribute('data-target') || el.textContent || '').trim();
+                var m = /^([0-9,]+(?:\.[0-9]+)?)(%?)$/.exec(raw);
+                if (!m) {
+                    return;
+                }
+                var numStr = m[1];
+                var suffix = m[2] || '';
+                var hasCommas = numStr.indexOf(',') !== -1;
+                var dotIdx = numStr.indexOf('.');
+                var decimals = dotIdx !== -1 ? (numStr.length - dotIdx - 1) : 0;
+                var target = parseFloat(numStr.replace(/,/g, ''));
+                if (!isFinite(target) || target <= 0) {
+                    return;
+                }
+                el.setAttribute('data-aicc-counted', '1');
+                var duration = 400;
+                var startTime = null;
+
+                function formatVal(val) {
+                    var fixed = val.toFixed(decimals);
+                    if (!hasCommas) {
+                        return fixed + suffix;
+                    }
+                    var parts = fixed.split('.');
+                    parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+                    return parts.join('.') + suffix;
+                }
+
+                function tick(ts) {
+                    if (startTime === null) {
+                        startTime = ts;
+                    }
+                    var progress = Math.min((ts - startTime) / duration, 1);
+                    var eased = 1 - Math.pow(1 - progress, 3);
+                    if (progress >= 1) {
+                        el.textContent = raw;
+                        return;
+                    }
+                    el.textContent = formatVal(target * eased);
+                    var fid = window.requestAnimationFrame(tick);
+                    activeFrames.push(fid);
+                }
+
+                var firstId = window.requestAnimationFrame(tick);
+                activeFrames.push(firstId);
+            })(nodes[i]);
+        }
+    }
+
     install();
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initCountUp);
+    } else {
+        initCountUp();
+    }
 })();

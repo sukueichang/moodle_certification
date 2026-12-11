@@ -421,6 +421,42 @@
 
 .aicc-nid-modal[hidden] {
   display: none !important;
+  animation: none !important;
+}
+
+@keyframes aicc-nid-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes aicc-nid-panel-in {
+  from {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+#aicc-nid-modal:not([hidden]) {
+  animation: aicc-nid-fade var(--aicc-motion, 280ms) var(--aicc-ease, ease) both;
+}
+
+#aicc-nid-modal:not([hidden]) .aicc-nid-modal__panel {
+  animation: aicc-nid-panel-in var(--aicc-motion, 280ms) var(--aicc-ease, ease) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #aicc-nid-modal,
+  #aicc-nid-modal .aicc-nid-modal__panel {
+    animation: none !important;
+  }
 }
 
 .aicc-nid-modal__panel {
