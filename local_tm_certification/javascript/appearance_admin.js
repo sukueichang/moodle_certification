@@ -582,6 +582,35 @@
     function initTabs() {
         var tabs = document.querySelectorAll('.aicc-appearance-tab');
         var panels = document.querySelectorAll('.aicc-appearance-tabpanel');
+        var tablist = tabs.length ? tabs[0].parentNode : null;
+        var indicator = null;
+        var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (tablist && !reduced) {
+            indicator = document.createElement('span');
+            indicator.className = 'aicc-appearance-tab-indicator';
+            indicator.setAttribute('aria-hidden', 'true');
+            tablist.appendChild(indicator);
+        }
+
+        function syncIndicator() {
+            if (!indicator || !tablist) {
+                return;
+            }
+            var active = tablist.querySelector('.aicc-appearance-tab.is-active');
+            if (!active) {
+                indicator.classList.remove('is-ready');
+                return;
+            }
+            indicator.style.width = active.offsetWidth + 'px';
+            indicator.style.transform = 'translate3d(' + active.offsetLeft + 'px, ' + (active.offsetTop + active.offsetHeight - 3) + 'px, 0)';
+            indicator.classList.add('is-ready');
+        }
+
+        syncIndicator();
+        if (indicator) {
+            window.addEventListener('resize', syncIndicator);
+        }
+
         for (var i = 0; i < tabs.length; i++) {
             tabs[i].addEventListener('click', function (ev) {
                 var key = ev.currentTarget.getAttribute('data-tab');
@@ -593,6 +622,7 @@
                 for (var p = 0; p < panels.length; p++) {
                     panels[p].classList.toggle('is-active', panels[p].getAttribute('data-tabpanel') === key);
                 }
+                syncIndicator();
                 setPreviewMode(key === 'login' ? 'login' : 'dash');
                 if (key === 'login') {
                     applyLoginPreview();

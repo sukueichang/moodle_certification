@@ -1,0 +1,98 @@
+[
+  {
+    "id": "A3-admin",
+    "name": "Admin KPI Number Counter truth & aria separation",
+    "pass": true,
+    "detail": "early=[\"3\",\"3\",\"51\"] final=[\"4\",\"4\",\"76\"] sr=[\"4\",\"4\",\"76\"]"
+  },
+  {
+    "id": "A6",
+    "name": "Dashboard Card Static Sheen on hover",
+    "pass": true,
+    "detail": "before=0 after={\"opacity\":\"1\",\"pe\":\"none\",\"bg\":\"radial-gradient(140% 90% at 50% 0%, rgba(10, 122, 156, 0.1) 0%, rgba(116, 180, 42, 0.04) 45%, rgba(0, 0, 0, 0) 75%)\"}"
+  },
+  {
+    "id": "A1-A14",
+    "name": "Button press scale(0.98) on fine pointer + darken + click navigation preserved",
+    "pass": true,
+    "detail": "activeTransform=matrix(0.981473, 0, 0, 0.981473, 0, -0.0187232)"
+  },
+  {
+    "id": "A7-sidebar",
+    "name": "Sidebar toggle SVG chevron morphing + aria-expanded",
+    "pass": true,
+    "detail": "transform=matrix(-1, 0, 0, -1, 0, 0) aria-expanded=false"
+  },
+  {
+    "id": "A16-A7",
+    "name": "User menu dropdown fade + caret morph + outside click close",
+    "pass": true,
+    "detail": "closed={\"opacity\":\"0\",\"visibility\":\"hidden\",\"pe\":\"none\"} open={\"opacity\":\"1\",\"visibility\":\"visible\",\"pe\":\"auto\"} caret=matrix(-1, 0, 0, -1, 0, 0)"
+  },
+  {
+    "id": "A18",
+    "name": "Table row hover background transition without height change",
+    "pass": true,
+    "detail": "heightBefore=89 heightAfter=89 bg=rgb(231, 242, 246)"
+  },
+  {
+    "id": "A15",
+    "name": "National ID modal fade + panel scale + focus + Esc close",
+    "pass": true,
+    "detail": "{\"hidden\":false,\"modalAnim\":\"aicc-nid-fade\",\"panelAnim\":\"aicc-nid-panel-in\",\"focusedId\":\"yui_3_17_2_1_1796971049714_20\"} closedHidden=true"
+  },
+  {
+    "id": "A2",
+    "name": "Appearance in-page sliding tab indicator",
+    "pass": true,
+    "detail": "tab1={\"ready\":true,\"width\":\"52px\",\"transform\":\"translate3d(0px, 33px, 0px)\"} tab2={\"width\":\"65px\",\"transform\":\"translate3d(58px, 33px, 0px)\"}"
+  },
+  {
+    "id": "A19",
+    "name": "Venue card border/shadow transition + map intact",
+    "pass": true,
+    "detail": "transitionProperty=border-color, box-shadow isSelected=true"
+  },
+  {
+    "id": "REG-mycourses",
+    "name": "My Courses full-page tabs intact",
+    "pass": true,
+    "detail": "tabs=2"
+  },
+  {
+    "id": "REG-quiz",
+    "name": "Native Moodle quiz page unaffected by .aicc-shell rules",
+    "pass": true,
+    "detail": "title=AICC-QA-BASIC: AICC QA Written Exam"
+  },
+  {
+    "id": "A23",
+    "name": "Instructor Dashboard stat bar scaleX animation",
+    "pass": true,
+    "detail": "{\"count\":3,\"animName\":\"aicc-bar-grow\",\"origin\":\"0px 4px\",\"inlineWidth\":\"50%\"} cards=[\"33\",\"44\",\"33\",\"75.0%75.0%\"]"
+  },
+  {
+    "id": "REG-examinee",
+    "name": "Examinee Dashboard renders cleanly",
+    "pass": true,
+    "detail": "shell=true"
+  },
+  {
+    "id": "A7-mobile",
+    "name": "Mobile 390px burger SVG morph on drawer open",
+    "pass": true,
+    "detail": "midLineOpacity=0"
+  },
+  {
+    "id": "VP-matrix",
+    "name": "6-viewport layout overflow check on /my/",
+    "pass": true,
+    "detail": "1440x900:OK, 1280x720:OK, 768x1024:OK, 390x844:OK, 320x568:OK, 844x390:OK"
+  },
+  {
+    "id": "RM-all",
+    "name": "prefers-reduced-motion disables animations & sheen while keeping truth",
+    "pass": true,
+    "detail": "{\"motionToken\":\"0ms\",\"barAnim\":\"none\",\"sheenDisplay\":\"none\"}"
+  }
+]

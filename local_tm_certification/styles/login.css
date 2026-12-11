@@ -380,6 +380,13 @@ body.aicc-login-page {
   outline-offset: 2px;
 }
 
+.aicc-login__links .aicc-btn:active:not(:disabled):not(.is-disabled):not([aria-disabled="true"]) {
+  background: #d5e4eb !important;
+  border-color: var(--aicc-blue, #005f7e) !important;
+  color: var(--aicc-blue-deep, #003d52) !important;
+  transition: background 0s linear, border-color 0s linear, color 0s linear;
+}
+
 .aicc-login__links .aicc-btn:disabled,
 .aicc-login__links .aicc-btn[disabled] {
   opacity: 0.55;

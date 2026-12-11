@@ -2,6 +2,17 @@
 
 ## 已結案（AICC 正式驗收通過）
 
+### 2026-12-11 — AICC UX 微互動優化（0.25.0-AICC，方案 B 10 項）**【已結案・Tag `aicc-v0.25.0`】**
+
+- **正式版本**：`0.25.0-AICC`（`2026121113`）。僅合併至 `aicc/main`。Annotated Tag `aicc-v0.25.0` 指向已驗收產品程式（`982718c` 之 `local_tm_certification/` 100% 一致，結案僅補文件、未改動任何產品程式）。
+- **安裝包**：`dist/aicc/local_tm_certification_0.25.0-AICC.zip`（`3,969,861` bytes，173 筆檔案、0 筆反斜線，SHA-256 `E34DF291DCE56E7FB0EEE664D94B4CAA445DD2F4F68B71B58803ADC5DAB31696`）。結案不重包。
+- **Owner Site B 實機驗收（2026-12-11）**：**10/10 PASS**（#1＋#14 按鈕按壓回饋、#2 分頁指示器滑動、#3 Dashboard 數字滾動、#6 卡片微光懸停、#7 圖示形變、#15 身分證 Modal 淡入、#16 Dropdown 淡入、#18 表格資料列背景過渡、#19 考場卡片選取過渡、#23 統計條進場動畫）。
+- **已知限制保留紀錄**：
+  1. `#aicc-nid-modal` 開啟時 `nid_roster.js` 初始焦點順序（`input.focus()` 早於 `removeAttribute('hidden')`）為 `0.24.4-AICC` 既有基線問題，本次依規格未修改。
+  2. 本機自動化與獨立審查以 Chromium（MSEdge）為主；真實 iOS Safari、Android Chrome 及其他瀏覽器矩陣未完整覆蓋，不誤報為全瀏覽器通過。
+  3. 效能未提供完整量化前後基準對照。
+- **隔離**：未改 Core／Theme／MapLibre；未合併 `master` 或 Site A（`site-a-v0.12.12` @ `149a453`）。發布紀錄：`docs/aicc/RELEASE_0.25.0.md`。
+
 ### 2026-12-11 — AICC 考場地圖、講師 Dashboard、我的開課（0.24.0-AICC → 0.24.4-AICC）**【已結案・Tag `aicc-v0.24.4`】**
 
 - **正式版本**：`0.24.4-AICC`（`2026121112`）。只合併 `aicc/main`。Annotated Tag `aicc-v0.24.4` 指向已驗收程式 `35b6df7fd96b41c1f2194f25ea18c2fe1253a0b3`。
