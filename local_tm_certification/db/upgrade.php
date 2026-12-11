@@ -719,5 +719,11 @@ function xmldb_local_tm_certification_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026121021, 'local', 'tm_certification');
     }
 
+    if ($oldversion < 2026121109) {
+        // Attempt count includes a completed result when rollcall is missing.
+        // Explicit absent still excludes the enrol. No schema change.
+        upgrade_plugin_savepoint(true, 2026121109, 'local', 'tm_certification');
+    }
+
     return true;
 }

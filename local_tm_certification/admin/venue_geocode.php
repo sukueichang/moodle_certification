@@ -5,13 +5,14 @@
  * @package    local_tm_certification
  */
 
+use local_tm_certification\permissions_manager;
+
+if (!defined('LOCAL_TM_CERT_GEOCODE_LIBRARY')) {
 define('AJAX_SCRIPT', true);
 
 require_once(__DIR__ . '/../../../config.php');
 require_once($CFG->libdir . '/filelib.php');
 require_once(__DIR__ . '/../classes/permissions_manager.php');
-
-use local_tm_certification\permissions_manager;
 
 require_login();
 $PAGE->set_context(context_system::instance());
@@ -84,6 +85,7 @@ echo json_encode([
     'longitude' => round($lngf, 6),
 ]);
 exit;
+}
 
 /**
  * Same-address cache plus a site-wide pause so outbound Nominatim stays
@@ -149,6 +151,10 @@ function local_tm_certification_geocode_lookup($url) {
  * @return array|null
  */
 function local_tm_certification_geocode_fetch($url) {
+    if (isset($GLOBALS['local_tm_cert_geocode_fetcher'])
+            && is_callable($GLOBALS['local_tm_cert_geocode_fetcher'])) {
+        return call_user_func($GLOBALS['local_tm_cert_geocode_fetcher'], $url);
+    }
     if (!function_exists('curl_init')) {
         return null;
     }
@@ -177,7 +183,7 @@ function local_tm_certification_geocode_fetch($url) {
             'CURLOPT_CONNECTTIMEOUT' => $timeout,
             'CURLOPT_FOLLOWLOCATION' => false,
             'CURLOPT_MAXREDIRS' => 0,
-            'CURLOPT_USERAGENT' => 'AICC-local_tm_certification/0.24.1 (admin geocode)',
+            'CURLOPT_USERAGENT' => 'AICC-local_tm_certification/0.24.2 (admin geocode)',
         ]);
         $info = $curl->get_info();
         if (!is_array($info)) {
