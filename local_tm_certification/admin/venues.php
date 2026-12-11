@@ -74,6 +74,19 @@ class local_tm_certification_venue_form extends moodleform {
         ]);
         $mform->setType('address', PARAM_TEXT);
 
+        $mform->addElement('text', 'mapurl', get_string('venue_mapurl_label', 'local_tm_certification'), [
+            'size' => 60,
+            'maxlength' => 2000,
+        ]);
+        $mform->setType('mapurl', PARAM_RAW_TRIMMED);
+        $mform->addElement('button', 'mapurlapply', get_string('venue_mapurl_button', 'local_tm_certification'), [
+            'type' => 'button',
+        ]);
+        $mform->addElement('static', 'mapurlhint', '', html_writer::div(
+            get_string('venue_mapurl_hint', 'local_tm_certification'),
+            'aicc-help'
+        ));
+
         $mform->addElement('text', 'latitude', get_string('venue_latitude', 'local_tm_certification'), [
             'size' => 16,
             'maxlength' => 20,
@@ -290,6 +303,97 @@ $geocodescript = <<<'JS'
 JS;
 $geocodescript = str_replace('__CFG__', $geocodecfg, $geocodescript);
 echo html_writer::script($geocodescript);
+$mapurl = (new moodle_url('/local/tm_certification/admin/venue_mapurl.php'))->out(false);
+$mapurlcfg = json_encode([
+    'url' => $mapurl,
+    'sesskey' => sesskey(),
+    'place' => get_string('venue_mapurl_ok', 'local_tm_certification'),
+    'center' => get_string('venue_mapurl_center', 'local_tm_certification'),
+    'fail' => get_string('venue_mapurl_fail', 'local_tm_certification'),
+    'offline' => get_string('venue_mapurl_offline', 'local_tm_certification'),
+    'rejected' => get_string('venue_mapurl_rejected', 'local_tm_certification'),
+], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
+if ($mapurlcfg === false) {
+    $mapurlcfg = '{}';
+}
+$mapurlscript = <<<'JS'
+(function() {
+  var cfg = __MAPCFG__;
+  var btn = document.querySelector('button[name="mapurlapply"]');
+  var input = document.getElementById('id_mapurl');
+  var latEl = document.getElementById('id_latitude');
+  var lngEl = document.getElementById('id_longitude');
+  var status = document.getElementById('venue-geocode-status');
+  if (!btn || !input || !latEl || !lngEl || !cfg || !cfg.url) {
+    return;
+  }
+  if (btn.getAttribute('data-mapurl-bound') === '1') {
+    return;
+  }
+  btn.setAttribute('data-mapurl-bound', '1');
+  btn.type = 'button';
+  btn.addEventListener('click', function(ev) {
+    if (ev && ev.preventDefault) {
+      ev.preventDefault();
+    }
+    var link = (input.value || '').trim();
+    if (!link) {
+      if (status) {
+        status.textContent = cfg.fail;
+      }
+      return;
+    }
+    btn.disabled = true;
+    var body = 'sesskey=' + encodeURIComponent(cfg.sesskey) + '&url=' + encodeURIComponent(link);
+    var xhr = new XMLHttpRequest();
+    xhr.open('POST', cfg.url, true);
+    xhr.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded; charset=UTF-8');
+    xhr.onload = function() {
+      btn.disabled = false;
+      var data = null;
+      try {
+        data = JSON.parse(xhr.responseText);
+      } catch (e) {
+        data = null;
+      }
+      if (!data || data.ok !== true || typeof data.latitude !== 'number' || typeof data.longitude !== 'number') {
+        var reason = data && data.reason ? data.reason : 'nocoords';
+        if (status) {
+          if (reason === 'offline') {
+            status.textContent = cfg.offline;
+          } else if (reason === 'rejected') {
+            status.textContent = cfg.rejected;
+          } else {
+            status.textContent = cfg.fail;
+          }
+        }
+        return;
+      }
+      latEl.value = String(data.latitude);
+      lngEl.value = String(data.longitude);
+      if (status) {
+        status.textContent = data.precision === 'center' ? cfg.center : cfg.place;
+      }
+      try {
+        window.dispatchEvent(new CustomEvent('aicc-venue-geocoded', {
+          detail: {latitude: data.latitude, longitude: data.longitude}
+        }));
+      } catch (ignore) {
+        latEl.dispatchEvent(new Event('change'));
+      }
+    };
+    xhr.onerror = function() {
+      btn.disabled = false;
+      if (status) {
+        status.textContent = cfg.offline;
+      }
+    };
+    xhr.send(body);
+  });
+})();
+JS;
+$mapurlscript = str_replace('__MAPCFG__', $mapurlcfg, $mapurlscript);
+echo html_writer::script($mapurlscript);
 $maplibreurl = (new moodle_url('/local/tm_certification/thirdparty/maplibre/maplibre-gl.js'))->out(false);
 $adminmapurl = (new moodle_url('/local/tm_certification/javascript/venue_admin_map.js'))->out(false);
 $loader = '(function () {' . "\n"

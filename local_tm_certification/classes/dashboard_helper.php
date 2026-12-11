@@ -1050,8 +1050,7 @@ JS;
                 ['class' => 'aicc-btn aicc-btn--ghost']
             );
         }
-        if (permissions_manager::user_can_batch_download_certs()
-                && ($view === 'manage' || $view === 'instruct')) {
+        if ($view === 'manage' && permissions_manager::user_can_batch_download_certs()) {
             $actions .= \html_writer::link(
                 new \moodle_url('/local/tm_certification/admin/cert_batch_site.php'),
                 get_string('dash_action_cert_batch', 'local_tm_certification'),
@@ -1191,16 +1190,17 @@ JS;
         require_once(__DIR__ . '/instructor_stats.php');
         $stats = \local_tm_certification\instructor_stats::summary($userid);
         $cards = [
-            'dash_stat_sessions' => (int)$stats['sessions'],
-            'dash_stat_attempts' => (int)$stats['attempts'],
-            'dash_stat_passed' => (int)$stats['passed'],
-            'dash_stat_rate' => self::format_stat_rate($stats['rate']),
+            ['key' => 'dash_stat_sessions', 'icon' => 'sessions', 'value' => (int)$stats['sessions']],
+            ['key' => 'dash_stat_attempts', 'icon' => 'materials', 'value' => (int)$stats['attempts']],
+            ['key' => 'dash_stat_passed', 'icon' => 'cert', 'value' => (int)$stats['passed']],
+            ['key' => 'dash_stat_rate', 'icon' => 'assess', 'value' => self::format_stat_rate($stats['rate'])],
         ];
         $out = \html_writer::start_div('aicc-stat-grid');
-        foreach ($cards as $key => $value) {
+        foreach ($cards as $card) {
             $out .= \html_writer::start_div('aicc-panel aicc-stat-card');
-            $out .= \html_writer::div(get_string($key, 'local_tm_certification'), 'aicc-stat-card__label');
-            $out .= \html_writer::div(s((string)$value), 'aicc-stat-card__value');
+            $out .= \html_writer::div(self::shell_nav_icon_svg((string)$card['icon']), 'aicc-stat-card__icon');
+            $out .= \html_writer::div(get_string($card['key'], 'local_tm_certification'), 'aicc-stat-card__label');
+            $out .= \html_writer::div(s((string)$card['value']), 'aicc-stat-card__value');
             $out .= \html_writer::end_div();
         }
         $out .= \html_writer::end_div();
