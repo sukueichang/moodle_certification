@@ -22,7 +22,7 @@
 
 ## 目前狀態
 
-- 外掛正式驗收 Tag：`aicc-v0.22.2`（遷移）、**`aicc-v0.23.4`**（教材中心／滿版／登入語言／0.23.x 缺陷收斂）。本版本僅適用於 AICC 檢定站。
+- 外掛正式驗收 Tag：`aicc-v0.22.2`（遷移）、`aicc-v0.23.4`（教材中心／滿版／登入語言／0.23.x 缺陷收斂）、**`aicc-v0.24.4`**（考場地圖、講師 Dashboard、我的開課；指向已驗收程式 `35b6df7`）。本版本僅適用於 AICC 檢定站。
 - API Interface Contract：**Approved**（2026-12-08）。
 - 原始站 `master`／`feature/site-a-migration-export`（`site-a-v0.12.12`）與既有非 AICC Tag／ZIP：**未覆蓋**。
 - 禁止把 AICC Tag 當作原始站正式版。
