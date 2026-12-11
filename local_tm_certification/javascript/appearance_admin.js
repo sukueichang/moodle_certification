@@ -602,7 +602,7 @@
                 return;
             }
             indicator.style.width = active.offsetWidth + 'px';
-            indicator.style.transform = 'translateX(' + active.offsetLeft + 'px)';
+            indicator.style.transform = 'translate3d(' + active.offsetLeft + 'px, ' + (active.offsetTop + active.offsetHeight - 3) + 'px, 0)';
             indicator.classList.add('is-ready');
         }
 

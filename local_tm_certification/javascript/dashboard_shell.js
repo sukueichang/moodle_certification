@@ -253,6 +253,19 @@
     }
 
     install();
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') {
+            var openMenus = document.querySelectorAll('.aicc-user-menu.is-open');
+            for (var m = 0; m < openMenus.length; m++) {
+                openMenus[m].classList.remove('is-open');
+                var btn = openMenus[m].querySelector('.aicc-user-menu__btn');
+                if (btn) {
+                    btn.setAttribute('aria-expanded', 'false');
+                    btn.focus();
+                }
+            }
+        }
+    });
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', initCountUp);
     } else {

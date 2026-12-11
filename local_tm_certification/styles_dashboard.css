@@ -1306,6 +1306,25 @@ body.aicc-plugin-page .aicc-shell .aicc-stat-panel > .aicc-panel__title {
 .aicc-shell.aicc-motion-play .aicc-stat-bar:nth-child(6) .aicc-stat-bar__fill { animation-delay: 150ms; }
 
 /* #7 Icon morphing (chevron / hamburger inline SVG transform) */
+.aicc-shell__toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.aicc-shell.is-collapsed .aicc-shell__toggle-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 .aicc-icon-morph {
   display: inline-flex;
   align-items: center;
@@ -1377,7 +1396,7 @@ body.aicc-plugin-page .aicc-shell .aicc-stat-panel > .aicc-panel__title {
 
 .aicc-appearance-tab-indicator {
   position: absolute;
-  bottom: 0;
+  top: 0;
   left: 0;
   height: 3px;
   border-radius: 99px;
