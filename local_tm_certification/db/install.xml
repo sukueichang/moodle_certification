@@ -98,6 +98,14 @@
         <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0"/>
         <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0"/>
         <FIELD NAME="createdby" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0"/>
+        <FIELD NAME="country" TYPE="char" LENGTH="100" NOTNULL="false"/>
+        <FIELD NAME="city" TYPE="char" LENGTH="100" NOTNULL="false"/>
+        <FIELD NAME="address" TYPE="char" LENGTH="500" NOTNULL="false"/>
+        <FIELD NAME="latitude" TYPE="number" LENGTH="10" NOTNULL="false" DECIMALS="6"/>
+        <FIELD NAME="longitude" TYPE="number" LENGTH="10" NOTNULL="false" DECIMALS="6"/>
+        <FIELD NAME="listed" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="1"/>
+        <FIELD NAME="website" TYPE="char" LENGTH="255" NOTNULL="false"/>
+        <FIELD NAME="contact" TYPE="char" LENGTH="255" NOTNULL="false"/>
       </FIELDS>
       <KEYS>
         <KEY NAME="primary" TYPE="primary" FIELDS="id"/>

@@ -37,7 +37,7 @@ $title = $scope === 'instructor'
     ? get_string('materials_instructor_title', 'local_tm_certification')
     : get_string('materials_page_title', 'local_tm_certification');
 $intro = $scope === 'instructor'
-    ? get_string('materials_instructor_intro', 'local_tm_certification')
+    ? ''
     : get_string('materials_page_intro', 'local_tm_certification');
 $PAGE->set_title($title);
 $PAGE->set_heading($title);

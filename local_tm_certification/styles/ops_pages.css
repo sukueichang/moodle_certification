@@ -31,6 +31,18 @@
   margin-bottom: 12px;
 }
 
+/* Moodle marks date groups and button groups border-0. Do not turn those into cards. */
+.aicc-shell .mform fieldset.border-0,
+.aicc-shell .mform fieldset[data-fieldtype="date_time"],
+.aicc-shell .mform fieldset[data-fieldtype="date"] {
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  box-shadow: none !important;
+}
+
 .aicc-shell .mform .fitem {
   margin-bottom: 10px;
 }

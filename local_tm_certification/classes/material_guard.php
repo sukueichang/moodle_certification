@@ -139,7 +139,11 @@ class material_guard {
         }
 
         if (is_object($cm) && !empty($cm->id)) {
-            $allowed = material_access::may_read_cm($USER, $cm);
+            $record = new \stdClass();
+            $record->id = (int)$cm->id;
+            $record->course = isset($cm->course) ? (int)$cm->course : $courseid;
+            $record->modname = isset($cm->modname) ? (string)$cm->modname : $modname;
+            $allowed = material_access::may_read_cm($USER, $record);
         } else if ($isinstructorcourse) {
             $allowed = material_access::may_read_instructor_library($USER);
         } else {

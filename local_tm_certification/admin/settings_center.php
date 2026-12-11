@@ -71,10 +71,5 @@ foreach (settings_center_helper::hub_cards() as $card) {
 }
 echo html_writer::end_div();
 
-echo html_writer::start_div('aicc-panel');
-echo html_writer::tag('h3', get_string('settings_nav_integration_title', 'local_tm_certification'), ['class' => 'aicc-panel__title']);
-echo html_writer::tag('p', get_string('settings_nav_integration_desc', 'local_tm_certification'), ['class' => 'aicc-panel__intro']);
-echo html_writer::end_div();
-
 echo dashboard_helper::close_shell();
 echo $OUTPUT->footer();

@@ -37,8 +37,8 @@ if (!$canmanage && !$caninstruct) {
     throw new moodle_exception('error_view_access_denied', 'local_tm_certification');
 }
 
-$rosterurl = new moodle_url('/local/tm_certification/admin/roster.php', ['sessionid' => $sessionid]);
-$enrolurl = new moodle_url('/local/tm_certification/admin/enrol.php', ['sessionid' => $sessionid]);
+$rosterurl = dashboard_helper::with_plugin_return(new moodle_url('/local/tm_certification/admin/roster.php', ['sessionid' => $sessionid]));
+$enrolurl = dashboard_helper::with_plugin_return(new moodle_url('/local/tm_certification/admin/enrol.php', ['sessionid' => $sessionid]));
 
 if (!$canaddenrol) {
     redirect($rosterurl, get_string('error_session_ended_no_enrol', 'local_tm_certification'),
@@ -53,10 +53,10 @@ $batchaction = optional_param('batchaction', '', PARAM_ALPHA);
 
 $context = context_system::instance();
 $PAGE->set_context($context);
-$PAGE->set_url(new moodle_url('/local/tm_certification/admin/enrol.php', [
+$PAGE->set_url(dashboard_helper::with_plugin_return(new moodle_url('/local/tm_certification/admin/enrol.php', [
     'sessionid' => $sessionid,
     'mode' => $mode,
-]));
+])));
 $PAGE->set_pagelayout('standard');
 $PAGE->set_title(get_string('enrol_add_heading', 'local_tm_certification'));
 $PAGE->set_heading(get_string('enrol_add_heading', 'local_tm_certification'));
@@ -196,10 +196,10 @@ if ($batchaction === 'cancelpreview' && confirm_sesskey()) {
         $backmode = $SESSION->$key['mode'];
     }
     unset($SESSION->$key);
-    redirect(new moodle_url('/local/tm_certification/admin/enrol.php', [
+    redirect(dashboard_helper::with_plugin_return(new moodle_url('/local/tm_certification/admin/enrol.php', [
         'sessionid' => $sessionid,
         'mode' => $backmode,
-    ]));
+    ])));
 }
 
 class local_tm_certification_add_examinee_form extends moodleform {
@@ -266,10 +266,10 @@ class local_tm_certification_batch_form extends moodleform {
 $mform = new local_tm_certification_add_examinee_form($enrolurl);
 $mform->set_data(['sessionid' => $sessionid, 'mode' => 'single', 'batchaction' => 'preview']);
 
-$batchform = new local_tm_certification_batch_form(new moodle_url('/local/tm_certification/admin/enrol.php', [
+$batchform = new local_tm_certification_batch_form(dashboard_helper::with_plugin_return(new moodle_url('/local/tm_certification/admin/enrol.php', [
     'sessionid' => $sessionid,
     'mode' => 'batch',
-]));
+])));
 $batchform->set_data(['sessionid' => $sessionid, 'mode' => 'batch', 'batchaction' => 'preview']);
 
 $preview = null;
@@ -460,25 +460,25 @@ $render_batch_preview = static function(array $preview, string $batchtoken, stri
     echo html_writer::start_div('aicc-sticky-actions');
     if ($eligiblecount > 0) {
         echo html_writer::link(
-            new moodle_url('/local/tm_certification/admin/enrol.php', [
+            dashboard_helper::with_plugin_return(new moodle_url('/local/tm_certification/admin/enrol.php', [
                 'sessionid' => $sessionid,
                 'mode' => $previewmode,
                 'batchaction' => 'confirm',
                 'batchtoken' => $batchtoken,
                 'sesskey' => sesskey(),
-            ]),
+            ])),
             get_string('batch_confirm_commit', 'local_tm_certification'),
             ['class' => 'aicc-btn aicc-btn--accent']
         );
     }
     echo html_writer::link(
-        new moodle_url('/local/tm_certification/admin/enrol.php', [
+        dashboard_helper::with_plugin_return(new moodle_url('/local/tm_certification/admin/enrol.php', [
             'sessionid' => $sessionid,
             'mode' => $previewmode,
             'batchaction' => 'cancelpreview',
             'batchtoken' => $batchtoken,
             'sesskey' => sesskey(),
-        ]),
+        ])),
         get_string('cancel'),
         ['class' => 'aicc-btn aicc-btn--ghost']
     );
@@ -509,12 +509,12 @@ if ($effectivecourseid === 0) {
 
 echo html_writer::start_div('aicc-tabs-inline');
 echo html_writer::link(
-    new moodle_url('/local/tm_certification/admin/enrol.php', ['sessionid' => $sessionid, 'mode' => 'single']),
+    dashboard_helper::with_plugin_return(new moodle_url('/local/tm_certification/admin/enrol.php', ['sessionid' => $sessionid, 'mode' => 'single'])),
     get_string('enrol_mode_single', 'local_tm_certification'),
     ['class' => 'aicc-tab-link' . ($mode === 'single' ? ' is-active' : '')]
 );
 echo html_writer::link(
-    new moodle_url('/local/tm_certification/admin/enrol.php', ['sessionid' => $sessionid, 'mode' => 'batch']),
+    dashboard_helper::with_plugin_return(new moodle_url('/local/tm_certification/admin/enrol.php', ['sessionid' => $sessionid, 'mode' => 'batch'])),
     get_string('enrol_mode_batch', 'local_tm_certification'),
     ['class' => 'aicc-tab-link' . ($mode === 'batch' ? ' is-active' : '')]
 );

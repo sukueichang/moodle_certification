@@ -1044,3 +1044,142 @@ body.aicc-plugin-page.page-site-index #region-main > :not(.tm-cert-home-dashboar
 body.aicc-plugin-page.pagelayout-mydashboard #region-main > :not(.tm-cert-home-dashboard-wrapper):not(.aicc-home-wrap) {
   display: none !important;
 }
+
+.aicc-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin: 0 0 16px;
+}
+body.aicc-plugin-page .aicc-shell .aicc-stat-grid > .aicc-stat-card.aicc-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 8px;
+  min-height: 124px;
+  margin: 0;
+  padding: 20px 20px 18px 24px;
+  position: relative;
+  overflow: hidden;
+  background: #fff;
+  border: 1px solid var(--aicc-line, #c2d0d7);
+  border-radius: 10px;
+  box-shadow: 0 1px 0 rgba(20, 36, 43, 0.04);
+}
+body.aicc-plugin-page .aicc-shell .aicc-stat-card::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  background: linear-gradient(180deg, #005f7e, #74b42a);
+}
+body.aicc-plugin-page .aicc-shell .aicc-stat-card__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: rgba(0, 95, 126, 0.1);
+  color: #005f7e;
+}
+body.aicc-plugin-page .aicc-shell .aicc-stat-card__icon .aicc-shell__svg {
+  width: 18px;
+  height: 18px;
+}
+body.aicc-plugin-page .aicc-shell .aicc-stat-card__label {
+  margin: 0;
+  color: #4f646e;
+  font-size: 0.84rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+body.aicc-plugin-page .aicc-shell .aicc-stat-card__value {
+  margin: 4px 0 0;
+  color: #005f7e;
+  font-size: 2rem;
+  font-weight: 800;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+}
+.aicc-stat-charts {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 16px;
+}
+body.aicc-plugin-page .aicc-shell .aicc-stat-charts > .aicc-stat-panel.aicc-panel {
+  margin: 0;
+  padding: 18px 20px 16px;
+  overflow: hidden;
+}
+body.aicc-plugin-page .aicc-shell .aicc-stat-panel > .aicc-panel__title {
+  margin: 0 0 14px;
+  font-size: 1rem;
+  font-weight: 800;
+  line-height: 1.35;
+  color: #102028;
+}
+.aicc-stat-bars,
+.aicc-stat-levels {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.aicc-stat-bar,
+.aicc-stat-levels li {
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+  min-width: 0;
+}
+.aicc-stat-levels li {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.aicc-stat-bar__track {
+  height: 8px;
+  border-radius: 99px;
+  background: #e6eef1;
+  overflow: hidden;
+}
+.aicc-stat-bar__fill {
+  display: block;
+  height: 100%;
+  background: var(--aicc-blue, #005f7e);
+}
+.aicc-stat-bar__meta,
+.aicc-stat-levels__value {
+  color: var(--aicc-ink, #102028);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+@media (max-width: 1100px) {
+  .aicc-stat-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (max-width: 900px) {
+  .aicc-stat-charts {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 640px) {
+  .aicc-stat-grid {
+    grid-template-columns: 1fr;
+  }
+  body.aicc-plugin-page .aicc-shell .aicc-stat-grid > .aicc-stat-card.aicc-panel {
+    min-height: 108px;
+    padding: 18px 16px 16px 20px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .aicc-stat-bar__fill {
+    transition: none;
+  }
+}

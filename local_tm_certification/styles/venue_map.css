@@ -1,0 +1,319 @@
+/**
+ * Public venue directory. Scoped under the directory root.
+ * Do not set font-family on .aicc-shell * or .aicc-scope *.
+ */
+
+.aicc-venue-dir {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.aicc-shell .aicc-panel.aicc-venue-dir__toolbar {
+  padding: var(--aicc-pad, 16px);
+}
+
+.aicc-venue-dir__filters {
+  display: grid;
+  grid-template-columns: minmax(180px, 1.5fr) repeat(3, minmax(120px, 1fr)) auto;
+  gap: 12px;
+  align-items: end;
+}
+
+.aicc-venue-dir__field {
+  margin: 0;
+  min-width: 0;
+}
+
+.aicc-venue-dir__label {
+  display: block;
+  margin: 0 0 4px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--aicc-muted, #4f646e);
+}
+
+.aicc-venue-dir__search,
+.aicc-venue-dir__select {
+  display: block;
+  width: 100%;
+  max-width: none;
+  min-height: 40px;
+  margin: 0;
+  padding: 0 12px;
+  border: 1px solid var(--aicc-line, #c2d0d7);
+  border-radius: var(--aicc-radius, 10px);
+  background: #fff;
+  color: var(--aicc-ink, #102028);
+}
+
+.aicc-venue-dir__search:focus,
+.aicc-venue-dir__select:focus,
+.aicc-venue-card__select:focus-visible,
+.aicc-venue-dir__fit:focus-visible {
+  outline: 2px solid var(--aicc-blue, #005f7e);
+  outline-offset: 2px;
+}
+
+.aicc-venue-dir__clear {
+  width: auto;
+}
+
+.aicc-venue-dir__count {
+  margin-top: 12px;
+  color: var(--aicc-blue, #005f7e);
+  font-weight: 700;
+}
+
+.aicc-venue-dir__toggle {
+  display: none;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.aicc-venue-dir__toggle .is-active {
+  background: var(--aicc-blue, #005f7e) !important;
+  border-color: var(--aicc-blue-deep, #003d52) !important;
+  color: #fff !important;
+}
+
+.aicc-shell .aicc-panel.aicc-venue-dir__list-panel,
+.aicc-shell .aicc-panel.aicc-venue-dir__map-panel {
+  padding: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+.aicc-venue-dir__list {
+  list-style: none;
+  margin: 0;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow: auto;
+  min-height: 0;
+}
+
+.aicc-venue-card {
+  border: 1px solid var(--aicc-line, #c2d0d7);
+  border-radius: var(--aicc-radius, 10px);
+  background: #fff;
+  padding: 12px;
+}
+
+.aicc-venue-card.is-selected {
+  border-color: var(--aicc-blue, #005f7e);
+  box-shadow: inset 3px 0 0 var(--aicc-green, #74b42a);
+}
+
+.aicc-venue-card__select {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.aicc-venue-card__name {
+  display: block;
+  font-weight: 700;
+  color: var(--aicc-ink, #102028);
+}
+
+.aicc-venue-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-top: 6px;
+}
+
+.aicc-venue-card__code {
+  color: var(--aicc-blue, #005f7e);
+  font-weight: 700;
+}
+
+.aicc-venue-card__line,
+.aicc-venue-card__note {
+  display: block;
+  margin-top: 6px;
+  color: var(--aicc-muted, #4f646e);
+  white-space: pre-line;
+}
+
+.aicc-venue-card__web {
+  display: inline-block;
+  margin-top: 8px;
+  color: var(--aicc-blue, #005f7e);
+  font-weight: 700;
+  word-break: break-all;
+}
+
+.aicc-venue-dir__empty {
+  margin: 12px;
+}
+
+.aicc-venue-dir__map {
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 420px;
+  background: var(--aicc-work, #e4eaee);
+}
+
+.aicc-venue-dir__fit {
+  position: absolute;
+  z-index: 2;
+  top: 12px;
+  left: 12px;
+  width: auto;
+}
+
+.aicc-venue-dir__unavailable {
+  display: none;
+  margin: 16px;
+}
+
+.aicc-venue-dir.is-map-unavailable .aicc-venue-dir__map,
+.aicc-venue-dir.is-map-unavailable .aicc-venue-dir__fit {
+  display: none !important;
+}
+
+.aicc-venue-dir.is-map-unavailable .aicc-venue-dir__unavailable {
+  display: block;
+}
+
+.aicc-venue-popup__name {
+  margin: 0 28px 6px 0;
+  font-weight: 700;
+  color: var(--aicc-ink, #102028);
+}
+
+.aicc-venue-popup__line {
+  margin: 0 0 4px;
+  white-space: pre-line;
+  color: var(--aicc-ink, #102028);
+}
+
+.aicc-venue-popup__web {
+  display: inline-block;
+  margin-top: 4px;
+  color: var(--aicc-blue, #005f7e);
+  font-weight: 700;
+  word-break: break-all;
+}
+
+/* Attribution comes from the OpenFreeMap style. Leave it visible. */
+.aicc-venue-dir .maplibregl-ctrl-attrib {
+  font-size: 11px;
+}
+
+@media (min-width: 901px) {
+  .aicc-venue-dir__stage {
+    display: grid;
+    grid-template-columns: minmax(280px, 400px) minmax(0, 1fr);
+    gap: 16px;
+    align-items: stretch;
+    min-height: 560px;
+    height: calc(100vh - 240px);
+  }
+
+  .aicc-venue-dir__list-panel,
+  .aicc-venue-dir__map-panel {
+    height: 100%;
+  }
+
+  .aicc-venue-dir.is-map-unavailable .aicc-venue-dir__stage {
+    height: auto;
+    min-height: 0;
+  }
+
+  .aicc-venue-dir.is-map-unavailable .aicc-venue-dir__list-panel,
+  .aicc-venue-dir.is-map-unavailable .aicc-venue-dir__map-panel {
+    height: auto;
+  }
+
+  .aicc-venue-dir__list {
+    flex: 1 1 auto;
+  }
+
+  .aicc-venue-dir__map {
+    height: 100%;
+    min-height: 480px;
+  }
+}
+
+@media (max-width: 900px) {
+  .aicc-venue-dir__filters {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .aicc-venue-dir__field--search,
+  .aicc-venue-dir__clear {
+    grid-column: 1 / -1;
+  }
+
+  .aicc-venue-dir__toggle {
+    display: flex;
+  }
+
+  .aicc-venue-dir:not(.is-show-map) .aicc-venue-dir__map-panel {
+    display: none;
+  }
+
+  .aicc-venue-dir.is-show-map .aicc-venue-dir__list-panel {
+    display: none;
+  }
+
+  .aicc-venue-dir__map,
+  .aicc-venue-dir__list {
+    height: calc(100vh - 280px);
+    min-height: 320px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aicc-venue-card,
+  .aicc-venue-card__select,
+  .aicc-venue-dir__fit,
+  .aicc-venue-dir__toggle .aicc-btn {
+    transition: none;
+  }
+}
+
+.aicc-venue-admin-map__canvas {
+  height: 320px;
+  min-height: 240px;
+  border: 1px solid var(--aicc-line, #d5e0e4);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.aicc-venue-admin-map__canvas .maplibregl-ctrl-attrib {
+  max-width: calc(100% - 8px);
+  font-size: 11px;
+  line-height: 1.3;
+}
+
+.aicc-venue-admin-map__canvas .maplibregl-map {
+  width: 100%;
+  height: 100%;
+}
+
+.aicc-venue-admin-map__hint,
+.aicc-venue-admin-map__unavailable {
+  margin-top: 8px;
+}
+
+@media (max-width: 600px) {
+  .aicc-venue-admin-map__canvas {
+    height: 240px;
+  }
+}

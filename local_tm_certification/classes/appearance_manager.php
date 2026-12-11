@@ -755,8 +755,8 @@ class appearance_manager {
         $eye = trim((string)($s['login_brand_eyebrow'] ?? ''));
         return [
             'mark' => $mark !== '' ? $mark : (string)$s['brand_mark'],
-            'sub' => $sub !== '' ? $sub : (string)$s['brand_sub'],
-            'eyebrow' => $eye !== '' ? $eye : (string)$s['brand_eyebrow'],
+            'sub' => $sub !== '' ? $sub : self::factory_brand_text((string)$s['brand_sub'], 'brand_sub', 'aicc_shell_brand_sub'),
+            'eyebrow' => $eye !== '' ? $eye : self::factory_brand_text((string)$s['brand_eyebrow'], 'brand_eyebrow', 'aicc_shell_eyebrow'),
         ];
     }
 
@@ -816,7 +816,7 @@ class appearance_manager {
         if ($s === '') {
             return '';
         }
-        if (!preg_match('#^https?://#i', $s) || core_text::strlen($s) > 255) {
+        if (!preg_match('#^https?://#i', $s) || \core_text::strlen($s) > 255) {
             if ($collecterrors) {
                 $errors[] = 'url';
             }
@@ -878,9 +878,30 @@ class appearance_manager {
         $s = self::get_settings();
         return [
             'mark' => (string)$s['brand_mark'],
-            'sub' => (string)$s['brand_sub'],
-            'eyebrow' => (string)$s['brand_eyebrow'],
+            'sub' => self::factory_brand_text((string)$s['brand_sub'], 'brand_sub', 'aicc_shell_brand_sub'),
+            'eyebrow' => self::factory_brand_text((string)$s['brand_eyebrow'], 'brand_eyebrow', 'aicc_shell_eyebrow'),
         ];
+    }
+
+    /**
+     * English (and other) lang packs can replace the factory brand text.
+     * A value the owner saved that differs from the factory default is kept as written.
+     *
+     * @param string $stored
+     * @param string $defaultfield
+     * @param string $langkey
+     * @return string
+     */
+    private static function factory_brand_text(string $stored, string $defaultfield, string $langkey): string {
+        $factory = (string)(self::defaults()[$defaultfield] ?? '');
+        if ($stored !== '' && $stored !== $factory) {
+            return $stored;
+        }
+        $text = get_string($langkey, 'local_tm_certification');
+        if (!is_string($text) || $text === '' || strpos($text, '[[') === 0) {
+            return $stored !== '' ? $stored : $factory;
+        }
+        return $text;
     }
 
     public static function sidebar_collapsed_default(): bool {

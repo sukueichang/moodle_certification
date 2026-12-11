@@ -310,10 +310,6 @@ function local_tm_certification_render_account_language(int $userid): string {
     $html .= html_writer::tag('h2', get_string('aicc_user_language', 'local_tm_certification'), [
         'class' => 'aicc-panel__title',
     ]);
-    $html .= html_writer::div(
-        s(get_string('aicc_account_language_help', 'local_tm_certification')),
-        'aicc-panel__intro'
-    );
     $current = current_language();
     $html .= html_writer::start_tag('form', [
         'method' => 'post',

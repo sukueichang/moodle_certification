@@ -36,7 +36,7 @@ if (!$canmanage && !$caninstruct) {
 
 $context = context_system::instance();
 $PAGE->set_context($context);
-$PAGE->set_url(new moodle_url('/local/tm_certification/admin/roster.php', ['sessionid' => $sessionid]));
+$PAGE->set_url(dashboard_helper::with_plugin_return(new moodle_url('/local/tm_certification/admin/roster.php', ['sessionid' => $sessionid])));
 $PAGE->set_pagelayout('standard');
 $PAGE->set_title(get_string('session_roster', 'local_tm_certification'));
 $PAGE->set_heading(format_string($session->name));
@@ -50,11 +50,11 @@ $cancelid = optional_param('cancelid', 0, PARAM_INT);
 $confirmremove = optional_param('confirmremove', 0, PARAM_INT);
 $action = optional_param('action', '', PARAM_ALPHANUMEXT);
 $canremove = $canmanage || $caninstruct;
-$rosterurl = new moodle_url('/local/tm_certification/admin/roster.php', ['sessionid' => $sessionid]);
-$enrolurl = new moodle_url('/local/tm_certification/admin/enrol.php', ['sessionid' => $sessionid]);
-$dashurl = dashboard_helper::dashboard_landing_url();
-$qrurl = new moodle_url('/local/tm_certification/admin/rollcall_qr.php', ['sessionid' => $sessionid]);
-$certbatchurl = new moodle_url('/local/tm_certification/admin/cert_batch.php', ['sessionid' => $sessionid]);
+$rosterurl = dashboard_helper::with_plugin_return(new moodle_url('/local/tm_certification/admin/roster.php', ['sessionid' => $sessionid]));
+$enrolurl = dashboard_helper::with_plugin_return(new moodle_url('/local/tm_certification/admin/enrol.php', ['sessionid' => $sessionid]));
+$dashurl = dashboard_helper::plugin_return_url() ?: dashboard_helper::dashboard_landing_url();
+$qrurl = dashboard_helper::with_plugin_return(new moodle_url('/local/tm_certification/admin/rollcall_qr.php', ['sessionid' => $sessionid]));
+$certbatchurl = dashboard_helper::with_plugin_return(new moodle_url('/local/tm_certification/admin/cert_batch.php', ['sessionid' => $sessionid]));
 
 // Staff rollcall mark / mark-all.
 if ($action !== '' && confirm_sesskey()) {
@@ -130,12 +130,12 @@ if ($cancelid && !$confirmremove && $canremove) {
                 get_string('enrol_remove_will_restore_password', 'local_tm_certification'), 'info');
         }
     }
-    $yesurl = new moodle_url('/local/tm_certification/admin/roster.php', [
+    $yesurl = dashboard_helper::with_plugin_return(new moodle_url('/local/tm_certification/admin/roster.php', [
         'sessionid' => $sessionid,
         'cancelid' => $cancelid,
         'confirmremove' => 1,
         'sesskey' => sesskey(),
-    ]);
+    ]));
     echo dashboard_helper::render_confirm_panel(
         get_string('enrol_remove_confirm_title', 'local_tm_certification'),
         $confirmbody,
@@ -202,7 +202,7 @@ if ($canaddenrol) {
         ['class' => 'aicc-btn aicc-btn--primary']);
 }
 echo html_writer::link(
-    new moodle_url('/local/tm_certification/admin/practical_scores.php', ['sessionid' => $sessionid]),
+    dashboard_helper::with_plugin_return(new moodle_url('/local/tm_certification/admin/practical_scores.php', ['sessionid' => $sessionid])),
     get_string('dash_action_practical', 'local_tm_certification'),
     ['class' => 'aicc-btn aicc-btn--ghost']
 );
@@ -238,11 +238,11 @@ if (!empty($roster)) {
     echo html_writer::link($qrurl, get_string('rollcall_qr_title', 'local_tm_certification'),
         ['class' => 'aicc-btn aicc-btn--ghost aicc-btn--sm']);
     echo html_writer::link(
-        new moodle_url('/local/tm_certification/admin/roster.php', [
+        dashboard_helper::with_plugin_return(new moodle_url('/local/tm_certification/admin/roster.php', [
             'sessionid' => $sessionid,
             'action' => 'rollcall_all_present',
             'sesskey' => sesskey(),
-        ]),
+        ])),
         get_string('rollcall_all_present', 'local_tm_certification'),
         ['class' => 'aicc-btn aicc-btn--ghost aicc-btn--sm']
     );
@@ -314,13 +314,13 @@ if (empty($roster)) {
             rollcall_manager::STATUS_LATE => 'on-late',
             rollcall_manager::STATUS_ABSENT => 'on-absent',
         ] as $st => $onclass) {
-            $markurl = new moodle_url('/local/tm_certification/admin/roster.php', [
+            $markurl = dashboard_helper::with_plugin_return(new moodle_url('/local/tm_certification/admin/roster.php', [
                 'sessionid' => $sessionid,
                 'action' => 'rollcall',
                 'enrolid' => $eid,
                 'status' => $st,
                 'sesskey' => sesskey(),
-            ]);
+            ]));
             $cls = 'tm-cert-rc-btn' . ($cur === $st ? ' ' . $onclass : '');
             $toggle .= html_writer::link($markurl, $statuslabels[$st], ['class' => $cls]);
         }
@@ -342,10 +342,10 @@ if (empty($roster)) {
         }
         if ($canremove && !$ended) {
             $ops[] = html_writer::link(
-                new moodle_url('/local/tm_certification/admin/roster.php', [
+                dashboard_helper::with_plugin_return(new moodle_url('/local/tm_certification/admin/roster.php', [
                     'sessionid' => $sessionid,
                     'cancelid' => $row->id,
-                ]),
+                ])),
                 get_string('enrol_cancel', 'local_tm_certification'),
                 ['class' => 'aicc-btn aicc-btn--warn aicc-btn--sm']
             );
