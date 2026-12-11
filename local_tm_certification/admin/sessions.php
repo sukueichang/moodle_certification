@@ -105,7 +105,7 @@ foreach ($sessions as $s) {
                 'id' => $s->id,
                 'sesskey' => sesskey(),
             ]),
-            get_string('session_end', 'local_tm_certification'),
+            get_string('session_close', 'local_tm_certification'),
             ['class' => 'aicc-btn aicc-btn--warn aicc-btn--sm']
         );
     } else if ($canmanage) {

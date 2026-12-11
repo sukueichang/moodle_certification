@@ -37,6 +37,12 @@
 
 ## 2026-12-11
 
+### [BUG-20261211-AICC-07] 場次申請表單日期控制項直排、必填圖示貼右緣
+- **現象** 正式環境「我的開課 > 場次申請」的日、月、年、時、分各自直排，日期區與按鈕區留白很大，必填圖示在畫面最右側。結束時間顯示「標示已結束」。初級已選，考場仍寫「請先選擇等級」。
+- **根因** 外掛 CSS 與 Moodle Form API／Bootstrap 衝突，不是 Theme 或 Core 缺陷。`styles/my_courses.css` 把表單內每個 `.fitem`（含日期群組的每一段）設成整行寬。`styles/ops_pages.css` 用 `!important` 框住所有 `fieldset`，蓋過日期群組的 `border-0`。必填圖示的 `ml-md-auto` 在滿寬標籤列上被推到右緣。語系檔 `session_end` 先寫「結束」，後一行又寫成「標示已結束」，PHP 以後者為準；結束場次按鈕與結束時間欄位共用這個鍵。考場腳本在已有等級時仍放入「請先選擇等級」那一項，而且它是預設選取。
+- **修復（0.24.4-AICC）** 只在 `.aicc-shell` 內把日期片段改回橫向、可換行；日期與按鈕的 `fieldset.border-0` 不再加框；必填圖示改貼欄名；送出與取消同一列。結束時間用回「結束／End／结束」，結束場次按鈕改呼 `session_close`。等級已選時提示改為「請選擇考場」。未改 Theme、Core、資料表與申請查詢。
+- **預防** 外掛不得把 `.mform .fitem` 設成 `width:100%` 而不排除 `.fdate_time_selector > .fitem`。不得用會覆寫既有鍵的第二個 `$string['session_end']`。
+
 ### [BUG-20261211-AICC-04] 正式環境講師看不到歷史場次與統計（調查中）
 - **現象** 0.24.2 驗收帳號的 Dashboard 四項皆為 0，我的開課也沒有歷史場次。
 - **目前判斷** 兩個畫面都只認 `local_tm_cert_sessions.instructorid`。有效帳號 1585（firstname 郭軒宏、lastname 高雄高工）名下只有場次 25、26，皆為未結束且無名冊。Dashboard 為零符合這份資料。我的開課預設 `status=all`，以 1585 登入應列出這兩筆。`login_username matches=0` 只代表傳入字串不是 username 或 email，尚未證明驗收當時的瀏覽器就是 1585。匯出範圍已確認為 2026-11-30～2026-12-10，套件內場次 4 筆，`stale_skipped=0`、`failed=0`。其餘 14 筆是 AICC 站上既有場次，不是這包匯入的。不改統計公式、不補正歸屬。補移轉 SOP 待 Owner 審查後才執行。

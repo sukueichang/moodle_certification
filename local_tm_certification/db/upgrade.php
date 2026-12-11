@@ -730,5 +730,10 @@ function xmldb_local_tm_certification_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026121111, 'local', 'tm_certification');
     }
 
+    if ($oldversion < 2026121112) {
+        // Apply-form layout only. No schema change.
+        upgrade_plugin_savepoint(true, 2026121112, 'local', 'tm_certification');
+    }
+
     return true;
 }

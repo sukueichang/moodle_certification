@@ -214,27 +214,108 @@
   box-sizing: border-box;
 }
 
-.aicc-shell .aicc-my-courses .fdate_time_selector {
+.aicc-shell .aicc-my-courses .mform {
+  max-width: 720px;
+}
+
+.aicc-shell .aicc-my-courses .mform > .fitem {
+  margin-bottom: 14px;
+}
+
+.aicc-shell .aicc-my-courses .mform .col-form-label:not(.sr-only) {
   display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  max-width: 100%;
-}
-
-.aicc-shell .aicc-my-courses .fdate_time_selector span {
-  display: inline-flex;
-  flex-wrap: wrap;
   align-items: center;
-  max-width: 100%;
-  gap: 4px;
+  width: 100%;
+  margin-bottom: 6px;
+  padding-top: 0;
+  padding-bottom: 0;
 }
 
-.aicc-shell .aicc-my-courses .fdate_time_selector select {
-  flex: 1 1 5.5rem;
-  width: 5.5rem;
-  min-width: 0;
+/* Bootstrap ml-md-auto pushes the required icon to the far edge of a full-width label. */
+.aicc-shell .aicc-my-courses .mform .col-form-label > .ml-md-auto {
+  margin-left: 0.35rem !important;
+}
+
+.aicc-shell .aicc-my-courses .mform .felement > select,
+.aicc-shell .aicc-my-courses .mform .felement > textarea,
+.aicc-shell .aicc-my-courses .mform textarea {
+  width: 100%;
   max-width: 100%;
   min-height: 40px;
+  padding: 6px 12px;
+}
+
+.aicc-shell .aicc-my-courses .mform .fdate_time_selector,
+.aicc-shell .aicc-my-courses .mform .fdate_selector {
+  display: flex;
+  flex-flow: row wrap;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  max-width: 100%;
+}
+
+.aicc-shell .aicc-my-courses .mform .fdate_time_selector > .fitem,
+.aicc-shell .aicc-my-courses .mform .fdate_selector > .fitem {
+  display: inline-flex;
+  flex: 0 1 auto;
+  align-items: center;
+  width: auto;
+  max-width: 100%;
+  margin: 0;
+  float: none;
+}
+
+.aicc-shell .aicc-my-courses .mform .fdate_time_selector select,
+.aicc-shell .aicc-my-courses .mform .fdate_selector select {
+  flex: 0 0 auto;
+  width: auto;
+  min-width: 4.5rem;
+  max-width: 100%;
+  min-height: 40px;
+}
+
+.aicc-shell .aicc-my-courses .mform .fdate_time_selector .invalid-feedback:empty,
+.aicc-shell .aicc-my-courses .mform .fdate_selector .invalid-feedback:empty {
+  display: none !important;
+  margin: 0;
+  padding: 0;
+}
+
+.aicc-shell .aicc-my-courses .mform #fgroup_id_buttonar {
+  margin-top: 4px;
+  margin-bottom: 0;
+}
+
+.aicc-shell .aicc-my-courses .mform #fgroup_id_buttonar > .col-md-3 {
+  display: none;
+}
+
+.aicc-shell .aicc-my-courses .mform #fgroup_id_buttonar .felement,
+.aicc-shell .aicc-my-courses .mform #fgroup_id_buttonar fieldset,
+.aicc-shell .aicc-my-courses .mform #fgroup_id_buttonar .d-flex {
+  display: flex !important;
+  flex-flow: row wrap;
+  align-items: center;
+  gap: 8px;
+  width: auto;
+  max-width: 100%;
+}
+
+.aicc-shell .aicc-my-courses .mform #fgroup_id_buttonar .d-flex > .fitem {
+  display: inline-flex;
+  flex: 0 1 auto;
+  width: auto;
+  max-width: 100%;
+  margin: 0;
+}
+
+.aicc-shell .aicc-my-courses .mform #fgroup_id_buttonar input,
+.aicc-shell .aicc-my-courses .mform #fgroup_id_buttonar button {
+  width: auto;
+  min-width: 7.5rem;
+  min-height: 40px;
+  margin: 0;
 }
 
 .aicc-shell .aicc-my-courses textarea {

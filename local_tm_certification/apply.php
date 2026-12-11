@@ -41,8 +41,12 @@ class local_tm_certification_apply_form extends moodleform {
         $mform->addElement('date_time_selector', 'starttime', get_string('session_start', 'local_tm_certification'));
         $mform->addElement('date_time_selector', 'endtime', get_string('session_end', 'local_tm_certification'));
 
-        $venueopts = catalog_manager::venue_options_all_active();
-        $venueopts = [0 => get_string('session_venue_none', 'local_tm_certification')] + $venueopts;
+        $venuesbylevel = catalog_manager::venue_options_by_level();
+        $forlevel = array();
+        if (isset($venuesbylevel[$initiallevel]) && is_array($venuesbylevel[$initiallevel])) {
+            $forlevel = $venuesbylevel[$initiallevel];
+        }
+        $venueopts = array(0 => get_string('session_venue_choose', 'local_tm_certification')) + $forlevel;
         $mform->addElement('select', 'venueid', get_string('session_venue', 'local_tm_certification'), $venueopts);
         $mform->setType('venueid', PARAM_INT);
         $mform->addRule('venueid', null, 'required', null, 'client');
@@ -181,6 +185,7 @@ function local_tm_certification_apply_script() {
     $venuesjson = json_encode($venuesbylevel, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '{}';
     $instjson = json_encode($instructorsbylevel, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '{}';
     $nonevenue = json_encode(get_string('session_venue_none', 'local_tm_certification'), JSON_UNESCAPED_UNICODE);
+    $choosevenue = json_encode(get_string('session_venue_choose', 'local_tm_certification'), JSON_UNESCAPED_UNICODE);
     $noneins = json_encode(get_string('session_instructor_none', 'local_tm_certification'), JSON_UNESCAPED_UNICODE);
 
     return html_writer::script("
@@ -189,6 +194,7 @@ function local_tm_certification_apply_script() {
   var venueMap = $venuesjson || {};
   var instructorMap = $instjson || {};
   var noneVenue = $nonevenue;
+  var chooseVenue = $choosevenue;
   var noneIns = $noneins;
   var levelSel = document.getElementById('id_certlevel');
   var venueSel = document.getElementById('id_venueid');
@@ -220,7 +226,7 @@ function local_tm_certification_apply_script() {
   function refreshByLevel() {
     if (!levelSel) return;
     var lv = levelSel.value;
-    fillSelect(venueSel, venueMap[lv] || {}, noneVenue);
+    fillSelect(venueSel, venueMap[lv] || {}, lv ? chooseVenue : noneVenue);
     fillSelect(insSel, instructorMap[lv] || {}, noneIns);
   }
   if (levelSel) { levelSel.addEventListener('change', refreshByLevel); }
