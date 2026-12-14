@@ -166,13 +166,42 @@ body.aicc-login-page {
   padding: 0.25rem 0.15rem;
 }
 
+.aicc-login__logos {
+  display: flex;
+  flex-flow: row wrap;
+  align-items: center;
+  gap: 0.55rem 0.75rem;
+  margin-bottom: 0.85rem;
+}
+
 .aicc-login__logo {
   display: block;
-  height: var(--aicc-login-logo-h);
+  flex: 0 1 auto;
+  height: var(--aicc-login-logo-h, 72px);
   width: auto;
-  max-width: min(220px, 70vw);
+  max-width: min(220px, 100%);
+  min-width: 0;
   object-fit: contain;
-  margin-bottom: 0.85rem;
+  object-position: center;
+  margin: 0;
+}
+
+.aicc-login__logo--tm {
+  height: var(--aicc-login-logo-tm-h, var(--aicc-login-logo-h, 72px));
+}
+
+.aicc-login__logo-sep {
+  flex: 0 0 auto;
+  align-self: center;
+  color: inherit;
+  font-size: 1.35rem;
+  line-height: 1;
+  opacity: 0.75;
+  user-select: none;
+}
+
+.aicc-login__logo-sep::before {
+  content: "\FF5C";
 }
 
 .aicc-login__mark {

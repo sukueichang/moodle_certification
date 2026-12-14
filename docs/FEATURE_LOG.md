@@ -6,6 +6,7 @@
 
 - **基準：** `aicc/main` `df982df`（`0.25.0-AICC`）。分支 `feature/aicc-r01-r07-dashboard-sessions`。
 - **範圍：** R01 登入雙 Logo；R02 講師／學員時間篩選（Admin 本版不動）；R03 四張統計卡 Raw Data；R04 講師直接新增場次並停用申請審核；R05 必填驗證；R06 全站場次可見不擴大操作權；R07 科系必填（不補歷史）。
+- **R01：** 既有 `login_logo` 為 TC Logo。另加獨立 TM Logo（上傳、移除、高度）。登入頁與忘記密碼頁並排顯示「TC Logo ｜ TM Logo」。不改 Dashboard brand，不升 `version.php`。
 - **對照：** `docs/aicc/R01_R07_SPEC_TEST_MATRIX.md`。
 - **落差釐清：** 講師四張統計卡在 `instructor_stats.php`（0.24+），不在舊 material-center 工作樹。
 

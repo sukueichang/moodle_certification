@@ -138,7 +138,7 @@
             'brand_mark', 'brand_sub', 'brand_eyebrow',
             'dash_certs_enabled', 'dash_certs_thumb_width',
             'login_footer_text', 'login_privacy_url', 'login_contact_url',
-            'login_logo_height', 'login_bg_size', 'login_bg_position', 'login_bg_overlay',
+            'login_logo_height', 'login_logo_tm_height', 'login_bg_size', 'login_bg_position', 'login_bg_overlay',
             'login_bg_color', 'login_bg_gradient_to',
             'login_brand_mark', 'login_brand_sub', 'login_brand_eyebrow', 'login_heading',
             'login_card_align', 'login_card_width', 'login_card_radius',
@@ -385,6 +385,7 @@
         var to = val('ap_login_bg_gradient_to', '#0a7a9c');
         var map = {
             '--aicc-login-logo-h': val('ap_login_logo_height', '72') + 'px',
+            '--aicc-login-logo-tm-h': val('ap_login_logo_tm_height', '72') + 'px',
             '--aicc-login-bg-size': val('ap_login_bg_size', 'cover'),
             '--aicc-login-bg-pos': val('ap_login_bg_position', 'center'),
             '--aicc-login-overlay': String(overlay),
@@ -442,24 +443,130 @@
             }
         }
 
-        var logo = root.querySelector('.aicc-login__logo');
-        var draftLogo = val('ap_login_logo_dataurl', '');
-        if (draftLogo) {
-            if (!logo) {
-                logo = document.createElement('img');
-                logo.className = 'aicc-login__logo';
-                logo.alt = brandMark;
-                var brand = root.querySelector('.aicc-login__brand');
-                if (brand) {
-                    brand.insertBefore(logo, brand.firstChild);
+        syncDualLoginLogos(root);
+    }
+
+    function syncDualLoginLogos(root) {
+        var brand = root.querySelector('.aicc-login__brand');
+        if (!brand) {
+            return;
+        }
+
+        function fieldLabel(id, fallback) {
+            var node = document.querySelector('label[for="' + id + '"]');
+            if (!node) {
+                return fallback;
+            }
+            var text = String(node.textContent || '').replace(/^\s+|\s+$/g, '');
+            return text || fallback;
+        }
+
+        function slotState(slot) {
+            var isTm = slot === 'tm';
+            var clearEl = $(isTm ? 'ap_login_logo_tm_clear' : 'ap_login_logo_clear');
+            return {
+                slot: slot,
+                draft: val(isTm ? 'ap_login_logo_tm_dataurl' : 'ap_login_logo_dataurl', ''),
+                clear: !!(clearEl && clearEl.checked),
+                alt: fieldLabel(
+                    isTm ? 'ap_login_logo_tm_file' : 'ap_login_logo_file',
+                    isTm ? 'TM Logo' : 'TC Logo'
+                )
+            };
+        }
+
+        var row = brand.querySelector('.aicc-login__logos');
+
+        function ensureRow() {
+            if (!row) {
+                row = document.createElement('div');
+                row.className = 'aicc-login__logos';
+                brand.insertBefore(row, brand.firstChild);
+            }
+            return row;
+        }
+
+        function findImg(slot) {
+            if (row) {
+                var scoped = row.querySelector('.aicc-login__logo--' + slot);
+                if (scoped) {
+                    return scoped;
                 }
             }
-            logo.src = draftLogo;
-            logo.style.display = '';
+            return brand.querySelector('.aicc-login__logo--' + slot);
         }
-        if (logo && $('ap_login_logo_clear') && $('ap_login_logo_clear').checked) {
-            logo.style.display = 'none';
+
+        function shown(img) {
+            return !!(img && img.style.display !== 'none' && img.getAttribute('src'));
         }
+
+        function applySlot(state) {
+            var img = findImg(state.slot);
+            if (state.clear) {
+                if (img) {
+                    img.style.display = 'none';
+                }
+                return;
+            }
+            var src = state.draft || (img ? (img.getAttribute('src') || '') : '');
+            if (!src) {
+                if (img) {
+                    img.style.display = 'none';
+                }
+                return;
+            }
+            ensureRow();
+            if (!img) {
+                img = document.createElement('img');
+                img.alt = state.alt;
+            }
+            img.className = 'aicc-login__logo aicc-login__logo--' + state.slot;
+            if (!img.alt) {
+                img.alt = state.alt;
+            }
+            if (state.draft && img.getAttribute('src') !== state.draft) {
+                img.src = state.draft;
+            }
+            img.style.display = '';
+            if (state.slot === 'tc') {
+                var anchor = row.querySelector('.aicc-login__logo-sep') || row.querySelector('.aicc-login__logo--tm');
+                if (anchor) {
+                    if (img.nextSibling !== anchor) {
+                        row.insertBefore(img, anchor);
+                    }
+                } else if (row.firstChild !== img) {
+                    row.insertBefore(img, row.firstChild);
+                }
+            } else if (row.lastChild !== img) {
+                row.appendChild(img);
+            }
+        }
+
+        applySlot(slotState('tc'));
+        applySlot(slotState('tm'));
+
+        row = brand.querySelector('.aicc-login__logos');
+        if (!row) {
+            return;
+        }
+        var tcImg = row.querySelector('.aicc-login__logo--tc');
+        var tmImg = row.querySelector('.aicc-login__logo--tm');
+        var both = shown(tcImg) && shown(tmImg);
+        var sepEl = row.querySelector('.aicc-login__logo-sep');
+        if (both) {
+            if (!sepEl) {
+                sepEl = document.createElement('span');
+                sepEl.className = 'aicc-login__logo-sep';
+                sepEl.setAttribute('aria-hidden', 'true');
+            }
+            sepEl.style.display = '';
+            if (sepEl.nextSibling !== tmImg) {
+                row.insertBefore(sepEl, tmImg);
+            }
+        } else if (sepEl) {
+            sepEl.style.display = 'none';
+        }
+        row.style.display = (shown(tcImg) || shown(tmImg)) ? '' : 'none';
     }
 
     function setPreviewMode(mode) {
@@ -753,6 +860,12 @@
         if (logoFile) {
             logoFile.addEventListener('change', function () {
                 readFileAsDataUrl(logoFile.files && logoFile.files[0], 512000, 'ap_login_logo_dataurl', refresh);
+            });
+        }
+        var logoTmFile = $('ap_login_logo_tm_file');
+        if (logoTmFile) {
+            logoTmFile.addEventListener('change', function () {
+                readFileAsDataUrl(logoTmFile.files && logoTmFile.files[0], 512000, 'ap_login_logo_tm_dataurl', refresh);
             });
         }
         var bgFile = $('ap_login_bg_file');

@@ -56,7 +56,6 @@ class login_view {
         }
 
         $brand = appearance_manager::login_brand_copy($settings);
-        $logo = appearance_manager::login_logo_url($settings);
         $bgurl = appearance_manager::login_bg_url($settings);
 
         $styleparts = [];
@@ -105,13 +104,7 @@ class login_view {
         $html .= \html_writer::start_div('aicc-login__stage');
 
         $html .= \html_writer::start_div('aicc-login__brand');
-        if ($logo !== '') {
-            $html .= \html_writer::empty_tag('img', [
-                'src' => $logo,
-                'alt' => s($brand['mark']),
-                'class' => 'aicc-login__logo',
-            ]);
-        }
+        $html .= self::render_logo_row($settings);
         $html .= \html_writer::div(s($brand['mark']), 'aicc-login__mark');
         if ($brand['sub'] !== '') {
             $html .= \html_writer::div(s($brand['sub']), 'aicc-login__sub');
@@ -303,6 +296,40 @@ class login_view {
     }
 
     /**
+     * TC Logo and TM Logo in one row. The separator is shown only when both are set.
+     *
+     * @param array $settings
+     * @return string
+     */
+    private static function render_logo_row(array $settings): string {
+        $tc = appearance_manager::login_logo_url($settings);
+        $tm = appearance_manager::login_logo_tm_url($settings);
+        if ($tc === '' && $tm === '') {
+            return '';
+        }
+        $html = \html_writer::start_div('aicc-login__logos');
+        if ($tc !== '') {
+            $html .= \html_writer::empty_tag('img', [
+                'src' => $tc,
+                'alt' => get_string('aicc_login_logo_file', 'local_tm_certification'),
+                'class' => 'aicc-login__logo aicc-login__logo--tc',
+            ]);
+        }
+        if ($tc !== '' && $tm !== '') {
+            $html .= \html_writer::span('', 'aicc-login__logo-sep', ['aria-hidden' => 'true']);
+        }
+        if ($tm !== '') {
+            $html .= \html_writer::empty_tag('img', [
+                'src' => $tm,
+                'alt' => get_string('aicc_login_logo_tm_file', 'local_tm_certification'),
+                'class' => 'aicc-login__logo aicc-login__logo--tm',
+            ]);
+        }
+        $html .= \html_writer::end_div();
+        return $html;
+    }
+
+    /**
      * AICC forgot-password request form. Token set-password stays native.
      *
      * @param array $opts
@@ -317,7 +344,6 @@ class login_view {
         $loginurl = login_page_manager::login_url();
 
         $brand = appearance_manager::login_brand_copy($settings);
-        $logo = appearance_manager::login_logo_url($settings);
         $bgurl = appearance_manager::login_bg_url($settings);
         $styleparts = [appearance_manager::login_inline_style_vars($settings)];
         if ($bgurl !== '') {
@@ -339,13 +365,7 @@ class login_view {
         $html .= \html_writer::start_div('aicc-login__viewport');
         $html .= \html_writer::start_div('aicc-login__stage');
         $html .= \html_writer::start_div('aicc-login__brand');
-        if ($logo !== '') {
-            $html .= \html_writer::empty_tag('img', [
-                'src' => $logo,
-                'alt' => s($brand['mark']),
-                'class' => 'aicc-login__logo',
-            ]);
-        }
+        $html .= self::render_logo_row($settings);
         $html .= \html_writer::div(s($brand['mark']), 'aicc-login__mark');
         $html .= \html_writer::end_div();
         $html .= \html_writer::start_div('aicc-login__card');
