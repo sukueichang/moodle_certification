@@ -27,7 +27,6 @@ $PAGE->requires->css(new moodle_url('/local/tm_certification/styles/settings_pag
 
 $keys = [
     notification_helper::CFG_ENABLED => ['setting_notify_enabled', 'setting_notify_enabled_desc', true],
-    notification_helper::CFG_APP_REVIEW => ['setting_notify_app_review', 'setting_notify_app_review_desc', true],
     notification_helper::CFG_NEW_ACCOUNT => ['setting_notify_new_account', 'setting_notify_new_account_desc', true],
     notification_helper::CFG_ENROL_EXISTING => ['setting_notify_enrol_existing', 'setting_notify_enrol_existing_desc', false],
 ];

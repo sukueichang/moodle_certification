@@ -1,6 +1,6 @@
 <?php
 /**
- * Instructor: my sessions and course-opening applications.
+ * Instructor: my sessions and direct session creation.
  *
  * @package    local_tm_certification
  */
@@ -9,10 +9,12 @@ require_once(__DIR__ . '/../../config.php');
 require_once(__DIR__ . '/classes/permissions_manager.php');
 require_once(__DIR__ . '/classes/dashboard_helper.php');
 require_once(__DIR__ . '/classes/my_courses_view.php');
+require_once(__DIR__ . '/classes/session_edit.php');
 
 use local_tm_certification\dashboard_helper;
 use local_tm_certification\my_courses_view;
 use local_tm_certification\permissions_manager;
+use local_tm_certification\session_edit;
 
 require_login();
 $context = context_system::instance();
@@ -32,24 +34,21 @@ $PAGE->set_heading($title);
 dashboard_helper::prepare_shell_page();
 $PAGE->requires->css(new moodle_url('/local/tm_certification/styles/my_courses.css'));
 
-if (!defined('LOCAL_TM_CERT_APPLY_EMBED')) {
-    define('LOCAL_TM_CERT_APPLY_EMBED', true);
-}
-require_once(__DIR__ . '/apply.php');
-
-$applyhtml = '';
-if ($state['tab'] === my_courses_view::TAB_APPLY) {
-    $rendered = local_tm_certification_apply_render(
-        my_courses_view::page_url($state, my_courses_view::TAB_APPLY),
+$createhtml = '';
+if ($state['tab'] === my_courses_view::TAB_CREATE) {
+    $createhtml = html_writer::start_div('aicc-panel aicc-my-courses__form');
+    $createhtml .= session_edit::render_inner(
+        null,
+        my_courses_view::page_url($state, my_courses_view::TAB_CREATE),
         my_courses_view::page_url($state, my_courses_view::TAB_SESSIONS),
-        my_courses_view::page_url($state, my_courses_view::TAB_APPLY),
+        true,
         true
     );
-    $applyhtml = $rendered['html'];
+    $createhtml .= html_writer::end_div();
 }
 
 echo $OUTPUT->header();
 echo dashboard_helper::open_shell($title, '', 'my_courses');
-echo my_courses_view::render((int)$USER->id, $state, $applyhtml);
+echo my_courses_view::render((int)$USER->id, $state, $createhtml);
 echo dashboard_helper::close_shell();
 echo $OUTPUT->footer();

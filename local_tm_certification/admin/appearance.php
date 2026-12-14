@@ -797,13 +797,12 @@ echo html_writer::start_div('aicc-shell__work');
 $rolepanels = [
     'manage' => [
         'kpis' => [
-            ['3', get_string('dash_kpi_pending', 'local_tm_certification')],
             ['5', get_string('dash_kpi_open', 'local_tm_certification')],
             ['12', get_string('dash_kpi_week', 'local_tm_certification')],
         ],
         'nav' => [
             get_string('nav_dashboard', 'local_tm_certification'),
-            get_string('dash_action_review_apps', 'local_tm_certification'),
+            get_string('dash_action_create_session', 'local_tm_certification'),
             get_string('nav_sessions', 'local_tm_certification'),
             get_string('nav_appearance', 'local_tm_certification'),
         ],

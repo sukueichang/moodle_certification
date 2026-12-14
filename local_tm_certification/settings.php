@@ -215,12 +215,6 @@ if ($hassiteconfig) {
             1
         ));
         $notify->add(new admin_setting_configcheckbox(
-            'local_tm_certification/' . \local_tm_certification\notification_helper::CFG_APP_REVIEW,
-            get_string('setting_notify_app_review', 'local_tm_certification'),
-            get_string('setting_notify_app_review_desc', 'local_tm_certification'),
-            1
-        ));
-        $notify->add(new admin_setting_configcheckbox(
             'local_tm_certification/' . \local_tm_certification\notification_helper::CFG_NEW_ACCOUNT,
             get_string('setting_notify_new_account', 'local_tm_certification'),
             get_string('setting_notify_new_account_desc', 'local_tm_certification'),

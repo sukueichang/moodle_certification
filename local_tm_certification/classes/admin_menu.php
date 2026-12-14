@@ -41,15 +41,6 @@ class admin_menu {
                 'section' => 'local_tm_certification_sessions_ext',
             ],
             [
-                'key' => 'applications',
-                'group' => self::GROUP_OPS,
-                'labelkey' => 'nav_applications',
-                'url' => new \moodle_url('/local/tm_certification/admin/review.php'),
-                'caps' => ['manage', 'approve'],
-                'kind' => 'external',
-                'section' => 'local_tm_certification_review_ext',
-            ],
-            [
                 'key' => 'venues',
                 'group' => self::GROUP_OPS,
                 'labelkey' => 'nav_venues',
