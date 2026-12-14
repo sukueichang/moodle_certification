@@ -84,7 +84,8 @@ if ($action !== '' && confirm_sesskey()) {
             'login_logo_tm_clear' => optional_param('login_logo_tm_clear', 0, PARAM_INT),
             'login_bg_clear' => optional_param('login_bg_clear', 0, PARAM_INT),
             'login_logo_height' => optional_param('login_logo_height', 72, PARAM_INT),
-            'login_logo_tm_height' => optional_param('login_logo_tm_height', 72, PARAM_INT),
+            // F01: height is shared; mirror TC height for stored TM key compatibility.
+            'login_logo_tm_height' => optional_param('login_logo_height', 72, PARAM_INT),
             'login_bg_size' => optional_param('login_bg_size', 'cover', PARAM_ALPHA),
             'login_bg_position' => optional_param('login_bg_position', 'center', PARAM_ALPHA),
             'login_bg_overlay' => optional_param('login_bg_overlay', 45, PARAM_INT),
@@ -568,7 +569,7 @@ if (!empty($settings['login_has_logo_file']) || appearance_manager::login_logo_u
     echo html_writer::end_div();
 }
 echo html_writer::end_div();
-echo $sliderfield('login_logo_height', get_string('aicc_login_logo_height', 'local_tm_certification'),
+echo $sliderfield('login_logo_height', get_string('aicc_login_logo_height_shared', 'local_tm_certification'),
     (int)$settings['login_logo_height'], 40, 160, 2);
 
 echo html_writer::tag('h3', get_string('aicc_login_section_logo_tm', 'local_tm_certification'), ['class' => 'aicc-form-section__title']);
@@ -593,8 +594,6 @@ if (!empty($settings['login_has_logo_tm_file']) || appearance_manager::login_log
     echo html_writer::end_div();
 }
 echo html_writer::end_div();
-echo $sliderfield('login_logo_tm_height', get_string('aicc_login_logo_tm_height', 'local_tm_certification'),
-    (int)$settings['login_logo_tm_height'], 40, 160, 2);
 
 echo html_writer::tag('h3', get_string('aicc_login_section_bg', 'local_tm_certification'), ['class' => 'aicc-form-section__title']);
 echo $textfield('login_bg_color', get_string('aicc_login_bg_color', 'local_tm_certification'), 'color', $settings['login_bg_color']);

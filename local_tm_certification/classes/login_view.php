@@ -316,7 +316,7 @@ class login_view {
             ]);
         }
         if ($tc !== '' && $tm !== '') {
-            $html .= \html_writer::span('', 'aicc-login__logo-sep', ['aria-hidden' => 'true']);
+            $html .= \html_writer::span('｜', 'aicc-login__logo-sep', ['aria-hidden' => 'true']);
         }
         if ($tm !== '') {
             $html .= \html_writer::empty_tag('img', [

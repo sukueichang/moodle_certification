@@ -1,16 +1,22 @@
-﻿AICC delivery — 0.26.2-AICC (post-save redirect fix)
+﻿AICC delivery — 0.26.2-AICC (F01～F04 acceptance fixes)
 
 Release:  0.26.2-AICC
-version:  2026121403
+version:  2026121404
 Branch:   feature/aicc-r01-r07-dashboard-sessions
 Date:     2026-12-14
 
 Package:
   dist/aicc/local_tm_certification_0.26.2-AICC.zip
+  SHA-256: CA9D08E2AB63D6966C9B39C13B770C59D4A8729F1FB175086DA8995A461D1F80
+  Zip path backslashes: 0
 
-Fix vs 0.26.1:
-  - After save, redirect to roster only if current user may open it;
-    otherwise redirect to my courses / sessions list with success notice
-    (avoids false "save failed" and duplicate session create).
+Includes since 0.26.1:
+  - SEC: edit_session id bind + department fill-if-empty
+  - Roster redirect when assigned instructor is not self
+  - F01: login logos side-by-side, shared height, separator
+  - F02: dashboard period presets (all/year/month/week/monthpick/custom)
+  - F03: all certification sessions title + panel spacing
+  - F04: instructor status field hidden; backend OPEN on create / preserve on edit
 
-Owner: install 0.26.2 ZIP. Do not merge aicc/main until acceptance.
+Owner: install this ZIP on AICC. Do not merge aicc/main until acceptance.
+UI visual checks require Owner live verify (no Moodle VM in this environment).

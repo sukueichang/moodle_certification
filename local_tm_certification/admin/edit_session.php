@@ -61,6 +61,7 @@ class local_tm_certification_session_form extends moodleform {
     protected function definition() {
         $mform = $this->_form;
         $choosetext = get_string('session_field_choose', 'local_tm_certification');
+        $canmanage = !empty($this->_customdata['canmanage']);
 
         $mform->addElement('hidden', 'id');
         $mform->setType('id', PARAM_INT);
@@ -88,9 +89,12 @@ class local_tm_certification_session_form extends moodleform {
         $mform->setType('instructorid', PARAM_INT);
         $mform->addRule('instructorid', get_string('required'), 'nonzero', null, 'client');
 
-        $mform->addElement('select', 'status', get_string('session_status', 'local_tm_certification'),
-            session_manager::status_options());
-        $mform->addElement('static', 'status_hint', '', get_string('session_status_hint', 'local_tm_certification'));
+        // F04: instructors never see or control status; Admin keeps full control.
+        if ($canmanage) {
+            $mform->addElement('select', 'status', get_string('session_status', 'local_tm_certification'),
+                session_manager::status_options());
+            $mform->addElement('static', 'status_hint', '', get_string('session_status_hint', 'local_tm_certification'));
+        }
 
         $this->add_action_buttons(true, get_string('savechanges'));
     }
@@ -144,28 +148,36 @@ class local_tm_certification_session_form extends moodleform {
     }
 }
 
-$mform = new local_tm_certification_session_form(null, ['session' => $session]);
+$mform = new local_tm_certification_session_form(null, [
+    'session' => $session,
+    'canmanage' => $canmanage,
+]);
 
 if ($session) {
-    $mform->set_data([
+    $set = [
         'id' => $session->id,
         'certlevel' => $session->certlevel,
         'starttime' => $session->starttime,
         'endtime' => $session->endtime,
         'venueid' => (int)($session->venueid ?? 0),
         'instructorid' => $session->instructorid,
-        'status' => $session->status,
-    ]);
+    ];
+    if ($canmanage) {
+        $set['status'] = $session->status;
+    }
+    $mform->set_data($set);
 } else {
     $defaults = [
         'id' => 0,
         'starttime' => time() + DAYSECS,
         'endtime' => time() + DAYSECS + 4 * HOURSECS,
-        'status' => session_manager::STATUS_OPEN,
         'certlevel' => session_manager::LEVEL_BASIC,
         'venueid' => 0,
         'instructorid' => 0,
     ];
+    if ($canmanage) {
+        $defaults['status'] = session_manager::STATUS_OPEN;
+    }
     if (!$canmanage) {
         $defaults['instructorid'] = (int)$USER->id;
     }
@@ -183,7 +195,6 @@ if ($data = $mform->get_data()) {
         'endtime' => $data->endtime,
         'venueid' => (int)$data->venueid,
         'instructorid' => (int)$data->instructorid,
-        'status' => (int)$data->status,
     ];
     try {
         // Bind posted id to the page URL id so hidden-field tampering cannot
@@ -197,9 +208,17 @@ if ($data = $mform->get_data()) {
             if (!$canmanage && (int)$target->instructorid !== (int)$USER->id) {
                 throw new moodle_exception('error_view_access_denied', 'local_tm_certification');
             }
+            // F04: only Admin may change status; instructors keep existing status.
+            if ($canmanage) {
+                $payload['status'] = (int)$data->status;
+            }
             session_manager::update_session($postedid, $payload);
             $sid = $postedid;
         } else {
+            // F04: instructor create always opens as effective; ignore any posted status.
+            $payload['status'] = $canmanage
+                ? (int)$data->status
+                : session_manager::STATUS_OPEN;
             $sid = session_manager::create_session($payload);
             require_once(__DIR__ . '/../classes/attendance_helper.php');
             \local_tm_certification\attendance_helper::ensure_attendance_slot_for_session($sid);

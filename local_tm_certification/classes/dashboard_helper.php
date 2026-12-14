@@ -1316,7 +1316,7 @@ JS;
             }
         }
 
-        $out = \html_writer::start_div('tm-cert-panel aicc-panel');
+        $out = \html_writer::start_div('tm-cert-panel aicc-panel aicc-panel--site-sessions');
         $out .= \html_writer::start_div('tm-cert-ph aicc-panel__head');
         $out .= \html_writer::tag('h3', get_string('dash_section_all_sessions', 'local_tm_certification'));
         $out .= \html_writer::end_div();

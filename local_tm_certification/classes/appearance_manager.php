@@ -398,6 +398,8 @@ class appearance_manager {
         );
 
         $out['login_logo_height'] = self::clamp_int($input['login_logo_height'] ?? $d['login_logo_height'], 40, 160, (int)$d['login_logo_height']);
+        // F01: shared height for both logos (keep tm key in sync for older settings).
+        $out['login_logo_tm_height'] = $out['login_logo_height'];
         $out['login_logo_tm_dataurl'] = self::clamp_image_dataurl(
             $input['login_logo_tm_dataurl'] ?? ($d['login_logo_tm_dataurl'] ?? ''),
             200000,
@@ -405,12 +407,6 @@ class appearance_manager {
             $collecterrors,
             $errors,
             'login_logo_tm_dataurl'
-        );
-        $out['login_logo_tm_height'] = self::clamp_int(
-            $input['login_logo_tm_height'] ?? $d['login_logo_tm_height'],
-            40,
-            160,
-            (int)$d['login_logo_tm_height']
         );
         $bgsize = (string)($input['login_bg_size'] ?? $d['login_bg_size']);
         if (!in_array($bgsize, ['cover', 'contain'], true)) {
@@ -853,8 +849,8 @@ class appearance_manager {
         $from = (string)$s['login_bg_color'];
         $to = (string)$s['login_bg_gradient_to'];
         $parts = [
+            // F01: TC and TM share one display height; keep aspect ratio via CSS.
             '--aicc-login-logo-h:' . (int)$s['login_logo_height'] . 'px',
-            '--aicc-login-logo-tm-h:' . (int)($s['login_logo_tm_height'] ?? $s['login_logo_height']) . 'px',
             '--aicc-login-bg-size:' . $s['login_bg_size'],
             '--aicc-login-bg-pos:' . $s['login_bg_position'],
             '--aicc-login-overlay:' . $overlay,

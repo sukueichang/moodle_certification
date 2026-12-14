@@ -2,8 +2,9 @@
 /**
  * Shared Dashboard date-range filter (instructor / examinee).
  *
- * Query params: aicc_from, aicc_to as YYYY-MM-DD (site timezone).
- * Empty either side means open-ended. Both empty = no date restriction.
+ * Presets (aicc_period): all | year | month | week | monthpick | custom
+ * monthpick uses aicc_ym = YYYY-MM.
+ * custom uses aicc_from / aicc_to as YYYY-MM-DD (site timezone).
  *
  * Admin Dashboard does not use this in the current release; the helper is
  * reusable when Admin gains the same control later.
@@ -19,9 +20,28 @@ defined('MOODLE_INTERNAL') || die();
 
 class dashboard_date_filter {
 
+    const PARAM_PERIOD = 'aicc_period';
+    const PARAM_YM = 'aicc_ym';
     const PARAM_FROM = 'aicc_from';
     const PARAM_TO = 'aicc_to';
     const PARAM_STAT = 'aicc_stat';
+
+    const PERIOD_ALL = 'all';
+    const PERIOD_YEAR = 'year';
+    const PERIOD_MONTH = 'month';
+    const PERIOD_WEEK = 'week';
+    const PERIOD_MONTHPICK = 'monthpick';
+    const PERIOD_CUSTOM = 'custom';
+
+    /** @var string[] */
+    const PERIOD_KEYS = [
+        self::PERIOD_ALL,
+        self::PERIOD_YEAR,
+        self::PERIOD_MONTH,
+        self::PERIOD_WEEK,
+        self::PERIOD_MONTHPICK,
+        self::PERIOD_CUSTOM,
+    ];
 
     /** @var string[] */
     const STAT_KEYS = ['sessions', 'attempts', 'passed', 'rate'];
@@ -29,27 +49,111 @@ class dashboard_date_filter {
     /**
      * Read and normalise the current request filter.
      *
-     * @return array{from:string,to:string,fromts:?int,tots:?int,stat:string}
+     * @return array{period:string,ym:string,from:string,to:string,fromts:?int,tots:?int,stat:string}
      */
     public static function from_request(): array {
+        $period = optional_param(self::PARAM_PERIOD, '', PARAM_ALPHANUMEXT);
+        $ym = self::normalize_ym(optional_param(self::PARAM_YM, '', PARAM_RAW_TRIMMED));
         $from = self::normalize_date(optional_param(self::PARAM_FROM, '', PARAM_RAW_TRIMMED));
         $to = self::normalize_date(optional_param(self::PARAM_TO, '', PARAM_RAW_TRIMMED));
         $stat = optional_param(self::PARAM_STAT, '', PARAM_ALPHANUMEXT);
         if (!in_array($stat, self::STAT_KEYS, true)) {
             $stat = '';
         }
-        if ($from !== '' && $to !== '' && $from > $to) {
-            $tmp = $from;
-            $from = $to;
-            $to = $tmp;
+
+        // Legacy: only from/to without period → treat as custom.
+        if ($period === '' && ($from !== '' || $to !== '')) {
+            $period = self::PERIOD_CUSTOM;
         }
+        if ($period === '' || !in_array($period, self::PERIOD_KEYS, true)) {
+            $period = self::PERIOD_ALL;
+        }
+
+        $range = self::range_for_period($period, $ym, $from, $to);
         return [
-            'from' => $from,
-            'to' => $to,
-            'fromts' => self::start_ts($from),
-            'tots' => self::end_ts($to),
+            'period' => $period,
+            'ym' => $range['ym'],
+            'from' => $range['from'],
+            'to' => $range['to'],
+            'fromts' => self::start_ts($range['from']),
+            'tots' => self::end_ts($range['to']),
             'stat' => $stat,
         ];
+    }
+
+    /**
+     * Compute inclusive YYYY-MM-DD bounds for a preset.
+     *
+     * @param string $period
+     * @param string $ym
+     * @param string $from
+     * @param string $to
+     * @return array{from:string,to:string,ym:string}
+     */
+    public static function range_for_period(string $period, string $ym = '', string $from = '', string $to = ''): array {
+        $tz = \core_date::get_server_timezone_object();
+        $now = new \DateTimeImmutable('now', $tz);
+
+        switch ($period) {
+            case self::PERIOD_YEAR:
+                $y = (int)$now->format('Y');
+                return [
+                    'from' => sprintf('%04d-01-01', $y),
+                    'to' => sprintf('%04d-12-31', $y),
+                    'ym' => '',
+                ];
+            case self::PERIOD_MONTH:
+                $start = $now->modify('first day of this month')->setTime(0, 0, 0);
+                $end = $now->modify('last day of this month')->setTime(0, 0, 0);
+                return [
+                    'from' => $start->format('Y-m-d'),
+                    'to' => $end->format('Y-m-d'),
+                    'ym' => '',
+                ];
+            case self::PERIOD_WEEK:
+                $dow = (int)$now->format('N'); // 1=Mon … 7=Sun
+                $monday = $now->modify('-' . ($dow - 1) . ' days')->setTime(0, 0, 0);
+                $sunday = $monday->modify('+6 days');
+                return [
+                    'from' => $monday->format('Y-m-d'),
+                    'to' => $sunday->format('Y-m-d'),
+                    'ym' => '',
+                ];
+            case self::PERIOD_MONTHPICK:
+                if ($ym === '') {
+                    $ym = $now->format('Y-m');
+                }
+                $parts = explode('-', $ym);
+                $y = (int)$parts[0];
+                $m = (int)$parts[1];
+                $start = (new \DateTimeImmutable(sprintf('%04d-%02d-01', $y, $m), $tz))->setTime(0, 0, 0);
+                $end = $start->modify('last day of this month');
+                return [
+                    'from' => $start->format('Y-m-d'),
+                    'to' => $end->format('Y-m-d'),
+                    'ym' => $ym,
+                ];
+            case self::PERIOD_CUSTOM:
+                $from = self::normalize_date($from);
+                $to = self::normalize_date($to);
+                if ($from !== '' && $to !== '' && $from > $to) {
+                    $tmp = $from;
+                    $from = $to;
+                    $to = $tmp;
+                }
+                return [
+                    'from' => $from,
+                    'to' => $to,
+                    'ym' => '',
+                ];
+            case self::PERIOD_ALL:
+            default:
+                return [
+                    'from' => '',
+                    'to' => '',
+                    'ym' => '',
+                ];
+        }
     }
 
     /**
@@ -69,6 +173,24 @@ class dashboard_date_filter {
             return '';
         }
         return sprintf('%04d-%02d-%02d', $y, $m, $d);
+    }
+
+    /**
+     * @param string $ym
+     * @return string YYYY-MM or ''
+     */
+    public static function normalize_ym($ym): string {
+        $ym = trim((string)$ym);
+        if ($ym === '' || !preg_match('/^\d{4}-\d{2}$/', $ym)) {
+            return '';
+        }
+        $parts = explode('-', $ym);
+        $y = (int)$parts[0];
+        $m = (int)$parts[1];
+        if ($m < 1 || $m > 12 || $y < 1970 || $y > 2100) {
+            return '';
+        }
+        return sprintf('%04d-%02d', $y, $m);
     }
 
     /**
@@ -128,12 +250,21 @@ class dashboard_date_filter {
      * @return array
      */
     public static function url_params(array $filter, $includestat = true): array {
+        $period = (string)($filter['period'] ?? self::PERIOD_ALL);
         $params = [];
-        if (!empty($filter['from'])) {
-            $params[self::PARAM_FROM] = $filter['from'];
+        if ($period !== self::PERIOD_ALL) {
+            $params[self::PARAM_PERIOD] = $period;
         }
-        if (!empty($filter['to'])) {
-            $params[self::PARAM_TO] = $filter['to'];
+        if ($period === self::PERIOD_MONTHPICK && !empty($filter['ym'])) {
+            $params[self::PARAM_YM] = $filter['ym'];
+        }
+        if ($period === self::PERIOD_CUSTOM) {
+            if (!empty($filter['from'])) {
+                $params[self::PARAM_FROM] = $filter['from'];
+            }
+            if (!empty($filter['to'])) {
+                $params[self::PARAM_TO] = $filter['to'];
+            }
         }
         if ($includestat && !empty($filter['stat'])) {
             $params[self::PARAM_STAT] = $filter['stat'];
@@ -150,70 +281,187 @@ class dashboard_date_filter {
      * @return string
      */
     public static function render_form(\moodle_url $actionurl, array $filter, array $hidden = []): string {
-        $out = \html_writer::start_tag('form', [
-            'method' => 'get',
-            'action' => $actionurl->out_omit_querystring(),
-            'class' => 'aicc-date-filter',
+        $period = (string)($filter['period'] ?? self::PERIOD_ALL);
+        $presets = [
+            self::PERIOD_ALL => 'dash_filter_period_all',
+            self::PERIOD_YEAR => 'dash_filter_period_year',
+            self::PERIOD_MONTH => 'dash_filter_period_month',
+            self::PERIOD_WEEK => 'dash_filter_period_week',
+            self::PERIOD_MONTHPICK => 'dash_filter_period_monthpick',
+            self::PERIOD_CUSTOM => 'dash_filter_period_custom',
+        ];
+
+        $out = \html_writer::start_div('aicc-date-filter', [
             'role' => 'search',
+            'aria-label' => get_string('dash_filter_aria', 'local_tm_certification'),
         ]);
-        foreach ($actionurl->params() as $key => $value) {
-            if ($key === self::PARAM_FROM || $key === self::PARAM_TO || $key === self::PARAM_STAT) {
-                continue;
+        $out .= \html_writer::div(get_string('dash_filter_heading', 'local_tm_certification'), 'aicc-date-filter__heading');
+
+        $out .= \html_writer::start_div('aicc-date-filter__presets', ['role' => 'group']);
+        foreach ($presets as $key => $strkey) {
+            $purl = new \moodle_url($actionurl);
+            $purl->remove_params([self::PARAM_PERIOD, self::PARAM_YM, self::PARAM_FROM, self::PARAM_TO, self::PARAM_STAT]);
+            foreach ($hidden as $hk => $hv) {
+                $purl->param($hk, $hv);
             }
-            if (array_key_exists($key, $hidden)) {
-                continue;
+            if ($key === self::PERIOD_ALL) {
+                // No period params.
+            } else if ($key === self::PERIOD_MONTHPICK) {
+                $ym = !empty($filter['ym']) ? $filter['ym'] : (new \DateTimeImmutable('now', \core_date::get_server_timezone_object()))->format('Y-m');
+                $purl->params([self::PARAM_PERIOD => $key, self::PARAM_YM => $ym]);
+            } else if ($key === self::PERIOD_CUSTOM) {
+                $params = [self::PARAM_PERIOD => $key];
+                if (!empty($filter['from'])) {
+                    $params[self::PARAM_FROM] = $filter['from'];
+                }
+                if (!empty($filter['to'])) {
+                    $params[self::PARAM_TO] = $filter['to'];
+                }
+                $purl->params($params);
+            } else {
+                $purl->param(self::PARAM_PERIOD, $key);
             }
-            $out .= \html_writer::empty_tag('input', [
-                'type' => 'hidden',
-                'name' => $key,
-                'value' => (string)$value,
+            $active = ($period === $key) ? ' is-active' : '';
+            $out .= \html_writer::link($purl, get_string($strkey, 'local_tm_certification'), [
+                'class' => 'aicc-date-filter__chip' . $active,
+                'aria-current' => ($period === $key) ? 'true' : null,
             ]);
         }
-        foreach ($hidden as $key => $value) {
+        $out .= \html_writer::end_div();
+
+        if ($period === self::PERIOD_MONTHPICK || $period === self::PERIOD_CUSTOM) {
+            $out .= \html_writer::start_tag('form', [
+                'method' => 'get',
+                'action' => $actionurl->out_omit_querystring(),
+                'class' => 'aicc-date-filter__form',
+            ]);
+            foreach ($actionurl->params() as $key => $value) {
+                if (in_array($key, [self::PARAM_PERIOD, self::PARAM_YM, self::PARAM_FROM, self::PARAM_TO, self::PARAM_STAT], true)) {
+                    continue;
+                }
+                if (array_key_exists($key, $hidden)) {
+                    continue;
+                }
+                $out .= \html_writer::empty_tag('input', [
+                    'type' => 'hidden',
+                    'name' => $key,
+                    'value' => (string)$value,
+                ]);
+            }
+            foreach ($hidden as $key => $value) {
+                $out .= \html_writer::empty_tag('input', [
+                    'type' => 'hidden',
+                    'name' => $key,
+                    'value' => (string)$value,
+                ]);
+            }
             $out .= \html_writer::empty_tag('input', [
                 'type' => 'hidden',
-                'name' => $key,
-                'value' => (string)$value,
+                'name' => self::PARAM_PERIOD,
+                'value' => $period,
             ]);
+
+            $out .= \html_writer::start_div('aicc-date-filter__fields');
+            if ($period === self::PERIOD_MONTHPICK) {
+                $ym = !empty($filter['ym']) ? $filter['ym'] : (new \DateTimeImmutable('now', \core_date::get_server_timezone_object()))->format('Y-m');
+                $yparts = explode('-', $ym);
+                $cury = (int)$yparts[0];
+                $curm = (int)$yparts[1];
+                $nowy = (int)(new \DateTimeImmutable('now', \core_date::get_server_timezone_object()))->format('Y');
+
+                $out .= \html_writer::start_div('aicc-date-filter__field');
+                $out .= \html_writer::tag('label', get_string('dash_filter_year', 'local_tm_certification'), [
+                    'for' => 'aicc-filter-year',
+                    'class' => 'aicc-date-filter__label',
+                ]);
+                $yearopts = '';
+                for ($y = $nowy + 1; $y >= $nowy - 8; $y--) {
+                    $yearopts .= \html_writer::tag('option', (string)$y, [
+                        'value' => $y,
+                        'selected' => ($y === $cury) ? 'selected' : null,
+                    ]);
+                }
+                $out .= \html_writer::tag('select', $yearopts, [
+                    'id' => 'aicc-filter-year',
+                    'class' => 'aicc-date-filter__select',
+                    'data-aicc-ym-part' => 'year',
+                ]);
+                $out .= \html_writer::end_div();
+
+                $out .= \html_writer::start_div('aicc-date-filter__field');
+                $out .= \html_writer::tag('label', get_string('dash_filter_month', 'local_tm_certification'), [
+                    'for' => 'aicc-filter-month',
+                    'class' => 'aicc-date-filter__label',
+                ]);
+                $monthopts = '';
+                for ($m = 1; $m <= 12; $m++) {
+                    $monthopts .= \html_writer::tag('option', sprintf('%02d', $m), [
+                        'value' => $m,
+                        'selected' => ($m === $curm) ? 'selected' : null,
+                    ]);
+                }
+                $out .= \html_writer::tag('select', $monthopts, [
+                    'id' => 'aicc-filter-month',
+                    'class' => 'aicc-date-filter__select',
+                    'data-aicc-ym-part' => 'month',
+                ]);
+                $out .= \html_writer::end_div();
+
+                $out .= \html_writer::empty_tag('input', [
+                    'type' => 'hidden',
+                    'name' => self::PARAM_YM,
+                    'id' => 'aicc-filter-ym',
+                    'value' => $ym,
+                ]);
+            } else {
+                $out .= \html_writer::start_div('aicc-date-filter__field');
+                $out .= \html_writer::tag('label', get_string('dash_filter_from', 'local_tm_certification'), [
+                    'for' => 'aicc-date-from',
+                    'class' => 'aicc-date-filter__label',
+                ]);
+                $out .= \html_writer::empty_tag('input', [
+                    'type' => 'date',
+                    'id' => 'aicc-date-from',
+                    'name' => self::PARAM_FROM,
+                    'value' => (string)($filter['from'] ?? ''),
+                    'class' => 'aicc-date-filter__input',
+                ]);
+                $out .= \html_writer::end_div();
+
+                $out .= \html_writer::start_div('aicc-date-filter__field');
+                $out .= \html_writer::tag('label', get_string('dash_filter_to', 'local_tm_certification'), [
+                    'for' => 'aicc-date-to',
+                    'class' => 'aicc-date-filter__label',
+                ]);
+                $out .= \html_writer::empty_tag('input', [
+                    'type' => 'date',
+                    'id' => 'aicc-date-to',
+                    'name' => self::PARAM_TO,
+                    'value' => (string)($filter['to'] ?? ''),
+                    'class' => 'aicc-date-filter__input',
+                ]);
+                $out .= \html_writer::end_div();
+            }
+
+            $out .= \html_writer::empty_tag('input', [
+                'type' => 'submit',
+                'value' => get_string('dash_filter_apply', 'local_tm_certification'),
+                'class' => 'aicc-btn aicc-btn--primary aicc-btn--sm aicc-date-filter__apply',
+            ]);
+            $out .= \html_writer::end_div();
+            $out .= \html_writer::end_tag('form');
+
+            if ($period === self::PERIOD_MONTHPICK) {
+                $out .= \html_writer::script(
+                    "(function(){var y=document.getElementById('aicc-filter-year');var m=document.getElementById('aicc-filter-month');"
+                    . "var h=document.getElementById('aicc-filter-ym');if(!y||!m||!h){return;}"
+                    . "function sync(){var mm=('0'+m.value).slice(-2);h.value=y.value+'-'+mm;}"
+                    . "y.addEventListener('change',sync);m.addEventListener('change',sync);sync();})();"
+                );
+            }
         }
 
-        $out .= \html_writer::start_div('aicc-date-filter__row');
-        $out .= \html_writer::tag('label', get_string('dash_filter_from', 'local_tm_certification'), [
-            'for' => 'aicc-date-from',
-            'class' => 'aicc-date-filter__label',
-        ]);
-        $out .= \html_writer::empty_tag('input', [
-            'type' => 'date',
-            'id' => 'aicc-date-from',
-            'name' => self::PARAM_FROM,
-            'value' => (string)($filter['from'] ?? ''),
-            'class' => 'aicc-date-filter__input',
-        ]);
-        $out .= \html_writer::tag('label', get_string('dash_filter_to', 'local_tm_certification'), [
-            'for' => 'aicc-date-to',
-            'class' => 'aicc-date-filter__label',
-        ]);
-        $out .= \html_writer::empty_tag('input', [
-            'type' => 'date',
-            'id' => 'aicc-date-to',
-            'name' => self::PARAM_TO,
-            'value' => (string)($filter['to'] ?? ''),
-            'class' => 'aicc-date-filter__input',
-        ]);
-        $out .= \html_writer::empty_tag('input', [
-            'type' => 'submit',
-            'value' => get_string('dash_filter_apply', 'local_tm_certification'),
-            'class' => 'aicc-btn aicc-btn--primary aicc-btn--sm',
-        ]);
-        $clear = new \moodle_url($actionurl);
-        $clear->remove_params([self::PARAM_FROM, self::PARAM_TO, self::PARAM_STAT]);
-        $out .= \html_writer::link(
-            $clear,
-            get_string('dash_filter_clear', 'local_tm_certification'),
-            ['class' => 'aicc-btn aicc-btn--ghost aicc-btn--sm']
-        );
         $out .= \html_writer::end_div();
-        $out .= \html_writer::end_tag('form');
         return $out;
     }
 }
