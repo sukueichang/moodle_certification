@@ -6,7 +6,7 @@
 
 | 編號 | 既有錨點 | 主要改動檔 | 驗收重點 |
 |------|----------|------------|----------|
-| R01 | `appearance_manager` 單一 `login_logo`；`login_view` | appearance／login CSS／JS／語系 | TC／TM 並排「｜」、獨立上傳移除高度、不影響 Dashboard brand |
+| R01 | `appearance_manager` 單一 `login_logo`；`login_view` | appearance／login CSS／JS／語系 | TC／TM 並排（**R15 起無「｜」**）、獨立上傳移除高度、不影響 Dashboard brand |
 | R02 | 無時間篩選；統計靠 `instructor_stats::summary` | 共用 date filter helper；`instructor_stats`；Dashboard instruct／examinee | 篩選同步更新四卡／月／等級／場次列表；Admin 不變 |
 | R03 | 四張 `.aicc-stat-card` 不可點 | `dashboard_helper`；`instructor_stats` 明細 API | 點擊提示；明細與數值／篩選一致；僅本人成果 |
 | R04 | `apply.php`＋`review.php`；Admin `edit_session.php` | 講師改走新增場次；停用申請／審核入口；通知 | 直接生效；可選其他講師；保留歷史申請；不擴大管理權 |

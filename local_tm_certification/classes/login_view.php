@@ -315,9 +315,7 @@ class login_view {
                 'class' => 'aicc-login__logo aicc-login__logo--tc',
             ]);
         }
-        if ($tc !== '' && $tm !== '') {
-            $html .= \html_writer::span('｜', 'aicc-login__logo-sep', ['aria-hidden' => 'true']);
-        }
+        // R15: no vertical separator between TC and TM; flex gap provides spacing.
         if ($tm !== '') {
             $html .= \html_writer::empty_tag('img', [
                 'src' => $tm,

@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AICC 0.26.5 — Login dual logos R15</title>
+  <link rel="stylesheet" href="/local_tm_certification/styles/login.css?v=2026121409" />
+  <style>
+    body { margin: 0; background: #0b3a4a; font-family: "Noto Sans TC", "Segoe UI", sans-serif; color: #fff; }
+    .harness-note { max-width: 720px; margin: 12px auto; padding: 10px 14px; background: #fff8e6; border: 1px solid #e0c36a; border-radius: 8px; font-size: 0.9rem; color: #102028; }
+    .stage { max-width: 720px; margin: 0 auto 24px; padding: 28px 24px; background: linear-gradient(160deg, #0a5a72, #083848); border-radius: 16px; }
+    .aicc-login__logos { --aicc-login-logo-h: 72px; }
+    .fake-logo {
+      height: var(--aicc-login-logo-h, 72px);
+      width: auto;
+      max-width: min(42vw, 180px);
+      display: block;
+      object-fit: contain;
+    }
+  </style>
+</head>
+<body>
+  <p class="harness-note">隔離渲染（非 Moodle 實機）。R15：TC／TM 並排無「｜」分隔；以 flex gap 留白；等高垂直置中。</p>
+  <div class="stage aicc-login">
+    <div class="aicc-login__brand">
+      <div class="aicc-login__logos" id="logos">
+        <svg class="aicc-login__logo aicc-login__logo--tc fake-logo" viewBox="0 0 160 72" role="img" aria-label="TC Logo">
+          <rect width="160" height="72" rx="8" fill="#ffffff"/>
+          <text x="80" y="44" text-anchor="middle" font-size="28" font-weight="700" fill="#005f7e">TC</text>
+        </svg>
+        <svg class="aicc-login__logo aicc-login__logo--tm fake-logo" viewBox="0 0 160 72" role="img" aria-label="TM Logo">
+          <rect width="160" height="72" rx="8" fill="#74b42a"/>
+          <text x="80" y="44" text-anchor="middle" font-size="28" font-weight="700" fill="#fff">TM</text>
+        </svg>
+      </div>
+      <div class="aicc-login__mark">AICC</div>
+      <div class="aicc-login__sub">登入雙 Logo 示意</div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      var row = document.getElementById('logos');
+      var sep = row.querySelector('.aicc-login__logo-sep');
+      var textSep = Array.prototype.some.call(row.childNodes, function (n) {
+        return n.nodeType === 3 && /｜/.test(n.textContent || '');
+      });
+      var cs = getComputedStyle(row);
+      var logos = row.querySelectorAll('.aicc-login__logo');
+      var h0 = logos[0] ? getComputedStyle(logos[0]).height : '';
+      var h1 = logos[1] ? getComputedStyle(logos[1]).height : '';
+      document.title = 'harness ready | sepEl=' + (sep ? 'yes' : 'no')
+        + ' sepText=' + (textSep ? 'yes' : 'no')
+        + ' gap=' + cs.gap
+        + ' align=' + cs.alignItems
+        + ' hEqual=' + (h0 && h0 === h1 ? 'yes' : 'no');
+    })();
+  </script>
+</body>
+</html>
