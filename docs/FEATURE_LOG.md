@@ -2,6 +2,11 @@
 
 ## 進行中
 
+### 2026-12-14 — AICC 0.26.2 實機 UI 修正 BUG-01／BUG-02（0.26.3-AICC）**【進行中】**
+
+- **BUG-01／02：** 時間篩選 CSS 破快取＋critical／高權重樣式；Dashboard 統一 `aicc-dash-stack` gap。
+- **視覺：** 隔離 harness 已渲染截圖；Moodle 實機 **NOT VERIFIED**。
+
 ### 2026-12-14 — AICC 0.26.1 驗收修正 F01～F04（0.26.2-AICC）**【進行中】**
 
 - **基準：** 同分支 `feature/aicc-r01-r07-dashboard-sessions`（含 0.26.1 安全修補與 roster 導向修正）。

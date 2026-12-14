@@ -37,6 +37,12 @@
 
 ## 2026-12-14
 
+### [BUG-20261214-AICC-UI-01] 時間篩選器像純文字、Dashboard 區塊緊貼
+- **現象** 0.26.2 實機：篩選選項擠成無樣式連結；區塊垂直間距消失。
+- **根因** 首頁注入的 `styles_dashboard.css` 無版本 query，易吃到升級前舊檔；critical CSS 未含篩選器；chip 選擇器權重敵不過 Boost `#region-main a`；區塊靠分散 margin，CSS 失效時全變 0。
+- **修復（0.26.3-AICC）** `asset_url(?v=&m=)`；critical CSS 補 date-filter／stack；高權重 chip 規則；`.aicc-dash-stack{gap:16px}`。未改篩選計算邏輯。
+- **預防** 凡非 Theme CSS 管線的外掛 stylesheet，必須帶 plugin version／mtime；新增 UI 元件時同步寫入 critical CSS；區塊間距優先用單一 stack gap。
+
 ### [BUG-20261214-AICC-F01-F04] 0.26.1 實機驗收四項修正
 - **現象** 登入雙 Logo 上下排／高度不一；時間篩選僅自訂區間且過密；「全部場次」文案與間距；講師新增場次仍見狀態欄。
 - **修復（0.26.2-AICC）** Logo `nowrap` 並排＋共用高度＋「｜」；Dashboard 快速期間選項；「所有檢定場次」＋上間距；講師隱藏狀態並後端強制 OPEN／保留原狀態。

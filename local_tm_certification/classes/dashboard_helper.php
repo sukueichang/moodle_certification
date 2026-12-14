@@ -307,21 +307,43 @@ class dashboard_helper {
     }
 
     /**
-     * Cache-busted URL for dashboard_shell.js (plugin version + filemtime).
+     * Cache-busted URL for a plugin stylesheet or script (plugin version + filemtime).
+     *
+     * Home Dashboard injects styles_dashboard.css outside Moodle's theme CSS
+     * pipeline; without ?v=&m= browsers keep serving a pre-upgrade sheet and
+     * new rules (e.g. date filter chips) never apply.
+     *
+     * @param string $relpath Path under /local/tm_certification/ (leading slash ok)
+     * @return \moodle_url
      */
-    public static function shell_js_url(): \moodle_url {
-        $path = dirname(__DIR__) . DIRECTORY_SEPARATOR . 'javascript' . DIRECTORY_SEPARATOR . 'dashboard_shell.js';
+    public static function asset_url(string $relpath): \moodle_url {
+        $relpath = '/' . ltrim(str_replace('\\', '/', $relpath), '/');
+        if (strpos($relpath, '/local/tm_certification/') !== 0) {
+            $relpath = '/local/tm_certification/' . ltrim($relpath, '/');
+        }
+        $local = dirname(__DIR__) . DIRECTORY_SEPARATOR . str_replace(
+            '/',
+            DIRECTORY_SEPARATOR,
+            substr($relpath, strlen('/local/tm_certification/'))
+        );
         $ver = 0;
         $plugin = new \stdClass();
         include dirname(__DIR__) . DIRECTORY_SEPARATOR . 'version.php';
         if (!empty($plugin->version)) {
             $ver = (int)$plugin->version;
         }
-        $mtime = is_readable($path) ? (int)filemtime($path) : 0;
-        return new \moodle_url('/local/tm_certification/javascript/dashboard_shell.js', [
+        $mtime = is_readable($local) ? (int)filemtime($local) : 0;
+        return new \moodle_url($relpath, [
             'v' => $ver,
             'm' => $mtime,
         ]);
+    }
+
+    /**
+     * Cache-busted URL for dashboard_shell.js (plugin version + filemtime).
+     */
+    public static function shell_js_url(): \moodle_url {
+        return self::asset_url('/local/tm_certification/javascript/dashboard_shell.js');
     }
 
     /**
@@ -489,9 +511,9 @@ JS;
     public static function prepare_shell_page(): void {
         global $PAGE;
         $PAGE->add_body_class('aicc-dash-page');
-        $PAGE->requires->css(new \moodle_url('/local/tm_certification/styles_dashboard.css'));
-        $PAGE->requires->css(new \moodle_url('/local/tm_certification/styles/student_pages.css'));
-        $PAGE->requires->css(new \moodle_url('/local/tm_certification/styles/ops_pages.css'));
+        $PAGE->requires->css(self::asset_url('/local/tm_certification/styles_dashboard.css'));
+        $PAGE->requires->css(self::asset_url('/local/tm_certification/styles/student_pages.css'));
+        $PAGE->requires->css(self::asset_url('/local/tm_certification/styles/ops_pages.css'));
         // Versioned URL avoids sticky Moodle/browser JS caches after plugin upgrades.
         $PAGE->requires->js(self::shell_js_url());
         $PAGE->requires->js_init_code(
@@ -1063,16 +1085,26 @@ JS;
                 ['class' => 'aicc-btn aicc-btn--ghost']
             );
         }
-        if ($actions !== '') {
-            $out .= \html_writer::div($actions, 'aicc-actions');
-        }
-
         if ($view === 'manage') {
+            if ($actions !== '') {
+                $out .= \html_writer::div($actions, 'aicc-actions');
+            }
             $out .= self::render_dashboard_manage_panels($levels);
         } else if ($view === 'instruct') {
+            // One stack gap for actions → filter → cards → charts → sessions.
+            $out .= \html_writer::start_div('aicc-dash-stack');
+            if ($actions !== '') {
+                $out .= \html_writer::div($actions, 'aicc-actions');
+            }
             $out .= self::render_dashboard_instruct_stats($userid);
+            $out .= \html_writer::end_div();
         } else {
+            $out .= \html_writer::start_div('aicc-dash-stack');
+            if ($actions !== '') {
+                $out .= \html_writer::div($actions, 'aicc-actions');
+            }
             $out .= self::render_dashboard_examinee_panels($userid);
+            $out .= \html_writer::end_div();
         }
 
         return $out;
@@ -1129,6 +1161,7 @@ JS;
 
         $filter = dashboard_date_filter::from_request();
         $baseurl = self::dashboard_landing_url();
+        // Parent home panel wraps this in .aicc-dash-stack for unified gap.
         $out = dashboard_date_filter::render_form($baseurl, $filter);
 
         $stats = \local_tm_certification\instructor_stats::summary(
@@ -1469,6 +1502,7 @@ JS;
         require_once(__DIR__ . '/dashboard_date_filter.php');
         $filter = dashboard_date_filter::from_request();
         $baseurl = self::dashboard_landing_url();
+        // Parent home panel wraps this in .aicc-dash-stack for unified gap.
         $out = dashboard_date_filter::render_form($baseurl, $filter);
         $out .= self::render_dashboard_site_sessions('examinee', $userid, $filter, $baseurl);
         return $out;

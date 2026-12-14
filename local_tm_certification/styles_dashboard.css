@@ -1225,75 +1225,119 @@ body.aicc-plugin-page .aicc-shell .aicc-stat-card__hint {
   font-weight: 600;
   color: #5a717c;
 }
-.aicc-date-filter {
-  margin: 0 0 1.5rem;
+/* ——— Dashboard stack spacing (single gap rule; no ad-hoc margins) ——— */
+.aicc-shell .aicc-dash-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.aicc-shell .aicc-dash-stack > .aicc-actions,
+.aicc-shell .aicc-dash-stack > .aicc-date-filter,
+.aicc-shell .aicc-dash-stack > .aicc-stat-grid,
+.aicc-shell .aicc-dash-stack > .aicc-stat-detail,
+.aicc-shell .aicc-dash-stack > .aicc-stat-charts,
+.aicc-shell .aicc-dash-stack > .aicc-panel,
+.aicc-shell .aicc-dash-stack > .tm-cert-panel,
+.aicc-shell .aicc-dash-stack > .aicc-empty {
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+}
+
+/*
+ * Date filter — high specificity + !important so Boost/Theme #region-main a
+ * rules cannot collapse chips into plain text (Owner BUG-01 root cause).
+ * Also mirrored in local_tm_certification_aicc_shell_critical_css() for
+ * stale-cache / late-link situations on frontpage/myhome.
+ */
+body.aicc-plugin-page .aicc-shell .aicc-date-filter,
+.aicc-shell .aicc-date-filter {
+  display: block;
+  box-sizing: border-box;
   padding: 1rem 1.15rem 1.1rem;
   border: 1px solid rgba(16, 32, 40, 0.12);
   border-radius: var(--aicc-radius, 12px);
-  background: rgba(255, 255, 255, 0.85);
+  background: rgba(255, 255, 255, 0.92);
   box-shadow: 0 1px 0 rgba(16, 32, 40, 0.04);
 }
-.aicc-date-filter__heading {
+body.aicc-plugin-page .aicc-shell .aicc-date-filter__heading,
+.aicc-shell .aicc-date-filter__heading {
   margin: 0 0 0.75rem;
   font-size: 0.9rem;
   font-weight: 800;
   color: #102028;
 }
-.aicc-date-filter__presets {
-  display: flex;
+body.aicc-plugin-page .aicc-shell .aicc-date-filter__presets,
+.aicc-shell .aicc-date-filter__presets {
+  display: flex !important;
   flex-wrap: wrap;
+  align-items: center;
   gap: 0.5rem 0.55rem;
 }
-.aicc-date-filter__chip {
-  display: inline-flex;
+body.aicc-plugin-page .aicc-shell a.aicc-date-filter__chip,
+.aicc-shell a.aicc-date-filter__chip,
+.aicc-shell .aicc-date-filter__chip {
+  display: inline-flex !important;
   align-items: center;
   justify-content: center;
+  box-sizing: border-box;
   min-height: 2.25rem;
-  padding: 0.35rem 0.85rem;
-  border: 1px solid rgba(16, 32, 40, 0.16);
-  border-radius: 999px;
-  background: #fff;
-  color: #102028;
-  font-size: 0.86rem;
-  font-weight: 700;
-  text-decoration: none;
-  line-height: 1.2;
+  padding: 0.35rem 0.85rem !important;
+  border: 1px solid rgba(16, 32, 40, 0.16) !important;
+  border-radius: 999px !important;
+  background: #fff !important;
+  color: #102028 !important;
+  font-size: 0.86rem !important;
+  font-weight: 700 !important;
+  line-height: 1.2 !important;
+  text-decoration: none !important;
+  box-shadow: none !important;
   transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
 }
-.aicc-date-filter__chip:hover,
-.aicc-date-filter__chip:focus {
-  border-color: #005f7e;
-  color: #005f7e;
+body.aicc-plugin-page .aicc-shell a.aicc-date-filter__chip:hover,
+body.aicc-plugin-page .aicc-shell a.aicc-date-filter__chip:focus,
+.aicc-shell a.aicc-date-filter__chip:hover,
+.aicc-shell a.aicc-date-filter__chip:focus {
+  border-color: #005f7e !important;
+  color: #005f7e !important;
   outline: none;
-  text-decoration: none;
+  text-decoration: none !important;
 }
-.aicc-date-filter__chip.is-active {
-  border-color: #005f7e;
-  background: #005f7e;
-  color: #fff;
+body.aicc-plugin-page .aicc-shell a.aicc-date-filter__chip.is-active,
+.aicc-shell a.aicc-date-filter__chip.is-active,
+.aicc-shell .aicc-date-filter__chip.is-active {
+  border-color: #005f7e !important;
+  background: #005f7e !important;
+  color: #fff !important;
 }
-.aicc-date-filter__form {
+body.aicc-plugin-page .aicc-shell .aicc-date-filter__form,
+.aicc-shell .aicc-date-filter__form {
   margin-top: 0.9rem;
 }
-.aicc-date-filter__fields {
+body.aicc-plugin-page .aicc-shell .aicc-date-filter__fields,
+.aicc-shell .aicc-date-filter__fields {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
   gap: 0.75rem 1rem;
 }
-.aicc-date-filter__field {
+body.aicc-plugin-page .aicc-shell .aicc-date-filter__field,
+.aicc-shell .aicc-date-filter__field {
   display: flex;
   flex-direction: column;
   gap: 0.35rem;
   min-width: 9.5rem;
 }
-.aicc-date-filter__label {
+body.aicc-plugin-page .aicc-shell .aicc-date-filter__label,
+.aicc-shell .aicc-date-filter__label {
   font-size: 0.8rem;
   font-weight: 700;
   color: #5a717c;
 }
-.aicc-date-filter__input,
-.aicc-date-filter__select {
+body.aicc-plugin-page .aicc-shell .aicc-date-filter__input,
+body.aicc-plugin-page .aicc-shell .aicc-date-filter__select,
+.aicc-shell .aicc-date-filter__input,
+.aicc-shell .aicc-date-filter__select {
+  box-sizing: border-box;
   min-height: 2.35rem;
   padding: 0.4rem 0.65rem;
   border: 1px solid rgba(16, 32, 40, 0.18);
@@ -1305,27 +1349,30 @@ body.aicc-plugin-page .aicc-shell .aicc-stat-card__hint {
   line-height: 1.3;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6);
 }
-.aicc-date-filter__input:focus,
-.aicc-date-filter__select:focus {
+body.aicc-plugin-page .aicc-shell .aicc-date-filter__input:focus,
+body.aicc-plugin-page .aicc-shell .aicc-date-filter__select:focus,
+.aicc-shell .aicc-date-filter__input:focus,
+.aicc-shell .aicc-date-filter__select:focus {
   border-color: #005f7e;
   outline: none;
   box-shadow: 0 0 0 2px rgba(0, 95, 126, 0.18);
 }
-.aicc-date-filter__apply {
+body.aicc-plugin-page .aicc-shell .aicc-date-filter__apply,
+.aicc-shell .aicc-date-filter__apply {
   margin-top: 0.1rem;
 }
-body.aicc-plugin-page .aicc-shell .aicc-panel.aicc-panel--site-sessions {
-  margin-top: 1.5rem;
-}
 @media (max-width: 640px) {
-  .aicc-date-filter {
+  body.aicc-plugin-page .aicc-shell .aicc-date-filter,
+  .aicc-shell .aicc-date-filter {
     padding: 0.9rem 0.95rem 1rem;
   }
-  .aicc-date-filter__field {
+  body.aicc-plugin-page .aicc-shell .aicc-date-filter__field,
+  .aicc-shell .aicc-date-filter__field {
     min-width: calc(50% - 0.5rem);
     flex: 1 1 calc(50% - 0.5rem);
   }
-  .aicc-date-filter__apply {
+  body.aicc-plugin-page .aicc-shell .aicc-date-filter__apply,
+  .aicc-shell .aicc-date-filter__apply {
     width: 100%;
   }
 }

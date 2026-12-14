@@ -41,6 +41,8 @@ function local_tm_certification_before_standard_html_head(): string {
         return '';
     }
     // Design System + legacy + dashboard shell. Scoped rules; no Moodle/Theme pollution.
+    // Cache-bust query (?v=&m=) — home Dashboard does not use Moodle theme CSS revision.
+    require_once(__DIR__ . '/classes/dashboard_helper.php');
     $sheets = [
         '/local/tm_certification/styles/fonts.css',
         '/local/tm_certification/styles/design_system.css',
@@ -49,7 +51,7 @@ function local_tm_certification_before_standard_html_head(): string {
     ];
     $out = '';
     foreach ($sheets as $path) {
-        $href = (new moodle_url($path))->out(false);
+        $href = \local_tm_certification\dashboard_helper::asset_url($path)->out(false);
         $out .= html_writer::empty_tag('link', [
             'rel' => 'stylesheet',
             'type' => 'text/css',
@@ -150,9 +152,12 @@ function local_tm_certification_before_standard_top_of_body_html(): string {
         return $activitybar;
     }
 
-    $dashhref = (new moodle_url('/local/tm_certification/styles_dashboard.css'))->out(false);
-    // Belt-and-suspenders: body-time <link> + critical inline CSS.
-    // Head-time layout detection previously skipped the sheet on site home.
+    // Belt-and-suspenders: versioned body-time <link> + critical inline CSS.
+    // Head-time layout detection previously skipped the sheet on site home;
+    // unversioned href also left browsers on a pre-F02 styles_dashboard.css.
+    $dashhref = \local_tm_certification\dashboard_helper::asset_url(
+        '/local/tm_certification/styles_dashboard.css'
+    )->out(false);
     $out = html_writer::empty_tag('link', [
         'rel' => 'stylesheet',
         'type' => 'text/css',
@@ -271,6 +276,19 @@ function local_tm_certification_aicc_shell_critical_css(): string {
 .aicc-shell .aicc-kpi .n,.aicc-shell .tm-cert-home-kpi .n{font-family:var(--aicc-font-en);font-size:2.15rem;font-weight:800;color:var(--aicc-blue);line-height:1.05}
 .aicc-shell .aicc-session-card,.aicc-shell .tm-cert-home-item{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;padding:14px 16px;border:1px solid var(--aicc-line);border-radius:10px;background:#fff}
 .aicc-empty{display:flex;flex-direction:column;align-items:center;gap:10px;padding:28px 16px;text-align:center;border:1px dashed #b7c9d1;border-radius:10px;background:#eef3f5;color:var(--aicc-muted)}
+.aicc-shell .aicc-dash-stack{display:flex;flex-direction:column;gap:16px}
+.aicc-shell .aicc-dash-stack>.aicc-actions,.aicc-shell .aicc-dash-stack>.aicc-date-filter,.aicc-shell .aicc-dash-stack>.aicc-stat-grid,.aicc-shell .aicc-dash-stack>.aicc-stat-detail,.aicc-shell .aicc-dash-stack>.aicc-stat-charts,.aicc-shell .aicc-dash-stack>.aicc-panel,.aicc-shell .aicc-dash-stack>.tm-cert-panel,.aicc-shell .aicc-dash-stack>.aicc-empty{margin-top:0!important;margin-bottom:0!important}
+.aicc-shell .aicc-date-filter{display:block;padding:1rem 1.15rem 1.1rem;border:1px solid rgba(16,32,40,.12);border-radius:12px;background:rgba(255,255,255,.92);box-shadow:0 1px 0 rgba(16,32,40,.04)}
+.aicc-shell .aicc-date-filter__heading{margin:0 0 .75rem;font-size:.9rem;font-weight:800;color:#102028}
+.aicc-shell .aicc-date-filter__presets{display:flex!important;flex-wrap:wrap;gap:.5rem .55rem}
+.aicc-shell a.aicc-date-filter__chip,.aicc-shell .aicc-date-filter__chip{display:inline-flex!important;align-items:center;justify-content:center;min-height:2.25rem;padding:.35rem .85rem!important;border:1px solid rgba(16,32,40,.16)!important;border-radius:999px!important;background:#fff!important;color:#102028!important;font-size:.86rem!important;font-weight:700!important;line-height:1.2;text-decoration:none!important;box-shadow:none!important}
+.aicc-shell a.aicc-date-filter__chip:hover,.aicc-shell a.aicc-date-filter__chip:focus{border-color:#005f7e!important;color:#005f7e!important;text-decoration:none!important}
+.aicc-shell a.aicc-date-filter__chip.is-active,.aicc-shell .aicc-date-filter__chip.is-active{border-color:#005f7e!important;background:#005f7e!important;color:#fff!important}
+.aicc-shell .aicc-date-filter__form{margin-top:.9rem}
+.aicc-shell .aicc-date-filter__fields{display:flex;flex-wrap:wrap;align-items:flex-end;gap:.75rem 1rem}
+.aicc-shell .aicc-date-filter__field{display:flex;flex-direction:column;gap:.35rem;min-width:9.5rem}
+.aicc-shell .aicc-date-filter__label{font-size:.8rem;font-weight:700;color:#5a717c}
+.aicc-shell .aicc-date-filter__input,.aicc-shell .aicc-date-filter__select{min-height:2.35rem;padding:.4rem .65rem;border:1px solid rgba(16,32,40,.18);border-radius:10px;background:#fff;color:#102028;font:inherit;font-size:.92rem}
 @media (max-width:900px){.aicc-shell__menu-btn{display:inline-flex!important}.aicc-shell__nav{position:fixed!important;z-index:40;left:0;top:0;width:min(280px,88vw)!important;max-width:min(280px,88vw)!important;height:100vh!important;transform:translateX(-105%);overflow-x:hidden!important}.aicc-shell.is-nav-open .aicc-shell__nav{transform:none}.aicc-shell__menu{flex-direction:column!important;flex-wrap:nowrap!important;gap:4px}.aicc-shell .aicc-kpis,.aicc-shell .tm-cert-home-kpis{grid-template-columns:1fr}}
 CSS;
 }
