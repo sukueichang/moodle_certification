@@ -362,8 +362,7 @@ class batch_helper {
                     if ($department === '') {
                         throw new \moodle_exception('error_batch_department_required', 'local_tm_certification');
                     }
-                    global $DB;
-                    $DB->set_field('user', 'department', clean_param($department, PARAM_TEXT), ['id' => $userid]);
+                    enrolment_manager::fill_department_if_empty($userid, $department);
                     $password = enrolment_manager::apply_default_password($userid, $candidateid);
                     $enrolid = enrolment_manager::add_to_session(
                         $sessionid,

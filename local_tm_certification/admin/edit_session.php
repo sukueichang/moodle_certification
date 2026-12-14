@@ -186,9 +186,19 @@ if ($data = $mform->get_data()) {
         'status' => (int)$data->status,
     ];
     try {
-        if (!empty($data->id)) {
-            session_manager::update_session((int)$data->id, $payload);
-            $sid = (int)$data->id;
+        // Bind posted id to the page URL id so hidden-field tampering cannot
+        // turn "create" into "update other session" or switch edit targets.
+        $postedid = (int)($data->id ?? 0);
+        if ($postedid !== (int)$id) {
+            throw new moodle_exception('error_view_access_denied', 'local_tm_certification');
+        }
+        if ($postedid > 0) {
+            $target = session_manager::get_session($postedid);
+            if (!$canmanage && (int)$target->instructorid !== (int)$USER->id) {
+                throw new moodle_exception('error_view_access_denied', 'local_tm_certification');
+            }
+            session_manager::update_session($postedid, $payload);
+            $sid = $postedid;
         } else {
             $sid = session_manager::create_session($payload);
             require_once(__DIR__ . '/../classes/attendance_helper.php');

@@ -62,10 +62,8 @@ class enrolment_manager {
             if ($institution !== '' && trim((string)$existing->institution) === '') {
                 $DB->set_field('user', 'institution', $institution, ['id' => (int)$existing->id]);
             }
-            // R07: always refresh department on enrol provisioning when provided.
-            if ($department !== '') {
-                $DB->set_field('user', 'department', $department, ['id' => (int)$existing->id]);
-            }
+            // R07: only fill blank department; never overwrite staff/existing values.
+            self::fill_department_if_empty((int)$existing->id, $department, (string)($existing->department ?? ''));
             return [
                 'userid' => (int)$existing->id,
                 'created' => false,
@@ -424,7 +422,7 @@ class enrolment_manager {
             }
             $userid = (int)$check['userid'];
             $candidateid = (string)$check['candidateid'];
-            $DB->set_field('user', 'department', $department, ['id' => $userid]);
+            self::fill_department_if_empty($userid, $department);
             $password = self::apply_default_password($userid, $candidateid);
             $enrolid = self::add_to_session($sessionid, $userid, $addedby, self::ENROL_APPROVED, true);
             $provision = [
@@ -773,6 +771,30 @@ class enrolment_manager {
             return $fallback;
         }
         throw new \moodle_exception('error_moodle_manual_role_not_configured', 'local_tm_certification');
+    }
+
+    /**
+     * Write department only when the account currently has an empty value.
+     * Avoids overwriting staff/admin or previously set examinee departments on re-enrol.
+     *
+     * @param int $userid
+     * @param string $department
+     * @param string|null $knowncurrent Optional current value to skip an extra DB read.
+     */
+    public static function fill_department_if_empty(int $userid, string $department, ?string $knowncurrent = null): void {
+        global $DB;
+
+        $department = clean_param(trim($department), PARAM_TEXT);
+        if ($userid <= 0 || $department === '') {
+            return;
+        }
+        if ($knowncurrent === null) {
+            $knowncurrent = (string)$DB->get_field('user', 'department', ['id' => $userid]);
+        }
+        if (trim((string)$knowncurrent) !== '') {
+            return;
+        }
+        $DB->set_field('user', 'department', $department, ['id' => $userid]);
     }
 
 }
