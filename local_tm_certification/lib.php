@@ -279,6 +279,8 @@ function local_tm_certification_aicc_shell_critical_css(): string {
 .aicc-shell .aicc-dash-stack{display:flex;flex-direction:column;gap:16px}
 .aicc-shell .aicc-dash-stack>.aicc-actions,.aicc-shell .aicc-dash-stack>.aicc-date-filter,.aicc-shell .aicc-dash-stack>.aicc-stat-grid,.aicc-shell .aicc-dash-stack>.aicc-stat-detail,.aicc-shell .aicc-dash-stack>.aicc-stat-charts,.aicc-shell .aicc-dash-stack>.aicc-panel,.aicc-shell .aicc-dash-stack>.tm-cert-panel,.aicc-shell .aicc-dash-stack>.aicc-empty{margin-top:0!important;margin-bottom:0!important}
 .aicc-shell .aicc-date-filter{display:block;padding:1rem 1.15rem 1.1rem;border:1px solid rgba(16,32,40,.12);border-radius:12px;background:rgba(255,255,255,.92);box-shadow:0 1px 0 rgba(16,32,40,.04)}
+.aicc-shell .aicc-panel--examinee-sessions>.aicc-panel__head,.aicc-shell .aicc-panel--examinee-sessions>.tm-cert-ph{margin-bottom:10px}
+.aicc-shell .aicc-panel--examinee-sessions>.aicc-date-filter{margin:0 0 12px;padding:.85rem 1rem .9rem}
 .aicc-shell .aicc-date-filter__heading{margin:0 0 .75rem;font-size:.9rem;font-weight:800;color:#102028}
 .aicc-shell .aicc-date-filter__presets{display:flex!important;flex-wrap:wrap;gap:.5rem .55rem}
 .aicc-shell a.aicc-date-filter__chip,.aicc-shell .aicc-date-filter__chip{display:inline-flex!important;align-items:center;justify-content:center;min-height:2.25rem;padding:.35rem .85rem!important;border:1px solid rgba(16,32,40,.16)!important;border-radius:999px!important;background:#fff!important;color:#102028!important;font-size:.86rem!important;font-weight:700!important;line-height:1.2;text-decoration:none!important;box-shadow:none!important}

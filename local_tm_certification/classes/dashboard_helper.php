@@ -1346,10 +1346,19 @@ JS;
             }
         }
 
-        $out = \html_writer::start_div('tm-cert-panel aicc-panel aicc-panel--site-sessions');
+        // R14: examinee embeds date filter under section title (instructor keeps top-level filter).
+        $panelmods = 'tm-cert-panel aicc-panel aicc-panel--site-sessions';
+        if ($view === 'examinee') {
+            $panelmods .= ' aicc-panel--examinee-sessions';
+        }
+        $out = \html_writer::start_div($panelmods);
         $out .= \html_writer::start_div('tm-cert-ph aicc-panel__head');
         $out .= \html_writer::tag('h3', get_string('dash_section_all_sessions', 'local_tm_certification'));
         $out .= \html_writer::end_div();
+        if ($view === 'examinee') {
+            require_once(__DIR__ . '/dashboard_date_filter.php');
+            $out .= dashboard_date_filter::render_form($baseurl, $filter);
+        }
         if (empty($sessions)) {
             $out .= self::render_empty_state(get_string('dash_empty_sessions', 'local_tm_certification'));
         } else {
@@ -1499,10 +1508,9 @@ JS;
         require_once(__DIR__ . '/dashboard_date_filter.php');
         $filter = dashboard_date_filter::from_request();
         $baseurl = self::dashboard_landing_url();
+        // R14: date filter lives inside「所有檢定場次」 (not above certificates).
         // Parent home panel wraps this in .aicc-dash-stack for unified gap.
-        $out = dashboard_date_filter::render_form($baseurl, $filter);
-        $out .= self::render_dashboard_site_sessions('examinee', $userid, $filter, $baseurl);
-        return $out;
+        return self::render_dashboard_site_sessions('examinee', $userid, $filter, $baseurl);
     }
 
     /**

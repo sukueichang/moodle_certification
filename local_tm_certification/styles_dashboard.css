@@ -1259,6 +1259,28 @@ body.aicc-plugin-page .aicc-shell .aicc-date-filter,
   background: rgba(255, 255, 255, 0.92);
   box-shadow: 0 1px 0 rgba(16, 32, 40, 0.04);
 }
+
+/*
+ * R14 — examinee only: date filter sits under「所有檢定場次」title.
+ * Do not apply to instructor .aicc-panel--site-sessions (top-level filter unchanged).
+ */
+body.aicc-plugin-page .aicc-shell .aicc-panel--examinee-sessions > .aicc-panel__head,
+.aicc-shell .aicc-panel--examinee-sessions > .aicc-panel__head,
+body.aicc-plugin-page .aicc-shell .aicc-panel--examinee-sessions > .tm-cert-ph,
+.aicc-shell .aicc-panel--examinee-sessions > .tm-cert-ph {
+  margin-bottom: 10px;
+}
+body.aicc-plugin-page .aicc-shell .aicc-panel--examinee-sessions > .aicc-date-filter,
+.aicc-shell .aicc-panel--examinee-sessions > .aicc-date-filter {
+  margin: 0 0 12px;
+  padding: 0.85rem 1rem 0.9rem;
+}
+body.aicc-plugin-page .aicc-shell .aicc-panel--examinee-sessions > .tm-cert-pb,
+.aicc-shell .aicc-panel--examinee-sessions > .tm-cert-pb,
+body.aicc-plugin-page .aicc-shell .aicc-panel--examinee-sessions > .aicc-empty,
+.aicc-shell .aicc-panel--examinee-sessions > .aicc-empty {
+  margin-top: 0;
+}
 body.aicc-plugin-page .aicc-shell .aicc-date-filter__heading,
 .aicc-shell .aicc-date-filter__heading {
   margin: 0 0 0.75rem;
