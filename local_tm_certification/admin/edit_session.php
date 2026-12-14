@@ -204,8 +204,15 @@ if ($data = $mform->get_data()) {
             require_once(__DIR__ . '/../classes/attendance_helper.php');
             \local_tm_certification\attendance_helper::ensure_attendance_slot_for_session($sid);
         }
+        // Roster is only for the assigned instructor / managers. If this user
+        // assigned someone else, land on the safe cancel URL so save success
+        // is visible and a retry does not create a duplicate session.
+        $canopenroster = $canmanage || ((int)$payload['instructorid'] === (int)$USER->id);
+        $successurl = $canopenroster
+            ? new moodle_url('/local/tm_certification/admin/roster.php', ['sessionid' => $sid])
+            : $cancelurl;
         redirect(
-            new moodle_url('/local/tm_certification/admin/roster.php', ['sessionid' => $sid]),
+            $successurl,
             get_string('session_saved', 'local_tm_certification'),
             null,
             \core\output\notification::NOTIFY_SUCCESS
