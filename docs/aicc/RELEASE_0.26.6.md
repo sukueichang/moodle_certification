@@ -66,4 +66,4 @@
 
 - Moodle 實機：**NOT VERIFIED**（未授權 VM）。
 - 證書與場次無直接 FK；證書阻擋採「名冊學員＋等級證書＋場次開始前後」啟發式，並與成績／結果閘門併用。
-- 獨立 Security Review 於交付當下以背景 Subagent 執行；若有阻擋級發現會另開修補。
+- Security Review 後續修補（同版）：POST/ACL 防日誌洪水、刪除交易內 fail-closed 日誌、`FOR UPDATE` TOCTOU、CAPTCHA 改由 service 內驗證、筆試已啟用但未對應 quiz 時 fail-closed。

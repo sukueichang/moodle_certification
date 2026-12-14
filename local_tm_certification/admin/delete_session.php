@@ -19,33 +19,27 @@ use local_tm_certification\session_delete_service;
 use local_tm_certification\session_manager;
 
 require_login();
+global $DB, $USER;
 
 $id = required_param('id', PARAM_INT);
 $step = optional_param('step', 'check', PARAM_ALPHA);
 $captchatoken = optional_param('captchatoken', '', PARAM_ALPHANUMEXT);
 $captchainput = optional_param('captchainput', '', PARAM_RAW_TRIMMED);
-
-$session = session_manager::get_session($id);
 $mycourses = new moodle_url('/local/tm_certification/my_courses.php');
 
-$caninstruct = permissions_manager::user_can_instruct()
-    && session_delete_service::instructor_owns_session($session, (int)$USER->id);
-if (!$caninstruct) {
-    // Log denied cross-instructor attempt when posted.
-    if ($step === 'delete' && confirm_sesskey()) {
-        session_delete_service::write_log(
-            (int)$USER->id,
-            $session,
-            $id,
-            session_manager::count_enrols($id),
-            session_delete_service::OUTCOME_DENIED,
-            'not_owner',
-            false,
-            []
-        );
-    }
+// ACL first — avoid session existence oracle / sync_auto_end side effects for strangers.
+if (!permissions_manager::user_can_instruct()) {
     throw new moodle_exception('error_view_access_denied', 'local_tm_certification');
 }
+
+$session = $DB->get_record('local_tm_cert_sessions', ['id' => $id]);
+$owns = $session && session_delete_service::instructor_owns_session($session, (int)$USER->id);
+if (!$owns) {
+    // Uniform denial; do not log floods from non-owners (Security Review #1 / #6).
+    throw new moodle_exception('error_view_access_denied', 'local_tm_certification');
+}
+
+$session = session_manager::get_session($id); // sync_auto_end for owner only.
 
 $context = context_system::instance();
 $PAGE->set_context($context);
@@ -70,7 +64,7 @@ if ($venue === '' && !empty($session->venue)) {
 }
 $enrolcount = session_manager::count_enrols($id);
 
-// Captcha image endpoint (same page, AJAX-safe enough via sesskey optional).
+// Captcha image — only after ownership ACL.
 if (optional_param('captchaimage', 0, PARAM_INT)) {
     $token = required_param('token', PARAM_ALPHANUMEXT);
     $bin = session_delete_service::render_captcha_png($token);
@@ -97,39 +91,23 @@ if ($step === 'confirm' && confirm_sesskey() && $_SERVER['REQUEST_METHOD'] === '
     }
 }
 
-// POST: captcha + delete.
+// POST: captcha + delete (service verifies captcha itself).
 if ($step === 'delete' && confirm_sesskey() && $_SERVER['REQUEST_METHOD'] === 'POST') {
-    $captchaok = session_delete_service::verify_captcha(
-        $captchatoken,
-        $captchainput,
+    $result = session_delete_service::delete_as_instructor(
+        $id,
         (int)$USER->id,
-        $id
+        $captchatoken,
+        $captchainput
     );
-    if (!$captchaok) {
-        session_delete_service::write_log(
-            (int)$USER->id,
-            $session,
-            $id,
-            $enrolcount,
-            session_delete_service::OUTCOME_DENIED,
-            'captcha_failed',
-            false,
-            []
-        );
-        redirect(
-            new moodle_url('/local/tm_certification/admin/delete_session.php', ['id' => $id]),
-            get_string('session_delete_captcha_failed', 'local_tm_certification'),
-            null,
-            \core\output\notification::NOTIFY_ERROR
-        );
-    }
-    $result = session_delete_service::delete_as_instructor($id, (int)$USER->id, true);
     if ($result['ok']) {
         redirect($mycourses, $result['message'], null, \core\output\notification::NOTIFY_SUCCESS);
     }
+    $notify = ($result['code'] ?? '') === 'captcha_failed'
+        ? get_string('session_delete_captcha_failed', 'local_tm_certification')
+        : $result['message'];
     redirect(
         new moodle_url('/local/tm_certification/admin/delete_session.php', ['id' => $id]),
-        $result['message'],
+        $notify,
         null,
         \core\output\notification::NOTIFY_ERROR
     );
@@ -220,7 +198,6 @@ if ($step === 'blocked') {
     echo html_writer::end_div();
     echo html_writer::end_tag('form');
 } else {
-    // Default confirm step.
     $impact = session_delete_service::impact_summary($id);
     echo html_writer::tag('h3', get_string('session_delete_confirm_title', 'local_tm_certification'));
     echo html_writer::tag('p', get_string('session_delete_confirm_lead', 'local_tm_certification'));

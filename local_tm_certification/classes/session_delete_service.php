@@ -77,12 +77,12 @@ class session_delete_service {
             )) {
                 $codes[] = 'practical';
             }
+            // Any assess_res row (even null score) blocks — avoids orphan score shells.
             if ($DB->get_manager()->table_exists('local_tm_cert_assess_res')
                     && $DB->record_exists_sql(
                         "SELECT 1
                            FROM {local_tm_cert_assess_res} r
-                          WHERE r.enrolid IN (" . implode(',', $enrolids) . ")
-                            AND r.score IS NOT NULL",
+                          WHERE r.enrolid IN (" . implode(',', $enrolids) . ")",
                         []
                     )) {
                 $codes[] = 'assess_score';
@@ -205,65 +205,113 @@ class session_delete_service {
     }
 
     /**
-     * Perform instructor delete after ACL + blockers + captcha already verified.
+     * Perform instructor delete. Captcha is verified inside the service (cannot be bypassed by caller flag).
      *
-     * @return array{ok:bool,message:string}
+     * @return array{ok:bool,message:string,code?:string}
      */
-    public static function delete_as_instructor(int $sessionid, int $actorid, bool $captchaok): array {
-        global $DB, $USER;
+    public static function delete_as_instructor(
+        int $sessionid,
+        int $actorid,
+        string $captchatoken,
+        string $captchainput
+    ): array {
+        global $DB;
 
-        $session = $DB->get_record('local_tm_cert_sessions', ['id' => $sessionid]);
-        if (!$session) {
-            self::write_log($actorid, null, $sessionid, 0, self::OUTCOME_DENIED, 'not_found', $captchaok, []);
-            return ['ok' => false, 'message' => get_string('error_session_not_found', 'local_tm_certification')];
-        }
-        if (!self::instructor_owns_session($session, $actorid)) {
-            self::write_log($actorid, $session, $sessionid, session_manager::count_enrols($sessionid),
-                self::OUTCOME_DENIED, 'not_owner', $captchaok, []);
-            return ['ok' => false, 'message' => get_string('error_view_access_denied', 'local_tm_certification')];
-        }
-        if (permissions_manager::user_can_manage() || permissions_manager::user_can_approve()) {
-            // Managers should use Admin sessions UI; do not expand instructor path.
-        }
-
-        $blocks = self::get_block_codes($sessionid);
-        if (!empty($blocks)) {
-            self::write_log($actorid, $session, $sessionid, session_manager::count_enrols($sessionid),
-                self::OUTCOME_DENIED, implode(',', $blocks), $captchaok, ['blocks' => $blocks]);
-            return ['ok' => false, 'message' => self::block_message($blocks)];
+        $captchaok = self::verify_captcha($captchatoken, $captchainput, $actorid, $sessionid);
+        if (!$captchaok) {
+            self::write_log($actorid, null, $sessionid, 0, self::OUTCOME_DENIED, 'captcha_failed', false, []);
+            return [
+                'ok' => false,
+                'code' => 'captcha_failed',
+                'message' => get_string('session_delete_captcha_failed', 'local_tm_certification'),
+            ];
         }
 
-        $enrolcount = session_manager::count_enrols($sessionid);
-        $impact = self::impact_summary($sessionid);
+        if (!$DB->get_manager()->table_exists('local_tm_cert_sessdellog')) {
+            return [
+                'ok' => false,
+                'code' => 'audit_unavailable',
+                'message' => get_string('session_delete_failed', 'local_tm_certification'),
+            ];
+        }
+
+        $enrolcount = 0;
+        $session = null;
+        $impact = ['enrolcount' => 0, 'lines' => []];
+        $userids = [];
 
         $transaction = $DB->start_delegated_transaction();
         try {
-            // Re-check inside transaction (TOCTOU).
+            // Lock session row for TOCTOU (Security Review #3).
+            $session = $DB->get_record_sql(
+                'SELECT * FROM {local_tm_cert_sessions} WHERE id = :id FOR UPDATE',
+                ['id' => $sessionid]
+            );
+            if (!$session) {
+                $transaction->allow_commit();
+                self::write_log($actorid, null, $sessionid, 0, self::OUTCOME_DENIED, 'not_found', true, []);
+                return [
+                    'ok' => false,
+                    'message' => get_string('error_view_access_denied', 'local_tm_certification'),
+                ];
+            }
+            if (!self::instructor_owns_session($session, $actorid)) {
+                $transaction->allow_commit();
+                self::write_log($actorid, $session, $sessionid, 0, self::OUTCOME_DENIED, 'not_owner', true, []);
+                return [
+                    'ok' => false,
+                    'message' => get_string('error_view_access_denied', 'local_tm_certification'),
+                ];
+            }
+
+            $enrolcount = session_manager::count_enrols($sessionid);
+            $impact = self::impact_summary($sessionid);
+            $userids = $DB->get_fieldset_select(
+                'local_tm_cert_enrols',
+                'userid',
+                'sessionid = :sid',
+                ['sid' => $sessionid]
+            );
+            $userids = array_values(array_unique(array_map('intval', $userids ?: [])));
+
             $blocks2 = self::get_block_codes($sessionid);
             if (!empty($blocks2)) {
                 $transaction->allow_commit();
                 self::write_log($actorid, $session, $sessionid, $enrolcount, self::OUTCOME_DENIED,
-                    implode(',', $blocks2), $captchaok, ['blocks' => $blocks2]);
+                    implode(',', $blocks2), true, ['blocks' => $blocks2]);
                 return ['ok' => false, 'message' => self::block_message($blocks2)];
             }
+
+            // Audit row inside same transaction (fail-closed if insert fails).
+            self::write_log($actorid, $session, $sessionid, $enrolcount, self::OUTCOME_SUCCESS, '', true, [
+                'enrols_deleted' => $enrolcount,
+                'userids' => $userids,
+                'impact' => $impact['lines'],
+            ], true);
+
             session_manager::delete_session($sessionid);
             $transaction->allow_commit();
         } catch (\Throwable $e) {
+            // Delegated txn rolls back on exception; log failure outside the txn.
+            if (!empty($DB) && $DB->is_transaction_started()) {
+                try {
+                    $DB->force_transaction_rollback();
+                } catch (\Throwable $ignored) {
+                    // Already closed.
+                }
+            }
             self::write_log($actorid, $session, $sessionid, $enrolcount, self::OUTCOME_FAILED,
-                $e->getMessage(), $captchaok, $impact);
+                'exception', true, ['error_code' => 'delete_failed']);
             return ['ok' => false, 'message' => get_string('session_delete_failed', 'local_tm_certification')];
         }
 
-        self::write_log($actorid, $session, $sessionid, $enrolcount, self::OUTCOME_SUCCESS, '', $captchaok, [
-            'enrols_deleted' => $enrolcount,
-            'impact' => $impact['lines'],
-        ]);
         return ['ok' => true, 'message' => get_string('session_deleted', 'local_tm_certification')];
     }
 
     /**
      * @param \stdClass|null $session
      * @param array $extra
+     * @param bool $requiretable When true, throw if audit table missing (fail-closed).
      */
     public static function write_log(
         int $actorid,
@@ -273,11 +321,15 @@ class session_delete_service {
         string $outcome,
         string $reason,
         bool $captchaok,
-        array $extra
+        array $extra,
+        bool $requiretable = false
     ): void {
         global $DB, $USER;
 
         if (!$DB->get_manager()->table_exists('local_tm_cert_sessdellog')) {
+            if ($requiretable) {
+                throw new \moodle_exception('session_delete_failed', 'local_tm_certification');
+            }
             return;
         }
         $role = 'instructor';
@@ -334,19 +386,25 @@ class session_delete_service {
      * @param int[] $userids
      */
     private static function roster_has_quiz_attempts(string $level, array $userids): bool {
-        global $DB, $CFG;
-        if (empty($userids) || !$DB->get_manager()->table_exists('quiz_attempts')) {
+        global $DB;
+        if (empty($userids)) {
             return false;
+        }
+        $writtenenabled = (int)get_config('local_tm_certification', 'written_enabled_' . $level) === 1;
+        if (!$writtenenabled) {
+            return false;
+        }
+        // Fail-closed when written exam is enabled but quiz is unmapped / missing (Security Review #5).
+        if (!$DB->get_manager()->table_exists('quiz_attempts')) {
+            return true;
         }
         $cmid = (int)get_config('local_tm_certification', 'written_quiz_cmid_' . $level);
         if ($cmid <= 0) {
-            // No mapped quiz: still block if any finished/inprogress attempt exists for roster users
-            // on any quiz in the mapped course (conservative). Prefer mapped quiz only.
-            return false;
+            return true;
         }
         $cm = $DB->get_record('course_modules', ['id' => $cmid], 'id,instance');
         if (!$cm) {
-            return false;
+            return true;
         }
         list($insql, $params) = $DB->get_in_or_equal($userids, SQL_PARAMS_NAMED, 'u');
         $params['quiz'] = (int)$cm->instance;
