@@ -1,5 +1,14 @@
 ﻿# FEATURE_LOG — 檢定外掛
 
+## 進行中
+
+### 2026-12-14 — AICC R01～R07（雙 Logo／Dashboard 篩選與明細／講師直接開課／科系必填）**【進行中】**
+
+- **基準：** `aicc/main` `df982df`（`0.25.0-AICC`）。分支 `feature/aicc-r01-r07-dashboard-sessions`。
+- **範圍：** R01 登入雙 Logo；R02 講師／學員時間篩選（Admin 本版不動）；R03 四張統計卡 Raw Data；R04 講師直接新增場次並停用申請審核；R05 必填驗證；R06 全站場次可見不擴大操作權；R07 科系必填（不補歷史）。
+- **對照：** `docs/aicc/R01_R07_SPEC_TEST_MATRIX.md`。
+- **落差釐清：** 講師四張統計卡在 `instructor_stats.php`（0.24+），不在舊 material-center 工作樹。
+
 ## 已結案（AICC 正式驗收通過）
 
 ### 2026-12-11 — AICC UX 微互動優化（0.25.0-AICC，方案 B 10 項）**【已結案・Tag `aicc-v0.25.0`】**

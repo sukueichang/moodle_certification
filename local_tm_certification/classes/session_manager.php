@@ -231,6 +231,10 @@ class session_manager {
             $where[] = 's.starttime >= :fromts';
             $params['fromts'] = (int)$filters['from'];
         }
+        if (!empty($filters['to'])) {
+            $where[] = 's.starttime <= :tots';
+            $params['tots'] = (int)$filters['to'];
+        }
 
         $sql = "SELECT s.*, v.name AS venuename, v.venuecode AS venuecode
                   FROM {local_tm_cert_sessions} s

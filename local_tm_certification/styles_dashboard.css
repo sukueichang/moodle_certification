@@ -1202,6 +1202,57 @@ body.aicc-plugin-page .aicc-shell .aicc-stat-card__value {
   line-height: 1.05;
   font-variant-numeric: tabular-nums;
 }
+body.aicc-plugin-page .aicc-shell a.aicc-stat-card--clickable {
+  display: block;
+  text-decoration: none;
+  color: inherit;
+  cursor: pointer;
+  transition: box-shadow var(--aicc-motion, 280ms) ease, border-color var(--aicc-motion, 280ms) ease;
+}
+body.aicc-plugin-page .aicc-shell a.aicc-stat-card--clickable:hover,
+body.aicc-plugin-page .aicc-shell a.aicc-stat-card--clickable:focus {
+  border-color: #005f7e;
+  box-shadow: 0 0 0 2px rgba(0, 95, 126, 0.18);
+  outline: none;
+}
+body.aicc-plugin-page .aicc-shell a.aicc-stat-card--clickable.is-active {
+  border-color: #005f7e;
+  box-shadow: 0 0 0 2px rgba(0, 95, 126, 0.28);
+}
+body.aicc-plugin-page .aicc-shell .aicc-stat-card__hint {
+  margin-top: 0.45rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #5a717c;
+}
+.aicc-date-filter {
+  margin: 0 0 1rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid rgba(16, 32, 40, 0.12);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.72);
+}
+.aicc-date-filter__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem 0.75rem;
+}
+.aicc-date-filter__label {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #102028;
+}
+.aicc-date-filter__input {
+  min-height: 2rem;
+  padding: 0.2rem 0.45rem;
+  border: 1px solid rgba(16, 32, 40, 0.2);
+  border-radius: 8px;
+  background: #fff;
+}
+.aicc-stat-detail {
+  margin-bottom: 1rem;
+}
 .aicc-stat-charts {
   display: grid;
   grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
