@@ -1,0 +1,16 @@
+﻿AICC delivery — 0.26.2-AICC (post-save redirect fix)
+
+Release:  0.26.2-AICC
+version:  2026121403
+Branch:   feature/aicc-r01-r07-dashboard-sessions
+Date:     2026-12-14
+
+Package:
+  dist/aicc/local_tm_certification_0.26.2-AICC.zip
+
+Fix vs 0.26.1:
+  - After save, redirect to roster only if current user may open it;
+    otherwise redirect to my courses / sessions list with success notice
+    (avoids false "save failed" and duplicate session create).
+
+Owner: install 0.26.2 ZIP. Do not merge aicc/main until acceptance.
