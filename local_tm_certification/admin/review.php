@@ -38,6 +38,16 @@ $PAGE->set_title(get_string('app_review_title', 'local_tm_certification'));
 $PAGE->set_heading(get_string('app_review_title', 'local_tm_certification'));
 dashboard_helper::prepare_shell_page();
 
+// R04: approve/reject disabled. Historical applications remain visible read-only.
+if ($action === 'approve' || $action === 'reject') {
+    redirect(
+        new moodle_url('/local/tm_certification/admin/review.php', ['status' => $filterstatus]),
+        get_string('app_review_retired', 'local_tm_certification'),
+        null,
+        \core\output\notification::NOTIFY_INFO
+    );
+}
+
 if ($action === 'approve' && $appid && $confirm) {
     require_sesskey();
     try {
@@ -117,9 +127,10 @@ echo $OUTPUT->header();
 echo dashboard_helper::open_shell(
     get_string('app_review_title', 'local_tm_certification'),
     '',
-    'applications'
+    'sessions'
 );
 echo html_writer::start_div('aicc-panel');
+echo dashboard_helper::render_alert(get_string('app_review_retired', 'local_tm_certification'), 'info');
 
 echo html_writer::start_div('aicc-page-actions');
 foreach ($statusopts as $st => $label) {
@@ -221,26 +232,8 @@ if (empty($apps)) {
         $managernote = trim((string)($app->managernote ?? ''));
         $deleted = application_manager::is_deleted($app);
         $actions = '';
-        if ((int)$app->status === application_manager::STATUS_PENDING) {
-            $actions .= html_writer::link(
-                new moodle_url('/local/tm_certification/admin/review.php', [
-                    'action' => 'approve',
-                    'id' => $app->id,
-                    'status' => $filterstatus,
-                ]),
-                get_string('app_action_approve', 'local_tm_certification'),
-                ['class' => 'aicc-btn aicc-btn--accent aicc-btn--sm']
-            );
-            $actions .= html_writer::link(
-                new moodle_url('/local/tm_certification/admin/review.php', [
-                    'action' => 'reject',
-                    'id' => $app->id,
-                    'status' => $filterstatus,
-                ]),
-                get_string('app_action_reject', 'local_tm_certification'),
-                ['class' => 'aicc-btn aicc-btn--warn aicc-btn--sm']
-            );
-        } else {
+        // R04: approve/reject controls removed; pending rows stay visible as history.
+        if ((int)$app->status !== application_manager::STATUS_PENDING) {
             if (!empty($app->sessionid)) {
                 $actions .= html_writer::link(
                     new moodle_url('/local/tm_certification/admin/roster.php', ['sessionid' => $app->sessionid]),

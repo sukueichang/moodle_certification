@@ -889,19 +889,14 @@ JS;
             ];
         }
 
-        $pending = application_manager::get_applications(['status' => application_manager::STATUS_PENDING]);
+        // R04: pending-application badge retired.
         $opensessions = session_manager::get_sessions(['status' => session_manager::STATUS_OPEN]);
-        $pendingn = count($pending);
         $openn = count($opensessions);
 
         return [
             'title' => self::title_for_view('manage'),
             'subtitle' => get_string('dash_hello', 'local_tm_certification', $fullname),
             'badges' => [
-                [
-                    'label' => get_string('dash_badge_kpi_pending', 'local_tm_certification', $pendingn),
-                    'mod' => '',
-                ],
                 [
                     'label' => get_string('dash_badge_kpi_open', 'local_tm_certification', $openn),
                     'mod' => '',
@@ -1052,10 +1047,13 @@ JS;
                 get_string('dash_action_manage_sessions', 'local_tm_certification'),
                 ['class' => 'aicc-btn aicc-btn--ghost']
             );
+            // R04: review-applications action retired.
+        }
+        if ($view === 'instruct') {
             $actions .= \html_writer::link(
-                new \moodle_url('/local/tm_certification/admin/review.php'),
-                get_string('dash_action_review_apps', 'local_tm_certification'),
-                ['class' => 'aicc-btn aicc-btn--ghost']
+                new \moodle_url('/local/tm_certification/admin/edit_session.php'),
+                get_string('dash_action_create_session', 'local_tm_certification'),
+                ['class' => 'aicc-btn aicc-btn--primary']
             );
         }
         if ($view === 'manage' && permissions_manager::user_can_batch_download_certs()) {
@@ -1084,17 +1082,12 @@ JS;
      * @param array $levels
      */
     private static function render_dashboard_manage_panels(array $levels): string {
-        $pending = application_manager::get_applications(['status' => application_manager::STATUS_PENDING]);
+        // R04: pending-application KPI / review panel retired. Keep open + week KPIs.
         $opensessions = session_manager::get_sessions();
         $openonly = session_manager::get_sessions(['status' => session_manager::STATUS_OPEN]);
         $weekcount = self::count_enrols_since(time() - (7 * DAYSECS));
 
         $out = \html_writer::start_div('tm-cert-kpis aicc-kpis');
-        $out .= \html_writer::div(
-            \html_writer::div(self::render_stat_number((string)count($pending)), 'n')
-            . \html_writer::div(get_string('dash_kpi_pending', 'local_tm_certification'), 'l'),
-            'tm-cert-kpi aicc-kpi'
-        );
         $out .= \html_writer::div(
             \html_writer::div(self::render_stat_number((string)count($openonly)), 'n')
             . \html_writer::div(get_string('dash_kpi_open', 'local_tm_certification'), 'l'),
@@ -1105,72 +1098,6 @@ JS;
             . \html_writer::div(get_string('dash_kpi_week', 'local_tm_certification'), 'l'),
             'tm-cert-kpi aicc-kpi'
         );
-        $out .= \html_writer::end_div();
-
-        $out .= \html_writer::start_div('tm-cert-panel aicc-panel');
-        $out .= \html_writer::start_div('tm-cert-ph aicc-panel__head');
-        $out .= \html_writer::tag('h3', get_string('dash_section_pending', 'local_tm_certification'));
-        $out .= \html_writer::link(
-            new \moodle_url('/local/tm_certification/admin/review.php'),
-            get_string('dash_action_review', 'local_tm_certification'),
-            ['class' => 'aicc-btn aicc-btn--ghost aicc-btn--sm']
-        );
-        $out .= \html_writer::end_div();
-        if (empty($pending)) {
-            $out .= self::render_empty_state(get_string('app_empty_list', 'local_tm_certification'));
-        } else {
-            $out .= \html_writer::start_tag('table', ['class' => 'tm-cert-data']);
-            $out .= \html_writer::start_tag('thead');
-            $out .= \html_writer::tag('tr',
-                \html_writer::tag('th', get_string('app_col_applicant', 'local_tm_certification'))
-                . \html_writer::tag('th', get_string('app_col_session', 'local_tm_certification'))
-                . \html_writer::tag('th', '')
-            );
-            $out .= \html_writer::end_tag('thead');
-            $out .= \html_writer::start_tag('tbody');
-            foreach (array_slice($pending, 0, 8) as $app) {
-                $venue = self::format_venue($app);
-                $level = $levels[$app->certlevel] ?? $app->certlevel;
-                $sessionlabel = '[' . $level . ']' . get_string('session_name_suffix', 'local_tm_certification');
-                $when = userdate((int)$app->starttime, get_string('strftimedatetimeshort', 'langconfig'));
-                $sub = $when . ($venue !== '' ? ' · ' . s($venue) : '');
-                $ops = \html_writer::start_div('tm-cert-ops');
-                $ops .= \html_writer::link(
-                    new \moodle_url('/local/tm_certification/admin/review.php', [
-                        'action' => 'approve',
-                        'id' => $app->id,
-                    ]),
-                    get_string('app_action_approve', 'local_tm_certification'),
-                    ['class' => 'aicc-btn aicc-btn--accent aicc-btn--sm']
-                );
-                $ops .= \html_writer::link(
-                    new \moodle_url('/local/tm_certification/admin/review.php', [
-                        'action' => 'reject',
-                        'id' => $app->id,
-                    ]),
-                    get_string('app_action_reject', 'local_tm_certification'),
-                    ['class' => 'aicc-btn aicc-btn--ghost aicc-btn--sm']
-                );
-                $ops .= \html_writer::end_div();
-
-                $anote = trim((string)($app->applicantnote ?? ''));
-                $sessioncell = \html_writer::div(s($sessionlabel), 'tm-cert-row-name')
-                    . \html_writer::div($sub, 'tm-cert-row-sub');
-                if ($anote !== '') {
-                    $sessioncell .= \html_writer::div(
-                        get_string('app_applicant_note_short', 'local_tm_certification') . '：' . s($anote),
-                        'tm-cert-row-sub'
-                    );
-                }
-                $out .= \html_writer::start_tag('tr');
-                $out .= \html_writer::tag('td', fullname($app->applicant));
-                $out .= \html_writer::tag('td', $sessioncell);
-                $out .= \html_writer::tag('td', $ops);
-                $out .= \html_writer::end_tag('tr');
-            }
-            $out .= \html_writer::end_tag('tbody');
-            $out .= \html_writer::end_tag('table');
-        }
         $out .= \html_writer::end_div();
 
         $out .= \html_writer::start_div('tm-cert-panel aicc-panel');

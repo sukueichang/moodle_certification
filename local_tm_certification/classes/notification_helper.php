@@ -22,69 +22,16 @@ class notification_helper {
      * If instructor differs, also email instructor (assigned as teacher).
      */
     public static function notify_application_approved(int $appid, int $sessionid): void {
-        if (!self::is_enabled(self::CFG_APP_REVIEW)) {
-            return;
-        }
-        try {
-            require_once(__DIR__ . '/application_manager.php');
-            require_once(__DIR__ . '/session_manager.php');
-
-            $app = application_manager::get_application($appid);
-            $session = session_manager::get_session($sessionid);
-            $facts = self::session_facts($session);
-
-            $applicantid = (int)$app->applicantid;
-            $instructorid = (int)$app->instructorid;
-
-            if ($applicantid > 0) {
-                self::send_user_mail(
-                    $applicantid,
-                    get_string('notify_app_approved_subject', 'local_tm_certification', $facts),
-                    get_string('notify_app_approved_body', 'local_tm_certification', $facts)
-                );
-            }
-
-            if ($instructorid > 0 && $instructorid !== $applicantid) {
-                self::send_user_mail(
-                    $instructorid,
-                    get_string('notify_instructor_assigned_subject', 'local_tm_certification', $facts),
-                    get_string('notify_instructor_assigned_body', 'local_tm_certification', $facts)
-                );
-            }
-        } catch (\Throwable $e) {
-            debugging('local_tm_certification notify approve: ' . $e->getMessage(), DEBUG_DEVELOPER);
-        }
+        // R04: application approve/reject flow retired — do not send review mail.
+        return;
     }
 
     /**
      * Application rejected: email applicant only.
      */
     public static function notify_application_rejected(int $appid): void {
-        if (!self::is_enabled(self::CFG_APP_REVIEW)) {
-            return;
-        }
-        try {
-            require_once(__DIR__ . '/application_manager.php');
-            require_once(__DIR__ . '/session_manager.php');
-
-            $app = application_manager::get_application($appid);
-            $levelopts = session_manager::level_options();
-            $a = (object)[
-                'level' => $levelopts[$app->certlevel] ?? $app->certlevel,
-                'when' => userdate((int)$app->starttime, get_string('strftimedatetimeshort', 'langconfig')),
-                'note' => trim((string)($app->managernote ?? '')),
-            ];
-            if ($a->note === '') {
-                $a->note = get_string('notify_no_note', 'local_tm_certification');
-            }
-            self::send_user_mail(
-                (int)$app->applicantid,
-                get_string('notify_app_rejected_subject', 'local_tm_certification', $a),
-                get_string('notify_app_rejected_body', 'local_tm_certification', $a)
-            );
-        } catch (\Throwable $e) {
-            debugging('local_tm_certification notify reject: ' . $e->getMessage(), DEBUG_DEVELOPER);
-        }
+        // R04: application approve/reject flow retired — do not send review mail.
+        return;
     }
 
     /**

@@ -1,6 +1,8 @@
 <?php
 /**
- * Instructor: my sessions and course-opening applications.
+ * Instructor: my sessions and create-session entry (R04).
+ *
+ * Historical applications remain listed read-only under the create tab.
  *
  * @package    local_tm_certification
  */
@@ -32,24 +34,26 @@ $PAGE->set_heading($title);
 dashboard_helper::prepare_shell_page();
 $PAGE->requires->css(new moodle_url('/local/tm_certification/styles/my_courses.css'));
 
-if (!defined('LOCAL_TM_CERT_APPLY_EMBED')) {
-    define('LOCAL_TM_CERT_APPLY_EMBED', true);
-}
-require_once(__DIR__ . '/apply.php');
-
-$applyhtml = '';
+$createhtml = '';
 if ($state['tab'] === my_courses_view::TAB_APPLY) {
-    $rendered = local_tm_certification_apply_render(
-        my_courses_view::page_url($state, my_courses_view::TAB_APPLY),
-        my_courses_view::page_url($state, my_courses_view::TAB_SESSIONS),
-        my_courses_view::page_url($state, my_courses_view::TAB_APPLY),
-        true
+    $createurl = new moodle_url('/local/tm_certification/admin/edit_session.php');
+    $createhtml = html_writer::start_div('aicc-panel aicc-my-courses__form');
+    $createhtml .= html_writer::tag('p', get_string('my_courses_create_intro', 'local_tm_certification'), [
+        'class' => 'aicc-panel__intro',
+    ]);
+    $createhtml .= html_writer::div(
+        html_writer::link(
+            $createurl,
+            get_string('dash_action_create_session', 'local_tm_certification'),
+            ['class' => 'aicc-btn aicc-btn--primary']
+        ),
+        'aicc-page-actions'
     );
-    $applyhtml = $rendered['html'];
+    $createhtml .= html_writer::end_div();
 }
 
 echo $OUTPUT->header();
 echo dashboard_helper::open_shell($title, '', 'my_courses');
-echo my_courses_view::render((int)$USER->id, $state, $applyhtml);
+echo my_courses_view::render((int)$USER->id, $state, $createhtml);
 echo dashboard_helper::close_shell();
 echo $OUTPUT->footer();

@@ -313,7 +313,7 @@ class my_courses_view {
         ));
         $tabs = array(
             self::TAB_SESSIONS => get_string('my_courses_tab_sessions', 'local_tm_certification'),
-            self::TAB_APPLY => get_string('my_courses_tab_apply', 'local_tm_certification'),
+            self::TAB_APPLY => get_string('my_courses_tab_create', 'local_tm_certification'),
         );
         foreach ($tabs as $tab => $label) {
             $attrs = array(
