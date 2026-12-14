@@ -96,7 +96,8 @@ if ($step === 'confirm' && confirm_sesskey() && $_SERVER['REQUEST_METHOD'] === '
         $step = 'blocked';
     } else {
         $impact = session_delete_service::impact_summary($id);
-        session_delete_service::store_impact_fingerprint((int)$USER->id, $id, $impact['fingerprint']);
+        session_delete_service::store_impact_fingerprint(
+            (int)$USER->id, $id, $impact['fingerprint'], $impact['enrolids'] ?? []);
         $impactfp = $impact['fingerprint'];
         if ($ismanager) {
             // Manager: confirm page already shown impact; second POST deletes.
@@ -116,7 +117,8 @@ if ($step === 'refreshcaptcha' && confirm_sesskey() && $_SERVER['REQUEST_METHOD'
         $step = 'blocked';
     } else {
         $impact = session_delete_service::impact_summary($id);
-        session_delete_service::store_impact_fingerprint((int)$USER->id, $id, $impact['fingerprint']);
+        session_delete_service::store_impact_fingerprint(
+            (int)$USER->id, $id, $impact['fingerprint'], $impact['enrolids'] ?? []);
         $impactfp = $impact['fingerprint'];
         $issued = session_delete_service::issue_captcha((int)$USER->id, $id);
         $step = 'captcha';
@@ -142,7 +144,8 @@ if ($step === 'delete' && confirm_sesskey() && $_SERVER['REQUEST_METHOD'] === 'P
     }
     if (($result['code'] ?? '') === 'captcha_failed' && !$ismanager && empty($blocks)) {
         $impact = session_delete_service::impact_summary($id);
-        session_delete_service::store_impact_fingerprint((int)$USER->id, $id, $impact['fingerprint']);
+        session_delete_service::store_impact_fingerprint(
+            (int)$USER->id, $id, $impact['fingerprint'], $impact['enrolids'] ?? []);
         $impactfp = $impact['fingerprint'];
         $issued = session_delete_service::issue_captcha((int)$USER->id, $id);
         $step = 'captcha';
@@ -210,7 +213,8 @@ if ($step === 'blocked') {
     if ($impactfp === '') {
         $impact = session_delete_service::impact_summary($id);
         $impactfp = $impact['fingerprint'];
-        session_delete_service::store_impact_fingerprint((int)$USER->id, $id, $impactfp);
+        session_delete_service::store_impact_fingerprint(
+            (int)$USER->id, $id, $impactfp, $impact['enrolids'] ?? []);
     }
     $imgurl = new moodle_url('/local/tm_certification/admin/delete_session.php', [
         'id' => $id,
@@ -281,7 +285,8 @@ if ($step === 'blocked') {
 } else if ($step === 'final') {
     // Manager second step: re-show impact + execute without captcha.
     $impact = session_delete_service::impact_summary($id);
-    session_delete_service::store_impact_fingerprint((int)$USER->id, $id, $impact['fingerprint']);
+    session_delete_service::store_impact_fingerprint(
+            (int)$USER->id, $id, $impact['fingerprint'], $impact['enrolids'] ?? []);
     echo html_writer::tag('h3', get_string('session_delete_confirm_title', 'local_tm_certification'));
     echo html_writer::tag('p', get_string('session_delete_confirm_lead', 'local_tm_certification'));
     echo html_writer::start_tag('ul', ['class' => 'aicc-session-delete__impact']);

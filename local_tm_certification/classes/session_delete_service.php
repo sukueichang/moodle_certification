@@ -150,10 +150,17 @@ class session_delete_service {
      */
     public static function impact_summary(int $sessionid): array {
         $a = self::assess_roster_cleanup($sessionid);
+        $enrolids = [];
+        foreach ($a['items'] as $item) {
+            $enrolids[] = (int)($item['enrolid'] ?? 0);
+        }
+        $enrolids = array_values(array_filter($enrolids));
+        sort($enrolids);
         return [
             'enrolcount' => $a['enrolcount'],
             'lines' => $a['lines'],
             'fingerprint' => $a['fingerprint'],
+            'enrolids' => $enrolids,
             'delete_users' => $a['delete_users'],
             'keep_users' => $a['keep_users'],
             'release_ids' => $a['release_ids'],
@@ -162,44 +169,54 @@ class session_delete_service {
     }
 
     /**
-     * Remember confirmed impact fingerprint (bound to actor + session).
+     * Remember confirmed impact fingerprint + enrol id snapshot (bound to actor + session).
+     *
+     * @param int[] $enrolids
      */
-    public static function store_impact_fingerprint(int $userid, int $sessionid, string $fingerprint): void {
+    public static function store_impact_fingerprint(
+        int $userid,
+        int $sessionid,
+        string $fingerprint,
+        array $enrolids = []
+    ): void {
         global $SESSION;
+        $enrolids = array_values(array_map('intval', $enrolids));
+        sort($enrolids);
         $SESSION->{self::IMPACT_SESSION_KEY} = [
             'userid' => $userid,
             'sessionid' => $sessionid,
             'fingerprint' => $fingerprint,
+            'enrolids' => $enrolids,
             'expires' => time() + self::IMPACT_TTL,
         ];
     }
 
     /**
-     * Validate stored fingerprint against live assessment (does not consume).
+     * Fail-closed: expected fingerprint must be non-empty and match live assessment.
+     * If a session-bound store exists for this actor/session, it must also match.
      */
-    public static function impact_fingerprint_matches(int $userid, int $sessionid, string $expected = ''): bool {
+    public static function impact_fingerprint_matches(int $userid, int $sessionid, string $expected): bool {
         global $SESSION;
-        $data = isset($SESSION->{self::IMPACT_SESSION_KEY}) ? $SESSION->{self::IMPACT_SESSION_KEY} : null;
-        $stored = '';
-        if (is_array($data)
-                && (int)($data['userid'] ?? 0) === $userid
-                && (int)($data['sessionid'] ?? 0) === $sessionid
-                && (int)($data['expires'] ?? 0) >= time()) {
-            $stored = (string)($data['fingerprint'] ?? '');
-        }
-        if ($expected !== '') {
-            if ($stored !== '' && !hash_equals($stored, $expected)) {
-                return false;
-            }
-            $compare = $expected;
-        } else {
-            $compare = $stored;
-        }
-        if ($compare === '') {
+        if ($expected === '') {
             return false;
         }
         $live = self::assess_roster_cleanup($sessionid);
-        return hash_equals($compare, (string)$live['fingerprint']);
+        if (!hash_equals($expected, (string)$live['fingerprint'])) {
+            return false;
+        }
+        $data = isset($SESSION->{self::IMPACT_SESSION_KEY}) ? $SESSION->{self::IMPACT_SESSION_KEY} : null;
+        if (!is_array($data)) {
+            return true; // POST fingerprint matched live; store optional.
+        }
+        if ((int)($data['userid'] ?? 0) !== $userid || (int)($data['sessionid'] ?? 0) !== $sessionid) {
+            // Stale store for another session — ignore, do not fail-open via store.
+            return true;
+        }
+        if ((int)($data['expires'] ?? 0) < time()) {
+            return true;
+        }
+        $stored = (string)($data['fingerprint'] ?? '');
+        return $stored !== '' && hash_equals($stored, $expected);
     }
 
     public static function clear_impact_fingerprint(): void {
@@ -413,14 +430,20 @@ class session_delete_service {
             }
         }
 
-        $planned = self::assess_roster_cleanup($sessionid);
-        $fpok = false;
-        if ($expectedfp !== '') {
-            $fpok = hash_equals($expectedfp, (string)$planned['fingerprint']);
-        } else {
-            $fpok = self::impact_fingerprint_matches($actorid, $sessionid, (string)$planned['fingerprint']);
+        // Fail-closed: expected fingerprint required (Security Review Medium #1).
+        if ($expectedfp === '') {
+            self::write_log($actorid, $session, $sessionid, session_manager::count_enrols($sessionid),
+                self::OUTCOME_DENIED, 'missing_impact_fp', $captchaok, []);
+            return [
+                'ok' => false,
+                'code' => 'impact_changed',
+                'message' => get_string('session_delete_impact_changed', 'local_tm_certification'),
+            ];
         }
-        if (!$fpok) {
+
+        $planned = self::assess_roster_cleanup($sessionid);
+        if (!self::impact_fingerprint_matches($actorid, $sessionid, $expectedfp)
+                || !hash_equals($expectedfp, (string)$planned['fingerprint'])) {
             self::write_log($actorid, $session, $sessionid, $planned['enrolcount'], self::OUTCOME_DENIED,
                 'impact_changed', $captchaok, [
                     'expected' => $expectedfp,
@@ -442,11 +465,16 @@ class session_delete_service {
             'course_unenrol_attempted' => 0,
         ];
 
-        // Process active enrols first — never delete session/enrol rows before lifecycle.
-        $enrolids = self::get_active_enrol_ids($sessionid);
+        // Use fingerprinted enrol id list only — do not re-query (Security Review Medium #3).
+        $enrolids = [];
+        foreach ($planned['items'] as $item) {
+            $enrolids[] = (int)($item['enrolid'] ?? 0);
+        }
+        $enrolids = array_values(array_filter($enrolids));
+        sort($enrolids);
+
         try {
             foreach ($enrolids as $enrolid) {
-                // Skip if already cancelled concurrently.
                 $row = $DB->get_record('local_tm_cert_enrols', ['id' => $enrolid], 'id,status,sessionid');
                 if (!$row || (int)$row->sessionid !== $sessionid) {
                     continue;
@@ -474,6 +502,7 @@ class session_delete_service {
                 }
             }
         } catch (\Throwable $e) {
+            // Do not delete_session — partial roster side effects may remain (same as interrupted path A).
             self::write_log($actorid, $session, $sessionid, $planned['enrolcount'], self::OUTCOME_FAILED,
                 'roster_cleanup_failed', $captchaok, [
                     'stats' => $stats,
@@ -486,12 +515,24 @@ class session_delete_service {
             ];
         }
 
+        // Any still-active enrol (concurrent add or incomplete cleanup) blocks hard delete.
+        $remaining = self::get_active_enrol_ids($sessionid);
+        if (!empty($remaining)) {
+            self::write_log($actorid, $session, $sessionid, $planned['enrolcount'], self::OUTCOME_FAILED,
+                'active_enrols_remain', $captchaok, [
+                    'stats' => $stats,
+                    'remaining' => $remaining,
+                ]);
+            return [
+                'ok' => false,
+                'code' => 'impact_changed',
+                'message' => get_string('session_delete_impact_changed', 'local_tm_certification'),
+            ];
+        }
+
         // Re-check instructor gates after cleanup (concurrent cert activity).
         if ($applyblocks) {
             $blocks2 = self::get_block_codes($sessionid);
-            // Rollcall/enrol-linked blocks should be gone after cleanup; quiz/cert on users may remain.
-            // Instructor was already allowed only when no blocks; if new blocks appeared, abort before
-            // wiping the session row — roster rows are already cancelled (same as interrupted path A).
             if (!empty($blocks2)) {
                 self::write_log($actorid, $session, $sessionid, $planned['enrolcount'], self::OUTCOME_FAILED,
                     'blocks_after_cleanup:' . implode(',', $blocks2), $captchaok, [
