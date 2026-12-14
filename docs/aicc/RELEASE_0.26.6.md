@@ -55,7 +55,15 @@
 表：`local_tm_cert_sessdellog`（場次刪除後仍在）。  
 **Admin 查閱：** 網站管理路徑「場次管理」`admin/sessions.php` 頁面下方「場次刪除操作紀錄」。
 
+## 視覺證據（隔離 harness）
+
+- `docs/aicc/visual_harness/ops_r16_r18_0.26.6.html`
+- `dist/aicc/evidence/0.26.6/ops-r16-r18-desktop.png`
+- `dist/aicc/evidence/0.26.6/ops-r16-r18-phone.png`
+- DOM：`r16bottom=0 r16top=1 cardGap=12px 16px`
+
 ## 已知限制
 
 - Moodle 實機：**NOT VERIFIED**（未授權 VM）。
 - 證書與場次無直接 FK；證書阻擋採「名冊學員＋等級證書＋場次開始前後」啟發式，並與成績／結果閘門併用。
+- 獨立 Security Review 於交付當下以背景 Subagent 執行；若有阻擋級發現會另開修補。
