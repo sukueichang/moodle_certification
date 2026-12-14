@@ -2,6 +2,14 @@
 
 ## 進行中
 
+### 2026-12-14 — AICC R16～R18（0.26.6-AICC）**【進行中】**
+
+- **基準：** 同分支 `feature/aicc-r01-r07-dashboard-sessions`（0.26.5-AICC R11～R15）。
+- **R16：** roster 移除名單區下方重複「新增學員」，僅保留上方操作列。
+- **R17：** 我的開課／名單／enrol／新增場次局部 UI 間距；不改 Dashboard／登入。
+- **R18：** 講師刪除場次（沿用 Admin `delete_session`＋資格閘＋確認＋圖像 CAPTCHA＋`local_tm_cert_sessdellog`）；Admin 於 sessions.php 查日誌。盤點見 `docs/aicc/R18_SESSION_DELETE_INVENTORY.md`。
+
+
 ### 2026-12-14 — AICC R11～R15（0.26.5-AICC）**【進行中】**
 
 - **基準：** 同分支 `feature/aicc-r01-r07-dashboard-sessions`（0.26.4-AICC R08～R10 已通過）。

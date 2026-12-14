@@ -217,6 +217,19 @@ body.aicc-dash-page .icon:before {
   border-color: #e2b56a !important;
   color: #a85a00 !important;
 }
+.aicc-scope .aicc-btn--danger,
+.aicc-shell .aicc-btn--danger {
+  background: linear-gradient(180deg, #e35d5d, #b42318) !important;
+  border-color: #8a1a12 !important;
+  color: #fff !important;
+  font-weight: 700 !important;
+}
+.aicc-scope .aicc-btn--danger:hover,
+.aicc-shell .aicc-btn--danger:hover {
+  filter: brightness(1.05);
+  color: #fff !important;
+  text-decoration: none !important;
+}
 .aicc-scope .aicc-btn.is-disabled {
   opacity: 0.55;
   pointer-events: none;

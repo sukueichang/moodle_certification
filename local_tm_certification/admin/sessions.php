@@ -15,6 +15,7 @@ use local_tm_certification\permissions_manager;
 use local_tm_certification\session_manager;
 
 require_login();
+global $DB;
 $context = context_system::instance();
 $PAGE->set_context($context);
 $PAGE->set_url(new moodle_url('/local/tm_certification/admin/sessions.php'));
@@ -155,6 +156,41 @@ if (empty($sessions)) {
     echo dashboard_helper::render_data_table($table);
 }
 echo html_writer::end_div();
+
+// R18: delete audit log (survives deleted sessions). Managers only.
+if ($canmanage && $DB->get_manager()->table_exists('local_tm_cert_sessdellog')) {
+    echo html_writer::start_div('aicc-panel');
+    echo html_writer::tag('h2', get_string('session_delete_log_heading', 'local_tm_certification'), [
+        'class' => 'aicc-panel__title',
+    ]);
+    $logs = $DB->get_records('local_tm_cert_sessdellog', null, 'timecreated DESC, id DESC', '*', 0, 50);
+    if (empty($logs)) {
+        echo html_writer::div(get_string('session_delete_log_empty', 'local_tm_certification'), 'tm-cert-hint-line');
+    } else {
+        $logtable = new html_table();
+        $logtable->attributes['class'] = 'aicc-table aicc-table--dense';
+        $logtable->head = [
+            get_string('session_delete_log_when', 'local_tm_certification'),
+            get_string('session_delete_log_actor', 'local_tm_certification'),
+            get_string('session_delete_log_session', 'local_tm_certification'),
+            get_string('session_delete_log_enrols', 'local_tm_certification'),
+            get_string('session_delete_log_outcome', 'local_tm_certification'),
+            get_string('session_delete_log_reason', 'local_tm_certification'),
+        ];
+        foreach ($logs as $log) {
+            $logtable->data[] = [
+                userdate((int)$log->timecreated, get_string('strftimedatetimeshort', 'langconfig')),
+                s($log->actorusername . ' / ' . $log->actorrole),
+                s('#' . (int)$log->sessionid . ' ' . (string)$log->sessionname),
+                (int)$log->enrolcount,
+                s((string)$log->outcome),
+                s((string)$log->reason),
+            ];
+        }
+        echo dashboard_helper::render_data_table($logtable);
+    }
+    echo html_writer::end_div();
+}
 
 echo dashboard_helper::close_shell();
 echo $OUTPUT->footer();

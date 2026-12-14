@@ -263,18 +263,11 @@ if (!empty($roster)) {
 echo html_writer::end_div();
 
 if (empty($roster)) {
-    $emptyhtml = dashboard_helper::render_empty_state(
+    // R16: empty state has no second「新增學員」— keep only the top page-actions entry.
+    echo dashboard_helper::render_empty_state(
         get_string('enrol_empty_title', 'local_tm_certification') . ' — '
         . get_string('enrol_empty', 'local_tm_certification')
     );
-    echo $emptyhtml;
-    if ($canaddenrol) {
-        echo html_writer::div(
-            html_writer::link($enrolurl, get_string('dash_action_temp_enrol', 'local_tm_certification'),
-                ['class' => 'aicc-btn aicc-btn--primary']),
-            'aicc-page-actions'
-        );
-    }
 } else {
     $rostertable = new html_table();
     $rostertable->attributes['class'] = 'aicc-table aicc-table--dense aicc-roster-table';

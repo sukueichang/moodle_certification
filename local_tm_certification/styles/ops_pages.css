@@ -641,3 +641,64 @@
     min-width: 90px;
   }
 }
+
+/* R17 — ops page spacing (roster / enrol / edit_session); scoped under .aicc-shell */
+.aicc-shell .aicc-panel {
+  padding: 14px 16px;
+}
+.aicc-shell .aicc-panel + .aicc-panel,
+.aicc-shell .aicc-panel + .tm-cert-panel,
+.aicc-shell .tm-cert-panel + .aicc-panel {
+  margin-top: 16px;
+}
+.aicc-shell .tm-cert-facts {
+  gap: 8px 10px;
+  margin-bottom: 12px;
+}
+.aicc-shell .aicc-page-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin: 0 0 14px;
+}
+.aicc-shell .aicc-page-actions .aicc-btn {
+  min-height: 40px;
+  align-self: center;
+}
+.aicc-shell .aicc-ops-row {
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.aicc-shell .aicc-enrol-session-summary {
+  margin: 4px 0 16px;
+}
+.aicc-shell .aicc-session-delete {
+  max-width: 640px;
+}
+.aicc-shell .aicc-session-delete__meta {
+  margin: 12px 0 16px;
+}
+.aicc-shell .aicc-session-delete__impact {
+  margin: 0 0 16px 1.1em;
+  padding: 0;
+}
+.aicc-shell .aicc-session-delete__impact li {
+  margin: 0 0 6px;
+}
+.aicc-shell .aicc-session-delete__captcha-img {
+  display: block;
+  margin: 8px 0 12px;
+  border: 1px solid var(--aicc-line, #c2d0d7);
+  border-radius: 8px;
+}
+.aicc-shell .aicc-session-delete__label {
+  display: block;
+  font-weight: 700;
+  margin: 0 0 6px;
+}
+.aicc-shell .aicc-session-delete__form .aicc-input {
+  min-height: 40px;
+  max-width: 240px;
+  margin-bottom: 14px;
+}

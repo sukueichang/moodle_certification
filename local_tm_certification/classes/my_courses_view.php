@@ -22,6 +22,7 @@ class my_courses_view {
     const PATH_ENROL = '/local/tm_certification/admin/enrol.php';
     const PATH_ROSTER = '/local/tm_certification/admin/roster.php';
     const PATH_PRACTICAL = '/local/tm_certification/admin/practical_scores.php';
+    const PATH_DELETE = '/local/tm_certification/admin/delete_session.php';
 
     /**
      * Read session filters from the request.
@@ -475,6 +476,12 @@ class my_courses_view {
             self::tool_url(self::PATH_PRACTICAL, $session->id, $state),
             get_string('dash_action_practical', 'local_tm_certification'),
             array('class' => 'aicc-btn aicc-btn--primary aicc-btn--sm')
+        );
+        // R18: always show delete for own sessions; eligibility checked on the delete page.
+        $ops .= \html_writer::link(
+            new \moodle_url(self::PATH_DELETE, array('id' => (int)$session->id)),
+            get_string('session_delete', 'local_tm_certification'),
+            array('class' => 'aicc-btn aicc-btn--danger aicc-btn--sm')
         );
         $ops .= \html_writer::end_div();
 
