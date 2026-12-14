@@ -80,8 +80,11 @@ if ($action !== '' && confirm_sesskey()) {
             'login_bg_dataurl' => optional_param('login_bg_dataurl', '', PARAM_RAW),
             'login_logo_dataurl' => optional_param('login_logo_dataurl', '', PARAM_RAW),
             'login_logo_clear' => optional_param('login_logo_clear', 0, PARAM_INT),
+            'login_logo_tm_dataurl' => optional_param('login_logo_tm_dataurl', '', PARAM_RAW),
+            'login_logo_tm_clear' => optional_param('login_logo_tm_clear', 0, PARAM_INT),
             'login_bg_clear' => optional_param('login_bg_clear', 0, PARAM_INT),
             'login_logo_height' => optional_param('login_logo_height', 72, PARAM_INT),
+            'login_logo_tm_height' => optional_param('login_logo_tm_height', 72, PARAM_INT),
             'login_bg_size' => optional_param('login_bg_size', 'cover', PARAM_ALPHA),
             'login_bg_position' => optional_param('login_bg_position', 'center', PARAM_ALPHA),
             'login_bg_overlay' => optional_param('login_bg_overlay', 45, PARAM_INT),
@@ -232,6 +235,59 @@ $sliderfield = static function(string $name, string $label, int $value, int $min
     return $html;
 };
 
+/**
+ * One login-page logo upload (TC or TM). Height is independent.
+ *
+ * @param string $filekey
+ * @param string $clearkey
+ * @param string $heightkey
+ * @param string $filelabel
+ * @param string $hint
+ * @param string $removelabel
+ * @param string $heightlabel
+ * @param int $height
+ * @param bool $showremove
+ * @return string
+ */
+$loginlogofield = static function(
+    string $filekey,
+    string $clearkey,
+    string $heightkey,
+    string $filelabel,
+    string $hint,
+    string $removelabel,
+    string $heightlabel,
+    int $height,
+    bool $showremove
+) use ($sliderfield): string {
+    $fileid = 'ap_' . $filekey;
+    $html = html_writer::start_div('aicc-appearance-logo-block');
+    $html .= html_writer::start_div('aicc-appearance-field');
+    $html .= html_writer::tag('label', $filelabel, [
+        'for' => $fileid,
+        'class' => 'aicc-appearance-label',
+    ]);
+    $html .= html_writer::empty_tag('input', [
+        'type' => 'file',
+        'name' => $filekey,
+        'id' => $fileid,
+        'class' => 'aicc-appearance-input',
+        'accept' => 'image/png,image/jpeg,image/gif,image/webp',
+    ]);
+    $html .= html_writer::div($hint, 'aicc-appearance-help');
+    if ($showremove) {
+        $html .= html_writer::start_div('aicc-appearance-check');
+        $html .= html_writer::checkbox($clearkey, 1, false, $removelabel, [
+            'id' => 'ap_' . $clearkey,
+        ]);
+        $html .= html_writer::end_div();
+    }
+    $html .= html_writer::end_div();
+    $html .= $sliderfield($heightkey, $heightlabel, $height, 40, 160, 2);
+    $html .= html_writer::end_div();
+    return $html;
+};
+
 echo $OUTPUT->header();
 echo dashboard_helper::open_shell(
     get_string('appearance_page_title', 'local_tm_certification'),
@@ -342,6 +398,12 @@ echo html_writer::empty_tag('input', [
     'type' => 'hidden',
     'name' => 'login_logo_dataurl',
     'id' => 'ap_login_logo_dataurl',
+    'value' => '',
+]);
+echo html_writer::empty_tag('input', [
+    'type' => 'hidden',
+    'name' => 'login_logo_tm_dataurl',
+    'id' => 'ap_login_logo_tm_dataurl',
     'value' => '',
 ]);
 echo html_writer::empty_tag('input', [
@@ -538,29 +600,29 @@ echo $textfield('login_heading', get_string('aicc_login_heading_label', 'local_t
     $settings['login_heading'], ['maxlength' => 60]);
 
 echo html_writer::tag('h3', get_string('aicc_login_section_logo', 'local_tm_certification'), ['class' => 'aicc-form-section__title']);
-echo html_writer::start_div('aicc-appearance-field');
-echo html_writer::tag('label', get_string('aicc_login_logo_file', 'local_tm_certification'), [
-    'for' => 'ap_login_logo_file',
-    'class' => 'aicc-appearance-label',
-]);
-echo html_writer::empty_tag('input', [
-    'type' => 'file',
-    'name' => 'login_logo_file',
-    'id' => 'ap_login_logo_file',
-    'class' => 'aicc-appearance-input',
-    'accept' => 'image/png,image/jpeg,image/gif,image/webp',
-]);
-echo html_writer::div(get_string('aicc_login_logo_hint', 'local_tm_certification'), 'aicc-appearance-help');
-if (!empty($settings['login_has_logo_file']) || appearance_manager::login_logo_url($settings) !== '') {
-    echo html_writer::start_div('aicc-appearance-check');
-    echo html_writer::checkbox('login_logo_clear', 1, false, get_string('aicc_login_logo_remove', 'local_tm_certification'), [
-        'id' => 'ap_login_logo_clear',
-    ]);
-    echo html_writer::end_div();
-}
-echo html_writer::end_div();
-echo $sliderfield('login_logo_height', get_string('aicc_login_logo_height', 'local_tm_certification'),
-    (int)$settings['login_logo_height'], 40, 160, 2);
+echo html_writer::div(get_string('aicc_login_logos_hint', 'local_tm_certification'), 'aicc-appearance-help');
+echo $loginlogofield(
+    'login_logo_file',
+    'login_logo_clear',
+    'login_logo_height',
+    get_string('aicc_login_logo_file', 'local_tm_certification'),
+    get_string('aicc_login_logo_hint', 'local_tm_certification'),
+    get_string('aicc_login_logo_remove', 'local_tm_certification'),
+    get_string('aicc_login_logo_height', 'local_tm_certification'),
+    (int)$settings['login_logo_height'],
+    !empty($settings['login_has_logo_file']) || appearance_manager::login_logo_url($settings) !== ''
+);
+echo $loginlogofield(
+    'login_logo_tm_file',
+    'login_logo_tm_clear',
+    'login_logo_tm_height',
+    get_string('aicc_login_logo_tm_file', 'local_tm_certification'),
+    get_string('aicc_login_logo_tm_hint', 'local_tm_certification'),
+    get_string('aicc_login_logo_tm_remove', 'local_tm_certification'),
+    get_string('aicc_login_logo_tm_height', 'local_tm_certification'),
+    (int)$settings['login_logo_tm_height'],
+    !empty($settings['login_has_logo_tm_file']) || appearance_manager::login_logo_tm_url($settings) !== ''
+);
 
 echo html_writer::tag('h3', get_string('aicc_login_section_bg', 'local_tm_certification'), ['class' => 'aicc-form-section__title']);
 echo $textfield('login_bg_color', get_string('aicc_login_bg_color', 'local_tm_certification'), 'color', $settings['login_bg_color']);

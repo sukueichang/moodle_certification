@@ -172,6 +172,12 @@
   color: #102028;
 }
 
+.aicc-appearance-logo-block + .aicc-appearance-logo-block {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid #d5e0e6;
+}
+
 .aicc-appearance-tabs {
   max-height: none;
 }

@@ -401,6 +401,7 @@ function local_tm_certification_pluginfile($course, $cm, $context, $filearea, $a
     // Login brand assets must be readable by guests (custom login page).
     $publicareas = [
         \local_tm_certification\appearance_manager::FILEAREA_LOGIN_LOGO,
+        \local_tm_certification\appearance_manager::FILEAREA_LOGIN_LOGO_TM,
         \local_tm_certification\appearance_manager::FILEAREA_LOGIN_BG,
     ];
     if (in_array($filearea, $publicareas, true)) {

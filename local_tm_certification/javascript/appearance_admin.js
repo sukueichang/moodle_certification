@@ -138,7 +138,7 @@
             'brand_mark', 'brand_sub', 'brand_eyebrow',
             'dash_certs_enabled', 'dash_certs_thumb_width',
             'login_footer_text', 'login_privacy_url', 'login_contact_url',
-            'login_logo_height', 'login_bg_size', 'login_bg_position', 'login_bg_overlay',
+            'login_logo_height', 'login_logo_tm_height', 'login_bg_size', 'login_bg_position', 'login_bg_overlay',
             'login_bg_color', 'login_bg_gradient_to',
             'login_brand_mark', 'login_brand_sub', 'login_brand_eyebrow', 'login_heading',
             'login_card_align', 'login_card_width', 'login_card_radius',
@@ -371,6 +371,89 @@
         return '0 12px 32px rgba(8,24,32,.2)';
     }
 
+    function fieldLabel(forId, fallback) {
+        var lab = document.querySelector('label[for="' + forId + '"]');
+        if (!lab || !lab.textContent) {
+            return fallback;
+        }
+        return lab.textContent.replace(/^\s+|\s+$/g, '');
+    }
+
+    function ensureLoginLogo(row, kind, alt) {
+        var img = row.querySelector('.aicc-login__logo--' + kind);
+        if (img) {
+            return img;
+        }
+        img = document.createElement('img');
+        img.className = 'aicc-login__logo aicc-login__logo--' + kind;
+        img.alt = alt;
+        if (kind === 'tc') {
+            row.insertBefore(img, row.firstChild);
+            return img;
+        }
+        row.appendChild(img);
+        return img;
+    }
+
+    function applyOneLoginLogo(root, kind, draftId, clearId, alt) {
+        var brand = root.querySelector('.aicc-login__brand');
+        if (!brand) {
+            return;
+        }
+        var row = brand.querySelector('.aicc-login__logos');
+        var img = row ? row.querySelector('.aicc-login__logo--' + kind) : null;
+        var draft = val(draftId, '');
+        var clearEl = $(clearId);
+        var cleared = !!(clearEl && clearEl.checked);
+        if (cleared) {
+            if (img) {
+                img.style.display = 'none';
+            }
+            return;
+        }
+        if (!draft && !(img && img.getAttribute('src'))) {
+            return;
+        }
+        if (!row) {
+            row = document.createElement('div');
+            row.className = 'aicc-login__logos';
+            brand.insertBefore(row, brand.firstChild);
+        }
+        img = ensureLoginLogo(row, kind, alt);
+        if (draft) {
+            img.src = draft;
+        }
+        img.style.display = '';
+    }
+
+    function syncLoginLogoSep(root) {
+        var row = root.querySelector('.aicc-login__logos');
+        if (!row) {
+            return;
+        }
+        var tc = row.querySelector('.aicc-login__logo--tc');
+        var tm = row.querySelector('.aicc-login__logo--tm');
+        var tcOn = !!(tc && tc.getAttribute('src') && tc.style.display !== 'none');
+        var tmOn = !!(tm && tm.getAttribute('src') && tm.style.display !== 'none');
+        var sep = row.querySelector('.aicc-login__logo-sep');
+        if (tcOn && tmOn) {
+            if (!sep) {
+                sep = document.createElement('span');
+                sep.className = 'aicc-login__logo-sep';
+                sep.setAttribute('aria-hidden', 'true');
+                sep.textContent = '\uFF5C';
+            }
+            if (sep.parentNode !== row || sep.nextSibling !== tm) {
+                row.insertBefore(sep, tm);
+            }
+            sep.style.display = '';
+        } else if (sep) {
+            sep.style.display = 'none';
+        }
+        row.classList.toggle('aicc-login__logos--pair', tcOn && tmOn);
+        row.style.display = (tcOn || tmOn) ? '' : 'none';
+    }
+
     function applyLoginPreview() {
         var root = $('aicc-login-preview-root');
         if (!root) {
@@ -385,6 +468,7 @@
         var to = val('ap_login_bg_gradient_to', '#0a7a9c');
         var map = {
             '--aicc-login-logo-h': val('ap_login_logo_height', '72') + 'px',
+            '--aicc-login-logo-tm-h': val('ap_login_logo_tm_height', '72') + 'px',
             '--aicc-login-bg-size': val('ap_login_bg_size', 'cover'),
             '--aicc-login-bg-pos': val('ap_login_bg_position', 'center'),
             '--aicc-login-overlay': String(overlay),
@@ -442,24 +526,21 @@
             }
         }
 
-        var logo = root.querySelector('.aicc-login__logo');
-        var draftLogo = val('ap_login_logo_dataurl', '');
-        if (draftLogo) {
-            if (!logo) {
-                logo = document.createElement('img');
-                logo.className = 'aicc-login__logo';
-                logo.alt = brandMark;
-                var brand = root.querySelector('.aicc-login__brand');
-                if (brand) {
-                    brand.insertBefore(logo, brand.firstChild);
-                }
-            }
-            logo.src = draftLogo;
-            logo.style.display = '';
-        }
-        if (logo && $('ap_login_logo_clear') && $('ap_login_logo_clear').checked) {
-            logo.style.display = 'none';
-        }
+        applyOneLoginLogo(
+            root,
+            'tc',
+            'ap_login_logo_dataurl',
+            'ap_login_logo_clear',
+            fieldLabel('ap_login_logo_file', 'TC Logo')
+        );
+        applyOneLoginLogo(
+            root,
+            'tm',
+            'ap_login_logo_tm_dataurl',
+            'ap_login_logo_tm_clear',
+            fieldLabel('ap_login_logo_tm_file', 'TM Logo')
+        );
+        syncLoginLogoSep(root);
     }
 
     function setPreviewMode(mode) {
@@ -753,6 +834,12 @@
         if (logoFile) {
             logoFile.addEventListener('change', function () {
                 readFileAsDataUrl(logoFile.files && logoFile.files[0], 512000, 'ap_login_logo_dataurl', refresh);
+            });
+        }
+        var logoTmFile = $('ap_login_logo_tm_file');
+        if (logoTmFile) {
+            logoTmFile.addEventListener('change', function () {
+                readFileAsDataUrl(logoTmFile.files && logoTmFile.files[0], 512000, 'ap_login_logo_tm_dataurl', refresh);
             });
         }
         var bgFile = $('ap_login_bg_file');
