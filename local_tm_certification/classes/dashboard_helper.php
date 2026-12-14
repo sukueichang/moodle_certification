@@ -1800,6 +1800,65 @@ JS;
     }
 
     /**
+     * Compact session context for enrol (R11). Reuses aicc-meta-grid; not a large card.
+     *
+     * @param \stdClass $session Current session being enrolled into
+     * @param int $enrolcount Active roster count for this session
+     */
+    public static function render_enrol_session_summary(\stdClass $session, int $enrolcount): string {
+        global $DB;
+        require_once(__DIR__ . '/session_manager.php');
+        require_once(__DIR__ . '/catalog_manager.php');
+
+        $levels = session_manager::level_options();
+        $levellabel = $levels[(string)($session->certlevel ?? '')] ?? (string)($session->certlevel ?? '');
+        $when = userdate((int)($session->starttime ?? 0), get_string('strftimedatetimeshort', 'langconfig'));
+
+        $instructorname = get_string('session_instructor_none', 'local_tm_certification');
+        $iid = (int)($session->instructorid ?? 0);
+        if ($iid > 0) {
+            $u = $DB->get_record('user', ['id' => $iid, 'deleted' => 0],
+                'id,firstname,lastname,middlename,alternatename,firstnamephonetic,lastnamephonetic');
+            if ($u) {
+                $instructorname = fullname($u);
+            }
+        }
+
+        $venue = self::format_venue($session);
+        if ($venue === '' && !empty($session->venueid)) {
+            $v = catalog_manager::get_venue((int)$session->venueid);
+            if ($v) {
+                $venue = trim((string)($v->venuecode ?? '') . ' ' . (string)($v->name ?? ''));
+            }
+        }
+        if ($venue === '') {
+            $venue = '—';
+        }
+
+        $items = [
+            [get_string('enrol_meta_sessionid', 'local_tm_certification'), (string)(int)$session->id],
+            [get_string('session_level', 'local_tm_certification'), $levellabel],
+            [get_string('result_meta_when', 'local_tm_certification'), $when],
+            [get_string('result_meta_instructor', 'local_tm_certification'), $instructorname],
+            [get_string('result_meta_venue', 'local_tm_certification'), $venue],
+            [get_string('session_enrol_count', 'local_tm_certification'),
+                get_string('dash_session_people', 'local_tm_certification', $enrolcount)],
+        ];
+
+        $html = \html_writer::start_div('aicc-enrol-session-summary');
+        $html .= \html_writer::start_div('aicc-meta-grid');
+        foreach ($items as $pair) {
+            $html .= \html_writer::start_div('aicc-meta-item');
+            $html .= \html_writer::div(s($pair[0]), 'aicc-meta-item__label');
+            $html .= \html_writer::div(s($pair[1]), 'aicc-meta-item__value');
+            $html .= \html_writer::end_div();
+        }
+        $html .= \html_writer::end_div();
+        $html .= \html_writer::end_div();
+        return $html;
+    }
+
+    /**
      * Active enrolments created since $since (unix time).
      * Cancelled / removed roster rows are excluded.
      */
