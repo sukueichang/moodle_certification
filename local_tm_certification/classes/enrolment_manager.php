@@ -29,7 +29,8 @@ class enrolment_manager {
         string $email,
         string $firstname,
         string $lastname,
-        string $institution = ''
+        string $institution = '',
+        string $department = ''
     ): array {
         global $DB, $CFG;
         require_once($CFG->dirroot . '/user/lib.php');
@@ -40,6 +41,7 @@ class enrolment_manager {
         $firstname = clean_param(trim($firstname), PARAM_TEXT);
         $lastname = clean_param(trim($lastname), PARAM_TEXT);
         $institution = clean_param(trim($institution), PARAM_TEXT);
+        $department = clean_param(trim($department), PARAM_TEXT);
 
         if ($email === '' || !validate_email($email)) {
             throw new \moodle_exception('error_batch_email_invalid', 'local_tm_certification');
@@ -47,15 +49,22 @@ class enrolment_manager {
         if ($firstname === '' || $lastname === '') {
             throw new \moodle_exception('error_batch_name_required', 'local_tm_certification');
         }
+        if ($department === '') {
+            throw new \moodle_exception('error_batch_department_required', 'local_tm_certification');
+        }
 
         $existing = $DB->get_record('user', [
             'email' => $email,
             'deleted' => 0,
             'mnethostid' => $CFG->mnet_localhost_id,
-        ], 'id,institution', IGNORE_MULTIPLE);
+        ], 'id,institution,department', IGNORE_MULTIPLE);
         if ($existing) {
             if ($institution !== '' && trim((string)$existing->institution) === '') {
                 $DB->set_field('user', 'institution', $institution, ['id' => (int)$existing->id]);
+            }
+            // R07: always refresh department on enrol provisioning when provided.
+            if ($department !== '') {
+                $DB->set_field('user', 'department', $department, ['id' => (int)$existing->id]);
             }
             return [
                 'userid' => (int)$existing->id,
@@ -92,6 +101,7 @@ class enrolment_manager {
             $newuser->lastname = $lastname;
             $newuser->email = $email;
             $newuser->institution = $institution;
+            $newuser->department = $department;
             $newuser->country = 'TW';
             $newuser->lang = $CFG->lang;
             $newuser->timezone = '99';
@@ -386,11 +396,18 @@ class enrolment_manager {
         string $firstname,
         string $lastname,
         string $institution = '',
-        int $addedby = 0
+        int $addedby = 0,
+        string $department = ''
     ): array {
+        global $DB;
         require_once(__DIR__ . '/candidate_manager.php');
         require_once(__DIR__ . '/prerequisite_helper.php');
         require_once(__DIR__ . '/session_manager.php');
+
+        $department = clean_param(trim($department), PARAM_TEXT);
+        if ($department === '') {
+            throw new \moodle_exception('error_batch_department_required', 'local_tm_certification');
+        }
 
         $session = session_manager::get_session($sessionid);
         $certlevel = (string)$session->certlevel;
@@ -407,6 +424,7 @@ class enrolment_manager {
             }
             $userid = (int)$check['userid'];
             $candidateid = (string)$check['candidateid'];
+            $DB->set_field('user', 'department', $department, ['id' => $userid]);
             $password = self::apply_default_password($userid, $candidateid);
             $enrolid = self::add_to_session($sessionid, $userid, $addedby, self::ENROL_APPROVED, true);
             $provision = [
@@ -429,7 +447,7 @@ class enrolment_manager {
             return $provision;
         }
 
-        $provision = self::provision_or_link_user($email, $firstname, $lastname, $institution);
+        $provision = self::provision_or_link_user($email, $firstname, $lastname, $institution, $department);
         $provision['candidateid'] = candidate_manager::ensure_candidate_id((int)$provision['userid'], $addedby);
         // Always align login password to Tmai + candidate ID for class-day use.
         $provision['initial_password'] = self::apply_default_password(

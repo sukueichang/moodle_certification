@@ -38,9 +38,10 @@ class batch_helper {
             get_string('batch_csv_firstname', 'local_tm_certification'),
             get_string('batch_csv_email', 'local_tm_certification'),
             get_string('batch_csv_institution', 'local_tm_certification'),
+            get_string('batch_csv_department', 'local_tm_certification'),
             get_string('batch_csv_nationalid', 'local_tm_certification'),
         ]);
-        $sample = self::csv_escape_line(['王', '美', 'mei.wang@example.com', 'Techman', '']);
+        $sample = self::csv_escape_line(['王', '美', 'mei.wang@example.com', 'Techman', '機械系', '']);
         return $bom . $header . "\n" . $sample . "\n";
     }
 
@@ -135,6 +136,8 @@ class batch_helper {
             $lastname = isset($map['lastname'], $cols[$map['lastname']]) ? trim((string)$cols[$map['lastname']]) : '';
             $institution = ($map['institution'] !== null && isset($cols[$map['institution']]))
                 ? trim((string)$cols[$map['institution']]) : '';
+            $department = ($map['department'] !== null && isset($cols[$map['department']]))
+                ? trim((string)$cols[$map['department']]) : '';
             $nationalid = ($map['nationalid'] !== null && isset($cols[$map['nationalid']]))
                 ? trim((string)$cols[$map['nationalid']]) : '';
 
@@ -147,6 +150,10 @@ class batch_helper {
             }
             if ($firstname === '' || $lastname === '') {
                 $errors[] = get_string('error_batch_csv_row_name', 'local_tm_certification', $lineno);
+                continue;
+            }
+            if ($department === '') {
+                $errors[] = get_string('error_batch_csv_row_department', 'local_tm_certification', $lineno);
                 continue;
             }
             if ($nationalid !== '') {
@@ -168,6 +175,7 @@ class batch_helper {
                 'firstname' => $firstname,
                 'lastname' => $lastname,
                 'institution' => $institution,
+                'department' => $department,
                 'nationalid' => $nationalid,
             ];
         }
@@ -211,6 +219,11 @@ class batch_helper {
                 (string)($row['institution'] ?? ''),
                 $certlevel
             );
+            $item['department'] = trim((string)($row['department'] ?? ''));
+            if ($item['department'] === '') {
+                $item['eligible'] = false;
+                $item['reasons'] = array_merge($item['reasons'] ?? [], ['department_required']);
+            }
             $rawnid = trim((string)($row['nationalid'] ?? ''));
             $nid = $rawnid !== '' ? national_id_helper::normalize($rawnid) : '';
             $item['nationalid'] = $nid;
@@ -345,6 +358,12 @@ class batch_helper {
                     }
                     $userid = (int)$recheck['userid'];
                     $candidateid = (string)$recheck['candidateid'];
+                    $department = trim((string)($item['department'] ?? ''));
+                    if ($department === '') {
+                        throw new \moodle_exception('error_batch_department_required', 'local_tm_certification');
+                    }
+                    global $DB;
+                    $DB->set_field('user', 'department', clean_param($department, PARAM_TEXT), ['id' => $userid]);
                     $password = enrolment_manager::apply_default_password($userid, $candidateid);
                     $enrolid = enrolment_manager::add_to_session(
                         $sessionid,
@@ -389,7 +408,8 @@ class batch_helper {
                     (string)$item['email'],
                     (string)$item['firstname'],
                     (string)$item['lastname'],
-                    (string)($item['institution'] ?? '')
+                    (string)($item['institution'] ?? ''),
+                    (string)($item['department'] ?? '')
                 );
                 $userid = (int)$provision['userid'];
                 $candidateid = candidate_manager::ensure_candidate_id($userid, $addedby);
@@ -560,7 +580,7 @@ class batch_helper {
 
     /**
      * @param string[] $header
-     * @return array{firstname:?int,lastname:?int,email:?int,institution:?int,nationalid:?int}
+     * @return array{firstname:?int,lastname:?int,email:?int,institution:?int,department:?int,nationalid:?int}
      */
     private static function map_headers(array $header): array {
         $map = [
@@ -568,6 +588,7 @@ class batch_helper {
             'lastname' => null,
             'email' => null,
             'institution' => null,
+            'department' => null,
             'nationalid' => null,
         ];
         // Fixed synonyms + current-language template labels (so download ↔ upload always match).
@@ -587,6 +608,10 @@ class batch_helper {
             'institution' => self::header_alias_list('batch_csv_institution', [
                 'institution', 'company', 'org', 'organization', 'school', 'schoolname', 'school name',
                 '單位', '单位', '機構', '机构', '公司', '學校名', '学校名', '學校', '学校',
+            ]),
+            'department' => self::header_alias_list('batch_csv_department', [
+                'department', 'dept', 'faculty', 'major',
+                '科系', '系所', '系', '部门', '部門',
             ]),
             'nationalid' => self::header_alias_list('batch_csv_nationalid', [
                 'nationalid', 'national_id', 'national id', 'idno',

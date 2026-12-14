@@ -227,6 +227,10 @@ class local_tm_certification_add_examinee_form extends moodleform {
         $mform->addElement('text', 'institution', get_string('institution'), ['size' => 40]);
         $mform->setType('institution', PARAM_TEXT);
 
+        $mform->addElement('text', 'department', get_string('department'), ['size' => 40]);
+        $mform->setType('department', PARAM_TEXT);
+        $mform->addRule('department', get_string('required'), 'required', null, 'client');
+
         $mform->addElement('text', 'nationalid', get_string('batch_csv_nationalid', 'local_tm_certification'), [
             'size' => 20,
             'maxlength' => 10,
@@ -286,6 +290,7 @@ if ($data = $mform->get_data()) {
         'firstname' => trim((string)$data->firstname),
         'lastname' => trim((string)$data->lastname),
         'institution' => trim((string)($data->institution ?? '')),
+        'department' => trim((string)($data->department ?? '')),
         'nationalid' => $nid,
     ];
     $mform->set_data([
@@ -296,12 +301,15 @@ if ($data = $mform->get_data()) {
         'firstname' => $row['firstname'],
         'lastname' => $row['lastname'],
         'institution' => $row['institution'],
+        'department' => $row['department'],
         'nationalid' => $rawnid,
     ]);
     if ($row['email'] === '' || !validate_email($row['email'])) {
         \core\notification::error(get_string('error_batch_email_invalid', 'local_tm_certification'));
     } else if ($row['firstname'] === '' || $row['lastname'] === '') {
         \core\notification::error(get_string('error_batch_name_required', 'local_tm_certification'));
+    } else if ($row['department'] === '') {
+        \core\notification::error(get_string('error_batch_department_required', 'local_tm_certification'));
     } else if ($nid !== '' && !empty($niderrs = national_id_helper::validate($nid))) {
         \core\notification::error(get_string($niderrs[0], 'local_tm_certification'));
     } else {
