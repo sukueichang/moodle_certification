@@ -507,6 +507,15 @@ echo dashboard_helper::render_pill([
     'label' => get_string('dash_session_people', 'local_tm_certification', $count),
     'mod' => '',
 ]);
+// R09: instructor return → My courses (validated returnurl or default).
+$instructback = dashboard_helper::plugin_return_url();
+if (!$instructback && !$canmanage && permissions_manager::user_can_instruct()) {
+    $instructback = new moodle_url('/local/tm_certification/my_courses.php');
+}
+if ($instructback) {
+    echo html_writer::link($instructback, get_string('nav_my_courses', 'local_tm_certification'),
+        ['class' => 'aicc-btn aicc-btn--ghost']);
+}
 echo html_writer::link($rosterurl, get_string('roster_back_list', 'local_tm_certification'),
     ['class' => 'aicc-btn aicc-btn--ghost']);
 echo html_writer::end_div();

@@ -1,8 +1,8 @@
 <?php
 /**
- * Instructor: my sessions and create-session entry (R04).
+ * Instructor: own sessions list and create-session entry (R04 / R08).
  *
- * Historical applications remain listed read-only under the create tab.
+ * Historical applications remain in the database but are not shown here.
  *
  * @package    local_tm_certification
  */
@@ -32,28 +32,10 @@ $title = get_string('nav_my_courses', 'local_tm_certification');
 $PAGE->set_title($title);
 $PAGE->set_heading($title);
 dashboard_helper::prepare_shell_page();
-$PAGE->requires->css(new moodle_url('/local/tm_certification/styles/my_courses.css'));
-
-$createhtml = '';
-if ($state['tab'] === my_courses_view::TAB_APPLY) {
-    $createurl = new moodle_url('/local/tm_certification/admin/edit_session.php');
-    $createhtml = html_writer::start_div('aicc-panel aicc-my-courses__form');
-    $createhtml .= html_writer::tag('p', get_string('my_courses_create_intro', 'local_tm_certification'), [
-        'class' => 'aicc-panel__intro',
-    ]);
-    $createhtml .= html_writer::div(
-        html_writer::link(
-            $createurl,
-            get_string('dash_action_create_session', 'local_tm_certification'),
-            ['class' => 'aicc-btn aicc-btn--primary']
-        ),
-        'aicc-page-actions'
-    );
-    $createhtml .= html_writer::end_div();
-}
+$PAGE->requires->css(dashboard_helper::asset_url('/local/tm_certification/styles/my_courses.css'));
 
 echo $OUTPUT->header();
 echo dashboard_helper::open_shell($title, '', 'my_courses');
-echo my_courses_view::render((int)$USER->id, $state, $createhtml);
+echo my_courses_view::render((int)$USER->id, $state);
 echo dashboard_helper::close_shell();
 echo $OUTPUT->footer();

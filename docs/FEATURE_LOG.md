@@ -2,6 +2,12 @@
 
 ## 進行中
 
+### 2026-12-14 — AICC R08～R10（0.26.4-AICC）**【進行中】**
+
+- **R08：** 我的開課去分頁／申請列表；上方一般新增場次按鈕。
+- **R09：** 建立後導向 enrol＋返回我的開課；指派他人不擴大 ACL。
+- **R10：** Dashboard 縮圖新分頁 inline PDF（`cert_view.php`）。
+
 ### 2026-12-14 — AICC 0.26.2 實機 UI 修正 BUG-01／BUG-02（0.26.3-AICC）**【進行中】**
 
 - **BUG-01／02：** 時間篩選 CSS 破快取＋critical／高權重樣式；Dashboard 統一 `aicc-dash-stack` gap。

@@ -229,10 +229,7 @@ class dashboard_helper {
             return null;
         }
         $clean = new \moodle_url('/local/tm_certification/my_courses.php');
-        $tab = $url->get_param('tab');
-        if ($tab === 'sessions' || $tab === 'apply') {
-            $clean->param('tab', $tab);
-        }
+        // R08: tabs removed; ignore legacy tab= query values.
         $q = $url->get_param('q');
         if (is_string($q) && $q !== '') {
             $q = clean_param($q, PARAM_TEXT);
@@ -1621,7 +1618,6 @@ JS;
 
             $levels = session_manager::level_options();
             $width = certificate_thumbnail_service::thumb_width();
-            $listurl = new \moodle_url('/local/tm_certification/my_certificates.php');
 
             $out = \html_writer::start_div('aicc-cert-gallery', [
                 'aria-label' => get_string('dash_certs_gallery_label', 'local_tm_certification'),
@@ -1631,6 +1627,7 @@ JS;
             $out .= \html_writer::start_div('aicc-cert-gallery__grid');
 
             foreach ($issued as $row) {
+                $issueid = (int)($row->issueid ?? 0);
                 $levellabel = $levels[(string)($row->certlevel ?? '')] ?? (string)($row->certlevel ?? '');
                 $issuedate = !empty($row->timecreated)
                     ? userdate((int)$row->timecreated, get_string('strftimedatefullshort', 'langconfig'))
@@ -1665,9 +1662,15 @@ JS;
                 $cardinner = \html_writer::div($thumbhtml, 'aicc-cert-gallery__media')
                     . \html_writer::div($meta, 'aicc-cert-gallery__meta');
 
-                $out .= \html_writer::link($listurl, $cardinner, [
+                // R10: open this certificate's PDF inline in a new tab (not My certificates list).
+                $pdfurl = new \moodle_url('/local/tm_certification/cert_view.php', [
+                    'issueid' => $issueid,
+                ]);
+                $out .= \html_writer::link($pdfurl, $cardinner, [
                     'class' => 'aicc-cert-gallery__card',
-                    'title' => get_string('dash_certs_open_mine', 'local_tm_certification'),
+                    'title' => get_string('dash_certs_open_pdf', 'local_tm_certification'),
+                    'target' => '_blank',
+                    'rel' => 'noopener noreferrer',
                 ]);
             }
 

@@ -1,10 +1,11 @@
 <?php
 /**
- * Instructor "My courses" page: own sessions and own applications.
+ * Instructor "My courses" page: own sessions only (R08).
  *
  * Sessions are always limited to the current user's instructorid, including
  * when that user can also manage. This matches the instructor dashboard and
- * does not list every session.
+ * does not list every session. Historical applications stay in DB but are
+ * not listed on this page.
  *
  * @package    local_tm_certification
  */
@@ -14,31 +15,22 @@ namespace local_tm_certification;
 defined('MOODLE_INTERNAL') || die();
 
 require_once(__DIR__ . '/session_manager.php');
-require_once(__DIR__ . '/application_manager.php');
 require_once(__DIR__ . '/dashboard_helper.php');
 
 class my_courses_view {
-
-    const TAB_SESSIONS = 'sessions';
-    const TAB_APPLY = 'apply';
 
     const PATH_ENROL = '/local/tm_certification/admin/enrol.php';
     const PATH_ROSTER = '/local/tm_certification/admin/roster.php';
     const PATH_PRACTICAL = '/local/tm_certification/admin/practical_scores.php';
 
     /**
-     * Read tab and session filters from the request.
+     * Read session filters from the request.
      *
      * Status text maps only onto session_manager::STATUS_OPEN and STATUS_ENDED.
      *
-     * @return array{tab:string,q:string,status:string,level:string,year:int}
+     * @return array{q:string,status:string,level:string,year:int}
      */
     public static function state_from_request() {
-        $tab = optional_param('tab', self::TAB_SESSIONS, PARAM_ALPHA);
-        if ($tab !== self::TAB_APPLY) {
-            $tab = self::TAB_SESSIONS;
-        }
-
         $q = trim(optional_param('q', '', PARAM_TEXT));
         if (\core_text::strlen($q) > 200) {
             $q = \core_text::substr($q, 0, 200);
@@ -60,7 +52,6 @@ class my_courses_view {
         }
 
         return array(
-            'tab' => $tab,
             'q' => $q,
             'status' => $status,
             'level' => $level,
@@ -70,17 +61,10 @@ class my_courses_view {
 
     /**
      * @param array $state
-     * @param string|null $tab
      * @return array
      */
-    public static function query_params(array $state, $tab = null) {
-        if ($tab !== self::TAB_APPLY && $tab !== self::TAB_SESSIONS) {
-            $tab = (isset($state['tab']) && $state['tab'] === self::TAB_APPLY)
-                ? self::TAB_APPLY
-                : self::TAB_SESSIONS;
-        }
+    public static function query_params(array $state) {
         return array(
-            'tab' => $tab,
             'q' => isset($state['q']) ? (string)$state['q'] : '',
             'status' => isset($state['status']) ? (string)$state['status'] : 'all',
             'level' => isset($state['level']) ? (string)$state['level'] : '',
@@ -90,21 +74,20 @@ class my_courses_view {
 
     /**
      * @param array $state
-     * @param string|null $tab
      * @return \moodle_url
      */
-    public static function page_url(array $state, $tab = null) {
-        return new \moodle_url('/local/tm_certification/my_courses.php', self::query_params($state, $tab));
+    public static function page_url(array $state) {
+        return new \moodle_url('/local/tm_certification/my_courses.php', self::query_params($state));
     }
 
     /**
-     * Back link to the sessions tab, keeping the current filters.
+     * Back link keeping the current filters.
      *
      * @param array $state
      * @return \moodle_url
      */
     public static function back_url(array $state) {
-        return self::page_url($state, self::TAB_SESSIONS);
+        return self::page_url($state);
     }
 
     /**
@@ -286,47 +269,31 @@ class my_courses_view {
     /**
      * @param int $userid
      * @param array $state
-     * @param string $applyhtml
      * @return string
      */
-    public static function render($userid, array $state, $applyhtml) {
+    public static function render($userid, array $state) {
         $html = \html_writer::start_div('aicc-my-courses');
-        $html .= self::render_tabs($state);
-        if ($state['tab'] === self::TAB_APPLY) {
-            $html .= $applyhtml;
-            $html .= self::render_applications((int)$userid);
-        } else {
-            $html .= self::render_sessions((int)$userid, $state);
-        }
+        $html .= self::render_create_action();
+        $html .= self::render_sessions((int)$userid, $state);
         $html .= \html_writer::end_div();
         return $html;
     }
 
     /**
-     * @param array $state
+     * Primary "New session" control above the list (R08).
+     *
      * @return string
      */
-    private static function render_tabs(array $state) {
-        $html = \html_writer::start_tag('nav', array(
-            'class' => 'aicc-my-courses__tabs',
-            'aria-label' => get_string('nav_my_courses', 'local_tm_certification'),
-        ));
-        $tabs = array(
-            self::TAB_SESSIONS => get_string('my_courses_tab_sessions', 'local_tm_certification'),
-            self::TAB_APPLY => get_string('my_courses_tab_create', 'local_tm_certification'),
+    private static function render_create_action() {
+        $createurl = new \moodle_url('/local/tm_certification/admin/edit_session.php');
+        return \html_writer::div(
+            \html_writer::link(
+                $createurl,
+                get_string('dash_action_create_session', 'local_tm_certification'),
+                array('class' => 'aicc-btn aicc-btn--primary')
+            ),
+            'aicc-actions aicc-my-courses__create'
         );
-        foreach ($tabs as $tab => $label) {
-            $attrs = array(
-                'class' => 'aicc-my-courses__tab',
-            );
-            if ($state['tab'] === $tab) {
-                $attrs['class'] .= ' is-active';
-                $attrs['aria-current'] = 'page';
-            }
-            $html .= \html_writer::link(self::page_url($state, $tab), s($label), $attrs);
-        }
-        $html .= \html_writer::end_tag('nav');
-        return $html;
     }
 
     /**
@@ -371,11 +338,6 @@ class my_courses_view {
             'method' => 'get',
             'action' => (new \moodle_url('/local/tm_certification/my_courses.php'))->out(false),
             'class' => 'aicc-my-courses__filters',
-        ));
-        $html .= \html_writer::empty_tag('input', array(
-            'type' => 'hidden',
-            'name' => 'tab',
-            'value' => self::TAB_SESSIONS,
         ));
 
         $searchid = 'aicc-my-courses-q';
@@ -529,95 +491,6 @@ class my_courses_view {
         $html .= \html_writer::div($sub, 'tm-cert-row-sub');
         $html .= \html_writer::end_div();
         $html .= $ops;
-        $html .= \html_writer::end_div();
-        return $html;
-    }
-
-    /**
-     * @param int $userid
-     * @return string
-     */
-    private static function render_applications($userid) {
-        $apps = application_manager::get_applications(array(
-            'applicantid' => (int)$userid,
-        ));
-        $levels = session_manager::level_options();
-        $statusopts = application_manager::status_options();
-
-        $html = \html_writer::start_div('aicc-panel aicc-my-courses__apps');
-        $html .= \html_writer::tag(
-            'h2',
-            get_string('dash_section_my_applications', 'local_tm_certification'),
-            array('class' => 'aicc-panel__title')
-        );
-        if (empty($apps)) {
-            $html .= dashboard_helper::render_empty_state(
-                get_string('my_courses_apply_empty', 'local_tm_certification')
-            );
-            $html .= \html_writer::end_div();
-            return $html;
-        }
-
-        $html .= \html_writer::start_tag('ul', array('class' => 'aicc-my-courses__list'));
-        foreach ($apps as $app) {
-            $html .= \html_writer::tag(
-                'li',
-                self::render_application_row($app, $levels, $statusopts),
-                array('class' => 'aicc-my-courses__item')
-            );
-        }
-        $html .= \html_writer::end_tag('ul');
-        $html .= \html_writer::end_div();
-        return $html;
-    }
-
-    /**
-     * @param \stdClass $app
-     * @param array $levels
-     * @param array $statusopts
-     * @return string
-     */
-    private static function render_application_row(\stdClass $app, array $levels, array $statusopts) {
-        $venue = self::format_venue($app);
-        $level = isset($levels[$app->certlevel]) ? $levels[$app->certlevel] : $app->certlevel;
-        $name = '[' . $level . ']' . get_string('session_name_suffix', 'local_tm_certification');
-        $when = userdate((int)$app->starttime, get_string('strftimedatetimeshort', 'langconfig'));
-        $status = (int)$app->status;
-        $statuslabel = isset($statusopts[$status]) ? $statusopts[$status] : '';
-        $pill = dashboard_helper::render_pill(array(
-            'label' => $statuslabel,
-            'mod' => ($status === application_manager::STATUS_PENDING) ? '' : 'dim',
-        ));
-
-        $subparts = array(
-            s('#' . (int)$app->id),
-            s($when),
-        );
-        if ($venue !== '') {
-            $subparts[] = s($venue);
-        }
-        $sub = implode(' · ', $subparts) . ' · ' . $pill;
-
-        $html = \html_writer::start_div('tm-cert-row aicc-data-row aicc-session-card aicc-my-courses__app');
-        $html .= \html_writer::start_div('aicc-my-courses__session-main');
-        $html .= \html_writer::div(s($name), 'tm-cert-row-name');
-        $html .= \html_writer::div($sub, 'tm-cert-row-sub');
-
-        $anote = trim((string)(isset($app->applicantnote) ? $app->applicantnote : ''));
-        if ($anote !== '') {
-            $html .= \html_writer::div(
-                s(get_string('app_applicant_note_short', 'local_tm_certification') . '：' . $anote),
-                'tm-cert-row-sub'
-            );
-        }
-        $mnote = trim((string)(isset($app->managernote) ? $app->managernote : ''));
-        if ($mnote !== '') {
-            $html .= \html_writer::div(
-                s(get_string('app_manager_note_short', 'local_tm_certification') . '：' . $mnote),
-                'tm-cert-row-sub'
-            );
-        }
-        $html .= \html_writer::end_div();
         $html .= \html_writer::end_div();
         return $html;
     }

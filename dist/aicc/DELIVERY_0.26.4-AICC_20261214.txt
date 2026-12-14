@@ -1,0 +1,21 @@
+﻿AICC delivery — 0.26.4-AICC (R08-R10)
+
+Release:  0.26.4-AICC
+version:  2026121406
+Branch:   feature/aicc-r01-r07-dashboard-sessions
+Date:     2026-12-14
+
+Package:
+  dist/aicc/local_tm_certification_0.26.4-AICC.zip
+  SHA-256: 477B4A4CBFF99620C3332EA2365040EC45FDCE4EF2378C8FA1326112B5735E92
+  Zip path backslashes: 0
+
+R08: My courses list only + create button (no tabs / no application history UI)
+R09: Create -> enrol.php with returnurl=my_courses; other-instructor create stays on my_courses
+R10: Dashboard cert thumb -> cert_view.php inline PDF in new tab
+
+Screenshots (isolated harness, NOT Moodle live):
+  docs/aicc/visual_harness/0.26.4-my-courses-desktop.png
+  docs/aicc/visual_harness/0.26.4-my-courses-mobile.png
+
+Do not merge aicc/main until Owner acceptance.

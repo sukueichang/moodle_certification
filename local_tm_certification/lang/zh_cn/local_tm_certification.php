@@ -1037,6 +1037,7 @@ $string['dash_certs_gallery_label'] = '我的证书';
 $string['dash_certs_gallery_heading'] = '我的证书';
 $string['dash_certs_thumb_alt'] = '证书缩图：{$a}';
 $string['dash_certs_open_mine'] = '打开我的证书';
+$string['dash_certs_open_pdf'] = '在新分页开启完整证书 PDF';
 
 // Phase 9 — AICC custom login（简体与繁体对齐）
 $string['appearance_tab_login'] = '登录页';

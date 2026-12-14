@@ -223,13 +223,29 @@ if ($data = $mform->get_data()) {
             require_once(__DIR__ . '/../classes/attendance_helper.php');
             \local_tm_certification\attendance_helper::ensure_attendance_slot_for_session($sid);
         }
-        // Roster is only for the assigned instructor / managers. If this user
-        // assigned someone else, land on the safe cancel URL so save success
-        // is visible and a retry does not create a duplicate session.
-        $canopenroster = $canmanage || ((int)$payload['instructorid'] === (int)$USER->id);
-        $successurl = $canopenroster
-            ? new moodle_url('/local/tm_certification/admin/roster.php', ['sessionid' => $sid])
-            : $cancelurl;
+        // R09: after create, instructors go straight to enrol for the new session.
+        // Roster/enrol ACL is still assigned-instructor (or manager) only — do not
+        // expand rights when the creator selected a different instructor.
+        $mycoursesurl = new moodle_url('/local/tm_certification/my_courses.php');
+        $canopensessiontools = $canmanage || ((int)$payload['instructorid'] === (int)$USER->id);
+        $returnlocal = $mycoursesurl->out_as_local_url(false);
+        if ($postedid > 0) {
+            // Edit existing: roster when allowed, else my courses.
+            $successurl = $canopensessiontools
+                ? new moodle_url('/local/tm_certification/admin/roster.php', [
+                    'sessionid' => $sid,
+                    'returnurl' => $returnlocal,
+                ])
+                : $cancelurl;
+        } else if ($canopensessiontools) {
+            $successurl = new moodle_url('/local/tm_certification/admin/enrol.php', [
+                'sessionid' => $sid,
+                'returnurl' => $returnlocal,
+            ]);
+        } else {
+            // Created for another instructor: session saved; enrol ACL not expanded.
+            $successurl = $mycoursesurl;
+        }
         redirect(
             $successurl,
             get_string('session_saved', 'local_tm_certification'),

@@ -1053,6 +1053,7 @@ $string['dash_certs_gallery_label'] = 'My certificates';
 $string['dash_certs_gallery_heading'] = 'My certificates';
 $string['dash_certs_thumb_alt'] = 'Certificate thumbnail: {$a}';
 $string['dash_certs_open_mine'] = 'Open My certificates';
+$string['dash_certs_open_pdf'] = 'Open full certificate PDF in a new tab';
 
 // Phase 9 — AICC custom login
 $string['appearance_tab_login'] = 'Login page';
