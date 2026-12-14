@@ -139,6 +139,7 @@ class prerequisite_helper {
      *   firstname:string,
      *   lastname:string,
      *   institution:string,
+     *   department:string,
      *   prevlevel:?string
      * }
      */
@@ -147,15 +148,17 @@ class prerequisite_helper {
         string $firstname,
         string $lastname,
         string $institution,
-        string $targetlevel
+        string $targetlevel,
+        string $department = ''
     ): array {
         $email = \core_text::strtolower(trim($email));
         $firstname = clean_param(trim($firstname), PARAM_TEXT);
         $lastname = clean_param(trim($lastname), PARAM_TEXT);
         $institution = clean_param(trim($institution), PARAM_TEXT);
+        $department = enrolment_manager::clean_department($department);
 
         if (!self::requires_prerequisite($targetlevel)) {
-            $item = candidate_manager::classify_row($email, $firstname, $lastname, $institution);
+            $item = candidate_manager::classify_row($email, $firstname, $lastname, $institution, $department);
             $item['eligible'] = true;
             $item['reasons'] = [];
             $item['prevlevel'] = null;
@@ -175,6 +178,7 @@ class prerequisite_helper {
                 'firstname' => $firstname,
                 'lastname' => $lastname,
                 'institution' => $institution,
+                'department' => $department,
                 'prevlevel' => $prev,
             ];
         }
@@ -182,6 +186,7 @@ class prerequisite_helper {
         $displaynamefirst = $firstname !== '' ? $firstname : (string)$user->firstname;
         $displaynamelast = $lastname !== '' ? $lastname : (string)$user->lastname;
         $displayinst = $institution !== '' ? $institution : (string)$user->institution;
+        $displaydept = $department !== '' ? $department : trim((string)($user->department ?? ''));
         $candidateid = candidate_manager::get_candidate_id((int)$user->id);
 
         $levelpass = self::evaluate_level_pass((int)$user->id, (string)$prev);
@@ -203,6 +208,7 @@ class prerequisite_helper {
                 'firstname' => $displaynamefirst,
                 'lastname' => $displaynamelast,
                 'institution' => $displayinst,
+                'department' => $displaydept,
                 'prevlevel' => $prev,
             ];
         }
@@ -217,6 +223,7 @@ class prerequisite_helper {
             'firstname' => $displaynamefirst,
             'lastname' => $displaynamelast,
             'institution' => $displayinst,
+            'department' => $displaydept,
             'prevlevel' => $prev,
         ];
     }

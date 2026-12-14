@@ -342,21 +342,28 @@ class candidate_manager {
     /**
      * Classify email against Moodle users + candidate sources (no writes).
      *
-     * @return array{scenario:string,userid:?int,candidateid:?string,email:string,firstname:string,lastname:string,institution:string}
+     * @return array{scenario:string,userid:?int,candidateid:?string,email:string,firstname:string,lastname:string,institution:string,department:string}
      */
-    public static function classify_row(string $email, string $firstname, string $lastname, string $institution = ''): array {
+    public static function classify_row(
+        string $email,
+        string $firstname,
+        string $lastname,
+        string $institution = '',
+        string $department = ''
+    ): array {
         global $DB, $CFG;
 
         $email = \core_text::strtolower(trim($email));
         $firstname = clean_param(trim($firstname), PARAM_TEXT);
         $lastname = clean_param(trim($lastname), PARAM_TEXT);
         $institution = clean_param(trim($institution), PARAM_TEXT);
+        $department = self::clean_department_label($department);
 
         $user = $DB->get_record('user', [
             'email' => $email,
             'deleted' => 0,
             'mnethostid' => $CFG->mnet_localhost_id,
-        ], 'id,firstname,lastname,institution,username', IGNORE_MULTIPLE);
+        ], 'id,firstname,lastname,institution,department,username', IGNORE_MULTIPLE);
 
         if (!$user) {
             return [
@@ -367,6 +374,7 @@ class candidate_manager {
                 'firstname' => $firstname,
                 'lastname' => $lastname,
                 'institution' => $institution,
+                'department' => $department,
             ];
         }
 
@@ -379,7 +387,19 @@ class candidate_manager {
             'firstname' => $firstname !== '' ? $firstname : (string)$user->firstname,
             'lastname' => $lastname !== '' ? $lastname : (string)$user->lastname,
             'institution' => $institution !== '' ? $institution : (string)$user->institution,
+            'department' => $department !== '' ? $department : (string)$user->department,
         ];
+    }
+
+    /**
+     * Same CHAR 255 limit as Moodle user.department. Kept local so classify stays free of enrolment_manager.
+     */
+    private static function clean_department_label(string $department): string {
+        $department = clean_param(trim($department), PARAM_TEXT);
+        if (\core_text::strlen($department) > 255) {
+            $department = \core_text::substr($department, 0, 255);
+        }
+        return $department;
     }
 
     /**

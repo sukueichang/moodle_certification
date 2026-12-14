@@ -19,6 +19,7 @@ require_once(__DIR__ . '/../classes/national_id_helper.php');
 use local_tm_certification\batch_helper;
 use local_tm_certification\candidate_manager;
 use local_tm_certification\dashboard_helper;
+use local_tm_certification\enrolment_manager;
 use local_tm_certification\national_id_helper;
 use local_tm_certification\permissions_manager;
 use local_tm_certification\prerequisite_helper;
@@ -227,6 +228,13 @@ class local_tm_certification_add_examinee_form extends moodleform {
         $mform->addElement('text', 'institution', get_string('institution'), ['size' => 40]);
         $mform->setType('institution', PARAM_TEXT);
 
+        $mform->addElement('text', 'department', get_string('enrol_field_department', 'local_tm_certification'), [
+            'size' => 40,
+            'maxlength' => 255,
+        ]);
+        $mform->setType('department', PARAM_TEXT);
+        $mform->addRule('department', null, 'required', null, 'client');
+
         $mform->addElement('text', 'nationalid', get_string('batch_csv_nationalid', 'local_tm_certification'), [
             'size' => 20,
             'maxlength' => 10,
@@ -286,6 +294,7 @@ if ($data = $mform->get_data()) {
         'firstname' => trim((string)$data->firstname),
         'lastname' => trim((string)$data->lastname),
         'institution' => trim((string)($data->institution ?? '')),
+        'department' => enrolment_manager::clean_department((string)($data->department ?? '')),
         'nationalid' => $nid,
     ];
     $mform->set_data([
@@ -296,12 +305,15 @@ if ($data = $mform->get_data()) {
         'firstname' => $row['firstname'],
         'lastname' => $row['lastname'],
         'institution' => $row['institution'],
+        'department' => $row['department'],
         'nationalid' => $rawnid,
     ]);
     if ($row['email'] === '' || !validate_email($row['email'])) {
         \core\notification::error(get_string('error_batch_email_invalid', 'local_tm_certification'));
     } else if ($row['firstname'] === '' || $row['lastname'] === '') {
         \core\notification::error(get_string('error_batch_name_required', 'local_tm_certification'));
+    } else if ($row['department'] === '') {
+        \core\notification::error(get_string('error_batch_department_required', 'local_tm_certification'));
     } else if ($nid !== '' && !empty($niderrs = national_id_helper::validate($nid))) {
         \core\notification::error(get_string($niderrs[0], 'local_tm_certification'));
     } else {
@@ -403,6 +415,7 @@ $render_batch_preview = static function(array $preview, string $batchtoken, stri
     $table->head = [
         get_string('fullname'),
         get_string('email'),
+        get_string('enrol_field_department', 'local_tm_certification'),
         get_string('batch_scenario', 'local_tm_certification'),
         get_string('candidate_id', 'local_tm_certification'),
         get_string('nationalid_field_name', 'local_tm_certification'),
@@ -429,9 +442,13 @@ $render_batch_preview = static function(array $preview, string $batchtoken, stri
         $nidcell = new html_table_cell($nidcellhtml);
         $nidcell->attributes['class'] = $nidcellcls;
 
+        $department = trim((string)($item['department'] ?? ''));
+        $deptcell = new html_table_cell($department !== '' ? s($department) : '—');
+        $deptcell->attributes['class'] = 'tm-cert-muted';
         $cells = [
             s($item['lastname'] . $item['firstname']),
             new html_table_cell(s($item['email'])),
+            $deptcell,
             $scenariolabels[$item['scenario']] ?? $item['scenario'],
             new html_table_cell(s((string)($item['candidateid'] ?? ($needsprereq
                 ? '—'
@@ -439,7 +456,7 @@ $render_batch_preview = static function(array $preview, string $batchtoken, stri
             $nidcell,
         ];
         $cells[1]->attributes['class'] = 'tm-cert-muted';
-        $cells[3]->attributes['class'] = empty($item['candidateid']) ? 'tm-cert-muted' : 'tm-cert-id';
+        $cells[4]->attributes['class'] = empty($item['candidateid']) ? 'tm-cert-muted' : 'tm-cert-id';
         if ($needsprereq) {
             $reason = !empty($item['reasons'])
                 ? prerequisite_helper::format_reasons($item['reasons'])
