@@ -24,9 +24,12 @@ $DB->delete_records('local_tm_cert_sessions', ['id' => $id]);
 ### 2. 僅解除關聯／可能殘留 orphan
 | 資料 | 說明 |
 |---|---|
-| `local_tm_cert_apps.sessionid` | 申請列可能仍指向已刪場次 ID（未清） |
-| `local_tm_cert_rollcall` | **不會**被 Admin 刪除 → 若有簽到會 orphan |
-| `local_tm_cert_assess_res` | 依 enrolid；enrol 刪後成績列 orphan |
+| `local_tm_cert_apps.sessionid` | **0.26.6 起**刪除時改為 `NULL`（申請列保留，僅解除場次關聯） |
+| `local_tm_cert_rollcall` | **不會**被 `delete_session` 刪除 → 若有簽到會 orphan（講師路徑有紀錄則禁止刪除） |
+| `local_tm_cert_assess_res` | 依 enrolid；enrol 刪後成績列 orphan（講師路徑有分數則禁止刪除） |
+
+### P0 獨立盤點對照
+獨立 read-only 盤點（[P0 刪除盤點](0280b81c-f3c0-4271-a114-06a783be5156)）與上表一致：不刪 user／quiz／證書／選課；Admin 仍為 GET+JS confirm（依規格不改 Admin UI）；講師路徑另做 ownership／資格閘／POST 確認／CAPTCHA／`sessdellog`。
 
 ### 3. 不受影響、仍保留
 | 資料 | 說明 |
