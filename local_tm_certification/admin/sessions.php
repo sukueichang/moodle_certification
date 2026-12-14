@@ -177,13 +177,22 @@ if ($canmanage && $DB->get_manager()->table_exists('local_tm_cert_sessdellog')) 
                     $actorlabel = (string)$actoruser->username;
                 }
             }
+            $reason = (string)$log->reason;
+            $detail = json_decode((string)($log->detailjson ?? ''), true);
+            if (is_array($detail) && !empty($detail['stats']) && is_array($detail['stats'])) {
+                $st = $detail['stats'];
+                $reason .= ' | del=' . (int)($st['deleted_users'] ?? 0)
+                    . ' keep=' . (int)($st['kept_users'] ?? 0)
+                    . ' release=' . (int)($st['released_ids'] ?? 0)
+                    . ' pw=' . (int)($st['restored_passwords'] ?? 0);
+            }
             $logtable->data[] = [
                 userdate((int)$log->timecreated, get_string('strftimedatetimeshort', 'langconfig')),
                 s($actorlabel),
                 s('#' . (int)$log->sessionid . ' ' . (string)$log->sessionname),
                 (int)$log->enrolcount,
                 s((string)$log->outcome),
-                s((string)$log->reason),
+                s($reason),
             ];
         }
         echo dashboard_helper::render_data_table($logtable);
