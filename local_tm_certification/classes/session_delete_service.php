@@ -1,6 +1,9 @@
 <?php
 /**
- * Instructor session delete: eligibility, captcha, audit (reuses Admin delete_session).
+ * Session delete: eligibility, roster lifecycle cleanup, captcha, audit.
+ *
+ * Roster cleanup reuses enrolment_manager::assess_roster_removal / remove_from_roster
+ * before session_manager::delete_session (0.26.7-AICC).
  *
  * @package    local_tm_certification
  */
@@ -19,7 +22,9 @@ require_once(__DIR__ . '/certificate_helper.php');
 class session_delete_service {
 
     public const CAPTCHA_SESSION_KEY = 'tm_cert_sessdel_captcha';
+    public const IMPACT_SESSION_KEY = 'tm_cert_sessdel_impact';
     public const CAPTCHA_TTL = 300;
+    public const IMPACT_TTL = 600;
 
     public const OUTCOME_SUCCESS = 'success';
     public const OUTCOME_DENIED = 'denied';
@@ -30,6 +35,176 @@ class session_delete_service {
      */
     public static function instructor_owns_session(\stdClass $session, int $userid): bool {
         return $userid > 0 && (int)($session->instructorid ?? 0) === $userid;
+    }
+
+    /**
+     * Active (non-cancelled) enrol ids for a session, ascending.
+     *
+     * @return int[]
+     */
+    public static function get_active_enrol_ids(int $sessionid): array {
+        global $DB;
+        $ids = $DB->get_fieldset_select(
+            'local_tm_cert_enrols',
+            'id',
+            'sessionid = :sid AND status <> :cancelled',
+            [
+                'sid' => $sessionid,
+                'cancelled' => enrolment_manager::ENROL_CANCELLED,
+            ]
+        );
+        $ids = array_map('intval', $ids ?: []);
+        sort($ids);
+        return $ids;
+    }
+
+    /**
+     * Predict roster cleanup outcomes for active enrols only (skip cancelled).
+     *
+     * @return array{
+     *   enrolcount:int,
+     *   delete_users:int,
+     *   keep_users:int,
+     *   release_ids:int,
+     *   restore_passwords:int,
+     *   fingerprint:string,
+     *   lines:string[],
+     *   items:array
+     * }
+     */
+    public static function assess_roster_cleanup(int $sessionid): array {
+        $enrolids = self::get_active_enrol_ids($sessionid);
+        $items = [];
+        $deleteusers = 0;
+        $releaseids = 0;
+        $restorepw = 0;
+        $fprows = [];
+
+        foreach ($enrolids as $enrolid) {
+            $assessment = enrolment_manager::assess_roster_removal($enrolid);
+            $willdelete = !empty($assessment['will_delete_user']);
+            $willrelease = !empty($assessment['will_release_candidate_id']);
+            $willrestore = !empty($assessment['will_restore_password']);
+            if ($willdelete) {
+                $deleteusers++;
+            }
+            if ($willrelease) {
+                $releaseids++;
+            }
+            if ($willrestore) {
+                $restorepw++;
+            }
+            $items[] = $assessment;
+            $fprows[] = [
+                (int)$enrolid,
+                (int)$assessment['userid'],
+                $willdelete ? 1 : 0,
+                $willrelease ? 1 : 0,
+                $willrestore ? 1 : 0,
+            ];
+        }
+
+        $enrolcount = count($enrolids);
+        $keepusers = max(0, $enrolcount - $deleteusers);
+        $fingerprint = sha1(json_encode($fprows));
+
+        $lines = [
+            get_string('session_delete_impact_session', 'local_tm_certification'),
+            get_string('session_delete_impact_roster', 'local_tm_certification', $enrolcount),
+        ];
+        if ($deleteusers > 0) {
+            $lines[] = get_string('session_delete_impact_delete_users', 'local_tm_certification', $deleteusers);
+        }
+        if ($keepusers > 0) {
+            $lines[] = get_string('session_delete_impact_keep_users', 'local_tm_certification', $keepusers);
+        }
+        if ($enrolcount === 0) {
+            $lines[] = get_string('session_delete_impact_no_roster', 'local_tm_certification');
+        }
+        if ($releaseids > 0) {
+            $lines[] = get_string('session_delete_impact_release_ids', 'local_tm_certification', $releaseids);
+        }
+        if ($restorepw > 0) {
+            $lines[] = get_string('session_delete_impact_restore_pw', 'local_tm_certification', $restorepw);
+        }
+        $lines[] = get_string('session_delete_impact_course_unenrol', 'local_tm_certification');
+        $lines[] = get_string('session_delete_impact_history_kept', 'local_tm_certification');
+        $lines[] = get_string('session_delete_impact_irreversible', 'local_tm_certification');
+
+        return [
+            'enrolcount' => $enrolcount,
+            'delete_users' => $deleteusers,
+            'keep_users' => $keepusers,
+            'release_ids' => $releaseids,
+            'restore_passwords' => $restorepw,
+            'fingerprint' => $fingerprint,
+            'lines' => $lines,
+            'items' => $items,
+        ];
+    }
+
+    /**
+     * Impact lines + counts for confirm dialog (natural language).
+     *
+     * @return array{enrolcount:int,lines:string[],fingerprint:string,delete_users:int,keep_users:int,release_ids:int,restore_passwords:int}
+     */
+    public static function impact_summary(int $sessionid): array {
+        $a = self::assess_roster_cleanup($sessionid);
+        return [
+            'enrolcount' => $a['enrolcount'],
+            'lines' => $a['lines'],
+            'fingerprint' => $a['fingerprint'],
+            'delete_users' => $a['delete_users'],
+            'keep_users' => $a['keep_users'],
+            'release_ids' => $a['release_ids'],
+            'restore_passwords' => $a['restore_passwords'],
+        ];
+    }
+
+    /**
+     * Remember confirmed impact fingerprint (bound to actor + session).
+     */
+    public static function store_impact_fingerprint(int $userid, int $sessionid, string $fingerprint): void {
+        global $SESSION;
+        $SESSION->{self::IMPACT_SESSION_KEY} = [
+            'userid' => $userid,
+            'sessionid' => $sessionid,
+            'fingerprint' => $fingerprint,
+            'expires' => time() + self::IMPACT_TTL,
+        ];
+    }
+
+    /**
+     * Validate stored fingerprint against live assessment (does not consume).
+     */
+    public static function impact_fingerprint_matches(int $userid, int $sessionid, string $expected = ''): bool {
+        global $SESSION;
+        $data = isset($SESSION->{self::IMPACT_SESSION_KEY}) ? $SESSION->{self::IMPACT_SESSION_KEY} : null;
+        $stored = '';
+        if (is_array($data)
+                && (int)($data['userid'] ?? 0) === $userid
+                && (int)($data['sessionid'] ?? 0) === $sessionid
+                && (int)($data['expires'] ?? 0) >= time()) {
+            $stored = (string)($data['fingerprint'] ?? '');
+        }
+        if ($expected !== '') {
+            if ($stored !== '' && !hash_equals($stored, $expected)) {
+                return false;
+            }
+            $compare = $expected;
+        } else {
+            $compare = $stored;
+        }
+        if ($compare === '') {
+            return false;
+        }
+        $live = self::assess_roster_cleanup($sessionid);
+        return hash_equals($compare, (string)$live['fingerprint']);
+    }
+
+    public static function clear_impact_fingerprint(): void {
+        global $SESSION;
+        unset($SESSION->{self::IMPACT_SESSION_KEY});
     }
 
     /**
@@ -77,7 +252,6 @@ class session_delete_service {
             )) {
                 $codes[] = 'practical';
             }
-            // Any assess_res row (even null score) blocks — avoids orphan score shells.
             if ($DB->get_manager()->table_exists('local_tm_cert_assess_res')
                     && $DB->record_exists_sql(
                         "SELECT 1
@@ -104,7 +278,7 @@ class session_delete_service {
     }
 
     /**
-     * Natural-language block message for UI (zh uses lang string).
+     * Natural-language block message for UI.
      */
     public static function block_message(array $codes): string {
         if (empty($codes) || in_array('not_found', $codes, true)) {
@@ -120,24 +294,7 @@ class session_delete_service {
     }
 
     /**
-     * Impact lines + counts for confirm dialog (natural language).
-     *
-     * @return array{enrolcount:int,lines:string[]}
-     */
-    public static function impact_summary(int $sessionid): array {
-        $enrolcount = session_manager::count_enrols($sessionid);
-        $lines = [
-            get_string('session_delete_impact_session', 'local_tm_certification'),
-            get_string('session_delete_impact_roster', 'local_tm_certification', $enrolcount),
-            get_string('session_delete_impact_accounts', 'local_tm_certification'),
-            get_string('session_delete_impact_other', 'local_tm_certification'),
-            get_string('session_delete_impact_irreversible', 'local_tm_certification'),
-        ];
-        return ['enrolcount' => $enrolcount, 'lines' => $lines];
-    }
-
-    /**
-     * Issue image captcha bound to actor + session (reuses captcha_manager renderer).
+     * Issue image captcha bound to actor + session.
      *
      * @return array{token:string,expires:int}
      */
@@ -205,7 +362,208 @@ class session_delete_service {
     }
 
     /**
-     * Perform instructor delete. Captcha is verified inside the service (cannot be bypassed by caller flag).
+     * Run remove_from_roster for each active enrol, then delete_session.
+     *
+     * Moodle user deletion / enrol plugin calls are intentionally outside a single
+     * delegated DB transaction (same constraints as roster UI). Session row is
+     * re-checked before the final delete_session.
+     *
+     * @param array{require_owner?:bool,apply_blocks?:bool,captcha_ok?:bool,expected_fp?:string} $opts
+     * @return array{ok:bool,message:string,code?:string}
+     */
+    public static function delete_with_roster_cleanup(int $sessionid, int $actorid, array $opts = []): array {
+        global $DB;
+
+        $requireowner = !empty($opts['require_owner']);
+        $applyblocks = !empty($opts['apply_blocks']);
+        $captchaok = array_key_exists('captcha_ok', $opts) ? (bool)$opts['captcha_ok'] : true;
+        $expectedfp = (string)($opts['expected_fp'] ?? '');
+
+        if (!$DB->get_manager()->table_exists('local_tm_cert_sessdellog')) {
+            return [
+                'ok' => false,
+                'code' => 'audit_unavailable',
+                'message' => get_string('session_delete_failed', 'local_tm_certification'),
+            ];
+        }
+
+        $session = $DB->get_record('local_tm_cert_sessions', ['id' => $sessionid]);
+        if (!$session) {
+            self::write_log($actorid, null, $sessionid, 0, self::OUTCOME_DENIED, 'not_found', $captchaok, []);
+            return [
+                'ok' => false,
+                'message' => get_string('error_view_access_denied', 'local_tm_certification'),
+            ];
+        }
+        if ($requireowner && !self::instructor_owns_session($session, $actorid)) {
+            self::write_log($actorid, $session, $sessionid, 0, self::OUTCOME_DENIED, 'not_owner', $captchaok, []);
+            return [
+                'ok' => false,
+                'message' => get_string('error_view_access_denied', 'local_tm_certification'),
+            ];
+        }
+
+        if ($applyblocks) {
+            $blocks = self::get_block_codes($sessionid);
+            if (!empty($blocks)) {
+                $enrolcount = session_manager::count_enrols($sessionid);
+                self::write_log($actorid, $session, $sessionid, $enrolcount, self::OUTCOME_DENIED,
+                    implode(',', $blocks), $captchaok, ['blocks' => $blocks]);
+                return ['ok' => false, 'message' => self::block_message($blocks)];
+            }
+        }
+
+        $planned = self::assess_roster_cleanup($sessionid);
+        $fpok = false;
+        if ($expectedfp !== '') {
+            $fpok = hash_equals($expectedfp, (string)$planned['fingerprint']);
+        } else {
+            $fpok = self::impact_fingerprint_matches($actorid, $sessionid, (string)$planned['fingerprint']);
+        }
+        if (!$fpok) {
+            self::write_log($actorid, $session, $sessionid, $planned['enrolcount'], self::OUTCOME_DENIED,
+                'impact_changed', $captchaok, [
+                    'expected' => $expectedfp,
+                    'actual' => $planned['fingerprint'],
+                ]);
+            return [
+                'ok' => false,
+                'code' => 'impact_changed',
+                'message' => get_string('session_delete_impact_changed', 'local_tm_certification'),
+            ];
+        }
+
+        $stats = [
+            'enrols_processed' => 0,
+            'deleted_users' => 0,
+            'kept_users' => 0,
+            'released_ids' => 0,
+            'restored_passwords' => 0,
+            'course_unenrol_attempted' => 0,
+        ];
+
+        // Process active enrols first — never delete session/enrol rows before lifecycle.
+        $enrolids = self::get_active_enrol_ids($sessionid);
+        try {
+            foreach ($enrolids as $enrolid) {
+                // Skip if already cancelled concurrently.
+                $row = $DB->get_record('local_tm_cert_enrols', ['id' => $enrolid], 'id,status,sessionid');
+                if (!$row || (int)$row->sessionid !== $sessionid) {
+                    continue;
+                }
+                if ((int)$row->status === enrolment_manager::ENROL_CANCELLED) {
+                    continue;
+                }
+                $assessment = enrolment_manager::assess_roster_removal($enrolid);
+                $result = enrolment_manager::remove_from_roster(
+                    $enrolid,
+                    !empty($assessment['will_delete_user'])
+                );
+                $stats['enrols_processed']++;
+                $stats['course_unenrol_attempted']++;
+                if (!empty($result['deleted_user'])) {
+                    $stats['deleted_users']++;
+                } else {
+                    $stats['kept_users']++;
+                }
+                if (!empty($result['released_candidate_id'])) {
+                    $stats['released_ids']++;
+                }
+                if (!empty($result['restored_password'])) {
+                    $stats['restored_passwords']++;
+                }
+            }
+        } catch (\Throwable $e) {
+            self::write_log($actorid, $session, $sessionid, $planned['enrolcount'], self::OUTCOME_FAILED,
+                'roster_cleanup_failed', $captchaok, [
+                    'stats' => $stats,
+                    'error_code' => 'roster_cleanup_failed',
+                ]);
+            return [
+                'ok' => false,
+                'code' => 'roster_cleanup_failed',
+                'message' => get_string('session_delete_cleanup_failed', 'local_tm_certification'),
+            ];
+        }
+
+        // Re-check instructor gates after cleanup (concurrent cert activity).
+        if ($applyblocks) {
+            $blocks2 = self::get_block_codes($sessionid);
+            // Rollcall/enrol-linked blocks should be gone after cleanup; quiz/cert on users may remain.
+            // Instructor was already allowed only when no blocks; if new blocks appeared, abort before
+            // wiping the session row — roster rows are already cancelled (same as interrupted path A).
+            if (!empty($blocks2)) {
+                self::write_log($actorid, $session, $sessionid, $planned['enrolcount'], self::OUTCOME_FAILED,
+                    'blocks_after_cleanup:' . implode(',', $blocks2), $captchaok, [
+                        'stats' => $stats,
+                        'blocks' => $blocks2,
+                    ]);
+                return [
+                    'ok' => false,
+                    'code' => 'blocks_after_cleanup',
+                    'message' => get_string('session_delete_impact_changed', 'local_tm_certification'),
+                ];
+            }
+        }
+
+        $transaction = $DB->start_delegated_transaction();
+        try {
+            $locked = $DB->get_record_sql(
+                'SELECT * FROM {local_tm_cert_sessions} WHERE id = :id FOR UPDATE',
+                ['id' => $sessionid]
+            );
+            if (!$locked) {
+                $transaction->allow_commit();
+                self::write_log($actorid, $session, $sessionid, $planned['enrolcount'], self::OUTCOME_FAILED,
+                    'session_missing_after_cleanup', $captchaok, ['stats' => $stats]);
+                return [
+                    'ok' => false,
+                    'message' => get_string('session_delete_failed', 'local_tm_certification'),
+                ];
+            }
+            if ($requireowner && !self::instructor_owns_session($locked, $actorid)) {
+                $transaction->allow_commit();
+                self::write_log($actorid, $locked, $sessionid, $planned['enrolcount'], self::OUTCOME_DENIED,
+                    'not_owner', $captchaok, ['stats' => $stats]);
+                return [
+                    'ok' => false,
+                    'message' => get_string('error_view_access_denied', 'local_tm_certification'),
+                ];
+            }
+
+            self::write_log($actorid, $locked, $sessionid, $planned['enrolcount'], self::OUTCOME_SUCCESS, '', $captchaok, [
+                'planned' => [
+                    'enrolcount' => $planned['enrolcount'],
+                    'delete_users' => $planned['delete_users'],
+                    'keep_users' => $planned['keep_users'],
+                    'release_ids' => $planned['release_ids'],
+                    'restore_passwords' => $planned['restore_passwords'],
+                ],
+                'stats' => $stats,
+                'fingerprint' => $planned['fingerprint'],
+            ], true);
+
+            session_manager::delete_session($sessionid);
+            $transaction->allow_commit();
+        } catch (\Throwable $e) {
+            if (!empty($DB) && $DB->is_transaction_started()) {
+                try {
+                    $DB->force_transaction_rollback();
+                } catch (\Throwable $ignored) {
+                    // Already closed.
+                }
+            }
+            self::write_log($actorid, $session, $sessionid, $planned['enrolcount'], self::OUTCOME_FAILED,
+                'exception', $captchaok, ['stats' => $stats, 'error_code' => 'delete_failed']);
+            return ['ok' => false, 'message' => get_string('session_delete_failed', 'local_tm_certification')];
+        }
+
+        self::clear_impact_fingerprint();
+        return ['ok' => true, 'message' => get_string('session_deleted', 'local_tm_certification')];
+    }
+
+    /**
+     * Instructor delete: captcha + ownership + cert gates + roster cleanup.
      *
      * @return array{ok:bool,message:string,code?:string}
      */
@@ -213,10 +571,9 @@ class session_delete_service {
         int $sessionid,
         int $actorid,
         string $captchatoken,
-        string $captchainput
+        string $captchainput,
+        string $expectedfp = ''
     ): array {
-        global $DB;
-
         $captchaok = self::verify_captcha($captchatoken, $captchainput, $actorid, $sessionid);
         if (!$captchaok) {
             self::write_log($actorid, null, $sessionid, 0, self::OUTCOME_DENIED, 'captcha_failed', false, []);
@@ -227,85 +584,33 @@ class session_delete_service {
             ];
         }
 
-        if (!$DB->get_manager()->table_exists('local_tm_cert_sessdellog')) {
+        return self::delete_with_roster_cleanup($sessionid, $actorid, [
+            'require_owner' => true,
+            'apply_blocks' => true,
+            'captcha_ok' => true,
+            'expected_fp' => $expectedfp,
+        ]);
+    }
+
+    /**
+     * Manager delete: no captcha; no instructor cert gates; same roster cleanup.
+     *
+     * @return array{ok:bool,message:string,code?:string}
+     */
+    public static function delete_as_manager(int $sessionid, int $actorid, string $expectedfp = ''): array {
+        if (!permissions_manager::user_can_manage()) {
+            self::write_log($actorid, null, $sessionid, 0, self::OUTCOME_DENIED, 'not_manager', true, []);
             return [
                 'ok' => false,
-                'code' => 'audit_unavailable',
-                'message' => get_string('session_delete_failed', 'local_tm_certification'),
+                'message' => get_string('error_view_access_denied', 'local_tm_certification'),
             ];
         }
-
-        $enrolcount = 0;
-        $session = null;
-        $impact = ['enrolcount' => 0, 'lines' => []];
-        $userids = [];
-
-        $transaction = $DB->start_delegated_transaction();
-        try {
-            // Lock session row for TOCTOU (Security Review #3).
-            $session = $DB->get_record_sql(
-                'SELECT * FROM {local_tm_cert_sessions} WHERE id = :id FOR UPDATE',
-                ['id' => $sessionid]
-            );
-            if (!$session) {
-                $transaction->allow_commit();
-                self::write_log($actorid, null, $sessionid, 0, self::OUTCOME_DENIED, 'not_found', true, []);
-                return [
-                    'ok' => false,
-                    'message' => get_string('error_view_access_denied', 'local_tm_certification'),
-                ];
-            }
-            if (!self::instructor_owns_session($session, $actorid)) {
-                $transaction->allow_commit();
-                self::write_log($actorid, $session, $sessionid, 0, self::OUTCOME_DENIED, 'not_owner', true, []);
-                return [
-                    'ok' => false,
-                    'message' => get_string('error_view_access_denied', 'local_tm_certification'),
-                ];
-            }
-
-            $enrolcount = session_manager::count_enrols($sessionid);
-            $impact = self::impact_summary($sessionid);
-            $userids = $DB->get_fieldset_select(
-                'local_tm_cert_enrols',
-                'userid',
-                'sessionid = :sid',
-                ['sid' => $sessionid]
-            );
-            $userids = array_values(array_unique(array_map('intval', $userids ?: [])));
-
-            $blocks2 = self::get_block_codes($sessionid);
-            if (!empty($blocks2)) {
-                $transaction->allow_commit();
-                self::write_log($actorid, $session, $sessionid, $enrolcount, self::OUTCOME_DENIED,
-                    implode(',', $blocks2), true, ['blocks' => $blocks2]);
-                return ['ok' => false, 'message' => self::block_message($blocks2)];
-            }
-
-            // Audit row inside same transaction (fail-closed if insert fails).
-            self::write_log($actorid, $session, $sessionid, $enrolcount, self::OUTCOME_SUCCESS, '', true, [
-                'enrols_deleted' => $enrolcount,
-                'userids' => $userids,
-                'impact' => $impact['lines'],
-            ], true);
-
-            session_manager::delete_session($sessionid);
-            $transaction->allow_commit();
-        } catch (\Throwable $e) {
-            // Delegated txn rolls back on exception; log failure outside the txn.
-            if (!empty($DB) && $DB->is_transaction_started()) {
-                try {
-                    $DB->force_transaction_rollback();
-                } catch (\Throwable $ignored) {
-                    // Already closed.
-                }
-            }
-            self::write_log($actorid, $session, $sessionid, $enrolcount, self::OUTCOME_FAILED,
-                'exception', true, ['error_code' => 'delete_failed']);
-            return ['ok' => false, 'message' => get_string('session_delete_failed', 'local_tm_certification')];
-        }
-
-        return ['ok' => true, 'message' => get_string('session_deleted', 'local_tm_certification')];
+        return self::delete_with_roster_cleanup($sessionid, $actorid, [
+            'require_owner' => false,
+            'apply_blocks' => false,
+            'captcha_ok' => true,
+            'expected_fp' => $expectedfp,
+        ]);
     }
 
     /**
@@ -394,7 +699,6 @@ class session_delete_service {
         if (!$writtenenabled) {
             return false;
         }
-        // Fail-closed when written exam is enabled but quiz is unmapped / missing (Security Review #5).
         if (!$DB->get_manager()->table_exists('quiz_attempts')) {
             return true;
         }

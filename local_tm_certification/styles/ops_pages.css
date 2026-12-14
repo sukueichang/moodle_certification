@@ -686,11 +686,22 @@
 .aicc-shell .aicc-session-delete__impact li {
   margin: 0 0 6px;
 }
+.aicc-shell .aicc-session-delete__captcha-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 8px 0 12px;
+}
 .aicc-shell .aicc-session-delete__captcha-img {
   display: block;
-  margin: 8px 0 12px;
+  margin: 0;
   border: 1px solid var(--aicc-line, #c2d0d7);
   border-radius: 8px;
+}
+.aicc-shell .aicc-session-delete__captcha-refresh {
+  display: inline-block;
+  margin: 0;
 }
 .aicc-shell .aicc-session-delete__label {
   display: block;

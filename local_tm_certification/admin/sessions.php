@@ -44,11 +44,7 @@ if ($sessionid && confirm_sesskey()) {
         redirect($PAGE->url, get_string('session_reopened', 'local_tm_certification'), null,
             \core\output\notification::NOTIFY_SUCCESS);
     }
-    if ($action === 'delete' && $canmanage) {
-        session_manager::delete_session($sessionid);
-        redirect($PAGE->url, get_string('session_deleted', 'local_tm_certification'), null,
-            \core\output\notification::NOTIFY_SUCCESS);
-    }
+    // Delete moved to delete_session.php (roster lifecycle + confirm). Ignore legacy GET delete.
 }
 
 $sessions = session_manager::get_sessions();
@@ -122,16 +118,11 @@ foreach ($sessions as $s) {
     }
     if ($canmanage) {
         $actions .= ' ' . html_writer::link(
-            new moodle_url('/local/tm_certification/admin/sessions.php', [
-                'action' => 'delete',
+            new moodle_url('/local/tm_certification/admin/delete_session.php', [
                 'id' => $s->id,
-                'sesskey' => sesskey(),
             ]),
             get_string('session_delete', 'local_tm_certification'),
-            [
-                'class' => 'aicc-btn aicc-btn--warn aicc-btn--sm',
-                'onclick' => 'return confirm(' . json_encode(get_string('session_delete_confirm', 'local_tm_certification')) . ');',
-            ]
+            ['class' => 'aicc-btn aicc-btn--warn aicc-btn--sm']
         );
     }
     $venue = (string)$s->venue;
@@ -178,9 +169,17 @@ if ($canmanage && $DB->get_manager()->table_exists('local_tm_cert_sessdellog')) 
             get_string('session_delete_log_reason', 'local_tm_certification'),
         ];
         foreach ($logs as $log) {
+            $actorlabel = trim((string)($log->actorusername ?? ''));
+            $actorid = (int)($log->actorid ?? 0);
+            if ($actorid > 0) {
+                $actoruser = $DB->get_record('user', ['id' => $actorid, 'deleted' => 0], 'id, username');
+                if ($actoruser && trim((string)$actoruser->username) !== '') {
+                    $actorlabel = (string)$actoruser->username;
+                }
+            }
             $logtable->data[] = [
                 userdate((int)$log->timecreated, get_string('strftimedatetimeshort', 'langconfig')),
-                s($log->actorusername . ' / ' . $log->actorrole),
+                s($actorlabel),
                 s('#' . (int)$log->sessionid . ' ' . (string)$log->sessionname),
                 (int)$log->enrolcount,
                 s((string)$log->outcome),

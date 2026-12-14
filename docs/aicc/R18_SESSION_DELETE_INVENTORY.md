@@ -57,7 +57,18 @@ $DB->delete_records('local_tm_cert_sessions', ['id' => $id]);
 | 影響其他課程選課 | **無** |
 | 有檢定紀錄時 orphan | **有**（Admin 既有缺口）→ 講師路徑必須以紀錄閘門阻擋，不得在有 rollcall／作答／成績／結果／證書時呼叫刪除 |
 
-**決策：** 可沿用同一 `delete_session` 給講師，但僅在「無禁止類檢定相關紀錄」時執行；Admin 行為不變。不另建平行刪除引擎。
+**決策（0.26.6）：** 可沿用同一 `delete_session` 給講師，但僅在「無禁止類檢定相關紀錄」時執行；Admin 行為不變。不另建平行刪除引擎。
+
+## 0.26.7 修正 — 學員生命週期對齊名單移除
+
+Owner 確認後：整場刪除前對**非 cancelled** 報名列依序呼叫 `assess_roster_removal` → `remove_from_roster`（A～D 規則不變），再 `delete_session` 清除場次與剩餘列。
+
+| 角色 | 場次資格 | 學員清理 |
+|---|---|---|
+| 講師 | 仍禁止有 rollcall／quiz／成績／結果／證書 | 與名單移除相同 |
+| Admin | 原資格不變（可刪有歷史紀錄場次） | 與名單移除相同；有歷史時 UI 警告簽到會被清 |
+
+確認彈窗以預判筆數說明影響；執行前 fingerprint 不符則中止。日誌 `detailjson.stats` 含刪帳／保留／釋放編號／還原密碼等計數。
 
 ## CAPTCHA
 

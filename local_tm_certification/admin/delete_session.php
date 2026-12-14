@@ -1,6 +1,7 @@
 <?php
 /**
- * Instructor session delete: eligibility → confirm → captcha → delete.
+ * Session delete confirm → (instructor captcha) → roster cleanup → delete.
+ * Managers and owning instructors share this page; cleanup rules are identical.
  *
  * @package    local_tm_certification
  */
@@ -25,21 +26,26 @@ $id = required_param('id', PARAM_INT);
 $step = optional_param('step', 'check', PARAM_ALPHA);
 $captchatoken = optional_param('captchatoken', '', PARAM_ALPHANUMEXT);
 $captchainput = optional_param('captchainput', '', PARAM_RAW_TRIMMED);
-$mycourses = new moodle_url('/local/tm_certification/my_courses.php');
+$impactfp = optional_param('impactfp', '', PARAM_ALPHANUM);
 
-// ACL first — avoid session existence oracle / sync_auto_end side effects for strangers.
-if (!permissions_manager::user_can_instruct()) {
+$ismanager = permissions_manager::user_can_manage();
+$caninstruct = permissions_manager::user_can_instruct();
+if (!$ismanager && !$caninstruct) {
     throw new moodle_exception('error_view_access_denied', 'local_tm_certification');
 }
 
 $session = $DB->get_record('local_tm_cert_sessions', ['id' => $id]);
 $owns = $session && session_delete_service::instructor_owns_session($session, (int)$USER->id);
-if (!$owns) {
-    // Uniform denial; do not log floods from non-owners (Security Review #1 / #6).
+if (!$ismanager && !$owns) {
     throw new moodle_exception('error_view_access_denied', 'local_tm_certification');
 }
 
-$session = session_manager::get_session($id); // sync_auto_end for owner only.
+$session = session_manager::get_session($id);
+
+$cancelurl = $ismanager && !$owns
+    ? new moodle_url('/local/tm_certification/admin/sessions.php')
+    : new moodle_url('/local/tm_certification/my_courses.php');
+$successurl = $cancelurl;
 
 $context = context_system::instance();
 $PAGE->set_context($context);
@@ -64,7 +70,7 @@ if ($venue === '' && !empty($session->venue)) {
 }
 $enrolcount = session_manager::count_enrols($id);
 
-// Captcha image — only after ownership ACL.
+// Captcha image — after ACL.
 if (optional_param('captchaimage', 0, PARAM_INT)) {
     $token = required_param('token', PARAM_ALPHANUMEXT);
     $bin = session_delete_service::render_captcha_png($token);
@@ -78,42 +84,88 @@ if (optional_param('captchaimage', 0, PARAM_INT)) {
     exit;
 }
 
-$blocks = session_delete_service::get_block_codes($id);
+// Instructor cert gates; managers may proceed (eligibility difference only).
+$blocks = [];
+if (!$ismanager) {
+    $blocks = session_delete_service::get_block_codes($id);
+}
 
-// POST: confirm → captcha step.
+// POST: confirm → store fingerprint; instructors get captcha, managers execute next step UI.
 if ($step === 'confirm' && confirm_sesskey() && $_SERVER['REQUEST_METHOD'] === 'POST') {
-    if (!empty($blocks)) {
+    if (!$ismanager && !empty($blocks)) {
         $step = 'blocked';
     } else {
+        $impact = session_delete_service::impact_summary($id);
+        session_delete_service::store_impact_fingerprint((int)$USER->id, $id, $impact['fingerprint']);
+        $impactfp = $impact['fingerprint'];
+        if ($ismanager) {
+            // Manager: confirm page already shown impact; second POST deletes.
+            // Re-show confirm with fingerprint embedded for final delete, or go straight?
+            // Flow: check → confirm(POST stores fp) → for manager jump to captcha-less final form.
+            $step = 'final';
+        } else {
+            $issued = session_delete_service::issue_captcha((int)$USER->id, $id);
+            $step = 'captcha';
+            $captchatoken = $issued['token'];
+        }
+    }
+}
+
+if ($step === 'refreshcaptcha' && confirm_sesskey() && $_SERVER['REQUEST_METHOD'] === 'POST') {
+    if (!$ismanager && !empty($blocks)) {
+        $step = 'blocked';
+    } else {
+        $impact = session_delete_service::impact_summary($id);
+        session_delete_service::store_impact_fingerprint((int)$USER->id, $id, $impact['fingerprint']);
+        $impactfp = $impact['fingerprint'];
         $issued = session_delete_service::issue_captcha((int)$USER->id, $id);
         $step = 'captcha';
         $captchatoken = $issued['token'];
     }
 }
 
-// POST: captcha + delete (service verifies captcha itself).
+// POST: execute delete.
 if ($step === 'delete' && confirm_sesskey() && $_SERVER['REQUEST_METHOD'] === 'POST') {
-    $result = session_delete_service::delete_as_instructor(
-        $id,
-        (int)$USER->id,
-        $captchatoken,
-        $captchainput
-    );
-    if ($result['ok']) {
-        redirect($mycourses, $result['message'], null, \core\output\notification::NOTIFY_SUCCESS);
+    if ($ismanager) {
+        $result = session_delete_service::delete_as_manager($id, (int)$USER->id, $impactfp);
+    } else {
+        $result = session_delete_service::delete_as_instructor(
+            $id,
+            (int)$USER->id,
+            $captchatoken,
+            $captchainput,
+            $impactfp
+        );
     }
-    $notify = ($result['code'] ?? '') === 'captcha_failed'
-        ? get_string('session_delete_captcha_failed', 'local_tm_certification')
-        : $result['message'];
-    redirect(
-        new moodle_url('/local/tm_certification/admin/delete_session.php', ['id' => $id]),
-        $notify,
-        null,
-        \core\output\notification::NOTIFY_ERROR
-    );
+    if ($result['ok']) {
+        redirect($successurl, $result['message'], null, \core\output\notification::NOTIFY_SUCCESS);
+    }
+    if (($result['code'] ?? '') === 'captcha_failed' && !$ismanager && empty($blocks)) {
+        $impact = session_delete_service::impact_summary($id);
+        session_delete_service::store_impact_fingerprint((int)$USER->id, $id, $impact['fingerprint']);
+        $impactfp = $impact['fingerprint'];
+        $issued = session_delete_service::issue_captcha((int)$USER->id, $id);
+        $step = 'captcha';
+        $captchatoken = $issued['token'];
+        \core\notification::error(get_string('session_delete_captcha_failed', 'local_tm_certification'));
+    } else if (($result['code'] ?? '') === 'impact_changed') {
+        redirect(
+            new moodle_url('/local/tm_certification/admin/delete_session.php', ['id' => $id]),
+            $result['message'],
+            null,
+            \core\output\notification::NOTIFY_ERROR
+        );
+    } else {
+        redirect(
+            new moodle_url('/local/tm_certification/admin/delete_session.php', ['id' => $id]),
+            $result['message'],
+            null,
+            \core\output\notification::NOTIFY_ERROR
+        );
+    }
 }
 
-if (!empty($blocks) && $step !== 'captcha') {
+if (!$ismanager && !empty($blocks) && $step !== 'captcha') {
     $step = 'blocked';
 }
 
@@ -151,10 +203,15 @@ if ($step === 'blocked') {
     echo html_writer::tag('h3', get_string('session_delete_blocked_title', 'local_tm_certification'));
     echo html_writer::tag('p', session_delete_service::block_message($blocks));
     echo html_writer::div(
-        html_writer::link($mycourses, get_string('cancel'), ['class' => 'aicc-btn aicc-btn--ghost']),
+        html_writer::link($cancelurl, get_string('cancel'), ['class' => 'aicc-btn aicc-btn--ghost']),
         'aicc-page-actions'
     );
 } else if ($step === 'captcha') {
+    if ($impactfp === '') {
+        $impact = session_delete_service::impact_summary($id);
+        $impactfp = $impact['fingerprint'];
+        session_delete_service::store_impact_fingerprint((int)$USER->id, $id, $impactfp);
+    }
     $imgurl = new moodle_url('/local/tm_certification/admin/delete_session.php', [
         'id' => $id,
         'captchaimage' => 1,
@@ -162,20 +219,40 @@ if ($step === 'blocked') {
     ]);
     echo html_writer::tag('h3', get_string('session_delete_captcha_title', 'local_tm_certification'));
     echo html_writer::tag('p', get_string('session_delete_captcha_hint', 'local_tm_certification'));
+    echo html_writer::start_div('aicc-session-delete__captcha-row');
     echo html_writer::empty_tag('img', [
         'src' => $imgurl->out(false),
         'alt' => get_string('aicc_login_captcha', 'local_tm_certification'),
         'class' => 'aicc-session-delete__captcha-img',
+        'width' => '140',
+        'height' => '48',
     ]);
     echo html_writer::start_tag('form', [
         'method' => 'post',
         'action' => (new moodle_url('/local/tm_certification/admin/delete_session.php'))->out(false),
+        'class' => 'aicc-session-delete__captcha-refresh',
+    ]);
+    echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'id', 'value' => $id]);
+    echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'step', 'value' => 'refreshcaptcha']);
+    echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()]);
+    echo html_writer::empty_tag('input', [
+        'type' => 'submit',
+        'value' => get_string('aicc_login_captcha_refresh', 'local_tm_certification'),
+        'class' => 'aicc-btn aicc-btn--ghost aicc-btn--sm',
+    ]);
+    echo html_writer::end_tag('form');
+    echo html_writer::end_div();
+    echo html_writer::start_tag('form', [
+        'method' => 'post',
+        'action' => (new moodle_url('/local/tm_certification/admin/delete_session.php'))->out(false),
         'class' => 'aicc-session-delete__form',
+        'autocomplete' => 'off',
     ]);
     echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'id', 'value' => $id]);
     echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'step', 'value' => 'delete']);
     echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()]);
     echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'captchatoken', 'value' => $captchatoken]);
+    echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'impactfp', 'value' => $impactfp]);
     echo html_writer::tag('label', get_string('aicc_login_captcha', 'local_tm_certification'), [
         'for' => 'aicc-sessdel-captcha',
         'class' => 'aicc-session-delete__label',
@@ -186,10 +263,48 @@ if ($step === 'blocked') {
         'id' => 'aicc-sessdel-captcha',
         'class' => 'aicc-input',
         'autocomplete' => 'off',
+        'autocapitalize' => 'characters',
+        'spellcheck' => 'false',
         'required' => 'required',
+        'maxlength' => '8',
+        'autofocus' => 'autofocus',
     ]);
     echo html_writer::start_div('aicc-page-actions');
-    echo html_writer::link($mycourses, get_string('cancel'), ['class' => 'aicc-btn aicc-btn--ghost']);
+    echo html_writer::link($cancelurl, get_string('cancel'), ['class' => 'aicc-btn aicc-btn--ghost']);
+    echo html_writer::empty_tag('input', [
+        'type' => 'submit',
+        'value' => get_string('session_delete_captcha_submit', 'local_tm_certification'),
+        'class' => 'aicc-btn aicc-btn--danger',
+    ]);
+    echo html_writer::end_div();
+    echo html_writer::end_tag('form');
+} else if ($step === 'final') {
+    // Manager second step: re-show impact + execute without captcha.
+    $impact = session_delete_service::impact_summary($id);
+    session_delete_service::store_impact_fingerprint((int)$USER->id, $id, $impact['fingerprint']);
+    echo html_writer::tag('h3', get_string('session_delete_confirm_title', 'local_tm_certification'));
+    echo html_writer::tag('p', get_string('session_delete_confirm_lead', 'local_tm_certification'));
+    echo html_writer::start_tag('ul', ['class' => 'aicc-session-delete__impact']);
+    foreach ($impact['lines'] as $line) {
+        echo html_writer::tag('li', $line);
+    }
+    echo html_writer::end_tag('ul');
+    if (!empty(session_delete_service::get_block_codes($id))) {
+        echo dashboard_helper::render_alert(
+            get_string('session_delete_admin_history_note', 'local_tm_certification'),
+            'warn'
+        );
+    }
+    echo html_writer::start_tag('form', [
+        'method' => 'post',
+        'action' => (new moodle_url('/local/tm_certification/admin/delete_session.php'))->out(false),
+    ]);
+    echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'id', 'value' => $id]);
+    echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'step', 'value' => 'delete']);
+    echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()]);
+    echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'impactfp', 'value' => $impact['fingerprint']]);
+    echo html_writer::start_div('aicc-page-actions');
+    echo html_writer::link($cancelurl, get_string('cancel'), ['class' => 'aicc-btn aicc-btn--ghost']);
     echo html_writer::empty_tag('input', [
         'type' => 'submit',
         'value' => get_string('session_delete_confirm_btn', 'local_tm_certification'),
@@ -206,6 +321,12 @@ if ($step === 'blocked') {
         echo html_writer::tag('li', $line);
     }
     echo html_writer::end_tag('ul');
+    if ($ismanager && !empty(session_delete_service::get_block_codes($id))) {
+        echo dashboard_helper::render_alert(
+            get_string('session_delete_admin_history_note', 'local_tm_certification'),
+            'warn'
+        );
+    }
     echo html_writer::start_tag('form', [
         'method' => 'post',
         'action' => (new moodle_url('/local/tm_certification/admin/delete_session.php'))->out(false),
@@ -214,7 +335,7 @@ if ($step === 'blocked') {
     echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'step', 'value' => 'confirm']);
     echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()]);
     echo html_writer::start_div('aicc-page-actions');
-    echo html_writer::link($mycourses, get_string('cancel'), ['class' => 'aicc-btn aicc-btn--ghost']);
+    echo html_writer::link($cancelurl, get_string('cancel'), ['class' => 'aicc-btn aicc-btn--ghost']);
     echo html_writer::empty_tag('input', [
         'type' => 'submit',
         'value' => get_string('session_delete_confirm_btn', 'local_tm_certification'),

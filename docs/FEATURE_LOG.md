@@ -2,6 +2,12 @@
 
 ## 進行中
 
+### 2026-12-14 — AICC R18 學員清理對齊（0.26.7-AICC）**【進行中】**
+
+- **基準：** 同分支；延續 0.26.6 R16～R18。
+- **變更：** 整場刪除前對有效名單呼叫 `assess_roster_removal`／`remove_from_roster`；確認彈窗顯示預判數量；impact fingerprint 防 TOCTOU；Admin 改走同一確認頁；日誌寫入清理 stats。
+- **差異保留：** 講師仍受檢定紀錄閘門＋CAPTCHA；Admin 不套用講師閘門（歷史場次刪除資格不變）。Admin＋有檢定紀錄時簽到會隨名單移除清除（與逐筆移除一致）— 已於 UI 警告。
+
 ### 2026-12-14 — AICC R16～R18（0.26.6-AICC）**【進行中】**
 
 - **基準：** 同分支 `feature/aicc-r01-r07-dashboard-sessions`（0.26.5-AICC R11～R15）。
