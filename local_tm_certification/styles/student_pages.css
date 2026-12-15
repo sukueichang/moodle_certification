@@ -30,6 +30,13 @@
   color: var(--aicc-ink, #102028);
 }
 
+.aicc-shell .aicc-panel__subtitle {
+  margin: 18px 0 6px;
+  font-size: 1.05rem;
+  font-weight: var(--aicc-fw-bold, 700);
+  color: var(--aicc-ink, #102028);
+}
+
 .aicc-shell .aicc-panel__intro {
   margin: 0 0 12px;
   color: var(--aicc-muted, #4f646e);
