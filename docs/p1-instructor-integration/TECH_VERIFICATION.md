@@ -18,8 +18,8 @@
 | I2 | 同腳本用系統 PHP 8.3 | **FAIL**（預期） | Moodle 3.10 bootstrap 不相容；SOP 已註明須 PHP 7.2 |
 | I3 | 正式站兩站 Stage-1 盤點 | **PASS** | Owner 2026-12-15 回傳；見 `PRODUCTION_INVENTORY_RESULTS.md` |
 | I4 | 環境／外掛版號＝P1 基準 | **PASS** | Moodle／PHP／MariaDB／路徑／apache／兩站 plugin 版號一致 |
-| I5 | 講師 auth 分布（系統層角色族群） | **BLOCKED** | 簡化 Stage-2 待 Owner 貼回兩段輸出 |
-| I6 | 跨站講師對帳／mig_map source 實核／衝突 | **BLOCKED** | `STAGE2_INVENTORY_COMMANDS.md`（HMAC、系統 context） |
+| I5 | 講師 auth 分布（系統層角色族群） | **PASS** | TM ldap6／manual50／email19；AICC ldap8／manual51／email19；**無 saml2 講師** |
+| I6 | 跨站講師對帳／mig_map／衝突（Round-1） | **PASS**（部分） | `hu` 配對 75；差異 0；AICC-only 3；mig 講師 6/7 已實核；**170／AICC-only → Round-2** |
 | I7 | mig_map 低覆蓋原因（文件／契約） | **PASS** | 已接受；不再追查 |
 
 ---
@@ -61,19 +61,19 @@
 
 | 狀態 | 數量 | 列舉 |
 |------|------|------|
-| **PASS** | **15** | I1, I3, I4, I7, T1–T7, T11, U1, U1b, U3 |
+| **PASS** | **17** | I1, I3–I7, T1–T7, T11, U1, U1b, U3（I6＝Round-1；Round-2 另列） |
 | **FAIL** | **2** | I2（PHP8 預期）；U4 相對「禁止變更」未完全符合 |
-| **BLOCKED** | **9** | I5, I6, T8, T9, T10, T12, U1c, U2, U5 |
+| **BLOCKED** | **7** | T8, T9, T10, T12, U1c, U2, U5 |
 | **N/A** | **0** | — |
 
-> U4 主結果＝合規 **FAIL**（還原≠禁止變更）。U1c／U2＝BLOCKED。  
-> 列項 7＋12＋7＝26；PASS15＋FAIL2＋BLOCKED9＝26。
+> U4 主結果＝合規 **FAIL**。I6 Round-1 已完成；uid170／AICC-only 待 Round-2。  
+> 列項 7＋12＋7＝26；PASS17＋FAIL2＋BLOCKED7＝26。
 
 ---
 
 ## 5. 結論
 
 - **開發基準：** 正式兩站版號／堆疊與 P1 一致 → 可作 P2 **規劃**基準。  
-- **仍不可：** auth 執行期通過；講師名單已對齊；Username／掛站改密已完全符合核准規格；無 mig_map＝新帳。  
-- **Owner 下一動：** 每站一段指令（`STAGE2_INVENTORY_COMMANDS.md`），貼回兩段終端機輸出。  
+- **仍不可：** auth 執行期通過；Username／掛站改密已完全符合規格；把無 mig_map 當新帳。  
+- **Owner 下一動：** Round-2 僅母站一段指令（查 170／AICC-only／mig source）。  
 - **未授權** P2 產品功能開發。  

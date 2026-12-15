@@ -13,7 +13,8 @@
 - **合規殘留：** Username 寫入後還原未完全符合「禁止變更」；AICC 掛站時母站改密控制模型已寫清但未實作驗證（`PASSWORD_USERNAME_CONTROL.md` §6～§7）。
 - **驗證統計：** `TECH_VERIFICATION.md` — PASS 15／FAIL 2／BLOCKED 9。
 - **工作分支：** `docs/p1-instructor-integration-spec`（僅文件／工具）。
-- **下一步：** Owner 跑簡化 Stage-2 貼回兩段輸出；**未授權** P2。
+- **Stage-2 Round-1：** 系統講師 TM75／AICC78；`hu` 配對 75（email／姓名／auth 差異 0）；AICC-only 3；mig 講師 6/7 指紋一致；摘要 `STAGE2_RECONCILE_ROUND1.md`。Round-2 待查 uid170 與 AICC-only。
+- **下一步：** Owner 跑 Round-2（僅母站）；**未授權** P2。
 
 （0.26 系列已結案；較早未結案／已併入結案之歷史條目見下方第二個「進行中」區。）
 
