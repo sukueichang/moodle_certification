@@ -110,8 +110,8 @@ auth_tm_instructor/
 
 ## Known gaps
 
-- `local_tm_certification\bridge\auth_support` is not in the AICC line yet (workstream B). Until then
-  every login/password change through this plugin fails closed by design.
+- `local_tm_certification\bridge\auth_support` ships in AICC `0.27.0-AICC` (`2026121600`). If local is
+  missing/older/bridge disabled, every login/password change through this plugin fails closed by design.
 - Admin CSV (`uploaduser`) password writes may bypass `user_update_password` (BLOCKED per `PASSWORD_USERNAME_CONTROL.md` §3).
 - Username-change restoration is local's observer, not this plugin.
 - LDAP/SAML2 instructors: TM returns `auth_unsupported_password` where no password exists.

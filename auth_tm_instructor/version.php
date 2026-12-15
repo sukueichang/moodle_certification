@@ -19,12 +19,10 @@
  *
  * AICC site ONLY. Do not install on the TM Online Training (parent) site.
  *
- * Dependency note: the local_tm_certification version below is a PLACEHOLDER
- * (YYYYMMDDXX). The AICC-line local_tm_certification that ships
- * \local_tm_certification\bridge\auth_support MUST set
- * $plugin->version >= 2026121600 (current AICC 0.26.9 is 2026121502, which
- * intentionally does NOT satisfy this dependency, so Moodle refuses to install
- * this auth plugin until local has been upgraded). See README.md.
+ * Dependency note: requires the AICC-line local_tm_certification that ships
+ * \local_tm_certification\bridge\auth_support (AICC 0.27.0-AICC = 2026121600).
+ * AICC 0.26.9 (2026121502) does NOT satisfy this dependency, so Moodle refuses
+ * to install this auth plugin until local has been upgraded. See README.md.
  *
  * @package    auth_tm_instructor
  * @copyright  2026 TM Online Training
@@ -40,6 +38,6 @@ $plugin->requires  = 2020110900; // Moodle 3.10.0.
 $plugin->maturity  = MATURITY_ALPHA;
 
 $plugin->dependencies = [
-    // Placeholder: AICC local_tm_certification build that provides bridge\auth_support.
+    // AICC local_tm_certification build that provides bridge\auth_support (0.27.0-AICC).
     'local_tm_certification' => 2026121600,
 ];
