@@ -23,9 +23,8 @@ Order matters:
 5. Assign the auth method to instructor accounts (admin, or automatic on first link by local).
 
 Moodle refuses to install this plugin while the dependency
-(`local_tm_certification >= 2026121600`) is not met. `2026121600` is a **placeholder**
-(`YYYYMMDDXX`) that the AICC bridge release must meet or exceed; current AICC
-`0.26.9` (`2026121502`) does not.
+(`local_tm_certification >= 2026121600`) is not met. `2026121600` = AICC `0.27.0-AICC` (first build shipping
+`bridge\auth_support`); AICC `0.26.9` (`2026121502`) does not satisfy it.
 
 Uninstall/disable: turn the integration switch off first (accounts then cannot log
 in through this method; students using `manual` are unaffected). Disabling does
