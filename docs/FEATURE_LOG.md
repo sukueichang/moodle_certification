@@ -9,6 +9,7 @@
 - **工作線：** `feature/instructor-bridge-tm`（149a453）、`feature/instructor-bridge-aicc`（95bba0f）、`feature/auth-tm-instructor`（95bba0f）；互不合併。
 - **Stage-2：** 已結（78 人身分可對；角色不對稱 3 人＝啟用前確認）。
 - **硬性禁止：** 密碼進 S3；Username 任意變更；AICC 本機備援密；改 Core／Theme。
+- **P6（打包準備，2026-12-15）：** 三包 zip（TM 0.13.0／AICC 0.27.0-AICC／auth 0.1.0-AICC）以 `tar.exe` 建於 `dist/bridge/`（gitignore）；0 反斜線、0 BOM、全量 `php -l` 通過。已清 BOM（TM `db573c1`、AICC `126bdaa`）並推送 feature 分支。auth 依賴 local ≥ `2026121600`＝AICC 0.27.0 滿足。SHA-256／commit／安裝與 P7 驗收 SOP／殘留：`docs/p1-instructor-integration/P6_DELIVERY.md`。**未打 Tag、未合併、未部署；NOT READY FOR PRODUCTION DEPLOY，待 Owner P7。**
 - **P4（隔離雙站 QA）：** 完成，結果見 `docs/p1-instructor-integration/P4_INTEGRATION_TEST_RESULTS.md`（功能矩陣全 PASS；PHPUnit 因 Windows MAX_PATH BLOCKED；AICC 分支修 `privacy/provider.php` BOM → `061fee6`）。
 
 ### 2026-12-15 — TM Online Training × AICC 講師帳號整合（P1）**【已結案・設計／盤點・已移交開發】**

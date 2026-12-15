@@ -24,6 +24,8 @@
 | [STAGE2_INVENTORY_COMMANDS.md](STAGE2_INVENTORY_COMMANDS.md) | Stage-2：每站一段指令＋HMAC 對帳 SOP |
 | [STAGE2_RECONCILE_ROUND1.md](STAGE2_RECONCILE_ROUND1.md) | Round-1 對帳統計 |
 | [STAGE2_RECONCILE_ROUND2.md](STAGE2_RECONCILE_ROUND2.md) | Round-2：AICC-only／mig 170 結案 |
+| [P4_INTEGRATION_TEST_RESULTS.md](P4_INTEGRATION_TEST_RESULTS.md) | P4 隔離雙站 QA 結果 |
+| [P6_DELIVERY.md](P6_DELIVERY.md) | P6 打包交付：zip SHA-256／commit／安裝順序／P7 驗收 SOP／殘留（**NOT READY FOR PROD**） |
 
 **工具：** `tools/instructor_bridge_inventory/` — `site_inventory.php`（Stage-1）；`stage2_site_probe.php`／`generate_stage2_paste.php`（Stage-2；產製可貼上指令，金鑰不進 Git）
 

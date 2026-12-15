@@ -47,3 +47,10 @@ Windows 僅 `tar.exe`。
 - 輸出僅 stdout；`cd /tmp`；`sudo -u apache -E`。  
 - 跨站比對用 HMAC，不用原始姓名／Email；mig_map 須用 `sourceid`↔母站 `uid` 核對 hu／he／hn。  
 - Username／掛站改密合規狀態以 `PASSWORD_USERNAME_CONTROL.md` §7 為準（目前**未**完全符合）。  
+
+## 6. P6 交付（2026-12-15）
+
+- 打包物、SHA-256、各線 commit、安裝順序、Owner P7 驗收 SOP、殘留風險：P6_DELIVERY.md。
+- 三個工作線（**不得互相合併**）：TM eature/instructor-bridge-tm、AICC eature/instructor-bridge-aicc、auth eature/auth-tm-instructor。
+- ZIP 僅 	ar.exe；dist/bridge/*.zip 被 gitignore，以 P6_DELIVERY.md 之 SHA-256 為準。
+- 目前狀態：**NOT READY FOR PRODUCTION DEPLOY**（待 Owner P7）；無 Tag、無主線合併。
