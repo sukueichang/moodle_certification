@@ -130,6 +130,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && confirm_sesskey()) {
     }
 
     $errorcode = (int)$autherror;
+    // Instructor bridge (auth_tm_instructor): operational failures (TM Online Training unreachable,
+    // bridge off, ...) are reported through $SESSION->loginerrormsg, which core login/index.php
+    // would show. Show the same text here instead of a misleading "invalid login".
+    if (!empty($SESSION->loginerrormsg) && is_string($SESSION->loginerrormsg)) {
+        $errormsg = $SESSION->loginerrormsg;
+    }
+    unset($SESSION->loginerrormsg);
+    if ($errormsg === '') {
+        // Same wording policy as core login/index.php. $autherror holds AUTH_LOGIN_* values, which are
+        // NOT the `errorcode` URL parameter scheme used by the switch below (before this fix a wrong
+        // password, AUTH_LOGIN_FAILED = 3, was reported as "cookies are not enabled").
+        $errormsg = ((int)$autherror === AUTH_LOGIN_UNAUTHORISED)
+            ? get_string('unauthorisedlogin', '', $username)
+            : get_string('invalidlogin');
+    }
     $frm->username = $username;
     // Failed login: keep $SESSION->lang ($loginlang) for re-render.
     $SESSION->lang = $loginlang;

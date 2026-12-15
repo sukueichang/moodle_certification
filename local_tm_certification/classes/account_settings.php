@@ -184,19 +184,35 @@ class account_settings {
         if (!$userauth->can_change_password()) {
             return 'locked';
         }
-        if ($userauth->change_password_url()) {
+        if (self::external_password_url_for($userauth)) {
             return 'external';
         }
         return 'internal';
     }
 
     /**
+     * External change-password URL of an auth plugin, or null.
+     *
+     * Bridge-owned instructor accounts (auth_tm_instructor) point core /login/change_password.php to
+     * this very AICC page; that URL is not an "external" system, so it is ignored here and the
+     * internal form (and its TM-down panel) is shown.
+     *
+     * @return \moodle_url|string|null
+     */
+    private static function external_password_url_for($userauth) {
+        global $USER;
+        if (\local_tm_certification\bridge\idlink::owns_credentials($USER)) {
+            return null;
+        }
+        return $userauth->change_password_url();
+    }
+    /**
      * @return \moodle_url|string|null
      */
     public static function password_external_url() {
         global $USER;
         $userauth = get_auth_plugin($USER->auth);
-        return $userauth->change_password_url();
+        return self::external_password_url_for($userauth);
     }
 
     /**
@@ -214,7 +230,7 @@ class account_settings {
                 && !\local_tm_certification\bridge\service::password_change_state($USER)['ok']) {
             return ['ok' => false, 'error' => 'bridge_password_peerdown'];
         }
-        if (!$userauth->can_change_password() || $userauth->change_password_url()) {
+        if (!$userauth->can_change_password() || self::external_password_url_for($userauth)) {
             return ['ok' => false, 'error' => 'aicc_account_password_locked'];
         }
         if ($new !== $confirm) {

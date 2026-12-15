@@ -15,6 +15,7 @@ use local_tm_certification\bridge\config;
 use local_tm_certification\bridge\idlink;
 use local_tm_certification\bridge\integrity;
 use local_tm_certification\bridge\link_manager;
+use local_tm_certification\bridge\pending;
 
 require_login();
 $context = context_system::instance();
@@ -53,7 +54,8 @@ if ($action !== '' && data_submitted() && confirm_sesskey()) {
         case 'enable':
             $r = admin::enable();
             if (!$r['ok']) {
-                $notices[] = ['error', get_string('bridge_enable_failed', 'local_tm_certification', $r['code'])];
+                $notices[] = ['error', get_string('bridge_enable_failed', 'local_tm_certification',
+                    admin::code_text((string)$r['code']))];
             } else if ($r['peer_on']) {
                 $notices[] = ['success', get_string('bridge_enabled_active', 'local_tm_certification')];
             } else {
@@ -68,7 +70,8 @@ if ($action !== '' && data_submitted() && confirm_sesskey()) {
             $r = admin::test();
             $notices[] = $r['ok']
                 ? ['success', get_string('bridge_test_ok', 'local_tm_certification')]
-                : ['error', get_string('bridge_test_failed', 'local_tm_certification', $r['code'])];
+                : ['error', get_string('bridge_test_failed', 'local_tm_certification',
+                    admin::code_text((string)$r['code']))];
             break;
         case 'seed':
             $dry = optional_param('dryrun', 0, PARAM_BOOL);
@@ -100,7 +103,8 @@ if ($action !== '' && data_submitted() && confirm_sesskey()) {
             $r = link_manager::admin_approve(required_param('linkid', PARAM_INT));
             $notices[] = $r['ok']
                 ? ['success', get_string('bridge_approved', 'local_tm_certification')]
-                : ['error', get_string('bridge_approve_failed', 'local_tm_certification', $r['code'])];
+                : ['error', get_string('bridge_approve_failed', 'local_tm_certification',
+                    admin::code_text((string)$r['code'], ['bridge_approve_err_', 'bridge_err_']))];
             break;
         case 'reject':
             link_manager::admin_reject(required_param('linkid', PARAM_INT));
@@ -129,6 +133,34 @@ if ($newsecret !== '') {
     );
 }
 
+/**
+ * Localised "label: n" list; entries that need an Admin are highlighted.
+ */
+$attention = ['pending_admin', 'conflict', 'dead_letter', 'uncertain'];
+$countlist = static function (array $counts, string $kind) use ($attention): string {
+    $items = [];
+    foreach ($counts as $status => $n) {
+        $label = $kind === 'link' ? admin::link_status_label((string)$status) : admin::queue_status_label((string)$status);
+        $cls = ((int)$n > 0 && in_array($status, $attention, true)) ? 'badge badge-warning' : 'badge badge-light';
+        $items[] = html_writer::tag('span', s($label) . ': ' . (int)$n, ['class' => $cls . ' mr-1']);
+    }
+    return implode(' ', $items);
+};
+
+// Attention banner: anything that needs a human decision.
+$needlinks = (int)($st['links'][idlink::STATUS_PENDING_ADMIN] ?? 0) + (int)($st['links'][idlink::STATUS_CONFLICT] ?? 0);
+$deadletters = (int)($st['pending'][pending::STATUS_DEAD_LETTER] ?? 0);
+if ($needlinks > 0 || $deadletters > 0) {
+    echo $OUTPUT->notification(
+        get_string('bridge_attention', 'local_tm_certification', (object)['links' => $needlinks, 'dead' => $deadletters])
+        . ' ' . html_writer::link(new moodle_url('/local/tm_certification/admin/settings_bridge.php', [], 'bridge-todo'),
+            get_string('bridge_links_todo', 'local_tm_certification'))
+        . ' | ' . html_writer::link(new moodle_url('/local/tm_certification/admin/bridge_log.php'),
+            get_string('nav_bridge_log', 'local_tm_certification')),
+        \core\output\notification::NOTIFY_WARNING
+    );
+}
+
 // Status.
 echo $OUTPUT->heading(get_string('bridge_status', 'local_tm_certification'), 3);
 $rows = [
@@ -142,8 +174,8 @@ $rows = [
         s($st['auth_installed'] ? ($st['auth_enabled'] ? get_string('bridge_auth_enabled', 'local_tm_certification')
             : get_string('bridge_auth_installed_off', 'local_tm_certification'))
             : get_string('bridge_auth_missing', 'local_tm_certification'))],
-    [get_string('bridge_status_links', 'local_tm_certification'), s(json_encode($st['links']))],
-    [get_string('bridge_status_pending', 'local_tm_certification'), s(json_encode($st['pending']))],
+    [get_string('bridge_status_links', 'local_tm_certification'), $countlist($st['links'], 'link')],
+    [get_string('bridge_status_pending', 'local_tm_certification'), $countlist($st['pending'], 'queue')],
 ];
 $table = new html_table();
 $table->attributes['class'] = 'generaltable';
@@ -181,8 +213,13 @@ echo html_writer::end_div();
 echo html_writer::tag('button', get_string('savechanges'), ['type' => 'submit', 'class' => 'btn btn-primary']);
 echo html_writer::end_tag('form');
 
-$btn = static function (string $act, string $label, string $cls = 'btn-secondary', array $extra = []) use ($url): string {
-    $h = html_writer::start_tag('form', ['method' => 'post', 'action' => $url->out(false), 'class' => 'd-inline mr-2']);
+$btn = static function (string $act, string $label, string $cls = 'btn-secondary', array $extra = [],
+        string $confirm = '') use ($url): string {
+    $formattrs = ['method' => 'post', 'action' => $url->out(false), 'class' => 'd-inline mr-2'];
+    if ($confirm !== '') {
+        $formattrs['onsubmit'] = 'return confirm(' . json_encode($confirm, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) . ');';
+    }
+    $h = html_writer::start_tag('form', $formattrs);
     $h .= html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()]);
     $h .= html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'action', 'value' => $act]);
     foreach ($extra as $k => $v) {
@@ -214,7 +251,9 @@ echo html_writer::div(
 
 // Links needing a human.
 $todo = idlink::list_by_status([idlink::STATUS_PENDING_ADMIN, idlink::STATUS_CONFLICT], 200);
+echo html_writer::tag('a', '', ['id' => 'bridge-todo']);
 echo $OUTPUT->heading(get_string('bridge_links_todo', 'local_tm_certification'), 3);
+echo html_writer::div(get_string('bridge_links_todo_help', 'local_tm_certification'), 'form-text text-muted mb-2');
 if (empty($todo)) {
     echo html_writer::div(get_string('bridge_links_none', 'local_tm_certification'), 'text-muted');
 } else {
@@ -224,27 +263,43 @@ if (empty($todo)) {
         get_string('bridge_col_parent', 'local_tm_certification'),
         get_string('bridge_col_user', 'local_tm_certification'),
         get_string('bridge_col_status', 'local_tm_certification'),
+        get_string('bridge_col_reason', 'local_tm_certification'),
         get_string('bridge_col_note', 'local_tm_certification'),
-        '',
+        get_string('bridge_col_actions', 'local_tm_certification'),
     ];
     foreach ($todo as $l) {
-        $flags = [];
+        $reasons = [];
+        $guide = $l->status === idlink::STATUS_CONFLICT ? 'bridge_guide_conflict' : 'bridge_guide_pending';
         if (idlink::has_flag($l, idlink::FLAG_ROLE_ASYMMETRIC)) {
-            $flags[] = get_string('bridge_flag_asymmetric', 'local_tm_certification');
+            $reasons[] = html_writer::tag('span', 'ROLE_ASYMMETRIC', ['class' => 'badge badge-warning mr-1'])
+                . s(get_string('bridge_flag_asymmetric', 'local_tm_certification'));
+            $guide = 'bridge_guide_asymmetric';
         }
         if (idlink::has_flag($l, idlink::FLAG_EMAIL_CONFLICT)) {
-            $flags[] = get_string('bridge_flag_email', 'local_tm_certification');
+            $reasons[] = html_writer::tag('span', 'EMAIL_CONFLICT', ['class' => 'badge badge-warning mr-1'])
+                . s(get_string('bridge_flag_email', 'local_tm_certification'));
         }
-        $u = (int)$l->aicc_userid > 1 ? $DB->get_record('user', ['id' => $l->aicc_userid], 'id, username, deleted') : null;
+        if (idlink::has_flag($l, idlink::FLAG_AUTH_DRIFT)) {
+            $reasons[] = html_writer::tag('span', 'AUTH_DRIFT', ['class' => 'badge badge-warning mr-1'])
+                . s(get_string('bridge_flag_auth_drift', 'local_tm_certification'));
+        }
+        $u = (int)$l->aicc_userid > 1 ? $DB->get_record('user', ['id' => $l->aicc_userid], 'id, username, auth, deleted') : null;
+        $userhtml = $u
+            ? s($u->username) . ' (#' . (int)$u->id . ')<br><small class="text-muted">auth: ' . s($u->auth) . '</small>'
+            : '-';
+        $reasonhtml = ($reasons ? implode('<br>', $reasons) . '<br>' : '')
+            . html_writer::div(s(get_string($guide, 'local_tm_certification')), 'small text-muted mt-1');
+        $statuscls = $l->status === idlink::STATUS_CONFLICT ? 'badge badge-danger' : 'badge badge-warning';
         $t->data[] = [
             (int)$l->parent_userid,
-            $u ? s($u->username) . ' (#' . (int)$u->id . ')' : '-',
-            s($l->status . ($flags ? ' [' . implode(', ', $flags) . ']' : '')),
+            $userhtml,
+            html_writer::tag('span', s(admin::link_status_label((string)$l->status)), ['class' => $statuscls]),
+            $reasonhtml,
             s((string)$l->note),
             $btn('approve', get_string('bridge_btn_approve', 'local_tm_certification'), 'btn-sm btn-primary',
-                ['linkid' => (int)$l->id])
+                ['linkid' => (int)$l->id], get_string('bridge_confirm_approve', 'local_tm_certification'))
             . $btn('reject', get_string('bridge_btn_reject', 'local_tm_certification'), 'btn-sm btn-outline-danger',
-                ['linkid' => (int)$l->id]),
+                ['linkid' => (int)$l->id], get_string('bridge_confirm_reject', 'local_tm_certification')),
         ];
     }
     echo html_writer::table($t);

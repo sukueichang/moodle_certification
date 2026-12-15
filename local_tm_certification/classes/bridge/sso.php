@@ -50,6 +50,26 @@ class sso {
     }
 
     /**
+     * Send the browser back to the login page with a short, safe error.
+     *
+     * The AICC custom login page renders `bridgeerr` itself. When the custom page is off, core
+     * /login/index.php is used and ignores it, so the message is carried by a Moodle redirect
+     * notification instead (no Core/Theme change).
+     */
+    public static function redirect_login_error(string $code): void {
+        global $CFG;
+        require_once($CFG->dirroot . '/local/tm_certification/classes/login_page_manager.php');
+        if (\local_tm_certification\login_page_manager::is_enabled()) {
+            redirect(self::login_url($code));
+        }
+        $key = 'bridge_login_err_' . $code;
+        $msg = get_string_manager()->string_exists($key, 'local_tm_certification')
+            ? get_string($key, 'local_tm_certification')
+            : get_string('bridge_login_err_failed', 'local_tm_certification');
+        redirect(self::login_url(), $msg, null, \core\output\notification::NOTIFY_ERROR);
+    }
+
+    /**
      * True when the "講師登入" entry may be shown on the login page.
      */
     public static function entry_available(): bool {
@@ -67,7 +87,7 @@ class sso {
             redirect(new \moodle_url('/'));
         }
         if (!config::bridge_enabled()) {
-            redirect(self::login_url('disabled'));
+            self::redirect_login_error('disabled');
         }
         $state = bin2hex(random_bytes(16));
         $SESSION->tm_bridge_sso = ['state' => $state, 'time' => time()];
@@ -85,7 +105,7 @@ class sso {
 
         $deny = static function (string $code, array $other = []): void {
             bridge_sync::log('sso_redeem', 'fail', ['code' => $code] + $other);
-            redirect(self::login_url($code));
+            self::redirect_login_error($code);
         };
 
         $ticket = optional_param('ticket', '', PARAM_RAW_TRIMMED);

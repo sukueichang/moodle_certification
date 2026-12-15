@@ -215,7 +215,7 @@ class login_view {
         if (!empty($opts['showssoentry']) && !empty($opts['ssourl'])) {
             $html .= \html_writer::div(
                 \html_writer::link((string)$opts['ssourl'], get_string('bridge_login_instructor', 'local_tm_certification'), [
-                    'class' => 'aicc-btn aicc-btn--ghost aicc-login__submit',
+                    'class' => 'aicc-btn aicc-btn--ghost aicc-login__sso-btn',
                     'id' => 'aicc-login-instructor',
                     'rel' => 'nofollow',
                 ]),

@@ -75,7 +75,7 @@ class hooks {
             $state = service::revalidate_session($user);
             if ($state === 'blocked') {
                 require_logout();
-                redirect(new \moodle_url(get_login_url(), ['bridgeerr' => 'blocked']));
+                sso::redirect_login_error('blocked');
             }
         } catch (\moodle_exception $e) {
             throw $e;

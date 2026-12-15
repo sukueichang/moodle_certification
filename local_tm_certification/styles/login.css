@@ -323,6 +323,54 @@ body.aicc-login-page {
   border-radius: calc(var(--aicc-login-card-radius) - 2px);
 }
 
+/* Instructor bridge: SSO entry below the password form (P5). */
+.aicc-login__sso {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid #dbe5ea;
+}
+
+.aicc-login__sso .aicc-btn,
+.aicc-login__sso a.aicc-btn {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 42px;
+  margin: 0;
+  padding: 0 14px;
+  border-radius: calc(var(--aicc-login-card-radius) - 2px);
+  border: 1px solid var(--aicc-blue, #005f7e);
+  background: #fff;
+  color: var(--aicc-blue, #005f7e);
+  font-size: 0.92rem;
+  font-weight: var(--aicc-fw-bold, 700);
+  text-align: center;
+  text-decoration: none;
+}
+
+.aicc-login__sso .aicc-btn:hover,
+.aicc-login__sso .aicc-btn:focus,
+.aicc-login__sso a.aicc-btn:hover,
+.aicc-login__sso a.aicc-btn:focus {
+  background: #eef6f9;
+  color: var(--aicc-blue-deep, #00485f);
+  text-decoration: none;
+}
+
+.aicc-login__sso .aicc-btn:focus-visible {
+  outline: 2px solid var(--aicc-blue-mid, #0a7a9c);
+  outline-offset: 2px;
+}
+
+.aicc-login__sso-hint {
+  margin: 0.5rem 0 0;
+  color: var(--aicc-muted, #4f646e);
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
 .aicc-login__lead {
   margin: 0 0 1rem;
   color: var(--aicc-muted, #4f646e);

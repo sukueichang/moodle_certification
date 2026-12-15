@@ -113,4 +113,38 @@ class admin {
             'roleid' => config::instructor_roleid(),
         ];
     }
+
+    /**
+     * Localised label of an identity-link status (admin UI only).
+     */
+    public static function link_status_label(string $status): string {
+        return self::label('bridge_state_', $status);
+    }
+
+    /**
+     * Localised label of a sync-queue status (admin UI only).
+     */
+    public static function queue_status_label(string $status): string {
+        return self::label('bridge_qstate_', $status);
+    }
+
+    /**
+     * Localised text for a machine code from the peer / link manager, with the raw code appended
+     * for support. Unknown codes fall back to the generic message plus the code.
+     */
+    public static function code_text(string $code, array $prefixes = ['bridge_err_']): string {
+        foreach ($prefixes as $prefix) {
+            $key = $prefix . $code;
+            if ($code !== '' && get_string_manager()->string_exists($key, 'local_tm_certification')) {
+                return get_string($key, 'local_tm_certification') . ' (' . $code . ')';
+            }
+        }
+        return get_string('bridge_err_generic', 'local_tm_certification') . ($code !== '' ? ' (' . $code . ')' : '');
+    }
+
+    private static function label(string $prefix, string $status): string {
+        $key = $prefix . $status;
+        return get_string_manager()->string_exists($key, 'local_tm_certification')
+            ? get_string($key, 'local_tm_certification') : $status;
+    }
 }
