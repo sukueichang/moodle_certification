@@ -766,5 +766,10 @@ function xmldb_local_tm_certification_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026121410, 'local', 'tm_certification');
     }
 
+    if ($oldversion < 2026121502) {
+        // Session delete audit UI: collapse by opid + natural-language summary. No schema change.
+        upgrade_plugin_savepoint(true, 2026121502, 'local', 'tm_certification');
+    }
+
     return true;
 }

@@ -8,10 +8,12 @@
 require_once(__DIR__ . '/../../../config.php');
 require_once(__DIR__ . '/../classes/permissions_manager.php');
 require_once(__DIR__ . '/../classes/session_manager.php');
+require_once(__DIR__ . '/../classes/session_delete_service.php');
 require_once(__DIR__ . '/../classes/dashboard_helper.php');
 
 use local_tm_certification\dashboard_helper;
 use local_tm_certification\permissions_manager;
+use local_tm_certification\session_delete_service;
 use local_tm_certification\session_manager;
 
 require_login();
@@ -157,10 +159,13 @@ if ($canmanage && $DB->get_manager()->table_exists('local_tm_cert_sessdellog')) 
     echo html_writer::tag('h2', get_string('session_delete_log_heading', 'local_tm_certification'), [
         'class' => 'aicc-panel__title',
     ]);
-    $logs = $DB->get_records('local_tm_cert_sessdellog', null, 'timecreated DESC, id DESC', '*', 0, 50);
+    // Fetch enough raw rows so collapsing pending+success still fills ~50 display ops.
+    $logs = $DB->get_records('local_tm_cert_sessdellog', null, 'timecreated DESC, id DESC', '*', 0, 120);
     if (empty($logs)) {
         echo html_writer::div(get_string('session_delete_log_empty', 'local_tm_certification'), 'tm-cert-hint-line');
     } else {
+        $displaylogs = session_delete_service::collapse_audit_logs_for_display($logs);
+        $displaylogs = array_slice($displaylogs, 0, 50);
         $logtable = new html_table();
         $logtable->attributes['class'] = 'aicc-table aicc-table--dense';
         $logtable->head = [
@@ -169,9 +174,9 @@ if ($canmanage && $DB->get_manager()->table_exists('local_tm_cert_sessdellog')) 
             get_string('session_delete_log_session', 'local_tm_certification'),
             get_string('session_delete_log_enrols', 'local_tm_certification'),
             get_string('session_delete_log_outcome', 'local_tm_certification'),
-            get_string('session_delete_log_reason', 'local_tm_certification'),
+            get_string('session_delete_log_summary', 'local_tm_certification'),
         ];
-        foreach ($logs as $log) {
+        foreach ($displaylogs as $log) {
             $actorlabel = trim((string)($log->actorusername ?? ''));
             $actorid = (int)($log->actorid ?? 0);
             if ($actorid > 0) {
@@ -180,22 +185,18 @@ if ($canmanage && $DB->get_manager()->table_exists('local_tm_cert_sessdellog')) 
                     $actorlabel = (string)$actoruser->username;
                 }
             }
-            $reason = (string)$log->reason;
-            $detail = json_decode((string)($log->detailjson ?? ''), true);
-            if (is_array($detail) && !empty($detail['stats']) && is_array($detail['stats'])) {
-                $st = $detail['stats'];
-                $reason .= ' | del=' . (int)($st['deleted_users'] ?? 0)
-                    . ' keep=' . (int)($st['kept_users'] ?? 0)
-                    . ' release=' . (int)($st['released_ids'] ?? 0)
-                    . ' pw=' . (int)($st['restored_passwords'] ?? 0);
+            $sessionlabel = '#' . (int)$log->sessionid;
+            $sname = trim((string)($log->sessionname ?? ''));
+            if ($sname !== '') {
+                $sessionlabel .= ' ' . $sname;
             }
             $logtable->data[] = [
                 userdate((int)$log->timecreated, get_string('strftimedatetimeshort', 'langconfig')),
                 s($actorlabel),
-                s('#' . (int)$log->sessionid . ' ' . (string)$log->sessionname),
+                s($sessionlabel),
                 (int)$log->enrolcount,
-                s((string)$log->outcome),
-                s($reason),
+                s(session_delete_service::format_log_outcome_label((string)$log->outcome)),
+                s(session_delete_service::format_log_summary($log)),
             ];
         }
         echo dashboard_helper::render_data_table($logtable);

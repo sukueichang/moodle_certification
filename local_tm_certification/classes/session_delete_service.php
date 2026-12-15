@@ -45,6 +45,12 @@ class session_delete_service {
         'after_lifecycle_item' => null,
     ];
 
+    /** @var string Active audit opid for the current delete_with_roster_cleanup call. */
+    private static $currentopid = '';
+
+    /** @var array|null Session snapshot for audit rows after the session row is gone. */
+    private static $currentsnapshot = null;
+
     /**
      * @param mixed $fn
      */
@@ -419,10 +425,33 @@ class session_delete_service {
         global $DB;
 
         $requireowner = !empty($opts['require_owner']);
-        // 0.26.8 Scheme B: cert gates always on — callers cannot opt out.
-        $applyblocks = true;
         $captchaok = array_key_exists('captcha_ok', $opts) ? (bool)$opts['captcha_ok'] : true;
         $expectedfp = (string)($opts['expected_fp'] ?? '');
+
+        self::$currentopid = bin2hex(random_bytes(16));
+        self::$currentsnapshot = null;
+
+        try {
+            return self::delete_with_roster_cleanup_inner($sessionid, $actorid, $requireowner, $captchaok, $expectedfp);
+        } finally {
+            self::$currentopid = '';
+            self::$currentsnapshot = null;
+        }
+    }
+
+    /**
+     * @return array{ok:bool,message:string,code?:string}
+     */
+    private static function delete_with_roster_cleanup_inner(
+        int $sessionid,
+        int $actorid,
+        bool $requireowner,
+        bool $captchaok,
+        string $expectedfp
+    ): array {
+        global $DB;
+
+        $applyblocks = true;
 
         if (!$DB->get_manager()->table_exists('local_tm_cert_sessdellog')) {
             return [
@@ -440,6 +469,7 @@ class session_delete_service {
                 'message' => get_string('error_view_access_denied', 'local_tm_certification'),
             ];
         }
+        self::$currentsnapshot = self::session_snapshot_from($session);
         if ($requireowner && !self::instructor_owns_session($session, $actorid)) {
             self::write_log($actorid, $session, $sessionid, 0, self::OUTCOME_DENIED, 'not_owner', $captchaok, []);
             return [
@@ -509,6 +539,7 @@ class session_delete_service {
                     'message' => get_string('error_view_access_denied', 'local_tm_certification'),
                 ];
             }
+            self::$currentsnapshot = self::session_snapshot_from($locked);
             if ($requireowner && !self::instructor_owns_session($locked, $actorid)) {
                 $transaction->allow_commit();
                 self::write_log($actorid, $locked, $sessionid, 0, self::OUTCOME_DENIED, 'not_owner', $captchaok, []);
@@ -731,8 +762,42 @@ class session_delete_service {
     }
 
     /**
+     * Build session fields for audit when the live session object may be gone.
+     *
+     * @return array{name:string,certlevel:string,starttime:int,instructorid:int,venuename:string}
+     */
+    public static function session_snapshot_from($session): array {
+        $venue = '';
+        $level = '';
+        $name = '';
+        $starttime = 0;
+        $instructorid = 0;
+        if ($session) {
+            $name = (string)($session->name ?? '');
+            $level = (string)($session->certlevel ?? '');
+            $starttime = (int)($session->starttime ?? 0);
+            $instructorid = (int)($session->instructorid ?? 0);
+            if (!empty($session->venueid)) {
+                $v = catalog_manager::get_venue((int)$session->venueid);
+                if ($v) {
+                    $venue = trim((string)($v->venuecode ?? '') . ' ' . (string)($v->name ?? ''));
+                }
+            } else if (!empty($session->venue)) {
+                $venue = (string)$session->venue;
+            }
+        }
+        return [
+            'name' => $name,
+            'certlevel' => $level,
+            'starttime' => $starttime,
+            'instructorid' => $instructorid,
+            'venuename' => $venue,
+        ];
+    }
+
+    /**
      * @param \stdClass|null $session
-     * @param array $extra
+     * @param array $extra Must include opid for multi-step ops (display groups by opid).
      * @param bool $requiretable When true, throw if audit table missing (fail-closed).
      */
     public static function write_log(
@@ -754,6 +819,15 @@ class session_delete_service {
             }
             return;
         }
+        if (self::$currentopid !== '' && empty($extra['opid'])) {
+            $extra['opid'] = self::$currentopid;
+        }
+        if (empty($extra['opid'])) {
+            $extra['opid'] = bin2hex(random_bytes(16));
+        }
+        if (self::$currentsnapshot && empty($extra['session_snapshot'])) {
+            $extra['session_snapshot'] = self::$currentsnapshot;
+        }
         $role = 'instructor';
         if (permissions_manager::user_can_manage()) {
             $role = 'manager';
@@ -763,24 +837,12 @@ class session_delete_service {
             $role = 'instructor';
         }
 
-        $venue = '';
-        $level = '';
-        $name = '';
-        $starttime = 0;
-        $instructorid = 0;
-        if ($session) {
-            $name = (string)$session->name;
-            $level = (string)$session->certlevel;
-            $starttime = (int)$session->starttime;
-            $instructorid = (int)$session->instructorid;
-            if (!empty($session->venueid)) {
-                $v = catalog_manager::get_venue((int)$session->venueid);
-                if ($v) {
-                    $venue = trim((string)($v->venuecode ?? '') . ' ' . (string)($v->name ?? ''));
-                }
-            } else if (!empty($session->venue)) {
-                $venue = (string)$session->venue;
-            }
+        $snap = self::session_snapshot_from($session);
+        if ($snap['name'] === '' && !empty($extra['session_snapshot']) && is_array($extra['session_snapshot'])) {
+            $snap = array_merge($snap, $extra['session_snapshot']);
+        }
+        if (empty($extra['session_snapshot']) && $snap['name'] !== '') {
+            $extra['session_snapshot'] = $snap;
         }
 
         $record = (object)[
@@ -788,11 +850,11 @@ class session_delete_service {
             'actorusername' => (string)($USER->username ?? ''),
             'actorrole' => $role,
             'sessionid' => $sessionid,
-            'sessionname' => \core_text::substr($name, 0, 200),
-            'certlevel' => \core_text::substr($level, 0, 20),
-            'starttime' => $starttime,
-            'instructorid' => $instructorid,
-            'venuename' => \core_text::substr($venue, 0, 200),
+            'sessionname' => \core_text::substr((string)($snap['name'] ?? ''), 0, 200),
+            'certlevel' => \core_text::substr((string)($snap['certlevel'] ?? ''), 0, 20),
+            'starttime' => (int)($snap['starttime'] ?? 0),
+            'instructorid' => (int)($snap['instructorid'] ?? 0),
+            'venuename' => \core_text::substr((string)($snap['venuename'] ?? ''), 0, 200),
             'enrolcount' => $enrolcount,
             'captchaok' => $captchaok ? 1 : 0,
             'outcome' => \core_text::substr($outcome, 0, 20),
@@ -802,6 +864,225 @@ class session_delete_service {
             'ip' => \core_text::substr(getremoteaddr(), 0, 45),
         ];
         $DB->insert_record('local_tm_cert_sessdellog', $record);
+    }
+
+    /**
+     * Natural-language outcome for Admin audit UI.
+     */
+    public static function format_log_outcome_label(string $outcome): string {
+        $map = [
+            self::OUTCOME_SUCCESS => 'session_delete_log_outcome_success',
+            self::OUTCOME_PENDING => 'session_delete_log_outcome_pending',
+            self::OUTCOME_PARTIAL => 'session_delete_log_outcome_partial',
+            self::OUTCOME_FAILED => 'session_delete_log_outcome_failed',
+            self::OUTCOME_DENIED => 'session_delete_log_outcome_denied',
+        ];
+        $key = $map[$outcome] ?? '';
+        if ($key !== '') {
+            return get_string($key, 'local_tm_certification');
+        }
+        return $outcome;
+    }
+
+    /**
+     * Natural-language processing summary for one audit row (or collapsed op).
+     *
+     * @param \stdClass $log
+     */
+    public static function format_log_summary(\stdClass $log): string {
+        $outcome = (string)($log->outcome ?? '');
+        $reason = trim((string)($log->reason ?? ''));
+        $detail = json_decode((string)($log->detailjson ?? ''), true);
+        if (!is_array($detail)) {
+            $detail = [];
+        }
+        $enrolcount = (int)($log->enrolcount ?? 0);
+        if (!empty($detail['planned']['enrolcount'])) {
+            $enrolcount = max($enrolcount, (int)$detail['planned']['enrolcount']);
+        }
+
+        if ($outcome === self::OUTCOME_DENIED) {
+            if ($reason !== '' && strpos($reason, ',') === false
+                    && get_string_manager()->string_exists('session_delete_blocked_' . $reason, 'local_tm_certification')) {
+                return get_string('session_delete_blocked_' . $reason, 'local_tm_certification');
+            }
+            if ($reason === 'captcha_failed') {
+                return get_string('session_delete_captcha_failed', 'local_tm_certification');
+            }
+            if ($reason === 'impact_changed' || $reason === 'missing_impact_fp') {
+                return get_string('session_delete_impact_changed', 'local_tm_certification');
+            }
+            if ($reason === 'not_owner' || $reason === 'not_manager' || $reason === 'not_found') {
+                return get_string('error_view_access_denied', 'local_tm_certification');
+            }
+            if (strpos($reason, ',') !== false) {
+                return self::block_message(explode(',', $reason));
+            }
+            return get_string('session_delete_log_summary_denied', 'local_tm_certification');
+        }
+
+        if ($outcome === self::OUTCOME_FAILED) {
+            if ($reason === 'phase_a_failed' || $reason === 'roster_cleanup_failed') {
+                return get_string('session_delete_cleanup_failed', 'local_tm_certification');
+            }
+            return get_string('session_delete_failed', 'local_tm_certification');
+        }
+
+        if ($outcome === self::OUTCOME_PENDING) {
+            return get_string('session_delete_log_summary_pending', 'local_tm_certification');
+        }
+
+        if ($outcome === self::OUTCOME_PARTIAL) {
+            $parts = [get_string('session_delete_lifecycle_partial', 'local_tm_certification')];
+            $parts = array_merge($parts, self::format_cleanup_summary_parts($detail, $enrolcount));
+            return implode(' ', array_filter($parts));
+        }
+
+        // success
+        if ($enrolcount <= 0) {
+            return get_string('session_delete_log_summary_no_roster', 'local_tm_certification');
+        }
+        $parts = self::format_cleanup_summary_parts($detail, $enrolcount);
+        if (empty($parts)) {
+            return get_string('session_delete_log_summary_success_generic', 'local_tm_certification', $enrolcount);
+        }
+        return implode(' ', $parts);
+    }
+
+    /**
+     * @return string[]
+     */
+    private static function format_cleanup_summary_parts(array $detail, int $enrolcount): array {
+        $stats = [];
+        if (!empty($detail['stats']) && is_array($detail['stats'])) {
+            $stats = $detail['stats'];
+        }
+        $planned = [];
+        if (!empty($detail['planned']) && is_array($detail['planned'])) {
+            $planned = $detail['planned'];
+        }
+        $del = (int)($stats['deleted_users'] ?? $planned['delete_users'] ?? 0);
+        $keep = (int)($stats['kept_users'] ?? $planned['keep_users'] ?? 0);
+        $release = (int)($stats['released_ids'] ?? $planned['release_ids'] ?? 0);
+        $pw = (int)($stats['restored_passwords'] ?? $planned['restore_passwords'] ?? 0);
+        $unenrol = (int)($stats['course_unenrol_attempted'] ?? 0);
+
+        $parts = [];
+        if ($enrolcount > 0) {
+            $parts[] = get_string('session_delete_log_summary_roster', 'local_tm_certification', $enrolcount);
+        }
+        if ($del > 0) {
+            $parts[] = get_string('session_delete_log_summary_deleted_users', 'local_tm_certification', $del);
+        }
+        if ($keep > 0) {
+            $parts[] = get_string('session_delete_log_summary_kept_users', 'local_tm_certification', $keep);
+        }
+        if ($release > 0) {
+            $parts[] = get_string('session_delete_log_summary_released_ids', 'local_tm_certification', $release);
+        }
+        if ($pw > 0) {
+            $parts[] = get_string('session_delete_log_summary_restored_pw', 'local_tm_certification', $pw);
+        }
+        if ($unenrol > 0) {
+            $parts[] = get_string('session_delete_log_summary_unenrol', 'local_tm_certification', $unenrol);
+        }
+        return $parts;
+    }
+
+    /**
+     * Collapse raw audit rows: one display row per opid (final outcome wins).
+     * Raw DB rows are never deleted.
+     *
+     * @param \stdClass[] $logs Newest-first query result.
+     * @return \stdClass[] Display rows (still newest-first).
+     */
+    public static function collapse_audit_logs_for_display(array $logs): array {
+        $groups = [];
+        $order = [];
+        foreach ($logs as $log) {
+            $detail = json_decode((string)($log->detailjson ?? ''), true);
+            $opid = '';
+            if (is_array($detail) && !empty($detail['opid'])) {
+                $opid = (string)$detail['opid'];
+            }
+            if ($opid === '') {
+                $opid = 'legacy-' . (int)$log->id;
+            }
+            if (!isset($groups[$opid])) {
+                $groups[$opid] = [];
+                $order[] = $opid;
+            }
+            $groups[$opid][] = $log;
+        }
+
+        $priority = [
+            self::OUTCOME_SUCCESS => 50,
+            self::OUTCOME_PARTIAL => 40,
+            self::OUTCOME_FAILED => 30,
+            self::OUTCOME_DENIED => 20,
+            self::OUTCOME_PENDING => 10,
+        ];
+
+        $out = [];
+        foreach ($order as $opid) {
+            $rows = $groups[$opid];
+            $best = null;
+            $bestscore = -1;
+            $bestname = '';
+            $bestenrol = 0;
+            foreach ($rows as $row) {
+                $score = $priority[(string)$row->outcome] ?? 0;
+                // Prefer richer detail (has stats) when same score.
+                $detail = json_decode((string)($row->detailjson ?? ''), true);
+                if (is_array($detail) && !empty($detail['stats']) && empty($detail['lifecycle_pending'])) {
+                    $score += 1;
+                }
+                if ($score > $bestscore) {
+                    $bestscore = $score;
+                    $best = $row;
+                }
+                $nm = trim((string)($row->sessionname ?? ''));
+                if ($nm !== '' && ($bestname === '' || strlen($nm) > strlen($bestname))) {
+                    $bestname = $nm;
+                }
+                $bestenrol = max($bestenrol, (int)($row->enrolcount ?? 0));
+                if (is_array($detail) && !empty($detail['planned']['enrolcount'])) {
+                    $bestenrol = max($bestenrol, (int)$detail['planned']['enrolcount']);
+                }
+                if (is_array($detail) && !empty($detail['session_snapshot']['name'])) {
+                    $sn = trim((string)$detail['session_snapshot']['name']);
+                    if ($sn !== '' && $bestname === '') {
+                        $bestname = $sn;
+                    }
+                }
+            }
+            if (!$best) {
+                continue;
+            }
+            // Clone display object so raw $logs untouched.
+            $display = clone $best;
+            if ($bestname !== '' && trim((string)$display->sessionname) === '') {
+                $display->sessionname = $bestname;
+            }
+            if ((int)$display->enrolcount < $bestenrol) {
+                $display->enrolcount = $bestenrol;
+            }
+            // Merge stats from success/partial row if best is pending somehow.
+            if ((string)$display->outcome === self::OUTCOME_PENDING) {
+                foreach ($rows as $row) {
+                    if ((string)$row->outcome === self::OUTCOME_SUCCESS
+                            || (string)$row->outcome === self::OUTCOME_PARTIAL) {
+                        $display = clone $row;
+                        if ($bestname !== '' && trim((string)$display->sessionname) === '') {
+                            $display->sessionname = $bestname;
+                        }
+                        break;
+                    }
+                }
+            }
+            $out[] = $display;
+        }
+        return $out;
     }
 
     /**
