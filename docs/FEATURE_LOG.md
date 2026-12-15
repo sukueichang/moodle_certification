@@ -2,16 +2,17 @@
 
 ## 進行中
 
-### 2026-12-15 — TM Online Training × AICC 講師帳號整合（P2～P6 開發中）**【進行中・Owner 有條件授權】**
+### 2026-12-16 — TM Online Training × AICC 講師帳號整合（P2～P6）**【已結案・等待 Owner P7】**
 
 - **授權（2026-12-15）：** P1 剩餘驗證＋P2～P6 自動接續；**禁止**正式部署／VM／正式 DB／產品主線合併／正式 Tag。
 - **契約：** `docs/p1-instructor-integration/API_CONTRACT.md`（LOCKED）。
-- **工作線：** `feature/instructor-bridge-tm`（149a453）、`feature/instructor-bridge-aicc`（95bba0f）、`feature/auth-tm-instructor`（95bba0f）；互不合併。
+- **工作線：** `feature/instructor-bridge-tm`、`feature/instructor-bridge-aicc`、`feature/auth-tm-instructor`；互不合併。
 - **Stage-2：** 已結（78 人身分可對；角色不對稱 3 人＝啟用前確認）。
 - **硬性禁止：** 密碼進 S3；Username 任意變更；AICC 本機備援密；改 Core／Theme。
-- **P6（打包準備，2026-12-15）：** 三包 zip（TM 0.13.0／AICC 0.27.0-AICC／auth 0.1.0-AICC）以 `tar.exe` 建於 `dist/bridge/`（gitignore）；0 反斜線、0 BOM、全量 `php -l` 通過。已清 BOM（TM `db573c1`、AICC `126bdaa`）並推送 feature 分支。auth 依賴 local ≥ `2026121600`＝AICC 0.27.0 滿足。SHA-256／commit／安裝與 P7 驗收 SOP／殘留：`docs/p1-instructor-integration/P6_DELIVERY.md`。**未打 Tag、未合併、未部署；NOT READY FOR PRODUCTION DEPLOY，待 Owner P7。**
-- **P5（UI/UX 驗收，2026-12-15，隔離 QA）：** 完成，結果與截圖見 `docs/p1-instructor-integration/P5_UI_ACCEPTANCE.md`／`p5-screenshots/`。AICC `0.27.1-AICC`（管理後台分流 UI、登入頁 SSO 按鈕／錯誤訊息、修正「錯誤密碼顯示 cookies」既有缺陷、TM 斷線密碼頁）、auth `0.1.1-AICC`（核心登入 IdP 按鈕、改密碼導向）；TM 無變更。**P6 zip（AICC／auth）已過期，P7 前須重新打包**；缺口：核心登入頁路徑與忘記密碼（TM 斷線）未瀏覽器驗證、PHPUnit 仍 BLOCKED。
-- **P4（隔離雙站 QA）：** 完成，結果見 `docs/p1-instructor-integration/P4_INTEGRATION_TEST_RESULTS.md`（功能矩陣全 PASS；PHPUnit 因 Windows MAX_PATH BLOCKED；AICC 分支修 `privacy/provider.php` BOM → `061fee6`）。
+- **P4：** PASS — `docs/p1-instructor-integration/P4_INTEGRATION_TEST_RESULTS.md`（功能矩陣全 PASS；PHPUnit Windows MAX_PATH BLOCKED）。
+- **P5：** PASS — `docs/p1-instructor-integration/P5_UI_ACCEPTANCE.md` + `p5-screenshots/`。AICC `0.27.1-AICC`＠`0429057`；auth `0.1.1-AICC`＠`58ae43e`。
+- **P6（最終包，2026-12-16）：** 已重包含 P5。`dist/bridge/`：TM `0.13.0`／AICC `0.27.1-AICC`／auth `0.1.1-AICC`；反斜線 0。SHA-256／安裝／P7 SOP／殘留：`docs/p1-instructor-integration/P6_DELIVERY.md`。
+- **停止：** **NOT READY FOR PRODUCTION DEPLOY**。P7＝Owner 人工安裝驗收；P8 另行授權。
 
 ### 2026-12-15 — TM Online Training × AICC 講師帳號整合（P1）**【已結案・設計／盤點・已移交開發】**
 
