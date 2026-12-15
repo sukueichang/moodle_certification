@@ -6,7 +6,7 @@
 |----|------|------------|
 | O1～O4 | Stage-1 盤點／mig_map 成因 | **完成／已接受** |
 | O5 | Stage-2 Round-1 | **完成** → `STAGE2_RECONCILE_ROUND1.md` |
-| O6 | Stage-2 Round-2（母站：uid170／AICC-only 指紋／mig source） | **待 Owner** |
+| O6 | Stage-2 Round-2 | **完成** → `STAGE2_RECONCILE_ROUND2.md`（角色不對稱 3 人；無身分衝突） |
 | C1 | Username 寫入後還原 ≠ 規格「禁止變更」 | **合規殘留**；完整符合需另案（Core／lock） |
 | C2 | AICC 掛站時母站改密控制 | **約束已寫**；未實作驗證 → 不可稱符合 |
 | T1 | AICC CSV 改密是否繞過 auth | P3 前隔離實測 |
