@@ -64,6 +64,50 @@ class auth_tm_instructor_auth_testcase extends advanced_testcase {
     }
 
     /**
+     * Username changes are rejected (before-write hook order).
+     */
+    public function test_user_update_rejects_username_change() {
+        global $DB;
+        $this->resetAfterTest();
+        $user = $this->getDataGenerator()->create_user(['auth' => 'tm_instructor', 'username' => 'tminstructor2']);
+        $auth = get_auth_plugin('tm_instructor');
+
+        $new = clone $user;
+        $new->username = 'renamed2';
+        try {
+            $auth->user_update($user, $new);
+            $this->fail('Expected moodle_exception');
+        } catch (moodle_exception $e) {
+            $this->assertEquals('err_username_locked', $e->errorcode);
+        }
+        $this->assertSame('tminstructor2', $DB->get_field('user', 'username', ['id' => $user->id]));
+
+        // Unchanged username is fine.
+        $this->assertTrue($auth->user_update($user, clone $user));
+    }
+
+    /**
+     * If core already wrote the new username, it is restored.
+     */
+    public function test_user_update_restores_written_username() {
+        global $DB;
+        $this->resetAfterTest();
+        $user = $this->getDataGenerator()->create_user(['auth' => 'tm_instructor', 'username' => 'tminstructor3']);
+        $auth = get_auth_plugin('tm_instructor');
+
+        $DB->set_field('user', 'username', 'renamed3', ['id' => $user->id]);
+        $new = clone $user;
+        $new->username = 'renamed3';
+        try {
+            $auth->user_update($user, $new);
+            $this->fail('Expected moodle_exception');
+        } catch (moodle_exception $e) {
+            $this->assertEquals('err_username_locked', $e->errorcode);
+        }
+        $this->assertSame('tminstructor3', $DB->get_field('user', 'username', ['id' => $user->id]));
+    }
+
+    /**
      * Users of other auth methods are never accepted by this plugin.
      */
     public function test_login_rejects_other_auth_users() {

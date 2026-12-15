@@ -32,6 +32,7 @@ $string['err_bridge_missing'] = '無法使用講師登入：TM 橋接元件未�
 $string['err_bridge_disabled'] = '透過 TM Online Training 的講師登入目前已關閉，請聯絡管理員。';
 $string['err_bridge_error'] = '無法與 TM Online Training 完成此要求，請稍後再試。';
 $string['err_invalid_user'] = '無法處理此要求。';
+$string['err_username_locked'] = '已連結 TM Online Training 的講師帳號，使用者名稱不可變更。';
 $string['err_peer_disabled'] = 'TM Online Training 尚未啟用講師整合，請聯絡管理員。';
 $string['err_auth_fail'] = '帳號或密碼不正確。';
 $string['err_conflict'] = 'TM Online Training 上的帳號與本帳號發生衝突，請聯絡管理員。';

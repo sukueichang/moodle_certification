@@ -111,6 +111,45 @@ class auth_plugin_tm_instructor extends auth_plugin_base {
     }
 
     /**
+     * Called by core (e.g. user/editadvanced.php) when a user record is updated.
+     *
+     * The username of tm_instructor users is locked: it is the key shared with the TM parent site.
+     * Any change is rejected with a moodle_exception. If core already wrote the new username
+     * (hook called after the write), the old username is restored before throwing.
+     *
+     * Note: the real core signature is user_update($olduser, $newuser).
+     *
+     * @param stdClass $olduser User record before the change.
+     * @param stdClass $newuser User record after the change.
+     * @return bool True when no username change is attempted.
+     * @throws moodle_exception When the username would change.
+     */
+    public function user_update($olduser, $newuser) {
+        global $DB;
+
+        if (empty($olduser->id) || !isset($newuser->username)) {
+            return true;
+        }
+
+        $dbusername = $DB->get_field('user', 'username', ['id' => $olduser->id]);
+        $expected = isset($olduser->username) ? (string)$olduser->username : (string)$dbusername;
+
+        $newusername = (string)$newuser->username;
+        $written = ($dbusername !== false && (string)$dbusername !== $expected);
+
+        if ($newusername === $expected && !$written) {
+            return true;
+        }
+
+        if ($written) {
+            // Core already persisted a different username: put the original back.
+            $DB->set_field('user', 'username', $expected, ['id' => $olduser->id]);
+            \core_user::reset_caches();
+        }
+        throw new moodle_exception('err_username_locked', 'auth_tm_instructor');
+    }
+
+    /**
      * Moodle must never write a hash for these users.
      *
      * @return bool

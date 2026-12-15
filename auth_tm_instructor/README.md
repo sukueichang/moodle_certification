@@ -41,6 +41,7 @@ in through this method; students using `manual` are unaffected). Disabling does
 | `is_internal` | `false` (`is_synchronised_with_external` also `false`; no profile sync here) |
 | `can_change_password` / `can_reset_password` | `true` only when `auth_support::is_enabled()` |
 | `change_password_url` | `null` (standard Moodle form / AICC page) |
+| `user_update($olduser, $newuser)` | Username is locked: a changed username throws `moodle_exception('err_username_locked')`; if core already wrote it, the old username is restored first. Covers `user/editadvanced.php`. |
 | `can_be_manually_set` | `true` |
 | `can_signup` | `false` |
 

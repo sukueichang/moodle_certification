@@ -32,6 +32,7 @@ $string['err_bridge_missing'] = 'Instructor sign-in is not available: the TM bri
 $string['err_bridge_disabled'] = 'Instructor sign-in through TM Online Training is currently switched off. Please contact an administrator.';
 $string['err_bridge_error'] = 'Could not complete the request with TM Online Training. Please try again later.';
 $string['err_invalid_user'] = 'The request could not be processed.';
+$string['err_username_locked'] = 'The username of an instructor account linked to TM Online Training cannot be changed.';
 $string['err_peer_disabled'] = 'TM Online Training has not enabled the instructor integration. Please contact an administrator.';
 $string['err_auth_fail'] = 'The username or password is incorrect.';
 $string['err_conflict'] = 'The account on TM Online Training conflicts with this account. Please contact an administrator.';
