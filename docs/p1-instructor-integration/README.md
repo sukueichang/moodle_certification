@@ -1,4 +1,4 @@
-# TM Online Training × AICC 講師帳號整合 — P1 文件索引
+﻿# TM Online Training × AICC 講師帳號整合 — P1 文件索引
 
 **業務規格唯一真理：** [`FINAL_APPROVED_SPEC.md`](FINAL_APPROVED_SPEC.md)
 
@@ -8,7 +8,8 @@
 | [INVENTORY_SOP.md](INVENTORY_SOP.md) | Owner 唯讀盤點操作 |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | 三元件架構與相依 |
 | [AUTH_DESIGN.md](AUTH_DESIGN.md) | `auth_tm_instructor` |
-| [API_CONTRACT_DRAFT.md](API_CONTRACT_DRAFT.md) | 站對站 API 草案 |
+| [API_CONTRACT.md](API_CONTRACT.md) | Bridge API **LOCKED** |
+| [API_CONTRACT_DRAFT.md](API_CONTRACT_DRAFT.md) | 歷史草案（以 LOCKED 為準） |
 | [SYNC_DESIGN.md](SYNC_DESIGN.md) | S3／Cron／補同步 |
 | [IDENTITY_DESIGN.md](IDENTITY_DESIGN.md) | 關聯／建帳／撤權 |
 | [PASSWORD_USERNAME_CONTROL.md](PASSWORD_USERNAME_CONTROL.md) | P1-4 寫入控制 |
@@ -30,3 +31,4 @@
 
 **正式環境基準（已核實）：** TM `0.12.12`／AICC `0.26.9-AICC`；Moodle 3.10.4／PHP 7.2.24／MariaDB 10.3.28。  
 本階段**未**授權 P2 產品功能開發。  
+

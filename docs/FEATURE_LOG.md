@@ -2,7 +2,15 @@
 
 ## 進行中
 
-### 2026-12-15 — TM Online Training × AICC 講師帳號整合（P1）**【進行中・設計／正式盤點納入・未授權產品實作】**
+### 2026-12-15 — TM Online Training × AICC 講師帳號整合（P2～P6 開發中）**【進行中・Owner 有條件授權】**
+
+- **授權（2026-12-15）：** P1 剩餘驗證＋P2～P6 自動接續；**禁止**正式部署／VM／正式 DB／產品主線合併／正式 Tag。
+- **契約：** `docs/p1-instructor-integration/API_CONTRACT.md`（LOCKED）。
+- **工作線：** `feature/instructor-bridge-tm`（149a453）、`feature/instructor-bridge-aicc`（95bba0f）、`feature/auth-tm-instructor`（95bba0f）；互不合併。
+- **Stage-2：** 已結（78 人身分可對；角色不對稱 3 人＝啟用前確認）。
+- **硬性禁止：** 密碼進 S3；Username 任意變更；AICC 本機備援密；改 Core／Theme。
+
+### 2026-12-15 — TM Online Training × AICC 講師帳號整合（P1）**【已結案・設計／盤點・已移交開發】**
 
 - **授權：** P0 結案＋P1 架構／API／同步設計／唯讀盤點／隔離驗證／P2～P8 計畫。**禁止** P2 產品功能開發、VM／正式 DB、部署、合併產品主線。
 - **規格真理：** `docs/p1-instructor-integration/FINAL_APPROVED_SPEC.md`（D1～D14；母站名 **TM Online Training**；D2＝`auth_tm_instructor` 優先僅 AICC；D1＝S3＋自動補同步）。
