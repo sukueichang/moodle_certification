@@ -22,8 +22,8 @@
    對指紋內有效報名：`cancel_enrolment(..., false)` + 刪 rollcall → 再檢查無剩餘有效報名／無 block → `write_log` + `delete_session` → commit。  
    **此階段絕不呼叫** `delete_user`／釋放編號／還原密碼／課程退選。
 3. **Phase B（commit 之後）**  
-   依事先 `assess_roster_removal` 結果套用與名單移除相同的 A～D 生命週期（含退選）。  
-   若 Phase B 部分失敗：場次已刪（符合「場次仍在卻已清帳」禁令的反向），日誌記 `partial`，不得記 `success`。
+   對每位學員呼叫 `assess_user_lifecycle_live` **即時重驗** A～D（不信任 Phase A 前凍結的 will_*），再套用刪帳／釋放編號／還原密碼／退選。  
+   Phase A 日誌僅記 `outcome=pending`；完整 `success` 只在 Phase B 全成後寫入。部分失敗記 `partial`。
 
 ## 失敗語意
 

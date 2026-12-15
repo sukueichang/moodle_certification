@@ -14,6 +14,12 @@ php local/tm_certification/cli/aicc_session_delete_ab_test.php          # plan /
 php local/tm_certification/cli/aicc_session_delete_ab_test.php --run  # Moodle host
 ```
 
+## Security Review follow-up (2026121501)
+
+- Phase A audit uses `outcome=pending` (not success) until Phase B finishes.
+- Phase B re-validates A–D via `assess_user_lifecycle_live` before delete_user / ID release / password restore.
+- `apply_blocks` cannot be disabled by callers; manager logs `captchaok=0`; testhooks CLI/PHPUnit only.
+
 ## Limits
 
 - Phase B failures cannot restore a deleted session (by design: prefer this over deleting accounts while session remains).

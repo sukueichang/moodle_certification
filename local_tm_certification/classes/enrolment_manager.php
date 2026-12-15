@@ -609,12 +609,81 @@ class enrolment_manager {
     }
 
     /**
-     * Apply A–D user lifecycle + course unenrol after roster row is already cancelled
-     * (or session already deleted). Reuses the same rules as remove_from_roster.
+     * Live A–D eligibility when the session/enrol row may already be gone (Phase B).
+     * Same rules as assess_roster_removal, without requiring an enrol record.
      *
-     * @param array $assessment From assess_roster_removal (or equivalent).
+     * @return array{
+     *   userid:int,username:string,
+     *   will_delete_user:bool,will_release_candidate_id:bool,will_restore_password:bool,
+     *   reasons:string[]
+     * }
+     */
+    public static function assess_user_lifecycle_live(int $userid, int $excludingenrolid = 0): array {
+        global $DB;
+        require_once(__DIR__ . '/candidate_manager.php');
+
+        $user = $DB->get_record('user', ['id' => $userid, 'deleted' => 0]);
+        if (!$user) {
+            return [
+                'userid' => $userid,
+                'username' => '',
+                'will_delete_user' => false,
+                'will_release_candidate_id' => false,
+                'will_restore_password' => false,
+                'reasons' => ['user_missing'],
+            ];
+        }
+
+        $username = (string)$user->username;
+        $reasons = [];
+        $willdelete = true;
+
+        if (is_siteadmin($user) || $userid < 2) {
+            $willdelete = false;
+            $reasons[] = 'protected_account';
+        }
+        if (!candidate_manager::is_candidate_id_format($username)) {
+            $willdelete = false;
+            $reasons[] = 'existing_account';
+        }
+        if ((int)$user->lastaccess > 0 || (int)$user->firstaccess > 0) {
+            $willdelete = false;
+            $reasons[] = 'has_logged_in';
+        }
+        if (self::user_has_cert_usage_traces($userid)) {
+            $willdelete = false;
+            $reasons[] = 'has_cert_usage';
+        }
+        $otheractive = self::count_other_active_enrols($userid, $excludingenrolid);
+        if ($otheractive > 0) {
+            $willdelete = false;
+            $reasons[] = 'other_active_roster';
+        }
+
+        $willrelease = !$willdelete
+            && self::should_release_candidate_id_on_remove($userid, $excludingenrolid, $username);
+
+        $hasbackup = $DB->get_manager()->table_exists('local_tm_cert_pwbackup')
+            && $DB->record_exists('local_tm_cert_pwbackup', ['userid' => $userid]);
+        $willrestore = !$willdelete && $otheractive === 0 && $hasbackup;
+
+        return [
+            'userid' => $userid,
+            'username' => $username,
+            'will_delete_user' => $willdelete,
+            'will_release_candidate_id' => $willrelease,
+            'will_restore_password' => $willrestore,
+            'reasons' => $reasons,
+        ];
+    }
+
+    /**
+     * Apply A–D user lifecycle + course unenrol after roster row is already cancelled
+     * (or session already deleted). Re-validates live eligibility (Security Review 0.26.8).
+     *
+     * @param array $assessment Prior plan (userid/enrolid); will_* flags are re-checked live.
      * @param string $certlevel Session level for course unenrol (required if session row gone).
-     * @return array{deleted_user:bool,released_candidate_id:bool,restored_password:bool,course_unenrol:bool}
+     * @return array{deleted_user:bool,released_candidate_id:bool,restored_password:bool,course_unenrol:bool,live:array}
      */
     public static function apply_roster_removal_lifecycle(
         array $assessment,
@@ -646,10 +715,14 @@ class enrolment_manager {
                 'released_candidate_id' => false,
                 'restored_password' => false,
                 'course_unenrol' => $unenrol,
+                'live' => [],
             ];
         }
 
-        if (!empty($assessment['will_delete_user']) && $confirmdeleteuser) {
+        // Never trust frozen will_* from before Phase A — re-assess live.
+        $live = self::assess_user_lifecycle_live($userid, $enrolid);
+
+        if (!empty($live['will_delete_user']) && $confirmdeleteuser) {
             $user = \core_user::get_user($userid, '*', IGNORE_MISSING);
             if ($user && !is_siteadmin($user) && $userid > 1 && empty($user->deleted)) {
                 candidate_manager::release_for_userid($userid);
@@ -660,10 +733,10 @@ class enrolment_manager {
                 $released = true;
             }
         } else {
-            if (!empty($assessment['will_restore_password'])) {
+            if (!empty($live['will_restore_password'])) {
                 $restored = self::restore_password_hash($userid);
             }
-            if (!empty($assessment['will_release_candidate_id'])) {
+            if (!empty($live['will_release_candidate_id'])) {
                 candidate_manager::release_for_userid($userid);
                 $released = true;
             }
@@ -674,6 +747,7 @@ class enrolment_manager {
             'released_candidate_id' => $released,
             'restored_password' => $restored,
             'course_unenrol' => $unenrol,
+            'live' => $live,
         ];
     }
 

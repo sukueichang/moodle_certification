@@ -30,10 +30,12 @@ class session_delete_service {
     public const OUTCOME_DENIED = 'denied';
     public const OUTCOME_FAILED = 'failed';
     public const OUTCOME_PARTIAL = 'partial';
+    /** Phase A committed; lifecycle not finished — never treat as final success. */
+    public const OUTCOME_PENDING = 'pending';
 
     /**
      * Test-only hooks (CLI / fault injection). Keys: after_db_cancel, before_delete_session, after_lifecycle_item.
-     * Must remain null in production UI paths.
+     * Invoked only when CLI_SCRIPT or PHPUNIT_TEST is defined.
      *
      * @var array<string,callable|null>
      */
@@ -42,6 +44,19 @@ class session_delete_service {
         'before_delete_session' => null,
         'after_lifecycle_item' => null,
     ];
+
+    /**
+     * @param mixed $fn
+     */
+    private static function run_testhook(string $name, ...$args): void {
+        if (!defined('CLI_SCRIPT') && !defined('PHPUNIT_TEST')) {
+            return;
+        }
+        if (empty(self::$testhooks[$name]) || !is_callable(self::$testhooks[$name])) {
+            return;
+        }
+        (self::$testhooks[$name])(...$args);
+    }
 
     /**
      * Instructor owns this session (assigned instructor).
@@ -404,8 +419,8 @@ class session_delete_service {
         global $DB;
 
         $requireowner = !empty($opts['require_owner']);
-        // 0.26.8: Admin and instructor share the same cert-record gates.
-        $applyblocks = array_key_exists('apply_blocks', $opts) ? (bool)$opts['apply_blocks'] : true;
+        // 0.26.8 Scheme B: cert gates always on — callers cannot opt out.
+        $applyblocks = true;
         $captchaok = array_key_exists('captcha_ok', $opts) ? (bool)$opts['captcha_ok'] : true;
         $expectedfp = (string)($opts['expected_fp'] ?? '');
 
@@ -545,9 +560,7 @@ class session_delete_service {
                 }
                 enrolment_manager::cancel_roster_row_reversible($enrolid);
                 $stats['enrols_processed']++;
-                if (!empty(self::$testhooks['after_db_cancel']) && is_callable(self::$testhooks['after_db_cancel'])) {
-                    (self::$testhooks['after_db_cancel'])($enrolid, $stats['enrols_processed']);
-                }
+                self::run_testhook('after_db_cancel', $enrolid, $stats['enrols_processed']);
             }
 
             $remaining = self::get_active_enrol_ids($sessionid);
@@ -555,13 +568,11 @@ class session_delete_service {
                 throw new \moodle_exception('session_delete_impact_changed', 'local_tm_certification');
             }
 
-            if (!empty(self::$testhooks['before_delete_session']) && is_callable(self::$testhooks['before_delete_session'])) {
-                (self::$testhooks['before_delete_session'])($sessionid);
-            }
+            self::run_testhook('before_delete_session', $sessionid);
 
-            // Audit before hard delete; lifecycle stats filled in Phase B (may become partial).
-            self::write_log($actorid, $locked, $sessionid, $planned['enrolcount'], self::OUTCOME_SUCCESS,
-                'phase_a_ok', $captchaok, [
+            // Pending only — final success/partial written after Phase B (audit honesty).
+            self::write_log($actorid, $locked, $sessionid, $planned['enrolcount'], self::OUTCOME_PENDING,
+                'phase_a_committed', $captchaok, [
                     'planned' => [
                         'enrolcount' => $planned['enrolcount'],
                         'delete_users' => $planned['delete_users'],
@@ -596,14 +607,14 @@ class session_delete_service {
             ];
         }
 
-        // Phase B — irreversible lifecycle only after session row is gone.
+        // Phase B — irreversible lifecycle only after session row is gone; live re-check inside apply.
         $stats['phase'] = 'b';
         $lifecycleerrors = [];
         foreach ($lifecycleplan as $item) {
             try {
                 $result = enrolment_manager::apply_roster_removal_lifecycle(
                     $item,
-                    !empty($item['will_delete_user']),
+                    true,
                     $certlevel,
                     (int)($item['enrolid'] ?? 0)
                 );
@@ -619,9 +630,7 @@ class session_delete_service {
                 if (!empty($result['restored_password'])) {
                     $stats['restored_passwords']++;
                 }
-                if (!empty(self::$testhooks['after_lifecycle_item']) && is_callable(self::$testhooks['after_lifecycle_item'])) {
-                    (self::$testhooks['after_lifecycle_item'])($item, $result);
-                }
+                self::run_testhook('after_lifecycle_item', $item, $result);
             } catch (\Throwable $e) {
                 $lifecycleerrors[] = [
                     'enrolid' => (int)($item['enrolid'] ?? 0),
@@ -701,23 +710,22 @@ class session_delete_service {
     }
 
     /**
-     * Manager delete: no captcha; no instructor cert gates; same roster cleanup.
+     * Manager delete: no captcha; same shared cert gates + two-phase cleanup as instructor.
      *
      * @return array{ok:bool,message:string,code?:string}
      */
     public static function delete_as_manager(int $sessionid, int $actorid, string $expectedfp = ''): array {
         if (!permissions_manager::user_can_manage()) {
-            self::write_log($actorid, null, $sessionid, 0, self::OUTCOME_DENIED, 'not_manager', true, []);
+            self::write_log($actorid, null, $sessionid, 0, self::OUTCOME_DENIED, 'not_manager', false, []);
             return [
                 'ok' => false,
                 'message' => get_string('error_view_access_denied', 'local_tm_certification'),
             ];
         }
-        // Same cert-record gates as instructor (0.26.8 scheme B).
         return self::delete_with_roster_cleanup($sessionid, $actorid, [
             'require_owner' => false,
             'apply_blocks' => true,
-            'captcha_ok' => true,
+            'captcha_ok' => false,
             'expected_fp' => $expectedfp,
         ]);
     }
