@@ -38,5 +38,12 @@ Windows 僅 `tar.exe`。
 
 ## 4. 禁止進 Git
 
-正式密鑰、密碼、hash、token、未去識別個資、盤點個資明細。  
-統計報告可進 `docs/` 或內部 artifact；個資差異僅受控環境。  
+正式密鑰、密碼、hash、token、未去識別個資、盤點個資明細、Stage-2 HMAC 暫存密鑰與完整終端機原始輸出。  
+統計報告可進 `docs/`；對帳 SOP 見 `STAGE2_INVENTORY_COMMANDS.md` §3。  
+
+## 5. Stage-2 維護要點
+
+- 講師口徑：`context_system`＋`roles_instruct`（與 75／78 一致）。  
+- 輸出僅 stdout；`cd /tmp`；`sudo -u apache -E`。  
+- 跨站比對用 HMAC，不用原始姓名／Email；mig_map 須用 `sourceid`↔母站 `uid` 核對 hu／he／hn。  
+- Username／掛站改密合規狀態以 `PASSWORD_USERNAME_CONTROL.md` §7 為準（目前**未**完全符合）。  

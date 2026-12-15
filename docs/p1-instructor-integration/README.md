@@ -20,7 +20,7 @@
 | [REMAINING_BLOCKERS.md](REMAINING_BLOCKERS.md) | Owner 操作與技術阻擋 |
 | [PRODUCTION_INVENTORY_RESULTS.md](PRODUCTION_INVENTORY_RESULTS.md) | Owner 正式兩站盤點結果（已核實） |
 | [MIG_MAP_COVERAGE_ANALYSIS.md](MIG_MAP_COVERAGE_ANALYSIS.md) | mig_map 講師覆蓋率偏低原因 |
-| [STAGE2_INVENTORY_COMMANDS.md](STAGE2_INVENTORY_COMMANDS.md) | 第二階段唯讀 Terminal 指令（可直接貼上） |
+| [STAGE2_INVENTORY_COMMANDS.md](STAGE2_INVENTORY_COMMANDS.md) | Stage-2：每站一段指令＋HMAC 對帳 SOP |
 
 **工具：** `tools/instructor_bridge_inventory/site_inventory.php`（Stage-1；正式站後續優先用 Stage-2 貼上指令，勿再上傳新腳本）
 

@@ -18,9 +18,9 @@
 | I2 | 同腳本用系統 PHP 8.3 | **FAIL**（預期） | Moodle 3.10 bootstrap 不相容；SOP 已註明須 PHP 7.2 |
 | I3 | 正式站兩站 Stage-1 盤點 | **PASS** | Owner 2026-12-15 回傳；見 `PRODUCTION_INVENTORY_RESULTS.md` |
 | I4 | 環境／外掛版號＝P1 基準 | **PASS** | Moodle／PHP／MariaDB／路徑／apache／兩站 plugin 版號一致 |
-| I5 | 講師 auth 分布（角色族群） | **BLOCKED** | Stage-2 指令待 Owner 執行（全站 auth≠講師 auth） |
-| I6 | 跨站講師對帳／衝突 | **BLOCKED** | `STAGE2_INVENTORY_COMMANDS.md` |
-| I7 | mig_map 低覆蓋原因（文件／契約） | **PASS** | `MIG_MAP_COVERAGE_ANALYSIS.md`；不得將 71 人當新講師 |
+| I5 | 講師 auth 分布（系統層角色族群） | **BLOCKED** | 簡化 Stage-2 待 Owner 貼回兩段輸出 |
+| I6 | 跨站講師對帳／mig_map source 實核／衝突 | **BLOCKED** | `STAGE2_INVENTORY_COMMANDS.md`（HMAC、系統 context） |
+| I7 | mig_map 低覆蓋原因（文件／契約） | **PASS** | 已接受；不再追查 |
 
 ---
 
@@ -49,9 +49,10 @@
 |----|------|------|
 | U1 | TM 自行／忘記改密寫權威庫（manual／email） | **PASS**（碼證） |
 | U1b | TM ldap／saml2 不得默認本機 hash | **PASS**（設計＋正式多 auth 事實） |
+| U1c | AICC 掛站時母站改密控制（零依賴 AICC、禁佇列） | **BLOCKED** | 約束已寫於 `PASSWORD_USERNAME_CONTROL.md` §6；**未實作／未驗證** → 不可稱符合規格 |
 | U2 | AICC 改密須 auth 委派 | **PASS**（設計）；執行 **BLOCKED** |
 | U3 | Username 無寫入前 Hook | **PASS**（限制已確認） |
-| U4 | Username 事後還原策略 | **PASS**（可行設計） |
+| U4 | Username 事後還原 | **PASS**（緩解可行）／合規 **FAIL 相對規格** | 規格要求禁止變更；還原有殘留 → **未完全符合** |
 | U5 | uploaduser 是否繞過 auth | **BLOCKED** | 需隔離實測 CSV |
 
 ---
@@ -60,20 +61,19 @@
 
 | 狀態 | 數量 | 列舉 |
 |------|------|------|
-| **PASS** | **16** | I1, I3, I4, I7, T1–T7, T11, U1, U1b, U3, U4 |
-| **FAIL** | **1** | I2（PHP8 煙測，預期） |
-| **BLOCKED** | **8** | I5, I6, T8, T9, T10, T12, U2, U5 |
+| **PASS** | **15** | I1, I3, I4, I7, T1–T7, T11, U1, U1b, U3 |
+| **FAIL** | **2** | I2（PHP8 預期）；U4 相對「禁止變更」未完全符合 |
+| **BLOCKED** | **9** | I5, I6, T8, T9, T10, T12, U1c, U2, U5 |
 | **N/A** | **0** | — |
 
-> 計數規則：表格「結果」欄為準；U2 主結果為執行 BLOCKED。
-
-**複核公式：** 16＋1＋8＝25 列（§1～§3 全部列項）。
+> U4 主結果＝合規 **FAIL**（還原≠禁止變更）。U1c／U2＝BLOCKED。  
+> 列項 7＋12＋7＝26；PASS15＋FAIL2＋BLOCKED9＝26。
 
 ---
 
 ## 5. 結論
 
-- **開發基準：** 正式兩站版號／堆疊與 P1 設計一致 → 可作 P2 **規劃**基準。  
-- **仍不可：** 宣稱 auth 執行期全入口通過；宣稱兩站講師名單已對齊；把無 mig_map 講師當新帳。  
-- **Owner 下一動：** 執行 `STAGE2_INVENTORY_COMMANDS.md`，回傳純統計（個資 CSV 不上 Git）。  
+- **開發基準：** 正式兩站版號／堆疊與 P1 一致 → 可作 P2 **規劃**基準。  
+- **仍不可：** auth 執行期通過；講師名單已對齊；Username／掛站改密已完全符合核准規格；無 mig_map＝新帳。  
+- **Owner 下一動：** 每站一段指令（`STAGE2_INVENTORY_COMMANDS.md`），貼回兩段終端機輸出。  
 - **未授權** P2 產品功能開發。  

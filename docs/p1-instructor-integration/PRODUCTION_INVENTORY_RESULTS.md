@@ -83,7 +83,7 @@
 | 文件 | 用途 |
 |------|------|
 | `MIG_MAP_COVERAGE_ANALYSIS.md` | 低覆蓋率原因（遷移窗／未授權全站補移轉） |
-| `STAGE2_INVENTORY_COMMANDS.md` | 第二階段可貼上唯讀指令（先 `cd /tmp`；個資不上 Git） |
+| `STAGE2_INVENTORY_COMMANDS.md` | 每站一段指令；HMAC；貼回終端機輸出即可對帳 |
 | `AUTH_DESIGN.md` §5 | 多 auth／LDAP／SAML2 |
 | `PASSWORD_USERNAME_CONTROL.md` §6 | 母站密碼寫入不得默認本機 hash |
 | `TECH_VERIFICATION.md` | 精確 PASS／FAIL／BLOCKED |
