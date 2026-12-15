@@ -8,6 +8,10 @@
 - 種子：核驗 `mig_map`（重複 source／target、target 已刪、講師未覆蓋）後匯入；**不**無條件信任。  
 - 永久鍵僅 User ID 對；Username／Email 僅輔助。  
 
+**正式站事實（2026-12-15）：** AICC 配置講師 78 人僅 **7** 人有 user mig_map（≈8.97%）；全表 user_map 24 列；母站無 mig_map 表。原因見 `MIG_MAP_COVERAGE_ANALYSIS.md`（遷移包日期窗＋全站補移轉未授權）。  
+**禁止**把無 map 的其餘講師一律當「新講師首次建帳」。無 map 者須經 Stage-2 Username／Email 對帳＋人工確認後才可建 idlink。  
+配置角色人數 TM 75／AICC 78 **≠** 業務講師名單相同。  
+
 ---
 
 ## 2. 首次登入（帳密或 SSO）

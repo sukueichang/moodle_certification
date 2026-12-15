@@ -19,12 +19,13 @@
 
 1. `AGENTS.md`  
 2. `FINAL_APPROVED_SPEC.md`  
-3. `ARCHITECTURE.md` → `AUTH_DESIGN.md` → `SYNC_DESIGN.md` → `IDENTITY_DESIGN.md`  
-4. `PASSWORD_USERNAME_CONTROL.md`／`API_CONTRACT_DRAFT.md`  
-5. `TECH_VERIFICATION.md`／`DEV_PLAN_P2_P8.md`  
-6. `P0-D2-Auth-Plugin-Verification.md`（入口證據）  
+3. `PRODUCTION_INVENTORY_RESULTS.md` → `MIG_MAP_COVERAGE_ANALYSIS.md`  
+4. `ARCHITECTURE.md` → `AUTH_DESIGN.md` → `SYNC_DESIGN.md` → `IDENTITY_DESIGN.md`  
+5. `PASSWORD_USERNAME_CONTROL.md`／`API_CONTRACT_DRAFT.md`  
+6. `TECH_VERIFICATION.md`／`STAGE2_INVENTORY_COMMANDS.md`／`DEV_PLAN_P2_P8.md`  
+7. `P0-D2-Auth-Plugin-Verification.md`（入口證據）  
 
-**合格標準（P8）：** 全新 Agent 不讀本聊天即可回答：密碼權威在哪、為何要 auth、S3 何時用、SSO 如何做、安裝包有幾個。
+**合格標準（P8）：** 全新 Agent 不讀本聊天即可回答：密碼權威在哪、為何要 auth、S3 何時用、SSO 如何做、安裝包有幾個、為何 mig_map 不能代表全體講師、正式版號基準為何。
 
 ---
 

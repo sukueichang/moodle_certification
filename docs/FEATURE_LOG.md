@@ -2,14 +2,17 @@
 
 ## 進行中
 
-### 2026-12-15 — TM Online Training × AICC 講師帳號整合（P1）**【進行中・設計／盤點工具・未授權產品實作】**
+### 2026-12-15 — TM Online Training × AICC 講師帳號整合（P1）**【進行中・設計／正式盤點納入・未授權產品實作】**
 
-- **授權：** P0 結案＋P1 架構／API／同步設計／唯讀盤點工具／隔離驗證／P2～P8 計畫。**禁止** P2 產品功能開發、VM／正式 DB、部署、合併產品主線。
+- **授權：** P0 結案＋P1 架構／API／同步設計／唯讀盤點／隔離驗證／P2～P8 計畫。**禁止** P2 產品功能開發、VM／正式 DB、部署、合併產品主線。
 - **規格真理：** `docs/p1-instructor-integration/FINAL_APPROVED_SPEC.md`（D1～D14；母站名 **TM Online Training**；D2＝`auth_tm_instructor` 優先僅 AICC；D1＝S3＋自動補同步）。
-- **P0 結案：** `docs/p0-instructor-integration/P0-CLOSURE.md`。
-- **盤點工具（請 Owner 執行）：** `tools/instructor_bridge_inventory/site_inventory.php`＋`docs/p1-instructor-integration/INVENTORY_SOP.md`（須 PHP 7.2）。本機 QA 煙測 PASS。
+- **正式環境（Owner 唯讀盤點已核實）：** 兩站 Moodle 3.10.4／PHP 7.2.24／MariaDB 10.3.28；TM `0.12.12`、AICC `0.26.9-AICC`＝P1 開發基準。詳 `PRODUCTION_INVENTORY_RESULTS.md`。
+- **mig_map：** AICC 講師角色 78 僅 7 人有對照（≈8.97%）；成因＝遷移包日期窗＋全站補移轉未授權（`MIG_MAP_COVERAGE_ANALYSIS.md`）。**不得**將其餘當新講師。
+- **多 auth：** 不得默認講師密碼在 Moodle DB；Stage-2 須統計講師 auth（含 ldap／saml2）。見 `AUTH_DESIGN.md` §5、`PASSWORD_USERNAME_CONTROL.md` §6。
+- **Stage-2：** `STAGE2_INVENTORY_COMMANDS.md`（PuTTY／Linux 可貼上；先 `cd /tmp`；個資不上 Git）。
+- **驗證統計：** `TECH_VERIFICATION.md` — PASS 16／FAIL 1／BLOCKED 8。
 - **工作分支：** `docs/p1-instructor-integration-spec`（僅文件／工具）。
-- **下一步：** Owner 回傳兩站盤點；審閱 P1 後另授權 P2。
+- **下一步：** Owner 執行 Stage-2 回傳統計；審閱後另授權 P2。
 
 （0.26 系列已結案；較早未結案／已併入結案之歷史條目見下方第二個「進行中」區。）
 

@@ -68,3 +68,17 @@ P2／P3 實作前必須用隔離站驗證 uploaduser 對 `auth_tm_instructor` �
 | lock Username 欄位 | **有助**（`field_lock_username=locked`）但非 D2 預設；Username 還原策略已可達「禁止變更」結果 |
 
 **P1 結論：** 維持 D2「auth 優先僅 AICC」。Username 用還原策略；不因此強制母站裝 auth。  
+
+---
+
+## 6. 母站原生密碼寫入（多 auth 補充・正式盤點後）
+
+| 使用者 auth | 母站「改密」實際寫入處 | 整合含義 |
+|-------------|------------------------|----------|
+| `manual`／`email` | Moodle `user.password`（權威庫） | D3 標準路徑；AICC 委派即可 |
+| `ldap` | 通常為 LDAP 目錄（或外掛拒絕改密） | **不得**假設寫入 Moodle hash 即成功；API 須反映 LDAP 結果 |
+| `saml2` | 通常無本機密碼 | 帳密同步 **N/A**；改密入口應拒絕或導向 IdP；Ticket SSO 不受阻 |
+
+母站**不需**另裝 `auth_tm_instructor` 才能當密碼權威；但 TM bridge API **必須**依 `user.auth` 委派，禁止「一律讀寫本機 hash」。
+
+Username：兩站仍採 §4 寫入後還原；與 auth 類型無關。Stage-2 若發現講師落在 ldap／saml2，須回寫 `TECH_VERIFICATION` 與驗收範圍（帳密 vs Ticket）。  

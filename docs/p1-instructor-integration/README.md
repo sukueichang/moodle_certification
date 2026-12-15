@@ -18,9 +18,13 @@
 | [REPO_HANDOFF.md](REPO_HANDOFF.md) | Repo／Agent 交接 |
 | [SECURITY_RECOVERY.md](SECURITY_RECOVERY.md) | 安全與回復 |
 | [REMAINING_BLOCKERS.md](REMAINING_BLOCKERS.md) | Owner 操作與技術阻擋 |
+| [PRODUCTION_INVENTORY_RESULTS.md](PRODUCTION_INVENTORY_RESULTS.md) | Owner 正式兩站盤點結果（已核實） |
+| [MIG_MAP_COVERAGE_ANALYSIS.md](MIG_MAP_COVERAGE_ANALYSIS.md) | mig_map 講師覆蓋率偏低原因 |
+| [STAGE2_INVENTORY_COMMANDS.md](STAGE2_INVENTORY_COMMANDS.md) | 第二階段唯讀 Terminal 指令（可直接貼上） |
 
-**工具：** `tools/instructor_bridge_inventory/site_inventory.php`  
+**工具：** `tools/instructor_bridge_inventory/site_inventory.php`（Stage-1；正式站後續優先用 Stage-2 貼上指令，勿再上傳新腳本）
 
 **P0 結案：** [`../p0-instructor-integration/P0-CLOSURE.md`](../p0-instructor-integration/P0-CLOSURE.md)
 
+**正式環境基準（已核實）：** TM `0.12.12`／AICC `0.26.9-AICC`；Moodle 3.10.4／PHP 7.2.24／MariaDB 10.3.28。  
 本階段**未**授權 P2 產品功能開發。  

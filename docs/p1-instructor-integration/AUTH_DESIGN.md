@@ -51,3 +51,20 @@
 - 停用整合：**不**把 password 從 `not cached` 改回舊 hash（無舊明文）。  
 - 解除 auth：僅在拆整合＋Admin 明示重設流程後。  
 - 外掛卸載：dependencies 與 SOP 要求先關整合。  
+
+---
+
+## 5. 正式站多 Authentication（2026-12-15 盤點）
+
+兩站 `auth_enabled=email,ldap`；母站全站另有大量 **manual** 與 **saml2** 帳號（見 `PRODUCTION_INVENTORY_RESULTS.md`）。
+
+| 規則 | 說明 |
+|------|------|
+| 不得默認本機 hash | 講師密碼**不一定**由 Moodle DB 管理；TM `verify_password`／改密必須走**該使用者**的 auth plugin（`get_auth_plugin($user->auth)->user_login`／`user_update_password`），不可只 `validate_internal_user_password` |
+| LDAP | 驗密／改密能力取決於 LDAP 外掛與目錄政策；整合須回傳明確錯誤，不得假裝已改 Moodle hash |
+| SAML2 | 通常**無**帳密可驗證；一般「帳號＋密碼」登入 AICC 可能不适用。**講師快速登入（Session Ticket）**仍應可服務（母站已登入狀態發票） |
+| email／manual | 密碼在 Moodle（或 email 自助流程）→ 為 D3 主要路徑 |
+| Stage-2 必做 | 統計**講師角色**族群的 auth 分布（全站分布不足以推講師） |
+| 規格邊界 | LDAP／SAML2 講師若無法帳密委派：文件標為已知限制；不以繞過 SSO 安全為代價硬做本機密碼 |
+
+實作閘門（P2＋）：TM API 對每個請求先讀 `user.auth`，再委派；回應需區分 `auth_unsupported_password`（如 saml2）與一般失敗。  
