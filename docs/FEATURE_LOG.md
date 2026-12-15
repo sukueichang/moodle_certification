@@ -2,7 +2,16 @@
 
 ## 進行中
 
-（無進行中交付項。0.26 系列已結案；較早未結案／已併入結案之歷史條目見下方第二個「進行中」區。）
+### 2026-12-15 — TM Online Training × AICC 講師帳號整合（P1）**【進行中・設計／盤點工具・未授權產品實作】**
+
+- **授權：** P0 結案＋P1 架構／API／同步設計／唯讀盤點工具／隔離驗證／P2～P8 計畫。**禁止** P2 產品功能開發、VM／正式 DB、部署、合併產品主線。
+- **規格真理：** `docs/p1-instructor-integration/FINAL_APPROVED_SPEC.md`（D1～D14；母站名 **TM Online Training**；D2＝`auth_tm_instructor` 優先僅 AICC；D1＝S3＋自動補同步）。
+- **P0 結案：** `docs/p0-instructor-integration/P0-CLOSURE.md`。
+- **盤點工具（請 Owner 執行）：** `tools/instructor_bridge_inventory/site_inventory.php`＋`docs/p1-instructor-integration/INVENTORY_SOP.md`（須 PHP 7.2）。本機 QA 煙測 PASS。
+- **工作分支：** `docs/p1-instructor-integration-spec`（僅文件／工具）。
+- **下一步：** Owner 回傳兩站盤點；審閱 P1 後另授權 P2。
+
+（0.26 系列已結案；較早未結案／已併入結案之歷史條目見下方第二個「進行中」區。）
 
 ## 已結案（AICC 正式驗收通過）
 

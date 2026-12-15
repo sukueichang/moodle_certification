@@ -1,0 +1,26 @@
+# TM Online Training × AICC 講師帳號整合 — P1 文件索引
+
+**業務規格唯一真理：** [`FINAL_APPROVED_SPEC.md`](FINAL_APPROVED_SPEC.md)
+
+| 文件 | 內容 |
+|------|------|
+| [FINAL_APPROVED_SPEC.md](FINAL_APPROVED_SPEC.md) | D1～D14＋完整業務規格 |
+| [INVENTORY_SOP.md](INVENTORY_SOP.md) | Owner 唯讀盤點操作 |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | 三元件架構與相依 |
+| [AUTH_DESIGN.md](AUTH_DESIGN.md) | `auth_tm_instructor` |
+| [API_CONTRACT_DRAFT.md](API_CONTRACT_DRAFT.md) | 站對站 API 草案 |
+| [SYNC_DESIGN.md](SYNC_DESIGN.md) | S3／Cron／補同步 |
+| [IDENTITY_DESIGN.md](IDENTITY_DESIGN.md) | 關聯／建帳／撤權 |
+| [PASSWORD_USERNAME_CONTROL.md](PASSWORD_USERNAME_CONTROL.md) | P1-4 寫入控制 |
+| [TECH_VERIFICATION.md](TECH_VERIFICATION.md) | PASS／FAIL／BLOCKED |
+| [ACCEPTANCE_MATRIX.md](ACCEPTANCE_MATRIX.md) | 驗收增量 |
+| [DEV_PLAN_P2_P8.md](DEV_PLAN_P2_P8.md) | 後續階段計畫 |
+| [REPO_HANDOFF.md](REPO_HANDOFF.md) | Repo／Agent 交接 |
+| [SECURITY_RECOVERY.md](SECURITY_RECOVERY.md) | 安全與回復 |
+| [REMAINING_BLOCKERS.md](REMAINING_BLOCKERS.md) | Owner 操作與技術阻擋 |
+
+**工具：** `tools/instructor_bridge_inventory/site_inventory.php`  
+
+**P0 結案：** [`../p0-instructor-integration/P0-CLOSURE.md`](../p0-instructor-integration/P0-CLOSURE.md)
+
+本階段**未**授權 P2 產品功能開發。  

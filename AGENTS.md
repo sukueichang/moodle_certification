@@ -39,3 +39,11 @@ If Moodle says it cannot detect the plugin type, check zip path separators first
 ## Gradebook empty / students missing
 
 Remind: Site admin → Grades → General settings → **Roles that are graded** (`gradebookroles`) must include student roles. See also BUGFIX `attendance_update_users_grade` (0.11.10).
+
+## Instructor account bridge (TM Online Training × AICC)
+
+- **Approved spec:** [`docs/p1-instructor-integration/FINAL_APPROVED_SPEC.md`](docs/p1-instructor-integration/FINAL_APPROVED_SPEC.md)
+- **Design index:** [`docs/p1-instructor-integration/README.md`](docs/p1-instructor-integration/README.md)
+- **P0 evidence / closure:** [`docs/p0-instructor-integration/P0-CLOSURE.md`](docs/p0-instructor-integration/P0-CLOSURE.md)
+- Do **not** merge Site A and AICC product branches. Do **not** start product coding until Owner authorizes P2+.
+- Read-only production inventory: `tools/instructor_bridge_inventory/` + `docs/p1-instructor-integration/INVENTORY_SOP.md` (Owner runs; PHP 7.2).
