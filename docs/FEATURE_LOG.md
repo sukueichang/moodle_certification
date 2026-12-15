@@ -2,70 +2,22 @@
 
 ## 進行中
 
-### 2026-12-15 — AICC 0.26.9 刪除日誌可讀性**【進行中】**
-
-- 前台依 `opid` 合併同一次操作為一列最終結果；後端列完整保留。
-- 結果／處理摘要自然語言；0 筆清理項不顯示；無學員成功文案固定。
-
-### 2026-12-15 — AICC 0.26.8 場次刪除安全性（方案 B）**【進行中】**
-
-- Admin／講師共用 `get_block_codes`；有檢定相關紀錄一律禁止刪除。
-- 舊 `sessions.php?action=delete` 硬拒絕。
-- Phase A：DB 交易內僅取消報名＋清簽到＋刪場次；Phase B：commit 後才套用 A～D 不可逆生命週期。
-- CLI：`cli/aicc_session_delete_ab_test.php`（`--run` 實機；無則 NOT VERIFIED）。
-- 盤點：`docs/aicc/R18_TRANSACTION_INVENTORY_0.26.8.md`。
-
-### 2026-12-14 — AICC R18 學員清理對齊（0.26.7-AICC）**【進行中】**
-
-- **基準：** 同分支；延續 0.26.6 R16～R18。
-- **變更：** 整場刪除前對有效名單呼叫 `assess_roster_removal`／`remove_from_roster`；確認彈窗顯示預判數量；impact fingerprint 防 TOCTOU；Admin 改走同一確認頁；日誌寫入清理 stats。
-- **差異保留：** 講師仍受檢定紀錄閘門＋CAPTCHA；Admin 不套用講師閘門（歷史場次刪除資格不變）。Admin＋有檢定紀錄時簽到會隨名單移除清除（與逐筆移除一致）— 已於 UI 警告。
-
-### 2026-12-14 — AICC R16～R18（0.26.6-AICC）**【進行中】**
-
-- **基準：** 同分支 `feature/aicc-r01-r07-dashboard-sessions`（0.26.5-AICC R11～R15）。
-- **R16：** roster 移除名單區下方重複「新增學員」，僅保留上方操作列。
-- **R17：** 我的開課／名單／enrol／新增場次局部 UI 間距；不改 Dashboard／登入。
-- **R18：** 講師刪除場次（沿用 Admin `delete_session`＋資格閘＋確認＋圖像 CAPTCHA＋`local_tm_cert_sessdellog`）；Admin 於 sessions.php 查日誌。盤點見 `docs/aicc/R18_SESSION_DELETE_INVENTORY.md`。
-
-
-### 2026-12-14 — AICC R11～R15（0.26.5-AICC）**【進行中】**
-
-- **基準：** 同分支 `feature/aicc-r01-r07-dashboard-sessions`（0.26.4-AICC R08～R10 已通過）。
-- **R11：** 新增學員頁緊湊場次摘要（編號／等級／日期時間／講師／場地／人數）；單筆與批次共用，切換模式不變。
-- **R12：** 移除單筆／批次「預覽上傳」外層 `aicc-sticky-actions` 雙重 chrome；mform submit 對齊既有主按鈕。
-- **R13：** 批次提示改為「匯入欄位」＋「注意事項」分塊；Owner 核定文案；en／zh_tw／zh_cn 同步。不改匯入邏輯。
-- **R14：** 學員 Dashboard 時間篩選移入「所有檢定場次」標題下；不影響證書區；講師／Admin 不變。
-- **R15：** 登入雙 Logo 移除「｜」分隔；維持並排、等高、置中與留白（取代 R01／F01 分隔線規格）。
-
-### 2026-12-14 — AICC R08～R10（0.26.4-AICC）**【進行中】**
-
-- **R08：** 我的開課去分頁／申請列表；上方一般新增場次按鈕。
-- **R09：** 建立後導向 enrol＋返回我的開課；指派他人不擴大 ACL。
-- **R10：** Dashboard 縮圖新分頁 inline PDF（`cert_view.php`）。
-
-### 2026-12-14 — AICC 0.26.2 實機 UI 修正 BUG-01／BUG-02（0.26.3-AICC）**【進行中】**
-
-- **BUG-01／02：** 時間篩選 CSS 破快取＋critical／高權重樣式；Dashboard 統一 `aicc-dash-stack` gap。
-- **視覺：** 隔離 harness 已渲染截圖；Moodle 實機 **NOT VERIFIED**。
-
-### 2026-12-14 — AICC 0.26.1 驗收修正 F01～F04（0.26.2-AICC）**【進行中】**
-
-- **基準：** 同分支 `feature/aicc-r01-r07-dashboard-sessions`（含 0.26.1 安全修補與 roster 導向修正）。
-- **F01：** 登入雙 Logo 強制左右並排、共用高度、文字分隔「｜」。
-- **F02：** Dashboard 時間篩選改為快速選項（全部／本年／本月／本週／特定月份／自訂）；Admin 仍不導入。
-- **F03：** 「所有檢定場次」文案與區塊上間距。
-- **F04：** 講師新增／編輯隱藏狀態；後端建立為 OPEN、編輯保留原狀態。
-
-### 2026-12-14 — AICC R01～R07（雙 Logo／Dashboard 篩選與明細／講師直接開課／科系必填）**【進行中】**
-
-- **基準：** `aicc/main` `df982df`（`0.25.0-AICC`）。分支 `feature/aicc-r01-r07-dashboard-sessions`。
-- **範圍：** R01 登入雙 Logo；R02 講師／學員時間篩選（Admin 本版不動）；R03 四張統計卡 Raw Data；R04 講師直接新增場次並停用申請審核；R05 必填驗證；R06 全站場次可見不擴大操作權；R07 科系必填（不補歷史）。
-- **R01：** 既有 `login_logo` 為 TC Logo。另加獨立 TM Logo（上傳、移除、高度）。登入頁與忘記密碼頁並排顯示「TC Logo ｜ TM Logo」。不改 Dashboard brand，不升 `version.php`。
-- **對照：** `docs/aicc/R01_R07_SPEC_TEST_MATRIX.md`。
-- **落差釐清：** 講師四張統計卡在 `instructor_stats.php`（0.24+），不在舊 material-center 工作樹。
+（無進行中交付項。0.26 系列已結案；較早未結案／已併入結案之歷史條目見下方第二個「進行中」區。）
 
 ## 已結案（AICC 正式驗收通過）
+
+### 2026-12-15 — AICC Dashboard／場次／刪除日誌系列（0.26.0-AICC → 0.26.9-AICC）**【已結案・Tag `aicc-v0.26.9`】**
+
+- **正式版本**：`0.26.9-AICC`（`2026121502`）。僅合併至 `aicc/main`。Annotated Tag `aicc-v0.26.9` 指向已驗收產品程式 `95bba0f282dcf34bf11b3c0f73390cca1a3091e6`（結案僅補文件、未改動任何產品程式）。
+- **安裝包**：`dist/aicc/local_tm_certification_0.26.9-AICC.zip`（`4,006,700` bytes，0 筆反斜線，SHA-256 `211E4A8C6FC673637EF735A7F7EB5ABACF230A992E8BE84C6C7F6CFEA3ED7478`）。結案不重包。
+- **Owner 實機驗收（2026-12-15）**：本系列（含刪除日誌可讀性）測試通過，授權正式站。
+- **系列重點**：
+  - **0.26.0～0.26.5**：R01～R15（雙 Logo、Dashboard 篩選／統計、講師直接開課、科系必填、我的開課簡化、證書預覽、報名摘要／批次文案等）。
+  - **0.26.6**：R16～R18（名單按鈕、間距、講師場次刪除＋CAPTCHA＋日誌）。
+  - **0.26.7**：整場刪除對齊 roster A～D 生命週期。
+  - **0.26.8**：方案 B 共用刪除閘門；Phase A／B；pending 稽核；live reassess。
+  - **0.26.9**：前台依 `opid` 合併刪除日誌；結果／處理摘要自然語言；後端原始列保留。
+- **隔離**：未改 Core／Theme；未合併 `master` 或 Site A。發布紀錄：`docs/aicc/RELEASE_0.26.9.md`。
 
 ### 2026-12-11 — AICC UX 微互動優化（0.25.0-AICC，方案 B 10 項）**【已結案・Tag `aicc-v0.25.0`】**
 
