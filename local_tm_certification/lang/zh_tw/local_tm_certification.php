@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 /**
  * Traditional Chinese language strings for local_tm_certification.
  *
