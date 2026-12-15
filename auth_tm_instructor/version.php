@@ -32,8 +32,8 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'auth_tm_instructor';
-$plugin->version   = 2026121601;
-$plugin->release   = '0.1.0-AICC';
+$plugin->version   = 2026121602;
+$plugin->release   = '0.1.1-AICC';
 $plugin->requires  = 2020110900; // Moodle 3.10.0.
 $plugin->maturity  = MATURITY_ALPHA;
 

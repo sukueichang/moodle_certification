@@ -33,13 +33,14 @@ $string['err_bridge_disabled'] = 'Instructor sign-in through TM Online Training 
 $string['err_bridge_error'] = 'Could not complete the request with TM Online Training. Please try again later.';
 $string['err_invalid_user'] = 'The request could not be processed.';
 $string['err_username_locked'] = 'The username of an instructor account linked to TM Online Training cannot be changed.';
-$string['err_peer_disabled'] = 'TM Online Training has not enabled the instructor integration. Please contact an administrator.';
+$string['err_peer_disabled'] = 'Instructor sign-in through TM Online Training is currently unavailable: the integration is switched off or TM Online Training cannot be reached. Please try again later or contact an administrator.';
 $string['err_auth_fail'] = 'The username or password is incorrect.';
 $string['err_conflict'] = 'The account on TM Online Training conflicts with this account. Please contact an administrator.';
 $string['err_uncertain'] = 'The result from TM Online Training is uncertain. The password was not changed; please try again later.';
 $string['err_rate_limited'] = 'Too many attempts. Please wait a while and try again.';
 $string['err_validation'] = 'The request was rejected by TM Online Training (invalid data or password policy).';
-$string['err_auth_unsupported_password'] = 'This account signs in to TM Online Training with a method that has no password (for example SAML). Use the quick-login button from TM Online Training instead.';
+$string['err_auth_unsupported_password'] = 'This account signs in to TM Online Training with a method that has no password (for example SAML). Use the "Instructor sign-in" button on the login page instead.';
+$string['login_sso_button'] = 'Instructor sign-in (TM Online Training)';
 
 $string['privacy:metadata:tm_peer'] = 'The TM Online Training parent site, which verifies and changes instructor passwords.';
 $string['privacy:metadata:tm_peer:username'] = 'The username, sent so the parent site can identify the account.';

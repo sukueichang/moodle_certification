@@ -33,13 +33,14 @@ $string['err_bridge_disabled'] = '透過 TM Online Training 的講師登入目�
 $string['err_bridge_error'] = '無法與 TM Online Training 完成此要求，請稍後再試。';
 $string['err_invalid_user'] = '無法處理此要求。';
 $string['err_username_locked'] = '已連結 TM Online Training 的講師帳號，使用者名稱不可變更。';
-$string['err_peer_disabled'] = 'TM Online Training 尚未啟用講師整合，請聯絡管理員。';
+$string['err_peer_disabled'] = '目前無法透過 TM Online Training 驗證講師登入：整合已關閉，或無法連線至 TM Online Training。請稍後再試，或聯絡管理員。';
 $string['err_auth_fail'] = '帳號或密碼不正確。';
 $string['err_conflict'] = 'TM Online Training 上的帳號與本帳號發生衝突，請聯絡管理員。';
 $string['err_uncertain'] = 'TM Online Training 回應結果不確定，密碼未變更，請稍後再試。';
 $string['err_rate_limited'] = '嘗試次數過多，請稍候再試。';
 $string['err_validation'] = 'TM Online Training 拒絕此要求（資料無效或不符合密碼政策）。';
-$string['err_auth_unsupported_password'] = '此帳號在 TM Online Training 使用無密碼的登入方式（例如 SAML），請改由 TM Online Training 使用快速登入按鈕。';
+$string['err_auth_unsupported_password'] = '此帳號在 TM Online Training 使用無密碼的登入方式（例如 SAML），請改用登入頁的「講師登入」按鈕。';
+$string['login_sso_button'] = '講師登入（TM Online Training）';
 
 $string['privacy:metadata:tm_peer'] = 'TM Online Training 母站，負責驗證與變更講師密碼。';
 $string['privacy:metadata:tm_peer:username'] = '使用者名稱，用於讓母站辨識帳號。';

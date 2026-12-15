@@ -196,11 +196,25 @@ class auth_plugin_tm_instructor extends auth_plugin_base {
     }
 
     /**
-     * Use the standard Moodle change-password form (or the AICC page built on local).
+     * Send core /login/change_password.php to the AICC account page.
+     *
+     * The core form only knows "Invalid login" when TM Online Training cannot verify the current
+     * password. The AICC account page shows a clear "TM Online Training unreachable" panel instead
+     * and runs the same checks (local_tm_certification treats this URL as its own internal form).
+     * Without local_tm_certification (or its account page) the standard core form stays in use.
      *
      * @return moodle_url|null
      */
     public function change_password_url() {
+        try {
+            $class = '\\local_tm_certification\\account_settings';
+            if (\auth_tm_instructor\bridge_gateway::is_supported() && class_exists($class)
+                    && method_exists($class, 'url')) {
+                return $class::url('password');
+            }
+        } catch (\Throwable $e) {
+            return null;
+        }
         return null;
     }
 
@@ -221,6 +235,35 @@ class auth_plugin_tm_instructor extends auth_plugin_base {
      */
     public function can_be_manually_set() {
         return true;
+    }
+
+    /**
+     * Offer the TM Online Training single sign-on entry on the core login page.
+     *
+     * The AICC custom login page renders its own instructor button; this covers sites where the
+     * custom page is off, so instructors always have the SSO entry next to the password form.
+     * Shown only when the integration is available and switched on.
+     *
+     * @param string $wantsurl Unused (SSO returns to the dashboard / wantsurl stored in session).
+     * @return array List of identity providers (url, icon, name).
+     */
+    public function loginpage_idp_list($wantsurl) {
+        if (!\auth_tm_instructor\bridge_gateway::is_enabled()) {
+            return [];
+        }
+        try {
+            $sso = '\\local_tm_certification\\bridge\\sso';
+            if (!class_exists($sso) || !method_exists($sso, 'start_url')) {
+                return [];
+            }
+            return [[
+                'url' => $sso::start_url(),
+                'icon' => new \pix_icon('i/user', ''),
+                'name' => get_string('login_sso_button', 'auth_tm_instructor'),
+            ]];
+        } catch (\Throwable $e) {
+            return [];
+        }
     }
 
     /**
