@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 /**
  * Review course-opening applications.
  *

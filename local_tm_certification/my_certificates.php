@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 /**
  * My certificates — instructor recognition + exam customcert list (U04).
  *

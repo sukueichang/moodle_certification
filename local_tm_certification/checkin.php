@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 /**
  * Student session QR self check-in (U06) — requires Moodle login.
  *
