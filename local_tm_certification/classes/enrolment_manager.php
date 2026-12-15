@@ -596,6 +596,88 @@ class enrolment_manager {
     }
 
     /**
+     * Cancel roster row + drop rollcall only (no Moodle unenrol, no user lifecycle).
+     * Safe inside a delegated DB transaction for session-delete Phase A (0.26.8).
+     */
+    public static function cancel_roster_row_reversible(int $enrolid): void {
+        global $DB;
+
+        self::cancel_enrolment($enrolid, false);
+        if ($DB->get_manager()->table_exists('local_tm_cert_rollcall')) {
+            $DB->delete_records('local_tm_cert_rollcall', ['enrolid' => $enrolid]);
+        }
+    }
+
+    /**
+     * Apply A–D user lifecycle + course unenrol after roster row is already cancelled
+     * (or session already deleted). Reuses the same rules as remove_from_roster.
+     *
+     * @param array $assessment From assess_roster_removal (or equivalent).
+     * @param string $certlevel Session level for course unenrol (required if session row gone).
+     * @return array{deleted_user:bool,released_candidate_id:bool,restored_password:bool,course_unenrol:bool}
+     */
+    public static function apply_roster_removal_lifecycle(
+        array $assessment,
+        bool $confirmdeleteuser,
+        string $certlevel,
+        int $excludingenrolid = 0
+    ): array {
+        global $CFG, $USER;
+        require_once($CFG->dirroot . '/user/lib.php');
+        require_once(__DIR__ . '/candidate_manager.php');
+        require_once(__DIR__ . '/user_delete_lifecycle.php');
+        require_once(__DIR__ . '/course_access_helper.php');
+
+        $deleted = false;
+        $released = false;
+        $restored = false;
+        $unenrol = false;
+        $userid = (int)($assessment['userid'] ?? 0);
+        $enrolid = (int)($assessment['enrolid'] ?? $excludingenrolid);
+
+        if ($userid > 0 && $certlevel !== '') {
+            course_access_helper::maybe_unenrol_level_after_roster_remove($userid, $certlevel, $enrolid);
+            $unenrol = true;
+        }
+
+        if ($userid <= 0) {
+            return [
+                'deleted_user' => false,
+                'released_candidate_id' => false,
+                'restored_password' => false,
+                'course_unenrol' => $unenrol,
+            ];
+        }
+
+        if (!empty($assessment['will_delete_user']) && $confirmdeleteuser) {
+            $user = \core_user::get_user($userid, '*', IGNORE_MISSING);
+            if ($user && !is_siteadmin($user) && $userid > 1 && empty($user->deleted)) {
+                candidate_manager::release_for_userid($userid);
+                self::discard_password_backup($userid);
+                user_delete_lifecycle::release_niduniq_for_deleted_user($userid, (int)$USER->id);
+                \delete_user($user);
+                $deleted = true;
+                $released = true;
+            }
+        } else {
+            if (!empty($assessment['will_restore_password'])) {
+                $restored = self::restore_password_hash($userid);
+            }
+            if (!empty($assessment['will_release_candidate_id'])) {
+                candidate_manager::release_for_userid($userid);
+                $released = true;
+            }
+        }
+
+        return [
+            'deleted_user' => $deleted,
+            'released_candidate_id' => $released,
+            'restored_password' => $restored,
+            'course_unenrol' => $unenrol,
+        ];
+    }
+
+    /**
      * Remove from session roster; optionally delete unused mistaken examinee account.
      * For kept accounts: restore password when leaving last active roster; release
      * candidate ID when first unused participation on an existing account.
@@ -605,26 +687,26 @@ class enrolment_manager {
      * @return array{removed:bool,deleted_user:bool,released_candidate_id:bool,restored_password:bool,assessment:array}
      */
     public static function remove_from_roster(int $enrolid, bool $confirmdeleteuser = false): array {
-        global $CFG, $DB, $USER;
-        require_once($CFG->dirroot . '/user/lib.php');
-        require_once(__DIR__ . '/candidate_manager.php');
-        require_once(__DIR__ . '/user_delete_lifecycle.php');
+        global $DB;
 
         $assessment = self::assess_roster_removal($enrolid);
-        // Cancel roster row; maybe unenrol mapped course (see course_access_helper).
         self::cancel_enrolment($enrolid, true);
 
-        // Drop on-site rollcall for this roster row (QR/staff marks must not keep the ID).
         if ($DB->get_manager()->table_exists('local_tm_cert_rollcall')) {
             $DB->delete_records('local_tm_cert_rollcall', ['enrolid' => $enrolid]);
         }
 
+        // Lifecycle without second unenrol (already done in cancel_enrolment(..., true)).
+        $userid = (int)$assessment['userid'];
         $deleted = false;
         $released = false;
         $restored = false;
-        $userid = (int)$assessment['userid'];
 
         if (!empty($assessment['will_delete_user']) && $confirmdeleteuser) {
+            global $CFG, $USER;
+            require_once($CFG->dirroot . '/user/lib.php');
+            require_once(__DIR__ . '/candidate_manager.php');
+            require_once(__DIR__ . '/user_delete_lifecycle.php');
             $user = \core_user::get_user($userid, '*', MUST_EXIST);
             if (!is_siteadmin($user) && $userid > 1 && empty($user->deleted)) {
                 candidate_manager::release_for_userid($userid);
@@ -639,6 +721,7 @@ class enrolment_manager {
                 $restored = self::restore_password_hash($userid);
             }
             if (!empty($assessment['will_release_candidate_id'])) {
+                require_once(__DIR__ . '/candidate_manager.php');
                 candidate_manager::release_for_userid($userid);
                 $released = true;
             }

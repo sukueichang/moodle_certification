@@ -1,0 +1,42 @@
+{
+    "when":  "2026-12-15T08:34:15.3864389+08:00",
+    "version":  "0.26.8-AICC",
+    "results":  [
+                    {
+                        "ok":  true,
+                        "status":  "STATIC_PASS",
+                        "detail":  "code contains session_delete_legacy_denied",
+                        "name":  "legacy_sessions_php_delete_denied"
+                    },
+                    {
+                        "ok":  true,
+                        "status":  "STATIC_PASS",
+                        "detail":  "delete_as_manager apply_blocks true",
+                        "name":  "manager_apply_blocks_true"
+                    },
+                    {
+                        "ok":  false,
+                        "status":  "NOT VERIFIED",
+                        "detail":  "Needs Moodle --run",
+                        "name":  "gates_block_with_rollcall"
+                    },
+                    {
+                        "ok":  false,
+                        "status":  "NOT VERIFIED",
+                        "detail":  "Needs Moodle --run",
+                        "name":  "phase_a_fault_no_irreversible"
+                    },
+                    {
+                        "ok":  false,
+                        "status":  "NOT VERIFIED",
+                        "detail":  "Needs Moodle --run",
+                        "name":  "ab_empty_session_delete"
+                    },
+                    {
+                        "ok":  false,
+                        "status":  "NOT VERIFIED",
+                        "detail":  "Needs Moodle --run",
+                        "name":  "ab_roster_only_path_b"
+                    }
+                ]
+}

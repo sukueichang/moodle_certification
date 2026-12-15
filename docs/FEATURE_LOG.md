@@ -2,6 +2,14 @@
 
 ## 進行中
 
+### 2026-12-15 — AICC 0.26.8 場次刪除安全性（方案 B）**【進行中】**
+
+- Admin／講師共用 `get_block_codes`；有檢定相關紀錄一律禁止刪除。
+- 舊 `sessions.php?action=delete` 硬拒絕。
+- Phase A：DB 交易內僅取消報名＋清簽到＋刪場次；Phase B：commit 後才套用 A～D 不可逆生命週期。
+- CLI：`cli/aicc_session_delete_ab_test.php`（`--run` 實機；無則 NOT VERIFIED）。
+- 盤點：`docs/aicc/R18_TRANSACTION_INVENTORY_0.26.8.md`。
+
 ### 2026-12-14 — AICC R18 學員清理對齊（0.26.7-AICC）**【進行中】**
 
 - **基準：** 同分支；延續 0.26.6 R16～R18。

@@ -44,7 +44,10 @@ if ($sessionid && confirm_sesskey()) {
         redirect($PAGE->url, get_string('session_reopened', 'local_tm_certification'), null,
             \core\output\notification::NOTIFY_SUCCESS);
     }
-    // Delete moved to delete_session.php (roster lifecycle + confirm). Ignore legacy GET delete.
+    if ($action === 'delete') {
+        // 0.26.8: legacy GET delete is hard-denied (shared cert gates live on delete_session.php).
+        throw new moodle_exception('session_delete_legacy_denied', 'local_tm_certification');
+    }
 }
 
 $sessions = session_manager::get_sessions();

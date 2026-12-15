@@ -29,6 +29,19 @@ class session_delete_service {
     public const OUTCOME_SUCCESS = 'success';
     public const OUTCOME_DENIED = 'denied';
     public const OUTCOME_FAILED = 'failed';
+    public const OUTCOME_PARTIAL = 'partial';
+
+    /**
+     * Test-only hooks (CLI / fault injection). Keys: after_db_cancel, before_delete_session, after_lifecycle_item.
+     * Must remain null in production UI paths.
+     *
+     * @var array<string,callable|null>
+     */
+    public static $testhooks = [
+        'after_db_cancel' => null,
+        'before_delete_session' => null,
+        'after_lifecycle_item' => null,
+    ];
 
     /**
      * Instructor owns this session (assigned instructor).
@@ -379,11 +392,10 @@ class session_delete_service {
     }
 
     /**
-     * Run remove_from_roster for each active enrol, then delete_session.
+     * Phase A (DB txn): cancel roster rows + rollcall + delete_session.
+     * Phase B (after commit): A–D lifecycle (delete_user / ID / password / unenrol).
      *
-     * Moodle user deletion / enrol plugin calls are intentionally outside a single
-     * delegated DB transaction (same constraints as roster UI). Session row is
-     * re-checked before the final delete_session.
+     * Invariant: while the session row still exists, no irreversible examinee side effects.
      *
      * @param array{require_owner?:bool,apply_blocks?:bool,captcha_ok?:bool,expected_fp?:string} $opts
      * @return array{ok:bool,message:string,code?:string}
@@ -392,7 +404,8 @@ class session_delete_service {
         global $DB;
 
         $requireowner = !empty($opts['require_owner']);
-        $applyblocks = !empty($opts['apply_blocks']);
+        // 0.26.8: Admin and instructor share the same cert-record gates.
+        $applyblocks = array_key_exists('apply_blocks', $opts) ? (bool)$opts['apply_blocks'] : true;
         $captchaok = array_key_exists('captcha_ok', $opts) ? (bool)$opts['captcha_ok'] : true;
         $expectedfp = (string)($opts['expected_fp'] ?? '');
 
@@ -430,7 +443,6 @@ class session_delete_service {
             }
         }
 
-        // Fail-closed: expected fingerprint required (Security Review Medium #1).
         if ($expectedfp === '') {
             self::write_log($actorid, $session, $sessionid, session_manager::count_enrols($sessionid),
                 self::OUTCOME_DENIED, 'missing_impact_fp', $captchaok, []);
@@ -456,6 +468,8 @@ class session_delete_service {
             ];
         }
 
+        $lifecycleplan = $planned['items'];
+        $certlevel = (string)($session->certlevel ?? '');
         $stats = [
             'enrols_processed' => 0,
             'deleted_users' => 0,
@@ -463,89 +477,8 @@ class session_delete_service {
             'released_ids' => 0,
             'restored_passwords' => 0,
             'course_unenrol_attempted' => 0,
+            'phase' => 'a',
         ];
-
-        // Use fingerprinted enrol id list only — do not re-query (Security Review Medium #3).
-        $enrolids = [];
-        foreach ($planned['items'] as $item) {
-            $enrolids[] = (int)($item['enrolid'] ?? 0);
-        }
-        $enrolids = array_values(array_filter($enrolids));
-        sort($enrolids);
-
-        try {
-            foreach ($enrolids as $enrolid) {
-                $row = $DB->get_record('local_tm_cert_enrols', ['id' => $enrolid], 'id,status,sessionid');
-                if (!$row || (int)$row->sessionid !== $sessionid) {
-                    continue;
-                }
-                if ((int)$row->status === enrolment_manager::ENROL_CANCELLED) {
-                    continue;
-                }
-                $assessment = enrolment_manager::assess_roster_removal($enrolid);
-                $result = enrolment_manager::remove_from_roster(
-                    $enrolid,
-                    !empty($assessment['will_delete_user'])
-                );
-                $stats['enrols_processed']++;
-                $stats['course_unenrol_attempted']++;
-                if (!empty($result['deleted_user'])) {
-                    $stats['deleted_users']++;
-                } else {
-                    $stats['kept_users']++;
-                }
-                if (!empty($result['released_candidate_id'])) {
-                    $stats['released_ids']++;
-                }
-                if (!empty($result['restored_password'])) {
-                    $stats['restored_passwords']++;
-                }
-            }
-        } catch (\Throwable $e) {
-            // Do not delete_session — partial roster side effects may remain (same as interrupted path A).
-            self::write_log($actorid, $session, $sessionid, $planned['enrolcount'], self::OUTCOME_FAILED,
-                'roster_cleanup_failed', $captchaok, [
-                    'stats' => $stats,
-                    'error_code' => 'roster_cleanup_failed',
-                ]);
-            return [
-                'ok' => false,
-                'code' => 'roster_cleanup_failed',
-                'message' => get_string('session_delete_cleanup_failed', 'local_tm_certification'),
-            ];
-        }
-
-        // Any still-active enrol (concurrent add or incomplete cleanup) blocks hard delete.
-        $remaining = self::get_active_enrol_ids($sessionid);
-        if (!empty($remaining)) {
-            self::write_log($actorid, $session, $sessionid, $planned['enrolcount'], self::OUTCOME_FAILED,
-                'active_enrols_remain', $captchaok, [
-                    'stats' => $stats,
-                    'remaining' => $remaining,
-                ]);
-            return [
-                'ok' => false,
-                'code' => 'impact_changed',
-                'message' => get_string('session_delete_impact_changed', 'local_tm_certification'),
-            ];
-        }
-
-        // Re-check instructor gates after cleanup (concurrent cert activity).
-        if ($applyblocks) {
-            $blocks2 = self::get_block_codes($sessionid);
-            if (!empty($blocks2)) {
-                self::write_log($actorid, $session, $sessionid, $planned['enrolcount'], self::OUTCOME_FAILED,
-                    'blocks_after_cleanup:' . implode(',', $blocks2), $captchaok, [
-                        'stats' => $stats,
-                        'blocks' => $blocks2,
-                    ]);
-                return [
-                    'ok' => false,
-                    'code' => 'blocks_after_cleanup',
-                    'message' => get_string('session_delete_impact_changed', 'local_tm_certification'),
-                ];
-            }
-        }
 
         $transaction = $DB->start_delegated_transaction();
         try {
@@ -555,34 +488,91 @@ class session_delete_service {
             );
             if (!$locked) {
                 $transaction->allow_commit();
-                self::write_log($actorid, $session, $sessionid, $planned['enrolcount'], self::OUTCOME_FAILED,
-                    'session_missing_after_cleanup', $captchaok, ['stats' => $stats]);
+                self::write_log($actorid, null, $sessionid, 0, self::OUTCOME_DENIED, 'not_found', $captchaok, []);
                 return [
                     'ok' => false,
-                    'message' => get_string('session_delete_failed', 'local_tm_certification'),
+                    'message' => get_string('error_view_access_denied', 'local_tm_certification'),
                 ];
             }
             if ($requireowner && !self::instructor_owns_session($locked, $actorid)) {
                 $transaction->allow_commit();
-                self::write_log($actorid, $locked, $sessionid, $planned['enrolcount'], self::OUTCOME_DENIED,
-                    'not_owner', $captchaok, ['stats' => $stats]);
+                self::write_log($actorid, $locked, $sessionid, 0, self::OUTCOME_DENIED, 'not_owner', $captchaok, []);
                 return [
                     'ok' => false,
                     'message' => get_string('error_view_access_denied', 'local_tm_certification'),
                 ];
             }
 
-            self::write_log($actorid, $locked, $sessionid, $planned['enrolcount'], self::OUTCOME_SUCCESS, '', $captchaok, [
-                'planned' => [
-                    'enrolcount' => $planned['enrolcount'],
-                    'delete_users' => $planned['delete_users'],
-                    'keep_users' => $planned['keep_users'],
-                    'release_ids' => $planned['release_ids'],
-                    'restore_passwords' => $planned['restore_passwords'],
-                ],
-                'stats' => $stats,
-                'fingerprint' => $planned['fingerprint'],
-            ], true);
+            // Re-check gates under lock (concurrent cert activity).
+            if ($applyblocks) {
+                $blocks2 = self::get_block_codes($sessionid);
+                if (!empty($blocks2)) {
+                    $transaction->allow_commit();
+                    self::write_log($actorid, $locked, $sessionid, $planned['enrolcount'], self::OUTCOME_DENIED,
+                        implode(',', $blocks2), $captchaok, ['blocks' => $blocks2]);
+                    return ['ok' => false, 'message' => self::block_message($blocks2)];
+                }
+            }
+
+            $live = self::assess_roster_cleanup($sessionid);
+            if (!hash_equals($expectedfp, (string)$live['fingerprint'])) {
+                $transaction->allow_commit();
+                self::write_log($actorid, $locked, $sessionid, $live['enrolcount'], self::OUTCOME_DENIED,
+                    'impact_changed', $captchaok, [
+                        'expected' => $expectedfp,
+                        'actual' => $live['fingerprint'],
+                    ]);
+                return [
+                    'ok' => false,
+                    'code' => 'impact_changed',
+                    'message' => get_string('session_delete_impact_changed', 'local_tm_certification'),
+                ];
+            }
+            $lifecycleplan = $live['items'];
+            $certlevel = (string)($locked->certlevel ?? $certlevel);
+
+            foreach ($lifecycleplan as $item) {
+                $enrolid = (int)($item['enrolid'] ?? 0);
+                if ($enrolid <= 0) {
+                    continue;
+                }
+                $row = $DB->get_record('local_tm_cert_enrols', ['id' => $enrolid], 'id,status,sessionid');
+                if (!$row || (int)$row->sessionid !== $sessionid) {
+                    continue;
+                }
+                if ((int)$row->status === enrolment_manager::ENROL_CANCELLED) {
+                    continue;
+                }
+                enrolment_manager::cancel_roster_row_reversible($enrolid);
+                $stats['enrols_processed']++;
+                if (!empty(self::$testhooks['after_db_cancel']) && is_callable(self::$testhooks['after_db_cancel'])) {
+                    (self::$testhooks['after_db_cancel'])($enrolid, $stats['enrols_processed']);
+                }
+            }
+
+            $remaining = self::get_active_enrol_ids($sessionid);
+            if (!empty($remaining)) {
+                throw new \moodle_exception('session_delete_impact_changed', 'local_tm_certification');
+            }
+
+            if (!empty(self::$testhooks['before_delete_session']) && is_callable(self::$testhooks['before_delete_session'])) {
+                (self::$testhooks['before_delete_session'])($sessionid);
+            }
+
+            // Audit before hard delete; lifecycle stats filled in Phase B (may become partial).
+            self::write_log($actorid, $locked, $sessionid, $planned['enrolcount'], self::OUTCOME_SUCCESS,
+                'phase_a_ok', $captchaok, [
+                    'planned' => [
+                        'enrolcount' => $planned['enrolcount'],
+                        'delete_users' => $planned['delete_users'],
+                        'keep_users' => $planned['keep_users'],
+                        'release_ids' => $planned['release_ids'],
+                        'restore_passwords' => $planned['restore_passwords'],
+                    ],
+                    'stats' => $stats,
+                    'fingerprint' => $expectedfp,
+                    'lifecycle_pending' => true,
+                ], true);
 
             session_manager::delete_session($sessionid);
             $transaction->allow_commit();
@@ -595,11 +585,88 @@ class session_delete_service {
                 }
             }
             self::write_log($actorid, $session, $sessionid, $planned['enrolcount'], self::OUTCOME_FAILED,
-                'exception', $captchaok, ['stats' => $stats, 'error_code' => 'delete_failed']);
-            return ['ok' => false, 'message' => get_string('session_delete_failed', 'local_tm_certification')];
+                'phase_a_failed', $captchaok, [
+                    'stats' => $stats,
+                    'error_code' => 'phase_a_failed',
+                ]);
+            return [
+                'ok' => false,
+                'code' => 'roster_cleanup_failed',
+                'message' => get_string('session_delete_cleanup_failed', 'local_tm_certification'),
+            ];
+        }
+
+        // Phase B — irreversible lifecycle only after session row is gone.
+        $stats['phase'] = 'b';
+        $lifecycleerrors = [];
+        foreach ($lifecycleplan as $item) {
+            try {
+                $result = enrolment_manager::apply_roster_removal_lifecycle(
+                    $item,
+                    !empty($item['will_delete_user']),
+                    $certlevel,
+                    (int)($item['enrolid'] ?? 0)
+                );
+                $stats['course_unenrol_attempted']++;
+                if (!empty($result['deleted_user'])) {
+                    $stats['deleted_users']++;
+                } else {
+                    $stats['kept_users']++;
+                }
+                if (!empty($result['released_candidate_id'])) {
+                    $stats['released_ids']++;
+                }
+                if (!empty($result['restored_password'])) {
+                    $stats['restored_passwords']++;
+                }
+                if (!empty(self::$testhooks['after_lifecycle_item']) && is_callable(self::$testhooks['after_lifecycle_item'])) {
+                    (self::$testhooks['after_lifecycle_item'])($item, $result);
+                }
+            } catch (\Throwable $e) {
+                $lifecycleerrors[] = [
+                    'enrolid' => (int)($item['enrolid'] ?? 0),
+                    'userid' => (int)($item['userid'] ?? 0),
+                    'error_code' => 'lifecycle_item_failed',
+                ];
+            }
         }
 
         self::clear_impact_fingerprint();
+
+        if (!empty($lifecycleerrors)) {
+            self::write_log($actorid, null, $sessionid, $planned['enrolcount'], self::OUTCOME_PARTIAL,
+                'lifecycle_partial', $captchaok, [
+                    'planned' => [
+                        'enrolcount' => $planned['enrolcount'],
+                        'delete_users' => $planned['delete_users'],
+                        'keep_users' => $planned['keep_users'],
+                        'release_ids' => $planned['release_ids'],
+                        'restore_passwords' => $planned['restore_passwords'],
+                    ],
+                    'stats' => $stats,
+                    'lifecycle_errors' => $lifecycleerrors,
+                    'session_deleted' => true,
+                ]);
+            return [
+                'ok' => false,
+                'code' => 'lifecycle_partial',
+                'message' => get_string('session_delete_lifecycle_partial', 'local_tm_certification'),
+            ];
+        }
+
+        self::write_log($actorid, null, $sessionid, $planned['enrolcount'], self::OUTCOME_SUCCESS, '', $captchaok, [
+            'planned' => [
+                'enrolcount' => $planned['enrolcount'],
+                'delete_users' => $planned['delete_users'],
+                'keep_users' => $planned['keep_users'],
+                'release_ids' => $planned['release_ids'],
+                'restore_passwords' => $planned['restore_passwords'],
+            ],
+            'stats' => $stats,
+            'session_deleted' => true,
+            'lifecycle_pending' => false,
+        ]);
+
         return ['ok' => true, 'message' => get_string('session_deleted', 'local_tm_certification')];
     }
 
@@ -646,9 +713,10 @@ class session_delete_service {
                 'message' => get_string('error_view_access_denied', 'local_tm_certification'),
             ];
         }
+        // Same cert-record gates as instructor (0.26.8 scheme B).
         return self::delete_with_roster_cleanup($sessionid, $actorid, [
             'require_owner' => false,
-            'apply_blocks' => false,
+            'apply_blocks' => true,
             'captcha_ok' => true,
             'expected_fp' => $expectedfp,
         ]);

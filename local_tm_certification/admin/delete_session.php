@@ -84,15 +84,12 @@ if (optional_param('captchaimage', 0, PARAM_INT)) {
     exit;
 }
 
-// Instructor cert gates; managers may proceed (eligibility difference only).
-$blocks = [];
-if (!$ismanager) {
-    $blocks = session_delete_service::get_block_codes($id);
-}
+// 0.26.8: Admin and instructor share the same cert-record gates.
+$blocks = session_delete_service::get_block_codes($id);
 
 // POST: confirm → store fingerprint; instructors get captcha, managers execute next step UI.
 if ($step === 'confirm' && confirm_sesskey() && $_SERVER['REQUEST_METHOD'] === 'POST') {
-    if (!$ismanager && !empty($blocks)) {
+    if (!empty($blocks)) {
         $step = 'blocked';
     } else {
         $impact = session_delete_service::impact_summary($id);
@@ -100,9 +97,6 @@ if ($step === 'confirm' && confirm_sesskey() && $_SERVER['REQUEST_METHOD'] === '
             (int)$USER->id, $id, $impact['fingerprint'], $impact['enrolids'] ?? []);
         $impactfp = $impact['fingerprint'];
         if ($ismanager) {
-            // Manager: confirm page already shown impact; second POST deletes.
-            // Re-show confirm with fingerprint embedded for final delete, or go straight?
-            // Flow: check → confirm(POST stores fp) → for manager jump to captcha-less final form.
             $step = 'final';
         } else {
             $issued = session_delete_service::issue_captcha((int)$USER->id, $id);
@@ -113,7 +107,7 @@ if ($step === 'confirm' && confirm_sesskey() && $_SERVER['REQUEST_METHOD'] === '
 }
 
 if ($step === 'refreshcaptcha' && confirm_sesskey() && $_SERVER['REQUEST_METHOD'] === 'POST') {
-    if (!$ismanager && !empty($blocks)) {
+    if (!empty($blocks)) {
         $step = 'blocked';
     } else {
         $impact = session_delete_service::impact_summary($id);
@@ -168,7 +162,7 @@ if ($step === 'delete' && confirm_sesskey() && $_SERVER['REQUEST_METHOD'] === 'P
     }
 }
 
-if (!$ismanager && !empty($blocks) && $step !== 'captcha') {
+if (!empty($blocks) && $step !== 'captcha' && $step !== 'final') {
     $step = 'blocked';
 }
 
@@ -294,12 +288,6 @@ if ($step === 'blocked') {
         echo html_writer::tag('li', $line);
     }
     echo html_writer::end_tag('ul');
-    if (!empty(session_delete_service::get_block_codes($id))) {
-        echo dashboard_helper::render_alert(
-            get_string('session_delete_admin_history_note', 'local_tm_certification'),
-            'warn'
-        );
-    }
     echo html_writer::start_tag('form', [
         'method' => 'post',
         'action' => (new moodle_url('/local/tm_certification/admin/delete_session.php'))->out(false),
@@ -326,12 +314,6 @@ if ($step === 'blocked') {
         echo html_writer::tag('li', $line);
     }
     echo html_writer::end_tag('ul');
-    if ($ismanager && !empty(session_delete_service::get_block_codes($id))) {
-        echo dashboard_helper::render_alert(
-            get_string('session_delete_admin_history_note', 'local_tm_certification'),
-            'warn'
-        );
-    }
     echo html_writer::start_tag('form', [
         'method' => 'post',
         'action' => (new moodle_url('/local/tm_certification/admin/delete_session.php'))->out(false),
