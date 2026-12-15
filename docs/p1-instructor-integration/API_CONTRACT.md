@@ -28,10 +28,12 @@
 | POST | `profile/get` | 雙向 | firstname/lastname/email + field versions |
 | POST | `profile/update` | 雙向 | 寫三欄；即時；失敗可進 S3 pending（僅 TM→AICC 個資） |
 | POST | `sso/ticket` | 瀏覽器+TM session | 短效一次性票 |
-| POST | `sso/redeem` | AICC server | 兌換建／連帳 |
+| POST | `sso/redeem` | AICC server | 兌換建／連帳（單次 jti） |
 | POST | `entitlement` | AICC→TM | 系統講師角色／停用／刪除 |
+| POST | `link/register` | AICC→TM | 建／連帳後登記 aicc_userid（TM 0.13.0 已實作） |
 | POST | `handshake` | 雙向 | 單一開關合意 |
 
+**URL 形狀（TM 0.13.0）：** `local/tm_certification/bridge/v1/index.php?route=<route>`（建議 query；詳見 TM 分支 `docs/BRIDGE_TM_WIRE_PROTOCOL.md`）。
 ---
 
 ## 資料模型（最小）
