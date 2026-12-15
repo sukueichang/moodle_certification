@@ -1,4 +1,4 @@
-<?php
+﻿<?php
 /**
  * Privacy subsystem for AICC national ID and account query logs.
  *
@@ -58,7 +58,7 @@ class provider implements
         ], 'privacy:metadata:bridge_idlink');
         $collection->add_database_table('local_tm_cert_bridge_pend', [
             'parent_userid' => 'privacy:metadata:bridge_pend:parent_userid',
-            'field' => 'privacy:metadata:bridge_pend:field',
+            'fieldname' => 'privacy:metadata:bridge_pend:field',
             'value' => 'privacy:metadata:bridge_pend:value',
         ], 'privacy:metadata:bridge_pend');
         $collection->add_external_location_link('tm_online_training', [
