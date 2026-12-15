@@ -1,0 +1,8 @@
+LOGIN  INFO     QA admin session OK
+E1     BYPASS   manual user, admin form: username now=p1d_e1n_904eca (saved before any plugin could veto); err=''
+E5     INFO     user_updated events for E1 = 1 (post-write observer sees username change)
+E2     BYPASS   oauth2 (is_internal=false, field disabledIf in browser) crafted POST with new username: username now=p1d_e2n_904eca; err=''
+E2b    INFO     ldap crafted username change: username now=p1d_e2b_904eca; err='class="box py-3 errorbox alert alert-danger">Failed to update user data on external auth: ldap. See ' (ldap::user_update ran pre-write; unconfigured LDAP vetoed => plugin-owned user_update() IS a pre-write gate on this one path)
+E3     INFO     ldap user, username omitted (as a disabled field): username now=p1d_e3_904eca; firstname=P1Dchanged; err=''
+E4     PASS     admin form password: via auth->user_update_password (pref='1797317378', user_password_updated events=1, hash updated=true)
+CLEAN  INFO     removed 5 throwaway users

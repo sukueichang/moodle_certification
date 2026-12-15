@@ -45,15 +45,34 @@
 
 ## 3. 密碼／Username 控制（P1-4）
 
-| ID | 項目 | 結果 |
-|----|------|------|
-| U1 | TM 自行／忘記改密寫權威庫（manual／email） | **PASS**（碼證） |
-| U1b | TM ldap／saml2 不得默認本機 hash | **PASS**（設計＋正式多 auth 事實） |
-| U1c | AICC 掛站時母站改密控制（零依賴 AICC、禁佇列） | **BLOCKED** | 約束已寫於 `PASSWORD_USERNAME_CONTROL.md` §6；**未實作／未驗證** → 不可稱符合規格 |
-| U2 | AICC 改密須 auth 委派 | **PASS**（設計）；執行 **BLOCKED** |
-| U3 | Username 無寫入前 Hook | **PASS**（限制已確認） |
-| U4 | Username 事後還原 | **PASS**（緩解可行）／合規 **FAIL 相對規格** | 規格要求禁止變更；還原有殘留 → **未完全符合** |
-| U5 | uploaduser 是否繞過 auth | **BLOCKED** | 需隔離實測 CSV |
+> 工作流 D（2026-12-15）：QA 核心逐行引用＋執行期探針；證據與重現見 `PASSWORD_USERNAME_CONTROL.md`、`evidence/D_*_20261215.txt`、`tools/p1_*_probe.php`。QA 無 LDAP；PHP 7.2.34。
+
+| ID | 項目 | 結果 | 證據（QA 核心檔:行／探針） |
+|----|------|------|-----------------------------|
+| U1 | TM 自行／忘記改密寫權威庫（manual／email） | **PASS** | `login/change_password.php:114`、`login/lib.php:286`；A1-manual／A1-email 執行期 |
+| U1b | TM ldap／saml2 不得默認本機 hash | **PASS**（設計＋正式多 auth 事實） | `auth/ldap/auth.php:1332`、`1636-1638` |
+| U1c | TM 改密在 AICC 掛站時：核心路徑零依賴 AICC、無佇列 | **PASS**（**僅核心**：靜態＋執行期；非產品驗收） | `lib/moodlelib.php:4870-4915` 無網路符號（A4）；死代理＋http 計數器下 manual／email 改密成功、對外嘗試 0（A1）；QA 無 `user_password_updated` observer（A5） |
+| U1c-P | 產品層：母站 observer 不呼叫 AICC、禁佇列、禁 health 門檻（R1～R4） | **BLOCKED** | 未授權 P2；規則見 `PASSWORD_USERNAME_CONTROL.md` §7.2 |
+| U1d | TM ldap 講師改密執行期（peer 掛） | **BLOCKED** | QA 未設 LDAP；靜態：寫目錄、與 AICC 無涉 |
+| U2 | AICC 改密須 auth 委派 | **PASS**（設計）；執行 **BLOCKED** | 同 T8 |
+| U3 | Username 無寫入前 Hook | **PASS**（限制已確認） | `user/lib.php:145-193` 無 hook（B1）；E1 實測先落庫 |
+| U4 | Username 事後還原（observer） | **FAIL（相對規格「禁止變更」）**；緩解 PARTIAL | `user_updated` 於 editadvanced（E5）、WS（`user/externallib.php:651`）、CSV＋他欄（C7）觸發；仍為寫入後 |
+| U4b | CSV 單純更名可被 observer 偵測 | **FAIL** | `process.php:619` 直接 `$DB->set_field`、`:846` 無其他變更則不觸發 `user_updated`；C6＝0 事件 → 須排程對帳 |
+| U5a | uploaduser 密碼路徑經 `auth->user_update_password`（內建 auth，整合講師） | **FAIL**（**繞過成立**） | `process.php:838`／`:976` 直寫雜湊、`:848` `user_update_user(…,false,false)`；C1：pref 未設、`user_password_updated`＝0；C3：`is_internal()=true` 的自訂 auth 一樣被寫入 |
+| U5b | uploaduser 對 `is_internal()=false` 之 auth | **PASS** | `process.php:809-811` → `not cached`（C2）；**前提**：`auth_tm_instructor::is_internal()===false` |
+| U5c | uploaduser 以 `auth` 欄／「覆寫＋預設值」把整合講師改回內建 auth＋本機密 | **FAIL**（**繞過成立**） | `process.php:697-701`、`518-531`；C4、C5；可由 `user_updated` observer 事後偵測並還原 |
+| U6 | auth 欄位鎖（`field_lock_*`）可鎖 Username | **N/A（不可行）** | `lib/classes/user.php:64-83`（`AUTHSYNCFIELDS` 無 username）、`lib/moodlelib.php:4126`、`user/edit_form.php:174` |
+| U7 | 不改 Core 的寫入前閘門（`auth->user_update()`） | **PASS**（機制存在；**覆蓋受限**） | `user/editadvanced.php:214`（先於 `:218`）、`user/edit.php:224`、`user/emailupdate.php:79`；呼叫的是**表單送出的 auth**（`editadvanced.php:179`）；CSV／WS 不經；E2b：ldap 否決 → username 未改 |
+
+整合講師總判（U1c／U4／U5）：
+
+| 項 | 判定 | 一句話 |
+|----|------|--------|
+| **U1c** | **PASS（核心）／產品 BLOCKED** | 母站原生改密與 AICC 無任何耦合；產品規則需 P2 測 |
+| **U4** | **FAIL（相對規格）** | 只有事後還原；CSV 更名無事件，須排程對帳；editadvanced 可由 `user_update()` 部分前置否決 |
+| **U5** | **FAIL（繞過成立）**；條件式緩解 | 內建 auth 直寫雜湊、可改 auth 欄；僅 `is_internal()=false`＋auth 變更偵測＋手冊後，殘留＝事後窗口 |
+
+> **不得**據此宣稱 Username／密碼「完全符合規格」：U4／U4b／U5a／U5c 為 FAIL，U1c 僅核心層 PASS。
 
 ---
 
@@ -61,13 +80,13 @@
 
 | 狀態 | 數量 | 列舉 |
 |------|------|------|
-| **PASS** | **17** | I1, I3–I7, T1–T7, T11, U1, U1b, U3 |
-| **FAIL** | **2** | I2（PHP8 預期）；U4 相對「禁止變更」未完全符合 |
-| **BLOCKED** | **7** | T8, T9, T10, T12, U1c, U2, U5 |
-| **N/A** | **0** | — |
+| **PASS** | **20** | I1, I3–I7, T1–T7, T11, U1, U1b, U1c（核心）, U3, U5b, U7 |
+| **FAIL** | **5** | I2（PHP8 預期）；U4, U4b, U5a, U5c |
+| **BLOCKED** | **7** | T8, T9, T10, T12, U1c-P, U1d, U2 |
+| **N/A** | **1** | U6 |
 
-> U4 主結果＝合規 **FAIL**。I6 Stage-2 已結。  
-> 列項 7＋12＋7＝26；PASS17＋FAIL2＋BLOCKED7＝26。
+> I＝7、T＝12、U＝14 → 共 33；PASS 20＋FAIL 5＋BLOCKED 7＋N/A 1＝33。  
+> I6 Stage-2 已結。U2 執行仍待外掛實作（同 T8）。
 
 ---
 
@@ -75,5 +94,6 @@
 
 - **開發基準：** 正式兩站版號／堆疊與 P1 一致 → 可作 P2 **規劃**基準。  
 - **仍不可：** auth 執行期通過；Username／掛站改密已完全符合規格；把無 mig_map 當新帳。  
-- **Stage-2：** 已結（見 `STAGE2_RECONCILE_ROUND2.md`）。  
+- **Stage-2：** 已結（見 `STAGE2_RECONCILE_ROUND2.md`）。
+- **工作流 D：** CSV 改密／改 auth 已實測可繞過 `auth->user_update_password`（U5a／U5c）；CSV 更名無事件（U4b）；改密核心零依賴 AICC（U1c 核心）。  
 - **未授權** P2 產品功能開發。  

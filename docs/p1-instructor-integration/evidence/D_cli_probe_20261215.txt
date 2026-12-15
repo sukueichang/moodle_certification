@@ -1,0 +1,23 @@
+== P1-D probe  Moodle 3.10.4 (Build: 20210510)  PHP 7.2.34  site http://127.0.0.1:8080  db moodle0240
+A1-manual PASS     local change via auth->user_update_password OK=1; new hash verifies=1; outbound attempts=0; user_password_updated events=1
+A1-email PASS     local change via auth->user_update_password OK=1; new hash verifies=1; outbound attempts=0; user_password_updated events=1
+A3-manual INFO     is_internal=true prevent_local_passwords=false can_change_password=true
+A3-email INFO     is_internal=true prevent_local_passwords=false can_change_password=true
+A3-ldap  INFO     is_internal=false prevent_local_passwords=false can_change_password=false
+A3-nologin INFO     is_internal=true prevent_local_passwords=false can_change_password=false
+A4       PASS     network symbols in local password-write path: none
+A5       INFO     \core\event\user_password_updated observers: none
+A5       INFO     \core\event\user_updated observers: ["\"\\\\local_tm_certification\\\\observer::user_updated\"","\"core_badges_observer::profile_criteria_review\""]
+B1       PASS     user_update_user() before $DB->update_record: plugin/auth/event hook calls found=none (file \user\lib.php:145)
+C1       INFO     CSV password update wrote hash directly=1; auth_manual_passwordupdatetime pref=NULL (auth->user_update_password sets it, so NOT called); password_history rows=0; user_password_updated events=0; user_updated events=1
+C1v      BYPASS   verdict: uploaduser bypasses auth->user_update_password for internal auth (direct DB hash, no password event)
+C2       SAFE     non-internal auth (ldap) user: CSV password write result password=not cached (not cached; never hashes locally; process.php:809-811)
+C3       BYPASS   auth plugin with is_internal()=true (nologin; authlib default is also true): CSV writes local hash => custom auth MUST override is_internal()=false
+C4       BYPASS   CSV auth=manual + password on ldap-auth user: auth now=manual; local hash verifies=true => auth downgrade + local password in ONE CSV (bypass of a non-internal auth)
+C5       BYPASS   uuupdatetype=2 w/o auth column on ldap user: auth now=manual
+C6       INFO     rename-only CSV: username changed=1; user_updated events=0 (0 => an observer cannot see it)
+C6v      BYPASS   rename via CSV is a raw $DB->set_field with NO event => post-write observer revert is blind to it (needs reconcile/cron)
+C7       INFO     rename + city change: username=p1d_c7n_c5764c; user_updated events=1
+CLEAN    INFO     removed 9 throwaway probe users
+
+SUMMARY {"PASS":4,"INFO":10,"BYPASS":5,"SAFE":1}
