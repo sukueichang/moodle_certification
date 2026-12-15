@@ -132,6 +132,23 @@ class admin_menu {
                 'section' => 'local_tm_certification_appearance_ext',
             ],
             [
+                'key' => 'bridge',
+                'group' => self::GROUP_SETTINGS,
+                'labelkey' => 'nav_bridge',
+                'url' => new \moodle_url('/local/tm_certification/admin/settings_bridge.php'),
+                'caps' => ['siteconfig'],
+                'kind' => 'external',
+                'section' => 'local_tm_certification_bridge_ext',
+            ],
+            [
+                'key' => 'bridge_log',
+                'group' => self::GROUP_SETTINGS,
+                'labelkey' => 'nav_bridge_log',
+                'url' => new \moodle_url('/local/tm_certification/admin/bridge_log.php'),
+                'caps' => ['siteconfig'],
+                'kind' => 'external',
+                'section' => 'local_tm_certification_bridge_log_ext',
+            ],            [
                 // AICC URL for shell/flat nav; kind=setting still registers Moodle native section.
                 'key' => 'dashboard',
                 'group' => self::GROUP_SETTINGS,

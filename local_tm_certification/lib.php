@@ -88,6 +88,13 @@ function local_tm_certification_before_http_headers() {
  * @param mixed $preventredirect
  */
 function local_tm_certification_after_require_login($courseorid = null, $autologinguest = false, $cm = null, $setwantsurltome = true, $preventredirect = false) {
+    // Instructor bridge: periodic entitlement revalidation of signed-in integrated instructors.
+    // Never throws; a TM outage never logs anybody out.
+    try {
+        \local_tm_certification\bridge\hooks::after_require_login();
+    } catch (\Throwable $e) {
+        debugging('local_tm_certification bridge after_require_login: ' . get_class($e), DEBUG_DEVELOPER);
+    }
     require_once(__DIR__ . '/classes/material_guard.php');
     \local_tm_certification\material_guard::after_login($courseorid, $cm, $preventredirect);
 }

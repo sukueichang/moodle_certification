@@ -17,4 +17,14 @@ $tasks = [
         'month' => '*',
         'dayofweek' => '*',
     ],
+    [
+        // Instructor bridge (D9): every 5 minutes. Does nothing while the bridge is off.
+        'classname' => 'local_tm_certification\\task\\bridge_sync',
+        'blocking' => 0,
+        'minute' => '*/5',
+        'hour' => '*',
+        'day' => '*',
+        'month' => '*',
+        'dayofweek' => '*',
+    ],
 ];

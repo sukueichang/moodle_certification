@@ -1,6 +1,15 @@
-﻿# FEATURE_LOG — 檢定外掛
+# FEATURE_LOG — 檢定外掛
 
 ## 進行中
+
+### 2026-12-15 — AICC 0.27.0 講師帳號橋接（本端 P3，對齊 TM 線 0.13.0 wire v1）**【進行中】**
+
+- **基準：** `feature/instructor-bridge-aicc` @ 95bba0f（0.26.9-AICC）；版本 `2026121600` / `0.27.0-AICC`。**不含** `auth_tm_instructor`（工作流 C）。
+- **Wire：** 對齊 TM `feature/instructor-bridge-tm` @ 6434771（`bridge/v1/index.php?route=`、HMAC canonical `METHOD\nROUTE\nTS\nNONCE\nOPID\nsha256(body)`、回應不簽章、`{ok,error,detail}`）。
+- **本端：** `classes/bridge/*`（crypto／client／server／service／auth_support／link_manager／profile_sync／entitlement／integrity／processor）、`bridge/v1/index.php`（health／handshake／profile get|update／sso start|redeem）、`link/register` 於建立／核准／驗證後呼叫、「講師登入」（login_view）、D6 個資編輯與密碼閘（account）、忘記密碼閘、Admin `settings_bridge.php`／`bridge_log.php`、CLI `cli/bridge_tools.php`、5 分鐘任務（整合性掃描＋pending＋資格＋漂移）。
+- **工作流 D 緩解：** `auth_support` 契約 API v1；observer 全 `\Throwable`；任務內 username 還原／本機密碼清除／auth 衝突標記（涵蓋 CSV 僅改帳號 0 事件）。
+- **硬規則：** 不排隊密碼；整合帳號不還原本機密碼備份；使用者名稱只做寫後還原＋掃描（auth 外掛 `user_update()` 否決為前置建議）。
+- **未驗證：** 無 Moodle 實機；僅 `php -l` 與跨線簽章／ticket 向量測試。詳見 `docs/p1-instructor-integration/AICC_BRIDGE_IMPL_NOTES.md`。
 
 ### 2026-12-15 — AICC 0.26.9 刪除日誌可讀性**【進行中】**
 

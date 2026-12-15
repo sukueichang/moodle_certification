@@ -484,5 +484,85 @@
       </INDEXES>
     </TABLE>
 
+    <TABLE NAME="local_tm_cert_idlink" COMMENT="Instructor bridge: TM Online Training parent user id to AICC user id link">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="parent_userid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0"/>
+        <FIELD NAME="aicc_userid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0"/>
+        <FIELD NAME="status" TYPE="char" LENGTH="20" NOTNULL="true" DEFAULT="pending_admin"/>
+        <FIELD NAME="link_source" TYPE="char" LENGTH="20" NOTNULL="true" DEFAULT="sso"/>
+        <FIELD NAME="flags" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0"/>
+        <FIELD NAME="username_at_link" TYPE="char" LENGTH="100" NOTNULL="true" DEFAULT=""/>
+        <FIELD NAME="sync_firstname" TYPE="char" LENGTH="100" NOTNULL="false"/>
+        <FIELD NAME="sync_lastname" TYPE="char" LENGTH="100" NOTNULL="false"/>
+        <FIELD NAME="sync_email" TYPE="char" LENGTH="100" NOTNULL="false"/>
+        <FIELD NAME="ver_firstname" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0"/>
+        <FIELD NAME="ver_lastname" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0"/>
+        <FIELD NAME="ver_email" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0"/>
+        <FIELD NAME="lastsync" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0"/>
+        <FIELD NAME="drift_checked" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0"/>
+        <FIELD NAME="ent_status" TYPE="char" LENGTH="20" NOTNULL="false"/>
+        <FIELD NAME="ent_checked" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0"/>
+        <FIELD NAME="parent_auth" TYPE="char" LENGTH="20" NOTNULL="false"/>
+        <FIELD NAME="note" TYPE="char" LENGTH="255" NOTNULL="false"/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0"/>
+        <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="uq_parent" TYPE="unique" FIELDS="parent_userid"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="idx_aicc" UNIQUE="false" FIELDS="aicc_userid"/>
+        <INDEX NAME="idx_status" UNIQUE="false" FIELDS="status"/>
+      </INDEXES>
+    </TABLE>
+
+    <TABLE NAME="local_tm_cert_bridge_pend" COMMENT="Instructor bridge: pending profile apply and dead letters (never passwords)">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="opid" TYPE="char" LENGTH="36" NOTNULL="true" DEFAULT=""/>
+        <FIELD NAME="parent_userid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0"/>
+        <FIELD NAME="aicc_userid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0"/>
+        <FIELD NAME="fieldname" TYPE="char" LENGTH="20" NOTNULL="true" DEFAULT=""/>
+        <FIELD NAME="value" TYPE="char" LENGTH="255" NOTNULL="false"/>
+        <FIELD NAME="expected_version" TYPE="char" LENGTH="64" NOTNULL="false"/>
+        <FIELD NAME="status" TYPE="char" LENGTH="20" NOTNULL="true" DEFAULT="pending_peer"/>
+        <FIELD NAME="source_site" TYPE="char" LENGTH="10" NOTNULL="true" DEFAULT="tm"/>
+        <FIELD NAME="attempts" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0"/>
+        <FIELD NAME="nextretry" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0"/>
+        <FIELD NAME="lasterror" TYPE="char" LENGTH="40" NOTNULL="false"/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0"/>
+        <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="idx_status_retry" UNIQUE="false" FIELDS="status, nextretry"/>
+        <INDEX NAME="idx_parent_field" UNIQUE="false" FIELDS="parent_userid, fieldname"/>
+      </INDEXES>
+    </TABLE>
+
+    <TABLE NAME="local_tm_cert_bridge_opid" COMMENT="Instructor bridge: opid idempotency cache and nonce replay guard (short TTL)">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="kind" TYPE="char" LENGTH="8" NOTNULL="true" DEFAULT="op"/>
+        <FIELD NAME="opid" TYPE="char" LENGTH="64" NOTNULL="true" DEFAULT=""/>
+        <FIELD NAME="endpoint" TYPE="char" LENGTH="40" NOTNULL="false"/>
+        <FIELD NAME="status" TYPE="char" LENGTH="12" NOTNULL="true" DEFAULT="running"/>
+        <FIELD NAME="resultjson" TYPE="text" NOTNULL="false"/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0"/>
+        <FIELD NAME="expires" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="uq_kind_opid" TYPE="unique" FIELDS="kind, opid"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="idx_expires" UNIQUE="false" FIELDS="expires"/>
+      </INDEXES>
+    </TABLE>
+
   </TABLES>
 </XMLDB>

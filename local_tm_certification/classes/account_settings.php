@@ -135,11 +135,52 @@ class account_settings {
     }
 
     /**
+     * D6: may this user edit the shared profile (firstname, lastname, email) here?
+     *
+     * @return array{integrated:bool,ok:bool,reason:string}
+     */
+    public static function bridge_profile_state(\stdClass $user): array {
+        $link = \local_tm_certification\bridge\idlink::get_by_aicc((int)$user->id);
+        if (!$link || $link->status !== \local_tm_certification\bridge\idlink::STATUS_ACTIVE) {
+            return ['integrated' => false, 'ok' => false, 'reason' => 'notintegrated'];
+        }
+        $s = \local_tm_certification\bridge\profile_sync::edit_state($user);
+        return ['integrated' => true, 'ok' => $s['ok'], 'reason' => $s['reason']];
+    }
+
+    /**
+     * Save the shared profile of an integrated instructor (TM first, then local).
+     *
+     * @return array{ok:bool,error?:string}
+     */
+    public static function save_own_profile(string $firstname, string $lastname, string $email): array {
+        global $USER, $DB;
+        self::require_self();
+        if (!self::posted_target_is_self()) {
+            return ['ok' => false, 'error' => 'aicc_account_self_only'];
+        }
+        $user = $DB->get_record('user', ['id' => $USER->id, 'deleted' => 0], '*', MUST_EXIST);
+        $res = \local_tm_certification\bridge\profile_sync::edit_own($user, [
+            'firstname' => $firstname, 'lastname' => $lastname, 'email' => $email,
+        ]);
+        if (!empty($res['ok'])) {
+            $USER->firstname = $DB->get_field('user', 'firstname', ['id' => $user->id]);
+            $USER->lastname = $DB->get_field('user', 'lastname', ['id' => $user->id]);
+            $USER->email = $DB->get_field('user', 'email', ['id' => $user->id]);
+        }
+        return $res;
+    }
+    /**
      * @return string locked|external|internal
      */
     public static function password_mode(): string {
         global $USER;
         $userauth = get_auth_plugin($USER->auth);
+        if (\local_tm_certification\bridge\idlink::owns_credentials($USER)
+                && !\local_tm_certification\bridge\service::password_change_state($USER)['ok']) {
+            // Shared password lives at TM Online Training: no change while TM is unreachable / bridge off.
+            return 'bridge_down';
+        }
         if (!$userauth->can_change_password()) {
             return 'locked';
         }
@@ -169,6 +210,10 @@ class account_settings {
         }
         require_once($CFG->libdir . '/moodlelib.php');
         $userauth = get_auth_plugin($USER->auth);
+        if (\local_tm_certification\bridge\idlink::owns_credentials($USER)
+                && !\local_tm_certification\bridge\service::password_change_state($USER)['ok']) {
+            return ['ok' => false, 'error' => 'bridge_password_peerdown'];
+        }
         if (!$userauth->can_change_password() || $userauth->change_password_url()) {
             return ['ok' => false, 'error' => 'aicc_account_password_locked'];
         }
@@ -195,6 +240,10 @@ class account_settings {
             return ['ok' => false, 'error' => 'aicc_account_password_same'];
         }
         if (!$userauth->user_update_password($USER, $new)) {
+            $fail = \local_tm_certification\bridge\service::last_failure();
+            if ($fail !== null && \local_tm_certification\bridge\idlink::owns_credentials($USER)) {
+                return ['ok' => false, 'message' => $fail['message']];
+            }
             return ['ok' => false, 'error' => 'aicc_account_password_failed'];
         }
         unset_user_preference('auth_forcepasswordchange', $USER);

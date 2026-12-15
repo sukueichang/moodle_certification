@@ -67,7 +67,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
     if ($errormsg === '') {
         try {
-            core_login_process_password_reset($username, $email);
+            // Integrated instructors: reset only when TM is reachable and still entitles them;
+            // the reset itself ends in a TM password update through auth_tm_instructor (same generic reply).
+            if (\local_tm_certification\bridge\service::reset_allowed_for($username, $email)) {
+                core_login_process_password_reset($username, $email);
+            }
         } catch (\Throwable $e) {
             // Same copy whether mail failed or the account is unknown.
         }

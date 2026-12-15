@@ -135,6 +135,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && confirm_sesskey()) {
     $SESSION->lang = $loginlang;
 }
 
+$bridgeerr = optional_param('bridgeerr', '', PARAM_ALPHANUMEXT);
+if ($bridgeerr !== '' && $errormsg === '') {
+    $errmsgkey = 'bridge_login_err_' . $bridgeerr;
+    $errormsg = get_string_manager()->string_exists($errmsgkey, 'local_tm_certification')
+        ? get_string($errmsgkey, 'local_tm_certification')
+        : get_string('bridge_login_err_failed', 'local_tm_certification');
+}
+
 if ($errorcode && $errormsg === '') {
     switch ($errorcode) {
         case 1:
@@ -208,6 +216,8 @@ $body = login_view::render([
     'logintoken' => $logintoken,
     'showqueryentry' => $showqueryentry,
     'showforgotentry' => $showforgotentry,
+    'showssoentry' => \local_tm_certification\bridge\sso::entry_available(),
+    'ssourl' => \local_tm_certification\bridge\sso::start_url()->out(false),
 ]);
 
 @header('Content-Type: text/html; charset=utf-8');

@@ -771,5 +771,86 @@ function xmldb_local_tm_certification_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026121502, 'local', 'tm_certification');
     }
 
+    if ($oldversion < 2026121600) {
+        // 0.27.0-AICC: TM Online Training instructor account bridge (local side).
+        // Tables: idlink, bridge_pend (no passwords), bridge_opid (idempotency / nonce).
+        $table = new xmldb_table('local_tm_cert_idlink');
+        $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+        $table->add_field('parent_userid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table->add_field('aicc_userid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table->add_field('status', XMLDB_TYPE_CHAR, '20', null, XMLDB_NOTNULL, null, 'pending_admin');
+        $table->add_field('link_source', XMLDB_TYPE_CHAR, '20', null, XMLDB_NOTNULL, null, 'sso');
+        $table->add_field('flags', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table->add_field('username_at_link', XMLDB_TYPE_CHAR, '100', null, XMLDB_NOTNULL, null, '');
+        $table->add_field('sync_firstname', XMLDB_TYPE_CHAR, '100', null, null, null, null);
+        $table->add_field('sync_lastname', XMLDB_TYPE_CHAR, '100', null, null, null, null);
+        $table->add_field('sync_email', XMLDB_TYPE_CHAR, '100', null, null, null, null);
+        $table->add_field('ver_firstname', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table->add_field('ver_lastname', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table->add_field('ver_email', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table->add_field('lastsync', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table->add_field('drift_checked', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table->add_field('ent_status', XMLDB_TYPE_CHAR, '20', null, null, null, null);
+        $table->add_field('ent_checked', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table->add_field('parent_auth', XMLDB_TYPE_CHAR, '20', null, null, null, null);
+        $table->add_field('note', XMLDB_TYPE_CHAR, '255', null, null, null, null);
+        $table->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table->add_field('timemodified', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+        $table->add_key('uq_parent', XMLDB_KEY_UNIQUE, ['parent_userid']);
+        $table->add_index('idx_aicc', XMLDB_INDEX_NOTUNIQUE, ['aicc_userid']);
+        $table->add_index('idx_status', XMLDB_INDEX_NOTUNIQUE, ['status']);
+        if (!$dbman->table_exists($table)) {
+            $dbman->create_table($table);
+        }
+
+        $table = new xmldb_table('local_tm_cert_bridge_pend');
+        $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+        $table->add_field('opid', XMLDB_TYPE_CHAR, '36', null, XMLDB_NOTNULL, null, '');
+        $table->add_field('parent_userid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table->add_field('aicc_userid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table->add_field('fieldname', XMLDB_TYPE_CHAR, '20', null, XMLDB_NOTNULL, null, '');
+        $table->add_field('value', XMLDB_TYPE_CHAR, '255', null, null, null, null);
+        $table->add_field('expected_version', XMLDB_TYPE_CHAR, '64', null, null, null, null);
+        $table->add_field('status', XMLDB_TYPE_CHAR, '20', null, XMLDB_NOTNULL, null, 'pending_peer');
+        $table->add_field('source_site', XMLDB_TYPE_CHAR, '10', null, XMLDB_NOTNULL, null, 'tm');
+        $table->add_field('attempts', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table->add_field('nextretry', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table->add_field('lasterror', XMLDB_TYPE_CHAR, '40', null, null, null, null);
+        $table->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table->add_field('timemodified', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+        $table->add_index('idx_status_retry', XMLDB_INDEX_NOTUNIQUE, ['status', 'nextretry']);
+        $table->add_index('idx_parent_field', XMLDB_INDEX_NOTUNIQUE, ['parent_userid', 'fieldname']);
+        if (!$dbman->table_exists($table)) {
+            $dbman->create_table($table);
+        }
+
+        $table = new xmldb_table('local_tm_cert_bridge_opid');
+        $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+        $table->add_field('kind', XMLDB_TYPE_CHAR, '8', null, XMLDB_NOTNULL, null, 'op');
+        $table->add_field('opid', XMLDB_TYPE_CHAR, '64', null, XMLDB_NOTNULL, null, '');
+        $table->add_field('endpoint', XMLDB_TYPE_CHAR, '40', null, null, null, null);
+        $table->add_field('status', XMLDB_TYPE_CHAR, '12', null, XMLDB_NOTNULL, null, 'running');
+        $table->add_field('resultjson', XMLDB_TYPE_TEXT, null, null, null, null, null);
+        $table->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table->add_field('expires', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+        $table->add_key('uq_kind_opid', XMLDB_KEY_UNIQUE, ['kind', 'opid']);
+        $table->add_index('idx_expires', XMLDB_INDEX_NOTUNIQUE, ['expires']);
+        if (!$dbman->table_exists($table)) {
+            $dbman->create_table($table);
+        }
+
+        // Bridge defaults: OFF. Integration never auto-enables on upgrade.
+        if (get_config('local_tm_certification', 'bridge_enabled') === false) {
+            set_config('bridge_enabled', 0, 'local_tm_certification');
+        }
+        if (get_config('local_tm_certification', 'bridge_peer_ack') === false) {
+            set_config('bridge_peer_ack', 0, 'local_tm_certification');
+        }
+        upgrade_plugin_savepoint(true, 2026121600, 'local', 'tm_certification');
+    }
+
     return true;
 }
