@@ -9,7 +9,7 @@
 - **正式環境（Owner 唯讀盤點已核實）：** 兩站 Moodle 3.10.4／PHP 7.2.24／MariaDB 10.3.28；TM `0.12.12`、AICC `0.26.9-AICC`＝P1 開發基準。詳 `PRODUCTION_INVENTORY_RESULTS.md`。
 - **mig_map：** AICC 講師角色 78 僅 7 人有對照（≈8.97%）；成因＝遷移包日期窗＋全站補移轉未授權（`MIG_MAP_COVERAGE_ANALYSIS.md`）。**不得**將其餘當新講師。
 - **多 auth：** 不得默認講師密碼在 Moodle DB；Stage-2 須統計講師 auth（含 ldap／saml2）。見 `AUTH_DESIGN.md` §5、`PASSWORD_USERNAME_CONTROL.md` §6。
-- **Stage-2（簡化）：** 每站一段 stdout 指令；系統層講師口徑；HMAC 去識別化；mig_map `sourceid` 跨站實核；Owner 只貼終端機輸出（無 CSV／PowerShell／上傳 PHP）。見 `STAGE2_INVENTORY_COMMANDS.md`。
+- **Stage-2：** Agent 以 `generate_stage2_paste.php` 嵌入 ephemeral HMAC；子 shell、禁 `exit`（防 PuTTY 斷線）；僅講師＋本地衝突輸出；工具 `stage2_site_probe.php`。SOP：`STAGE2_INVENTORY_COMMANDS.md`（金鑰不進 Git）。
 - **合規殘留：** Username 寫入後還原未完全符合「禁止變更」；AICC 掛站時母站改密控制模型已寫清但未實作驗證（`PASSWORD_USERNAME_CONTROL.md` §6～§7）。
 - **驗證統計：** `TECH_VERIFICATION.md` — PASS 15／FAIL 2／BLOCKED 9。
 - **工作分支：** `docs/p1-instructor-integration-spec`（僅文件／工具）。

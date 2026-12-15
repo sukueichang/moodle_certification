@@ -22,7 +22,7 @@
 | [MIG_MAP_COVERAGE_ANALYSIS.md](MIG_MAP_COVERAGE_ANALYSIS.md) | mig_map 講師覆蓋率偏低原因 |
 | [STAGE2_INVENTORY_COMMANDS.md](STAGE2_INVENTORY_COMMANDS.md) | Stage-2：每站一段指令＋HMAC 對帳 SOP |
 
-**工具：** `tools/instructor_bridge_inventory/site_inventory.php`（Stage-1；正式站後續優先用 Stage-2 貼上指令，勿再上傳新腳本）
+**工具：** `tools/instructor_bridge_inventory/` — `site_inventory.php`（Stage-1）；`stage2_site_probe.php`／`generate_stage2_paste.php`（Stage-2；產製可貼上指令，金鑰不進 Git）
 
 **P0 結案：** [`../p0-instructor-integration/P0-CLOSURE.md`](../p0-instructor-integration/P0-CLOSURE.md)
 
