@@ -847,3 +847,35 @@ $string['mig_exp_err_openssl'] = '系統缺少 PHP OpenSSL 擴充模組，無法
 $string['mig_exp_err_decrypt'] = '封存檔解密或完整性驗證失敗。';
 
 
+
+// 講師帳號整合（TM Online Training × AICC）。
+$string['event_bridge_activity'] = '講師帳號整合活動';
+$string['task_process_bridge_pending'] = '講師帳號整合：補同步待處理個資變更';
+$string['bridge_username_locked'] = '已連結講師整合的帳號不可變更使用者名稱，本次變更已還原。';
+$string['bridge_sso_login_required'] = '請先登入 TM Online Training。';
+$string['bridge_sso_unavailable'] = '講師快速登入目前無法使用。';
+$string['bridge_sso_bad_return'] = '講師快速登入的返回網址無效。';
+$string['bridge_sso_not_entitled'] = '您的帳號不具備快速登入所需的講師角色。';
+$string['setting_bridge_heading'] = '講師帳號整合';
+$string['setting_bridge_desc'] = '連接 TM Online Training 與 AICC 站台的講師帳號（密碼驗證、姓名與 Email 同步、快速登入）。兩站須使用相同共用金鑰。';
+$string['setting_bridge_peer_wwwroot'] = '對端站台網址（AICC）';
+$string['setting_bridge_peer_wwwroot_desc'] = 'AICC Moodle 站台的 HTTPS 根網址，例如 https://aicc.example.com（不含路徑或查詢字串）。';
+$string['setting_bridge_peer_wwwroot_invalid'] = '請輸入 https:// 開頭、不含查詢字串與帳密的站台網址。';
+$string['setting_bridge_shared_secret'] = '共用金鑰';
+$string['setting_bridge_shared_secret_desc'] = '與 AICC 站台共用的 HMAC 金鑰。請使用足夠長的隨機值；本外掛不會寫入日誌，也不會以明文顯示。';
+$string['setting_bridge_secret_weak'] = '共用金鑰至少需 {$a} 個字元且不可含空白。';
+$string['setting_bridge_enabled'] = '啟用講師帳號整合';
+$string['setting_bridge_enabled_desc'] = '單一開關。儲存時會通知對端（握手）。僅在本站已啟用且對端已確認時才接受跨站呼叫。停用會保留所有關聯，且不會恢復任何本機密碼。';
+$string['setting_bridge_test'] = '連線測試';
+$string['setting_bridge_test_link'] = '開啟連線測試';
+$string['bridge_test_title'] = '講師整合：連線測試';
+$string['bridge_test_action_health'] = '測試連線';
+$string['bridge_test_action_handshake'] = '送出握手';
+$string['bridge_test_secret_set'] = '已設定共用金鑰';
+$string['bridge_test_peer_ack'] = '對端已確認啟用';
+$string['bridge_test_active'] = '整合生效中（雙方）';
+$string['bridge_test_ok'] = '對端已回應且簽章通過。';
+$string['bridge_test_failed'] = '對端檢查失敗：{$a}';
+$string['bridge_test_pending'] = '待同步個資變更（S3 佇列）';
+$string['bridge_test_pending_none'] = '目前沒有待同步項目。';
+$string['bridge_test_links'] = '已連結的有效講師數：{$a}';

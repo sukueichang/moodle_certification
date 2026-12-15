@@ -17,4 +17,14 @@ $tasks = [
         'month' => '*',
         'dayofweek' => '*',
     ],
+    [
+        // Instructor bridge S3 pending queue (D9): every 5 minutes.
+        'classname' => 'local_tm_certification\\task\\process_bridge_pending',
+        'blocking' => 0,
+        'minute' => '*/5',
+        'hour' => '*',
+        'day' => '*',
+        'month' => '*',
+        'dayofweek' => '*',
+    ],
 ];

@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 /**
  * Simplified Chinese language strings for local_tm_certification.
  *
@@ -847,3 +847,35 @@ $string['mig_exp_err_openssl'] = '系统缺少 PHP OpenSSL 扩充模组，无法
 $string['mig_exp_err_decrypt'] = '封存档解密或完整性验证失败。';
 
 
+
+// 讲师账号整合（TM Online Training × AICC）。
+$string['event_bridge_activity'] = '讲师账号整合活动';
+$string['task_process_bridge_pending'] = '讲师账号整合：补同步待处理个资变更';
+$string['bridge_username_locked'] = '已链接讲师整合的账号不可变更用户名，本次变更已还原。';
+$string['bridge_sso_login_required'] = '请先登录 TM Online Training。';
+$string['bridge_sso_unavailable'] = '讲师快速登录目前无法使用。';
+$string['bridge_sso_bad_return'] = '讲师快速登录的返回网址无效。';
+$string['bridge_sso_not_entitled'] = '您的账号不具备快速登录所需的讲师角色。';
+$string['setting_bridge_heading'] = '讲师账号整合';
+$string['setting_bridge_desc'] = '连接 TM Online Training 与 AICC 站点的讲师账号（密码验证、姓名与 Email 同步、快速登录）。两站须使用相同共用密钥。';
+$string['setting_bridge_peer_wwwroot'] = '对端站点网址（AICC）';
+$string['setting_bridge_peer_wwwroot_desc'] = 'AICC Moodle 站点的 HTTPS 根网址，例如 https://aicc.example.com（不含路径或查询字符串）。';
+$string['setting_bridge_peer_wwwroot_invalid'] = '请输入 https:// 开头、不含查询字符串与账号密码的站点网址。';
+$string['setting_bridge_shared_secret'] = '共用密钥';
+$string['setting_bridge_shared_secret_desc'] = '与 AICC 站点共用的 HMAC 密钥。请使用足够长的随机值；本插件不会写入日志，也不会以明文显示。';
+$string['setting_bridge_secret_weak'] = '共用密钥至少需 {$a} 个字符且不可含空白。';
+$string['setting_bridge_enabled'] = '启用讲师账号整合';
+$string['setting_bridge_enabled_desc'] = '单一开关。保存时会通知对端（握手）。仅在本站已启用且对端已确认时才接受跨站调用。停用会保留所有关联，且不会恢复任何本机密码。';
+$string['setting_bridge_test'] = '连接测试';
+$string['setting_bridge_test_link'] = '打开连接测试';
+$string['bridge_test_title'] = '讲师整合：连接测试';
+$string['bridge_test_action_health'] = '测试连接';
+$string['bridge_test_action_handshake'] = '发送握手';
+$string['bridge_test_secret_set'] = '已设置共用密钥';
+$string['bridge_test_peer_ack'] = '对端已确认启用';
+$string['bridge_test_active'] = '整合生效中（双方）';
+$string['bridge_test_ok'] = '对端已响应且签名通过。';
+$string['bridge_test_failed'] = '对端检查失败：{$a}';
+$string['bridge_test_pending'] = '待同步个资变更（S3 队列）';
+$string['bridge_test_pending_none'] = '目前没有待同步项目。';
+$string['bridge_test_links'] = '已链接的有效讲师数：{$a}';

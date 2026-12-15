@@ -848,3 +848,35 @@ $string['mig_exp_err_openssl'] = 'PHP OpenSSL extension is required for archive 
 $string['mig_exp_err_decrypt'] = 'Failed to decrypt or verify migration archive integrity.';
 
 
+
+// Instructor account bridge (TM Online Training x AICC).
+$string['event_bridge_activity'] = 'Instructor bridge activity';
+$string['task_process_bridge_pending'] = 'Instructor bridge: deliver pending profile changes';
+$string['bridge_username_locked'] = 'The username of an account linked to the instructor bridge cannot be changed. The change was reverted.';
+$string['bridge_sso_login_required'] = 'Please log in to TM Online Training to continue.';
+$string['bridge_sso_unavailable'] = 'Instructor quick login is currently unavailable.';
+$string['bridge_sso_bad_return'] = 'Invalid return address for instructor quick login.';
+$string['bridge_sso_not_entitled'] = 'Your account does not have the instructor role required for quick login.';
+$string['setting_bridge_heading'] = 'Instructor account bridge';
+$string['setting_bridge_desc'] = 'Connects TM Online Training with the AICC site for instructor accounts (password verification, first/last name and email sync, quick login). Both sites must use the same shared secret.';
+$string['setting_bridge_peer_wwwroot'] = 'Peer site URL (AICC)';
+$string['setting_bridge_peer_wwwroot_desc'] = 'HTTPS root URL of the AICC Moodle site, e.g. https://aicc.example.com (no trailing path or query).';
+$string['setting_bridge_peer_wwwroot_invalid'] = 'Enter an https:// site URL without query string or credentials.';
+$string['setting_bridge_shared_secret'] = 'Shared secret';
+$string['setting_bridge_shared_secret_desc'] = 'HMAC secret shared with the AICC site. Use a long random value; it is never written to logs and never shown in clear text by this plugin.';
+$string['setting_bridge_secret_weak'] = 'The shared secret must be at least {$a} characters long and contain no whitespace.';
+$string['setting_bridge_enabled'] = 'Enable instructor account bridge';
+$string['setting_bridge_enabled_desc'] = 'Single switch. Saving notifies the peer site (handshake). Cross-site calls are accepted only when this site is enabled and the peer has acknowledged. Disabling keeps all links and does not restore any local passwords.';
+$string['setting_bridge_test'] = 'Connection test';
+$string['setting_bridge_test_link'] = 'Open connection test';
+$string['bridge_test_title'] = 'Instructor bridge: connection test';
+$string['bridge_test_action_health'] = 'Test connection';
+$string['bridge_test_action_handshake'] = 'Send handshake';
+$string['bridge_test_secret_set'] = 'Shared secret configured';
+$string['bridge_test_peer_ack'] = 'Peer acknowledged enable';
+$string['bridge_test_active'] = 'Bridge active (both sides)';
+$string['bridge_test_ok'] = 'The peer answered and the signature was accepted.';
+$string['bridge_test_failed'] = 'Peer check failed: {$a}';
+$string['bridge_test_pending'] = 'Pending profile changes (S3 queue)';
+$string['bridge_test_pending_none'] = 'No pending changes.';
+$string['bridge_test_links'] = 'Active instructor links: {$a}';

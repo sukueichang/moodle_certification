@@ -131,6 +131,15 @@ class admin_menu {
                 'section' => 'local_tm_certification_notify',
             ],
             [
+                'key' => 'bridge',
+                'group' => self::GROUP_SETTINGS,
+                'labelkey' => 'setting_bridge_heading',
+                'url' => new \moodle_url('/admin/settings.php', ['section' => 'local_tm_certification_bridge']),
+                'caps' => ['siteconfig'],
+                'kind' => 'setting',
+                'section' => 'local_tm_certification_bridge',
+            ],
+            [
                 'key' => 'about',
                 'group' => self::GROUP_SETTINGS,
                 'labelkey' => 'nav_plugin_about',

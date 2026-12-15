@@ -2,6 +2,12 @@
 
 ## 規劃中（規格已鎖定）
 
+### 2026-12-15 — 講師帳號整合 P2（TM 端 bridge，0.13.0）
+
+- **範圍：** local_tm_certification（Site A 線，非 AICC）。表 local_tm_cert_idlink／ridge_pend／ridge_opid；ridge/v1/index.php 端點（health／handshake／password verify·update／profile get·update／entitlement／link register／sso ticket）；設定頁與連線測試；S3 待同步（僅姓名／Email）＋每 5 分鐘 task；user_updated 寫入後還原 username＋排程補還原；user_deleted→deleted_parent。
+- **硬規則：** 密碼不進佇列、TM 原生改密不呼叫 AICC、不改 Core／Theme。
+- **規格：** docs/BRIDGE_TM_WIRE_PROTOCOL.md。
+- **版本／狀態：** 0.13.0（2026121501）；開發中，尚未於 Moodle 實機驗收（無 PHP 7.2／Moodle 環境）。
 ### 2026-09-01 — 術科輸入頁精簡＋分數 0～100（0.12.10）
 
 - **UI：** 移除「請輸入術科分數…寫〔參〕／〔缺〕」說明區塊。
