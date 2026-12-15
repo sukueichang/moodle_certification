@@ -735,5 +735,41 @@ function xmldb_local_tm_certification_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026121112, 'local', 'tm_certification');
     }
 
+    if ($oldversion < 2026121410) {
+        // R18: session delete audit log (survives session row removal).
+        $table = new xmldb_table('local_tm_cert_sessdellog');
+        $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+        $table->add_field('actorid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table->add_field('actorusername', XMLDB_TYPE_CHAR, '100', null, XMLDB_NOTNULL, null, null);
+        $table->add_field('actorrole', XMLDB_TYPE_CHAR, '20', null, XMLDB_NOTNULL, null, null);
+        $table->add_field('sessionid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table->add_field('sessionname', XMLDB_TYPE_CHAR, '200', null, null, null, null);
+        $table->add_field('certlevel', XMLDB_TYPE_CHAR, '20', null, null, null, null);
+        $table->add_field('starttime', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table->add_field('instructorid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table->add_field('venuename', XMLDB_TYPE_CHAR, '200', null, null, null, null);
+        $table->add_field('enrolcount', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table->add_field('captchaok', XMLDB_TYPE_INTEGER, '1', null, XMLDB_NOTNULL, null, '0');
+        $table->add_field('outcome', XMLDB_TYPE_CHAR, '20', null, XMLDB_NOTNULL, null, null);
+        $table->add_field('reason', XMLDB_TYPE_CHAR, '255', null, null, null, null);
+        $table->add_field('detailjson', XMLDB_TYPE_TEXT, null, null, null, null, null);
+        $table->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table->add_field('ip', XMLDB_TYPE_CHAR, '45', null, null, null, null);
+        $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+        $table->add_index('idx_timecreated', XMLDB_INDEX_NOTUNIQUE, ['timecreated']);
+        $table->add_index('idx_actorid', XMLDB_INDEX_NOTUNIQUE, ['actorid']);
+        $table->add_index('idx_sessionid', XMLDB_INDEX_NOTUNIQUE, ['sessionid']);
+        $table->add_index('idx_outcome', XMLDB_INDEX_NOTUNIQUE, ['outcome']);
+        if (!$dbman->table_exists($table)) {
+            $dbman->create_table($table);
+        }
+        upgrade_plugin_savepoint(true, 2026121410, 'local', 'tm_certification');
+    }
+
+    if ($oldversion < 2026121502) {
+        // Session delete audit UI: collapse by opid + natural-language summary. No schema change.
+        upgrade_plugin_savepoint(true, 2026121502, 'local', 'tm_certification');
+    }
+
     return true;
 }

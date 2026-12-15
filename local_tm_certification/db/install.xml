@@ -453,5 +453,36 @@
       </INDEXES>
     </TABLE>
 
+    <TABLE NAME="local_tm_cert_sessdellog" COMMENT="Audit log for session delete attempts (survives session removal)">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="actorid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0"/>
+        <FIELD NAME="actorusername" TYPE="char" LENGTH="100" NOTNULL="true"/>
+        <FIELD NAME="actorrole" TYPE="char" LENGTH="20" NOTNULL="true"/>
+        <FIELD NAME="sessionid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0"/>
+        <FIELD NAME="sessionname" TYPE="char" LENGTH="200" NOTNULL="false"/>
+        <FIELD NAME="certlevel" TYPE="char" LENGTH="20" NOTNULL="false"/>
+        <FIELD NAME="starttime" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0"/>
+        <FIELD NAME="instructorid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0"/>
+        <FIELD NAME="venuename" TYPE="char" LENGTH="200" NOTNULL="false"/>
+        <FIELD NAME="enrolcount" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0"/>
+        <FIELD NAME="captchaok" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="0"/>
+        <FIELD NAME="outcome" TYPE="char" LENGTH="20" NOTNULL="true"/>
+        <FIELD NAME="reason" TYPE="char" LENGTH="255" NOTNULL="false"/>
+        <FIELD NAME="detailjson" TYPE="text" NOTNULL="false"/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0"/>
+        <FIELD NAME="ip" TYPE="char" LENGTH="45" NOTNULL="false"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="idx_timecreated" UNIQUE="false" FIELDS="timecreated"/>
+        <INDEX NAME="idx_actorid" UNIQUE="false" FIELDS="actorid"/>
+        <INDEX NAME="idx_sessionid" UNIQUE="false" FIELDS="sessionid"/>
+        <INDEX NAME="idx_outcome" UNIQUE="false" FIELDS="outcome"/>
+      </INDEXES>
+    </TABLE>
+
   </TABLES>
 </XMLDB>

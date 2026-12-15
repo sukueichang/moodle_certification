@@ -52,7 +52,13 @@ $action = optional_param('action', '', PARAM_ALPHANUMEXT);
 $canremove = $canmanage || $caninstruct;
 $rosterurl = dashboard_helper::with_plugin_return(new moodle_url('/local/tm_certification/admin/roster.php', ['sessionid' => $sessionid]));
 $enrolurl = dashboard_helper::with_plugin_return(new moodle_url('/local/tm_certification/admin/enrol.php', ['sessionid' => $sessionid]));
-$dashurl = dashboard_helper::plugin_return_url() ?: dashboard_helper::dashboard_landing_url();
+$dashurl = dashboard_helper::plugin_return_url();
+if (!$dashurl) {
+    // R09: instructors return to My courses; managers keep Dashboard landing.
+    $dashurl = (!$canmanage && permissions_manager::user_can_instruct())
+        ? new moodle_url('/local/tm_certification/my_courses.php')
+        : dashboard_helper::dashboard_landing_url();
+}
 $qrurl = dashboard_helper::with_plugin_return(new moodle_url('/local/tm_certification/admin/rollcall_qr.php', ['sessionid' => $sessionid]));
 $certbatchurl = dashboard_helper::with_plugin_return(new moodle_url('/local/tm_certification/admin/cert_batch.php', ['sessionid' => $sessionid]));
 
@@ -257,18 +263,11 @@ if (!empty($roster)) {
 echo html_writer::end_div();
 
 if (empty($roster)) {
-    $emptyhtml = dashboard_helper::render_empty_state(
+    // R16: empty state has no second「新增學員」— keep only the top page-actions entry.
+    echo dashboard_helper::render_empty_state(
         get_string('enrol_empty_title', 'local_tm_certification') . ' — '
         . get_string('enrol_empty', 'local_tm_certification')
     );
-    echo $emptyhtml;
-    if ($canaddenrol) {
-        echo html_writer::div(
-            html_writer::link($enrolurl, get_string('dash_action_temp_enrol', 'local_tm_certification'),
-                ['class' => 'aicc-btn aicc-btn--primary']),
-            'aicc-page-actions'
-        );
-    }
 } else {
     $rostertable = new html_table();
     $rostertable->attributes['class'] = 'aicc-table aicc-table--dense aicc-roster-table';

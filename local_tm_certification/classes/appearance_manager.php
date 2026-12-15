@@ -125,8 +125,11 @@ class appearance_manager {
             'login_privacy_url' => '',
             'login_contact_url' => '',
             'login_bg_dataurl' => '',
+            // login_logo_* is the TC Logo. login_logo_tm_* is an independent TM Logo.
             'login_logo_dataurl' => '',
             'login_logo_height' => 72,
+            'login_logo_tm_dataurl' => '',
+            'login_logo_tm_height' => 72,
             'login_bg_size' => 'cover',
             'login_bg_position' => 'center',
             'login_bg_overlay' => 45,
@@ -143,12 +146,14 @@ class appearance_manager {
             'login_card_bg' => '#ffffff',
             'login_motion_enabled' => 1,
             'login_has_logo_file' => 0,
+            'login_has_logo_tm_file' => 0,
             'login_has_bg_file' => 0,
         ];
     }
 
     /** Public brand file areas (guest-readable via pluginfile). */
     const FILEAREA_LOGIN_LOGO = 'login_logo';
+    const FILEAREA_LOGIN_LOGO_TM = 'login_logo_tm';
     const FILEAREA_LOGIN_BG = 'login_bg';
     const LOGIN_FILE_ITEMID = 1;
     const LOGIN_LOGO_MAX_BYTES = 512000;
@@ -201,11 +206,17 @@ class appearance_manager {
         if (empty($input['login_logo_clear']) && trim((string)($input['login_logo_dataurl'] ?? '')) === '') {
             $input['login_logo_dataurl'] = $current['login_logo_dataurl'];
         }
+        if (empty($input['login_logo_tm_clear']) && trim((string)($input['login_logo_tm_dataurl'] ?? '')) === '') {
+            $input['login_logo_tm_dataurl'] = $current['login_logo_tm_dataurl'];
+        }
         if (empty($input['login_bg_clear']) && trim((string)($input['login_bg_dataurl'] ?? '')) === '') {
             $input['login_bg_dataurl'] = $current['login_bg_dataurl'];
         }
         if (!array_key_exists('login_has_logo_file', $input)) {
             $input['login_has_logo_file'] = $current['login_has_logo_file'];
+        }
+        if (!array_key_exists('login_has_logo_tm_file', $input)) {
+            $input['login_has_logo_tm_file'] = $current['login_has_logo_tm_file'];
         }
         if (!array_key_exists('login_has_bg_file', $input)) {
             $input['login_has_bg_file'] = $current['login_has_bg_file'];
@@ -239,6 +250,7 @@ class appearance_manager {
         set_config(self::CONFIG_PREV, json_encode($current), 'local_tm_certification');
         $defaults = self::defaults();
         self::delete_login_area(self::FILEAREA_LOGIN_LOGO);
+        self::delete_login_area(self::FILEAREA_LOGIN_LOGO_TM);
         self::delete_login_area(self::FILEAREA_LOGIN_BG);
         set_config(self::CONFIG_KEY, json_encode($defaults), 'local_tm_certification');
         return $defaults;
@@ -386,6 +398,16 @@ class appearance_manager {
         );
 
         $out['login_logo_height'] = self::clamp_int($input['login_logo_height'] ?? $d['login_logo_height'], 40, 160, (int)$d['login_logo_height']);
+        // F01: shared height for both logos (keep tm key in sync for older settings).
+        $out['login_logo_tm_height'] = $out['login_logo_height'];
+        $out['login_logo_tm_dataurl'] = self::clamp_image_dataurl(
+            $input['login_logo_tm_dataurl'] ?? ($d['login_logo_tm_dataurl'] ?? ''),
+            200000,
+            !empty($input['login_logo_tm_clear']),
+            $collecterrors,
+            $errors,
+            'login_logo_tm_dataurl'
+        );
         $bgsize = (string)($input['login_bg_size'] ?? $d['login_bg_size']);
         if (!in_array($bgsize, ['cover', 'contain'], true)) {
             $bgsize = (string)$d['login_bg_size'];
@@ -441,6 +463,7 @@ class appearance_manager {
         $out['login_card_shadow'] = $lshadow;
         $out['login_motion_enabled'] = !empty($input['login_motion_enabled']) ? 1 : 0;
         $out['login_has_logo_file'] = !empty($input['login_has_logo_file']) ? 1 : 0;
+        $out['login_has_logo_tm_file'] = !empty($input['login_has_logo_tm_file']) ? 1 : 0;
         $out['login_has_bg_file'] = !empty($input['login_has_bg_file']) ? 1 : 0;
 
         if ($collecterrors) {
@@ -532,6 +555,35 @@ class appearance_manager {
             }
         }
 
+        if (!empty($input['login_logo_tm_clear'])) {
+            self::delete_login_area(self::FILEAREA_LOGIN_LOGO_TM);
+            $settings['login_has_logo_tm_file'] = 0;
+            $settings['login_logo_tm_dataurl'] = '';
+        } else if (!empty($_FILES['login_logo_tm_file']['tmp_name']) && is_uploaded_file($_FILES['login_logo_tm_file']['tmp_name'])) {
+            $stored = self::store_login_image(
+                self::FILEAREA_LOGIN_LOGO_TM,
+                $_FILES['login_logo_tm_file'],
+                self::LOGIN_LOGO_MAX_BYTES,
+                ['image/png', 'image/jpeg', 'image/gif', 'image/webp']
+            );
+            if ($stored['ok']) {
+                $settings['login_has_logo_tm_file'] = 1;
+                $settings['login_logo_tm_dataurl'] = '';
+            } else {
+                $errors[] = 'login_logo_tm_file';
+            }
+        } else if (trim((string)($settings['login_logo_tm_dataurl'] ?? '')) !== '') {
+            $stored = self::store_login_image_from_dataurl(
+                self::FILEAREA_LOGIN_LOGO_TM,
+                (string)$settings['login_logo_tm_dataurl'],
+                self::LOGIN_LOGO_MAX_BYTES
+            );
+            if ($stored['ok']) {
+                $settings['login_has_logo_tm_file'] = 1;
+                $settings['login_logo_tm_dataurl'] = '';
+            }
+        }
+
         if (!empty($input['login_bg_clear'])) {
             self::delete_login_area(self::FILEAREA_LOGIN_BG);
             $settings['login_has_bg_file'] = 0;
@@ -563,6 +615,7 @@ class appearance_manager {
 
         // Refresh flags from storage truth.
         $settings['login_has_logo_file'] = self::login_area_has_file(self::FILEAREA_LOGIN_LOGO) ? 1 : 0;
+        $settings['login_has_logo_tm_file'] = self::login_area_has_file(self::FILEAREA_LOGIN_LOGO_TM) ? 1 : 0;
         $settings['login_has_bg_file'] = self::login_area_has_file(self::FILEAREA_LOGIN_BG) ? 1 : 0;
 
         return ['settings' => $settings, 'errors' => $errors];
@@ -696,14 +749,37 @@ class appearance_manager {
     }
 
     /**
-     * Public pluginfile URL or data-URL fallback for login logo.
+     * Public pluginfile URL or data-URL fallback for the TC login logo.
      *
      * @param array|null $settings
      * @return string
      */
     public static function login_logo_url(?array $settings = null): string {
         $s = $settings ?? self::get_settings();
-        $file = self::get_login_stored_file(self::FILEAREA_LOGIN_LOGO);
+        $data = trim((string)($s['login_logo_dataurl'] ?? ''));
+        // Do not fall back to the TM logo or dashboard logo_dataurl.
+        return self::login_area_public_url(self::FILEAREA_LOGIN_LOGO, $data);
+    }
+
+    /**
+     * Public pluginfile URL or data-URL fallback for the TM login logo.
+     *
+     * @param array|null $settings
+     * @return string
+     */
+    public static function login_logo_tm_url(?array $settings = null): string {
+        $s = $settings ?? self::get_settings();
+        $data = trim((string)($s['login_logo_tm_dataurl'] ?? ''));
+        return self::login_area_public_url(self::FILEAREA_LOGIN_LOGO_TM, $data);
+    }
+
+    /**
+     * @param string $filearea
+     * @param string $dataurl
+     * @return string
+     */
+    private static function login_area_public_url(string $filearea, string $dataurl): string {
+        $file = self::get_login_stored_file($filearea);
         if ($file) {
             return \moodle_url::make_pluginfile_url(
                 $file->get_contextid(),
@@ -714,12 +790,7 @@ class appearance_manager {
                 $file->get_filename()
             )->out(false) . '?t=' . $file->get_timemodified();
         }
-        $data = trim((string)($s['login_logo_dataurl'] ?? ''));
-        if ($data !== '') {
-            return $data;
-        }
-        // Do not fall back to dashboard logo_dataurl — login assets stay isolated.
-        return '';
+        return $dataurl;
     }
 
     /**
@@ -778,6 +849,7 @@ class appearance_manager {
         $from = (string)$s['login_bg_color'];
         $to = (string)$s['login_bg_gradient_to'];
         $parts = [
+            // F01: TC and TM share one display height; keep aspect ratio via CSS.
             '--aicc-login-logo-h:' . (int)$s['login_logo_height'] . 'px',
             '--aicc-login-bg-size:' . $s['login_bg_size'],
             '--aicc-login-bg-pos:' . $s['login_bg_position'],

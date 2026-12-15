@@ -1202,6 +1202,205 @@ body.aicc-plugin-page .aicc-shell .aicc-stat-card__value {
   line-height: 1.05;
   font-variant-numeric: tabular-nums;
 }
+body.aicc-plugin-page .aicc-shell a.aicc-stat-card--clickable {
+  display: block;
+  text-decoration: none;
+  color: inherit;
+  cursor: pointer;
+  transition: box-shadow var(--aicc-motion, 280ms) ease, border-color var(--aicc-motion, 280ms) ease;
+}
+body.aicc-plugin-page .aicc-shell a.aicc-stat-card--clickable:hover,
+body.aicc-plugin-page .aicc-shell a.aicc-stat-card--clickable:focus {
+  border-color: #005f7e;
+  box-shadow: 0 0 0 2px rgba(0, 95, 126, 0.18);
+  outline: none;
+}
+body.aicc-plugin-page .aicc-shell a.aicc-stat-card--clickable.is-active {
+  border-color: #005f7e;
+  box-shadow: 0 0 0 2px rgba(0, 95, 126, 0.28);
+}
+body.aicc-plugin-page .aicc-shell .aicc-stat-card__hint {
+  margin-top: 0.45rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #5a717c;
+}
+/* ——— Dashboard stack spacing (single gap rule; no ad-hoc margins) ——— */
+.aicc-shell .aicc-dash-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.aicc-shell .aicc-dash-stack > .aicc-actions,
+.aicc-shell .aicc-dash-stack > .aicc-date-filter,
+.aicc-shell .aicc-dash-stack > .aicc-stat-grid,
+.aicc-shell .aicc-dash-stack > .aicc-stat-detail,
+.aicc-shell .aicc-dash-stack > .aicc-stat-charts,
+.aicc-shell .aicc-dash-stack > .aicc-panel,
+.aicc-shell .aicc-dash-stack > .tm-cert-panel,
+.aicc-shell .aicc-dash-stack > .aicc-empty {
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+}
+
+/*
+ * Date filter — high specificity + !important so Boost/Theme #region-main a
+ * rules cannot collapse chips into plain text (Owner BUG-01 root cause).
+ * Also mirrored in local_tm_certification_aicc_shell_critical_css() for
+ * stale-cache / late-link situations on frontpage/myhome.
+ */
+body.aicc-plugin-page .aicc-shell .aicc-date-filter,
+.aicc-shell .aicc-date-filter {
+  display: block;
+  box-sizing: border-box;
+  padding: 1rem 1.15rem 1.1rem;
+  border: 1px solid rgba(16, 32, 40, 0.12);
+  border-radius: var(--aicc-radius, 12px);
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 1px 0 rgba(16, 32, 40, 0.04);
+}
+
+/*
+ * R14 — examinee only: date filter sits under「所有檢定場次」title.
+ * Do not apply to instructor .aicc-panel--site-sessions (top-level filter unchanged).
+ */
+body.aicc-plugin-page .aicc-shell .aicc-panel--examinee-sessions > .aicc-panel__head,
+.aicc-shell .aicc-panel--examinee-sessions > .aicc-panel__head,
+body.aicc-plugin-page .aicc-shell .aicc-panel--examinee-sessions > .tm-cert-ph,
+.aicc-shell .aicc-panel--examinee-sessions > .tm-cert-ph {
+  margin-bottom: 10px;
+}
+body.aicc-plugin-page .aicc-shell .aicc-panel--examinee-sessions > .aicc-date-filter,
+.aicc-shell .aicc-panel--examinee-sessions > .aicc-date-filter {
+  margin: 0 0 12px;
+  padding: 0.85rem 1rem 0.9rem;
+}
+body.aicc-plugin-page .aicc-shell .aicc-panel--examinee-sessions > .tm-cert-pb,
+.aicc-shell .aicc-panel--examinee-sessions > .tm-cert-pb,
+body.aicc-plugin-page .aicc-shell .aicc-panel--examinee-sessions > .aicc-empty,
+.aicc-shell .aicc-panel--examinee-sessions > .aicc-empty {
+  margin-top: 0;
+}
+body.aicc-plugin-page .aicc-shell .aicc-date-filter__heading,
+.aicc-shell .aicc-date-filter__heading {
+  margin: 0 0 0.75rem;
+  font-size: 0.9rem;
+  font-weight: 800;
+  color: #102028;
+}
+body.aicc-plugin-page .aicc-shell .aicc-date-filter__presets,
+.aicc-shell .aicc-date-filter__presets {
+  display: flex !important;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.55rem;
+}
+body.aicc-plugin-page .aicc-shell a.aicc-date-filter__chip,
+.aicc-shell a.aicc-date-filter__chip,
+.aicc-shell .aicc-date-filter__chip {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: 2.25rem;
+  padding: 0.35rem 0.85rem !important;
+  border: 1px solid rgba(16, 32, 40, 0.16) !important;
+  border-radius: 999px !important;
+  background: #fff !important;
+  color: #102028 !important;
+  font-size: 0.86rem !important;
+  font-weight: 700 !important;
+  line-height: 1.2 !important;
+  text-decoration: none !important;
+  box-shadow: none !important;
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+body.aicc-plugin-page .aicc-shell a.aicc-date-filter__chip:hover,
+body.aicc-plugin-page .aicc-shell a.aicc-date-filter__chip:focus,
+.aicc-shell a.aicc-date-filter__chip:hover,
+.aicc-shell a.aicc-date-filter__chip:focus {
+  border-color: #005f7e !important;
+  color: #005f7e !important;
+  outline: none;
+  text-decoration: none !important;
+}
+body.aicc-plugin-page .aicc-shell a.aicc-date-filter__chip.is-active,
+.aicc-shell a.aicc-date-filter__chip.is-active,
+.aicc-shell .aicc-date-filter__chip.is-active {
+  border-color: #005f7e !important;
+  background: #005f7e !important;
+  color: #fff !important;
+}
+body.aicc-plugin-page .aicc-shell .aicc-date-filter__form,
+.aicc-shell .aicc-date-filter__form {
+  margin-top: 0.9rem;
+}
+body.aicc-plugin-page .aicc-shell .aicc-date-filter__fields,
+.aicc-shell .aicc-date-filter__fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem 1rem;
+}
+body.aicc-plugin-page .aicc-shell .aicc-date-filter__field,
+.aicc-shell .aicc-date-filter__field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 9.5rem;
+}
+body.aicc-plugin-page .aicc-shell .aicc-date-filter__label,
+.aicc-shell .aicc-date-filter__label {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #5a717c;
+}
+body.aicc-plugin-page .aicc-shell .aicc-date-filter__input,
+body.aicc-plugin-page .aicc-shell .aicc-date-filter__select,
+.aicc-shell .aicc-date-filter__input,
+.aicc-shell .aicc-date-filter__select {
+  box-sizing: border-box;
+  min-height: 2.35rem;
+  padding: 0.4rem 0.65rem;
+  border: 1px solid rgba(16, 32, 40, 0.18);
+  border-radius: 10px;
+  background: #fff;
+  color: #102028;
+  font: inherit;
+  font-size: 0.92rem;
+  line-height: 1.3;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+body.aicc-plugin-page .aicc-shell .aicc-date-filter__input:focus,
+body.aicc-plugin-page .aicc-shell .aicc-date-filter__select:focus,
+.aicc-shell .aicc-date-filter__input:focus,
+.aicc-shell .aicc-date-filter__select:focus {
+  border-color: #005f7e;
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(0, 95, 126, 0.18);
+}
+body.aicc-plugin-page .aicc-shell .aicc-date-filter__apply,
+.aicc-shell .aicc-date-filter__apply {
+  margin-top: 0.1rem;
+}
+@media (max-width: 640px) {
+  body.aicc-plugin-page .aicc-shell .aicc-date-filter,
+  .aicc-shell .aicc-date-filter {
+    padding: 0.9rem 0.95rem 1rem;
+  }
+  body.aicc-plugin-page .aicc-shell .aicc-date-filter__field,
+  .aicc-shell .aicc-date-filter__field {
+    min-width: calc(50% - 0.5rem);
+    flex: 1 1 calc(50% - 0.5rem);
+  }
+  body.aicc-plugin-page .aicc-shell .aicc-date-filter__apply,
+  .aicc-shell .aicc-date-filter__apply {
+    width: 100%;
+  }
+}
+.aicc-stat-detail {
+  margin-bottom: 1rem;
+}
 .aicc-stat-charts {
   display: grid;
   grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);

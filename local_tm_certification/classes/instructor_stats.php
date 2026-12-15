@@ -35,6 +35,8 @@ class instructor_stats {
      * method does not auto-end them.
      *
      * @param int $userid Instructor user id. 0 is never an instructor.
+     * @param int|null $fromts Inclusive session start lower bound (unix). Null = open.
+     * @param int|null $tots Inclusive session start upper bound (unix). Null = open.
      * @return array{
      *   sessions:int,
      *   attempts:int,
@@ -45,12 +47,12 @@ class instructor_stats {
      *   levels:array<string,array{sessions:int,attempts:int,passed:int,rate:float|null,denominator:int}>
      * }
      */
-    public static function summary(int $userid): array {
+    public static function summary(int $userid, $fromts = null, $tots = null): array {
         if ($userid <= 0) {
             return self::empty_summary();
         }
 
-        $sessions = self::load_sessions($userid);
+        $sessions = self::load_sessions($userid, $fromts, $tots);
         if (empty($sessions)) {
             return self::empty_summary();
         }
@@ -142,6 +144,171 @@ class instructor_stats {
             'monthly' => $monthly,
             'levels' => self::publish_levels($levelbuckets),
         ];
+    }
+
+    /**
+     * Raw rows behind one summary card. Same scope and date filter as summary().
+     *
+     * @param int $userid
+     * @param string $metric sessions|attempts|passed|rate
+     * @param int|null $fromts
+     * @param int|null $tots
+     * @return array{metric:string,rows:array}
+     */
+    public static function details(int $userid, string $metric, $fromts = null, $tots = null): array {
+        $metric = (string)$metric;
+        if (!in_array($metric, ['sessions', 'attempts', 'passed', 'rate'], true)) {
+            return ['metric' => $metric, 'rows' => []];
+        }
+        if ($userid <= 0) {
+            return ['metric' => $metric, 'rows' => []];
+        }
+
+        $sessions = self::load_sessions($userid, $fromts, $tots);
+        if (empty($sessions)) {
+            return ['metric' => $metric, 'rows' => []];
+        }
+
+        if ($metric === 'sessions') {
+            $rows = [];
+            foreach ($sessions as $session) {
+                $rows[] = self::session_detail_row($session);
+            }
+            return ['metric' => $metric, 'rows' => $rows];
+        }
+
+        $enrols = self::load_approved_enrols(array_keys($sessions));
+        $rollcall = self::load_rollcall_status(array_keys($enrols));
+        $levels = [];
+        foreach ($sessions as $session) {
+            $levels[(string)$session->certlevel] = (string)$session->certlevel;
+        }
+        $components = self::load_components(array_values($levels));
+        $manual = self::load_manual_results($enrols);
+        $quiz = self::load_quiz_scores($enrols, $components);
+        $attendance = self::load_attendance($enrols, $sessions, $components);
+        $context = [
+            'components' => $components,
+            'manual' => $manual['rows'],
+            'manualdupes' => $manual['dupes'],
+            'quizresolved' => $quiz['resolved'],
+            'quizscores' => $quiz['scores'],
+            'attemptfallback' => $quiz['attemptfallback'],
+            'attresolved' => $attendance['resolved'],
+            'presentids' => $attendance['presentids'],
+            'preferlogs' => $attendance['preferlogs'],
+            'presentusers' => $attendance['presentusers'],
+            'anyusers' => $attendance['anyusers'],
+        ];
+
+        $userids = [];
+        foreach ($enrols as $enrol) {
+            $userids[(int)$enrol->userid] = (int)$enrol->userid;
+        }
+        $users = self::load_users(array_values($userids));
+
+        $rows = [];
+        foreach ($enrols as $enrol) {
+            $sessionid = (int)$enrol->sessionid;
+            if (!isset($sessions[$sessionid])) {
+                continue;
+            }
+            $session = $sessions[$sessionid];
+            $overall = self::overall_for($enrol, $session, $context);
+            $status = isset($rollcall[(int)$enrol->id]) ? $rollcall[(int)$enrol->id] : '';
+            if ($status === rollcall_manager::STATUS_ABSENT) {
+                continue;
+            }
+            $attended = ($status === rollcall_manager::STATUS_PRESENT
+                || $status === rollcall_manager::STATUS_LATE);
+            $completed = ($overall === true || $overall === false);
+            if (!$attended && !$completed) {
+                continue;
+            }
+            if ($metric === 'passed' && $overall !== true) {
+                continue;
+            }
+            if ($metric === 'rate' && !$completed) {
+                continue;
+            }
+            $rows[] = self::attempt_detail_row($enrol, $session, $users, $overall, $status);
+        }
+        return ['metric' => $metric, 'rows' => $rows];
+    }
+
+    /**
+     * @param \stdClass $session
+     * @return array
+     */
+    private static function session_detail_row(\stdClass $session): array {
+        return [
+            'sessionid' => (int)$session->id,
+            'name' => session_manager::build_session_name((string)$session->certlevel),
+            'certlevel' => (string)$session->certlevel,
+            'starttime' => (int)$session->starttime,
+        ];
+    }
+
+    /**
+     * @param \stdClass $enrol
+     * @param \stdClass $session
+     * @param array $users
+     * @param bool|null $overall
+     * @param string $rollstatus
+     * @return array
+     */
+    private static function attempt_detail_row(
+        \stdClass $enrol,
+        \stdClass $session,
+        array $users,
+        $overall,
+        $rollstatus
+    ): array {
+        $userid = (int)$enrol->userid;
+        $fullname = isset($users[$userid]) ? fullname($users[$userid]) : (string)$userid;
+        $result = 'pending';
+        if ($overall === true) {
+            $result = 'pass';
+        } else if ($overall === false) {
+            $result = 'fail';
+        }
+        return [
+            'sessionid' => (int)$session->id,
+            'enrolid' => (int)$enrol->id,
+            'userid' => $userid,
+            'fullname' => $fullname,
+            'sessionname' => session_manager::build_session_name((string)$session->certlevel),
+            'certlevel' => (string)$session->certlevel,
+            'starttime' => (int)$session->starttime,
+            'result' => $result,
+            'rollcall' => (string)$rollstatus,
+        ];
+    }
+
+    /**
+     * @param int[] $userids
+     * @return array<int,\stdClass>
+     */
+    private static function load_users(array $userids): array {
+        global $DB;
+        $userids = self::int_ids($userids);
+        if (empty($userids)) {
+            return [];
+        }
+        $rows = self::fetch_in($userids, 'uid', function ($insql, array $params) {
+            global $DB;
+            $sql = "SELECT id, firstname, lastname, middlename, alternatename,
+                           firstnamephonetic, lastnamephonetic
+                      FROM {user}
+                     WHERE deleted = 0 AND id {$insql}";
+            $found = $DB->get_records_sql($sql, $params);
+            return is_array($found) ? $found : [];
+        });
+        $out = [];
+        foreach ($rows as $row) {
+            $out[(int)$row->id] = $row;
+        }
+        return $out;
     }
 
     /**
@@ -275,20 +442,32 @@ class instructor_stats {
      * Ended sessions owned by this instructor. instructorid 0 is excluded.
      *
      * @param int $userid
+     * @param int|null $fromts
+     * @param int|null $tots
      * @return array<int,\stdClass>
      */
-    private static function load_sessions(int $userid): array {
+    private static function load_sessions(int $userid, $fromts = null, $tots = null): array {
         global $DB;
         if ($userid <= 0 || !self::table_exists('local_tm_cert_sessions')) {
             return [];
         }
+        $where = 'instructorid = :userid AND instructorid <> 0 AND status = :ended';
+        $params = [
+            'userid' => $userid,
+            'ended' => session_manager::STATUS_ENDED,
+        ];
+        if ($fromts !== null) {
+            $where .= ' AND starttime >= :fromts';
+            $params['fromts'] = (int)$fromts;
+        }
+        if ($tots !== null) {
+            $where .= ' AND starttime <= :tots';
+            $params['tots'] = (int)$tots;
+        }
         $rows = $DB->get_records_select(
             'local_tm_cert_sessions',
-            'instructorid = :userid AND instructorid <> 0 AND status = :ended',
-            [
-                'userid' => $userid,
-                'ended' => session_manager::STATUS_ENDED,
-            ],
+            $where,
+            $params,
             'starttime ASC, id ASC',
             'id, certlevel, starttime, attendancecmid, attendancesessid, instructorid, status'
         );

@@ -35,6 +35,31 @@
 - [ ] 學員／講師 AICC Header 不得再放語言切換；登入頁、使用者選單、個人設定語言維持（見 UI-001）
 - [ ] 講師場次名單不得輸出既有身分證（含遮罩、隱藏欄、data 屬性）；補登走 preview token，空白不得清除（見 ENH-005）
 
+## 2026-12-14
+
+### [BUG-20261214-AICC-R12] 預覽上傳按鈕雙重 chrome
+- **現象** 新增學員單筆／批次「預覽上傳」左右多餘藍色區塊，外層有邊框與陰影。
+- **根因** 單一 submit 被包進 `.aicc-sticky-actions`（多按鈕列用的 sticky 底欄），再疊 Moodle `btn-primary`／空白標籤欄。
+- **修復（0.26.5-AICC）** 單筆／批次表單改為純 mform submit；ops CSS 清掉 submit 列容器邊框／陰影／空白 `col-md-3`。預覽確認多按鈕列仍用 sticky。未改預覽／匯入邏輯。
+- **預防** `aicc-sticky-actions` 僅用於「兩個以上」操作並排；單一主按鈕不要包 sticky。
+
+### [BUG-20261214-AICC-UI-01] 時間篩選器像純文字、Dashboard 區塊緊貼
+- **現象** 0.26.2 實機：篩選選項擠成無樣式連結；區塊垂直間距消失。
+- **根因** 首頁注入的 `styles_dashboard.css` 無版本 query，易吃到升級前舊檔；critical CSS 未含篩選器；chip 選擇器權重敵不過 Boost `#region-main a`；區塊靠分散 margin，CSS 失效時全變 0。
+- **修復（0.26.3-AICC）** `asset_url(?v=&m=)`；critical CSS 補 date-filter／stack；高權重 chip 規則；`.aicc-dash-stack{gap:16px}`。未改篩選計算邏輯。
+- **預防** 凡非 Theme CSS 管線的外掛 stylesheet，必須帶 plugin version／mtime；新增 UI 元件時同步寫入 critical CSS；區塊間距優先用單一 stack gap。
+
+### [BUG-20261214-AICC-F01-F04] 0.26.1 實機驗收四項修正
+- **現象** 登入雙 Logo 上下排／高度不一；時間篩選僅自訂區間且過密；「全部場次」文案與間距；講師新增場次仍見狀態欄。
+- **修復（0.26.2-AICC）** Logo `nowrap` 並排＋共用高度＋「｜」；Dashboard 快速期間選項；「所有檢定場次」＋上間距；講師隱藏狀態並後端強制 OPEN／保留原狀態。
+- **預防** 雙 Logo 勿用 `flex-wrap`＋`max-width:100%`；狀態欄隱藏必須搭配後端忽略 posted status。
+
+### [BUG-20261214-AICC-SEC-01] 講師編輯場次可竄改隱藏 id；報名覆寫既有科系
+- **現象** 獨立安全審查：講師 POST 竄改隱藏 `id` 可更新非本人場次並進入 roster；`provision_or_link_user`／先修路徑／批次會覆寫既有帳號 `user.department`（含職員）。
+- **根因** 權限只檢查 URL `$id`，儲存使用 posted `$data->id`；科系寫入採「有值就覆蓋」。
+- **修復（0.26.1-AICC）** 送出時強制 `posted id === URL id`，更新前再驗 instructor 歸屬。既有帳號僅在科系空白時填入（`fill_department_if_empty`）；新建帳號仍必填寫入。
+- **預防** 任何 create/edit 表單：URL 與隱藏主鍵必須交叉驗證；既有 user 欄位更新預設「空白才補」，勿無條件覆蓋。
+
 ## 2026-12-11
 
 ### [BUG-20261211-AICC-07] 場次申請表單日期控制項直排、必填圖示貼右緣

@@ -74,11 +74,105 @@
   border-color: var(--aicc-blue-deep, #003d52) !important;
   border-radius: var(--aicc-radius, 10px) !important;
   font-weight: 700 !important;
+  min-height: 40px;
+  padding: 8px 16px !important;
+  box-shadow: none !important;
 }
 
 .aicc-shell .mform .btn-secondary,
 .aicc-shell .mform input[type="submit"].btn-secondary {
   border-radius: var(--aicc-radius, 10px) !important;
+}
+
+/* R12: single primary submit must not inherit sticky action chrome / spacer bars. */
+.aicc-shell .mform .fitem_actionbuttons,
+.aicc-shell .mform .fitem[data-groupname="buttonar"],
+.aicc-shell .mform .fitem.fitem_fsubmit {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
+
+.aicc-shell .mform .fitem_actionbuttons .col-md-3,
+.aicc-shell .mform .fitem_actionbuttons .fitemtitle,
+.aicc-shell .mform .fitem[data-groupname="buttonar"] > .col-md-3,
+.aicc-shell .mform .fitem.fitem_fsubmit > .col-md-3,
+.aicc-shell .mform .fitem.fitem_fsubmit > .fitemtitle {
+  display: none !important;
+}
+
+.aicc-shell .mform .fitem_actionbuttons .col-md-9,
+.aicc-shell .mform .fitem[data-groupname="buttonar"] > .col-md-9,
+.aicc-shell .mform .fitem.fitem_fsubmit > .col-md-9,
+.aicc-shell .mform .fitem.fitem_fsubmit > .felement {
+  flex: 0 1 auto !important;
+  max-width: none !important;
+  padding-left: 0 !important;
+}
+
+/* R11: compact enrol session context (reuse meta-grid; no large card). */
+.aicc-shell .aicc-enrol-session-summary {
+  margin: 4px 0 14px;
+  padding: 10px 12px;
+  background: rgba(245, 248, 250, 0.9);
+  border: 1px solid var(--aicc-line, #c2d0d7);
+  border-radius: calc(var(--aicc-radius, 10px) - 2px);
+}
+
+.aicc-shell .aicc-enrol-session-summary .aicc-meta-grid {
+  gap: 8px 12px;
+}
+
+.aicc-shell .aicc-enrol-session-summary .aicc-meta-item__label {
+  font-size: 0.7rem;
+}
+
+.aicc-shell .aicc-enrol-session-summary .aicc-meta-item__value {
+  font-size: 0.9rem;
+}
+
+/* R13: structured batch import hint. */
+.aicc-shell .tm-cert-hint-block {
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  max-width: 560px;
+  border-radius: 8px;
+  background: #e8f3f7;
+  color: var(--aicc-blue, #005f7e);
+  font-size: 0.88rem;
+}
+
+.aicc-shell .tm-cert-hint-block__title {
+  margin: 0 0 6px;
+  font-weight: 700;
+  color: var(--aicc-ink, #102028);
+  font-size: 0.9rem;
+}
+
+.aicc-shell .tm-cert-hint-block__title + .tm-cert-hint-block__title,
+.aicc-shell .tm-cert-hint-block__list + .tm-cert-hint-block__title,
+.aicc-shell .tm-cert-hint-block__body + .tm-cert-hint-block__title {
+  margin-top: 12px;
+}
+
+.aicc-shell .tm-cert-hint-block__list {
+  margin: 0 0 0 1.1em;
+  padding: 0;
+}
+
+.aicc-shell .tm-cert-hint-block__list li {
+  margin: 0 0 4px;
+}
+
+.aicc-shell .tm-cert-hint-block__body {
+  margin: 0;
+  line-height: 1.45;
+}
+
+.aicc-shell .tm-cert-hint-block__body + .tm-cert-hint-block__body {
+  margin-top: 8px;
 }
 
 /* Dense ops tables */
@@ -546,4 +640,76 @@
     flex: 0 0 auto;
     min-width: 90px;
   }
+}
+
+/* R17 — ops page spacing (roster / enrol / edit_session); scoped under .aicc-shell */
+.aicc-shell .aicc-panel {
+  padding: 14px 16px;
+}
+.aicc-shell .aicc-panel + .aicc-panel,
+.aicc-shell .aicc-panel + .tm-cert-panel,
+.aicc-shell .tm-cert-panel + .aicc-panel {
+  margin-top: 16px;
+}
+.aicc-shell .tm-cert-facts {
+  gap: 8px 10px;
+  margin-bottom: 12px;
+}
+.aicc-shell .aicc-page-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin: 0 0 14px;
+}
+.aicc-shell .aicc-page-actions .aicc-btn {
+  min-height: 40px;
+  align-self: center;
+}
+.aicc-shell .aicc-ops-row {
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.aicc-shell .aicc-enrol-session-summary {
+  margin: 4px 0 16px;
+}
+.aicc-shell .aicc-session-delete {
+  max-width: 640px;
+}
+.aicc-shell .aicc-session-delete__meta {
+  margin: 12px 0 16px;
+}
+.aicc-shell .aicc-session-delete__impact {
+  margin: 0 0 16px 1.1em;
+  padding: 0;
+}
+.aicc-shell .aicc-session-delete__impact li {
+  margin: 0 0 6px;
+}
+.aicc-shell .aicc-session-delete__captcha-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 8px 0 12px;
+}
+.aicc-shell .aicc-session-delete__captcha-img {
+  display: block;
+  margin: 0;
+  border: 1px solid var(--aicc-line, #c2d0d7);
+  border-radius: 8px;
+}
+.aicc-shell .aicc-session-delete__captcha-refresh {
+  display: inline-block;
+  margin: 0;
+}
+.aicc-shell .aicc-session-delete__label {
+  display: block;
+  font-weight: 700;
+  margin: 0 0 6px;
+}
+.aicc-shell .aicc-session-delete__form .aicc-input {
+  min-height: 40px;
+  max-width: 240px;
+  margin-bottom: 14px;
 }

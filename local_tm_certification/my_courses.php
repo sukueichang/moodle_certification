@@ -1,6 +1,8 @@
 <?php
 /**
- * Instructor: my sessions and course-opening applications.
+ * Instructor: own sessions list and create-session entry (R04 / R08).
+ *
+ * Historical applications remain in the database but are not shown here.
  *
  * @package    local_tm_certification
  */
@@ -30,26 +32,10 @@ $title = get_string('nav_my_courses', 'local_tm_certification');
 $PAGE->set_title($title);
 $PAGE->set_heading($title);
 dashboard_helper::prepare_shell_page();
-$PAGE->requires->css(new moodle_url('/local/tm_certification/styles/my_courses.css'));
-
-if (!defined('LOCAL_TM_CERT_APPLY_EMBED')) {
-    define('LOCAL_TM_CERT_APPLY_EMBED', true);
-}
-require_once(__DIR__ . '/apply.php');
-
-$applyhtml = '';
-if ($state['tab'] === my_courses_view::TAB_APPLY) {
-    $rendered = local_tm_certification_apply_render(
-        my_courses_view::page_url($state, my_courses_view::TAB_APPLY),
-        my_courses_view::page_url($state, my_courses_view::TAB_SESSIONS),
-        my_courses_view::page_url($state, my_courses_view::TAB_APPLY),
-        true
-    );
-    $applyhtml = $rendered['html'];
-}
+$PAGE->requires->css(dashboard_helper::asset_url('/local/tm_certification/styles/my_courses.css'));
 
 echo $OUTPUT->header();
 echo dashboard_helper::open_shell($title, '', 'my_courses');
-echo my_courses_view::render((int)$USER->id, $state, $applyhtml);
+echo my_courses_view::render((int)$USER->id, $state);
 echo dashboard_helper::close_shell();
 echo $OUTPUT->footer();

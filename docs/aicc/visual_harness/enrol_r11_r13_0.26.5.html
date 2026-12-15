@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AICC 0.26.5 — Enrol R11–R13 visual harness</title>
+  <link rel="stylesheet" href="/local_tm_certification/styles_dashboard.css?v=2026121407" />
+  <link rel="stylesheet" href="/local_tm_certification/styles/student_pages.css?v=2026121407" />
+  <link rel="stylesheet" href="/local_tm_certification/styles/ops_pages.css?v=2026121407" />
+  <style>
+    :root {
+      --aicc-blue: #005f7e;
+      --aicc-blue-mid: #0a7a9c;
+      --aicc-blue-deep: #003d52;
+      --aicc-line: #c2d0d7;
+      --aicc-ink: #102028;
+      --aicc-muted: #4f646e;
+      --aicc-radius: 10px;
+      --aicc-work-card: #f5f8fa;
+      --aicc-glow: rgba(0, 95, 126, 0.22);
+    }
+    body {
+      margin: 0;
+      font-family: "Noto Sans TC", "Segoe UI", sans-serif;
+      background: #e8eef1;
+      color: var(--aicc-ink);
+    }
+    .harness-note {
+      margin: 0 0 16px;
+      padding: 10px 12px;
+      background: #fff8e6;
+      border: 1px solid #e0c070;
+      border-radius: 8px;
+      font-size: 0.85rem;
+    }
+    /* Override dashboard shell chrome — harness is a flat content panel. */
+    .aicc-shell {
+      display: block !important;
+      max-width: 920px;
+      margin: 16px auto;
+      padding: 16px;
+      background: #fff;
+      border-radius: 12px;
+      box-shadow: 0 8px 24px rgba(8, 24, 32, 0.08);
+      min-height: 0 !important;
+      overflow: visible !important;
+    }
+    .aicc-page-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .tm-cert-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #e8f3f7;
+      color: var(--aicc-blue);
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+    .aicc-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 40px;
+      padding: 8px 16px;
+      border-radius: var(--aicc-radius);
+      border: 1px solid transparent;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .aicc-btn--ghost {
+      background: #fff;
+      border-color: #b7c9d1;
+      color: var(--aicc-blue);
+    }
+    .aicc-btn--primary {
+      background: linear-gradient(180deg, var(--aicc-blue-mid), var(--aicc-blue));
+      border-color: var(--aicc-blue-deep);
+      color: #fff;
+    }
+    .aicc-tabs-inline {
+      display: flex;
+      gap: 8px;
+      margin: 0 0 14px;
+    }
+    .aicc-tabs-inline a {
+      padding: 8px 12px;
+      border-radius: 8px;
+      text-decoration: none;
+      color: var(--aicc-blue);
+      border: 1px solid var(--aicc-line);
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+    .aicc-tabs-inline a.is-active {
+      background: rgba(0, 95, 126, 0.1);
+      border-color: var(--aicc-blue);
+    }
+    .panel-title {
+      margin: 0 0 12px;
+      font-size: 1.05rem;
+    }
+    .compare {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 18px;
+    }
+    @media (max-width: 720px) {
+      .compare { grid-template-columns: 1fr; }
+    }
+    .compare__card {
+      border: 1px dashed #9ab;
+      border-radius: 10px;
+      padding: 12px;
+      background: #fafcfd;
+    }
+    .compare__label {
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--aicc-muted);
+      margin-bottom: 8px;
+    }
+    /* Simulated Moodle mform submit row */
+    .mform .fitem.fitem_fsubmit {
+      display: flex;
+      gap: 0;
+      margin-top: 12px;
+    }
+    .mform .fitem.fitem_fsubmit > .col-md-3 { width: 25%; }
+    .mform .fitem.fitem_fsubmit > .col-md-9 { width: 75%; }
+    .mform input[type="submit"].btn-primary {
+      background: linear-gradient(180deg, var(--aicc-blue-mid), var(--aicc-blue));
+      border: 1px solid var(--aicc-blue-deep);
+      color: #fff;
+      font-weight: 700;
+      border-radius: var(--aicc-radius);
+      min-height: 40px;
+      padding: 8px 16px;
+      cursor: pointer;
+    }
+    /* Broken: sticky wrapper (pre-R12) */
+    .broken-wrap .aicc-sticky-actions {
+      position: sticky;
+      bottom: 8px;
+      display: flex;
+      gap: 8px;
+      padding: 10px 12px;
+      margin-top: 12px;
+      background: rgba(245, 248, 250, 0.96);
+      border: 1px solid var(--aicc-line);
+      border-radius: var(--aicc-radius);
+      box-shadow: 0 8px 24px rgba(8, 24, 32, 0.12);
+    }
+  </style>
+</head>
+<body>
+  <div class="aicc-shell" id="enrol-harness">
+    <p class="harness-note">隔離瀏覽器渲染（非 Moodle 實機）。驗證 R11 場次摘要、R12 預覽按鈕無雙重 chrome、R13 分塊文案。</p>
+
+    <div class="aicc-page-actions">
+      <span class="tm-cert-pill">AICC 初級場次示範</span>
+      <span class="tm-cert-pill">12 人</span>
+      <a class="aicc-btn aicc-btn--ghost" href="#">我的開課</a>
+      <a class="aicc-btn aicc-btn--ghost" href="#">返回名單</a>
+    </div>
+
+    <!-- R11 -->
+    <div class="aicc-enrol-session-summary" data-r="r11">
+      <div class="aicc-meta-grid">
+        <div class="aicc-meta-item">
+          <div class="aicc-meta-item__label">場次編號</div>
+          <div class="aicc-meta-item__value">42</div>
+        </div>
+        <div class="aicc-meta-item">
+          <div class="aicc-meta-item__label">檢定等級</div>
+          <div class="aicc-meta-item__value">初級</div>
+        </div>
+        <div class="aicc-meta-item">
+          <div class="aicc-meta-item__label">時間</div>
+          <div class="aicc-meta-item__value">2026/12/20 09:00</div>
+        </div>
+        <div class="aicc-meta-item">
+          <div class="aicc-meta-item__label">講師</div>
+          <div class="aicc-meta-item__value">高雄高工 郭軒宏</div>
+        </div>
+        <div class="aicc-meta-item">
+          <div class="aicc-meta-item__label">考場</div>
+          <div class="aicc-meta-item__value">KH01 高雄考場</div>
+        </div>
+        <div class="aicc-meta-item">
+          <div class="aicc-meta-item__label">學員數</div>
+          <div class="aicc-meta-item__value">12 人</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="aicc-tabs-inline">
+      <a href="#single">單筆加入</a>
+      <a class="is-active" href="#batch">批次上傳</a>
+    </div>
+
+    <!-- R13 -->
+    <div class="tm-cert-hint-block" data-r="r13">
+      <div class="tm-cert-hint-block__title">匯入欄位</div>
+      <ul class="tm-cert-hint-block__list">
+        <li>必填：姓、名、Email、科系。</li>
+        <li>選填：學校名稱、身分證字號。</li>
+      </ul>
+      <div class="tm-cert-hint-block__title">注意事項</div>
+      <p class="tm-cert-hint-block__body">帳號為考生編號，確認匯入後，密碼將重設為「Tmai」加上考生編號。既有身分證字號不會被覆寫，請先預覽資料，確認無誤後再匯入。</p>
+    </div>
+
+    <p class="panel-title">R12 預覽上傳按鈕對照</p>
+    <div class="compare">
+      <div class="compare__card broken-wrap" data-r="r12-before">
+        <div class="compare__label">修正前（sticky + btn-primary）</div>
+        <div class="aicc-sticky-actions">
+          <button type="button" class="aicc-btn aicc-btn--primary btn-primary">預覽上傳</button>
+        </div>
+      </div>
+      <div class="compare__card mform" data-r="r12-after">
+        <div class="compare__label">修正後（純 mform submit）</div>
+        <div class="fitem fitem_fsubmit">
+          <div class="col-md-3 fitemtitle"></div>
+          <div class="col-md-9 felement">
+            <input type="submit" class="btn-primary" value="預覽上傳" />
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      var sum = document.querySelector('.aicc-enrol-session-summary');
+      var hint = document.querySelector('.tm-cert-hint-block');
+      var after = document.querySelector('[data-r="r12-after"] .btn-primary');
+      var sticky = getComputedStyle(document.querySelector('.broken-wrap .aicc-sticky-actions'));
+      var afterBtn = after ? getComputedStyle(after) : null;
+      var afterFitem = getComputedStyle(document.querySelector('[data-r="r12-after"] .fitem_fsubmit'));
+      document.title = 'harness ready | summary=' + (sum ? 'yes' : 'no')
+        + ' hint=' + (hint ? 'yes' : 'no')
+        + ' stickyBorder=' + (sticky && sticky.borderWidth)
+        + ' afterBorder=' + (afterFitem && afterFitem.borderStyle)
+        + ' btnH=' + (afterBtn && afterBtn.minHeight);
+    })();
+  </script>
+</body>
+</html>

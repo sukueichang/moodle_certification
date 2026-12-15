@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AICC 0.26.3 — Dashboard filter visual harness</title>
+  <!--
+    Isolated render of instructor Dashboard filter + stack spacing.
+    Simulates Boost #region-main a overrides that previously collapsed chips.
+    NOT a Moodle live acceptance substitute.
+  -->
+  <style>
+    /* Simulated Moodle Boost / theme link resets (pre-fix failure mode). */
+    #region-main a {
+      color: #0f6cbf;
+      text-decoration: underline;
+      background: transparent;
+      border: 0;
+      padding: 0;
+      display: inline;
+      font-weight: 400;
+    }
+    body {
+      margin: 0;
+      background: #d8e2e7;
+      font-family: "Noto Sans TC", "Segoe UI", sans-serif;
+      color: #102028;
+    }
+    .harness-note {
+      max-width: 1100px;
+      margin: 12px auto;
+      padding: 10px 14px;
+      background: #fff8e6;
+      border: 1px solid #e0c36a;
+      border-radius: 8px;
+      font-size: 0.9rem;
+    }
+  </style>
+  <link rel="stylesheet" href="../../../local_tm_certification/styles_dashboard.css" />
+  <style>
+    /* Critical CSS excerpt mirrored from lib.php (date filter + stack). */
+    .aicc-shell .aicc-dash-stack{display:flex;flex-direction:column;gap:16px}
+    .aicc-shell .aicc-dash-stack>.aicc-actions,.aicc-shell .aicc-dash-stack>.aicc-date-filter,.aicc-shell .aicc-dash-stack>.aicc-stat-grid,.aicc-shell .aicc-dash-stack>.aicc-stat-detail,.aicc-shell .aicc-dash-stack>.aicc-stat-charts,.aicc-shell .aicc-dash-stack>.aicc-panel,.aicc-shell .aicc-dash-stack>.tm-cert-panel,.aicc-shell .aicc-dash-stack>.aicc-empty{margin-top:0!important;margin-bottom:0!important}
+    .aicc-shell .aicc-date-filter{display:block;padding:1rem 1.15rem 1.1rem;border:1px solid rgba(16,32,40,.12);border-radius:12px;background:rgba(255,255,255,.92);box-shadow:0 1px 0 rgba(16,32,40,.04)}
+    .aicc-shell .aicc-date-filter__heading{margin:0 0 .75rem;font-size:.9rem;font-weight:800;color:#102028}
+    .aicc-shell .aicc-date-filter__presets{display:flex!important;flex-wrap:wrap;gap:.5rem .55rem}
+    .aicc-shell a.aicc-date-filter__chip,.aicc-shell .aicc-date-filter__chip{display:inline-flex!important;align-items:center;justify-content:center;min-height:2.25rem;padding:.35rem .85rem!important;border:1px solid rgba(16,32,40,.16)!important;border-radius:999px!important;background:#fff!important;color:#102028!important;font-size:.86rem!important;font-weight:700!important;line-height:1.2;text-decoration:none!important;box-shadow:none!important}
+    .aicc-shell a.aicc-date-filter__chip:hover,.aicc-shell a.aicc-date-filter__chip:focus{border-color:#005f7e!important;color:#005f7e!important;text-decoration:none!important}
+    .aicc-shell a.aicc-date-filter__chip.is-active,.aicc-shell .aicc-date-filter__chip.is-active{border-color:#005f7e!important;background:#005f7e!important;color:#fff!important}
+    .aicc-shell .aicc-date-filter__form{margin-top:.9rem}
+    .aicc-shell .aicc-date-filter__fields{display:flex;flex-wrap:wrap;align-items:flex-end;gap:.75rem 1rem}
+    .aicc-shell .aicc-date-filter__field{display:flex;flex-direction:column;gap:.35rem;min-width:9.5rem}
+    .aicc-shell .aicc-date-filter__label{font-size:.8rem;font-weight:700;color:#5a717c}
+    .aicc-shell .aicc-date-filter__input,.aicc-shell .aicc-date-filter__select{min-height:2.35rem;padding:.4rem .65rem;border:1px solid rgba(16,32,40,.18);border-radius:10px;background:#fff;color:#102028;font:inherit;font-size:.92rem}
+    .aicc-btn{display:inline-flex!important;align-items:center;justify-content:center;min-height:40px;padding:0 16px!important;border-radius:8px!important;font-size:.9rem!important;font-weight:700!important;text-decoration:none!important;border:1px solid transparent!important}
+    .aicc-btn--primary{background:linear-gradient(180deg,#0a7a9c,#005f7e)!important;border-color:#003d52!important;color:#fff!important}
+    .aicc-btn--sm{min-height:34px;padding:0 12px!important;font-size:.82rem!important}
+  </style>
+</head>
+<body class="aicc-plugin-page aicc-dash-page">
+  <p class="harness-note">隔離瀏覽器測試頁（非 Moodle 實機）。含模擬 Theme 連結重置，用以驗證 chip 不被壓成純文字。</p>
+  <div id="region-main" style="max-width:1100px;margin:0 auto;padding:16px;">
+    <div class="aicc-shell" style="min-height:0;border-radius:12px;overflow:hidden;background:#e4eaee;">
+      <div class="aicc-shell__main" style="flex:1;background:linear-gradient(180deg,#d8e2e7 0%,#e4eaee 140px);">
+        <div class="aicc-shell__work" style="padding:20px 22px 24px;">
+          <div class="aicc-dash-stack">
+            <div class="aicc-actions">
+              <a class="aicc-btn aicc-btn--primary" href="#">新增場次</a>
+            </div>
+
+            <div class="aicc-date-filter" role="search" aria-label="Dashboard 時間篩選">
+              <div class="aicc-date-filter__heading">時間篩選</div>
+              <div class="aicc-date-filter__presets" role="group">
+                <a class="aicc-date-filter__chip" href="#">全部</a>
+                <a class="aicc-date-filter__chip" href="#">本年</a>
+                <a class="aicc-date-filter__chip" href="#">本月</a>
+                <a class="aicc-date-filter__chip" href="#">本週</a>
+                <a class="aicc-date-filter__chip is-active" href="#" aria-current="true">特定月份</a>
+                <a class="aicc-date-filter__chip" href="#">自訂區間</a>
+              </div>
+              <form class="aicc-date-filter__form" onsubmit="return false;">
+                <div class="aicc-date-filter__fields">
+                  <div class="aicc-date-filter__field">
+                    <label class="aicc-date-filter__label" for="y">年份</label>
+                    <select id="y" class="aicc-date-filter__select"><option>2026</option></select>
+                  </div>
+                  <div class="aicc-date-filter__field">
+                    <label class="aicc-date-filter__label" for="m">月份</label>
+                    <select id="m" class="aicc-date-filter__select"><option>12</option></select>
+                  </div>
+                  <input type="submit" class="aicc-btn aicc-btn--primary aicc-btn--sm aicc-date-filter__apply" value="套用篩選" />
+                </div>
+              </form>
+            </div>
+
+            <div class="aicc-stat-grid">
+              <div class="aicc-panel aicc-stat-card"><div class="aicc-stat-card__label">累積完成場次</div><div class="aicc-stat-card__value">12</div></div>
+              <div class="aicc-panel aicc-stat-card"><div class="aicc-stat-card__label">累積檢定人次</div><div class="aicc-stat-card__value">48</div></div>
+              <div class="aicc-panel aicc-stat-card"><div class="aicc-stat-card__label">累積通過人次</div><div class="aicc-stat-card__value">36</div></div>
+              <div class="aicc-panel aicc-stat-card"><div class="aicc-stat-card__label">檢定通過率</div><div class="aicc-stat-card__value">75%</div></div>
+            </div>
+
+            <div class="aicc-stat-charts">
+              <div class="aicc-panel aicc-stat-panel"><div class="aicc-panel__title">每月檢定成果</div><div style="height:72px;background:#eef4f6;border-radius:8px;"></div></div>
+              <div class="aicc-panel aicc-stat-panel"><div class="aicc-panel__title">各檢定等級成果</div><div style="height:72px;background:#eef4f6;border-radius:8px;"></div></div>
+            </div>
+
+            <div class="tm-cert-panel aicc-panel aicc-panel--site-sessions">
+              <div class="tm-cert-ph aicc-panel__head"><h3>所有檢定場次</h3></div>
+              <div class="tm-cert-pb" style="padding:14px 16px;">場次列示意</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      var chip = document.querySelector('a.aicc-date-filter__chip.is-active');
+      var stack = document.querySelector('.aicc-dash-stack');
+      var cs = chip ? getComputedStyle(chip) : null;
+      var sc = stack ? getComputedStyle(stack) : null;
+      window.__AICC_HARNESS__ = {
+        chipDisplay: cs && cs.display,
+        chipBg: cs && cs.backgroundColor,
+        chipBorderRadius: cs && cs.borderRadius,
+        chipMinHeight: cs && cs.minHeight,
+        stackGap: sc && sc.gap,
+        stackDisplay: sc && sc.display
+      };
+      document.title = 'harness ready | chip=' + (cs && cs.display) + ' gap=' + (sc && sc.gap);
+    })();
+  </script>
+</body>
+</html>

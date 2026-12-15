@@ -29,7 +29,8 @@ class enrolment_manager {
         string $email,
         string $firstname,
         string $lastname,
-        string $institution = ''
+        string $institution = '',
+        string $department = ''
     ): array {
         global $DB, $CFG;
         require_once($CFG->dirroot . '/user/lib.php');
@@ -40,6 +41,7 @@ class enrolment_manager {
         $firstname = clean_param(trim($firstname), PARAM_TEXT);
         $lastname = clean_param(trim($lastname), PARAM_TEXT);
         $institution = clean_param(trim($institution), PARAM_TEXT);
+        $department = clean_param(trim($department), PARAM_TEXT);
 
         if ($email === '' || !validate_email($email)) {
             throw new \moodle_exception('error_batch_email_invalid', 'local_tm_certification');
@@ -47,16 +49,21 @@ class enrolment_manager {
         if ($firstname === '' || $lastname === '') {
             throw new \moodle_exception('error_batch_name_required', 'local_tm_certification');
         }
+        if ($department === '') {
+            throw new \moodle_exception('error_batch_department_required', 'local_tm_certification');
+        }
 
         $existing = $DB->get_record('user', [
             'email' => $email,
             'deleted' => 0,
             'mnethostid' => $CFG->mnet_localhost_id,
-        ], 'id,institution', IGNORE_MULTIPLE);
+        ], 'id,institution,department', IGNORE_MULTIPLE);
         if ($existing) {
             if ($institution !== '' && trim((string)$existing->institution) === '') {
                 $DB->set_field('user', 'institution', $institution, ['id' => (int)$existing->id]);
             }
+            // R07: only fill blank department; never overwrite staff/existing values.
+            self::fill_department_if_empty((int)$existing->id, $department, (string)($existing->department ?? ''));
             return [
                 'userid' => (int)$existing->id,
                 'created' => false,
@@ -92,6 +99,7 @@ class enrolment_manager {
             $newuser->lastname = $lastname;
             $newuser->email = $email;
             $newuser->institution = $institution;
+            $newuser->department = $department;
             $newuser->country = 'TW';
             $newuser->lang = $CFG->lang;
             $newuser->timezone = '99';
@@ -386,11 +394,18 @@ class enrolment_manager {
         string $firstname,
         string $lastname,
         string $institution = '',
-        int $addedby = 0
+        int $addedby = 0,
+        string $department = ''
     ): array {
+        global $DB;
         require_once(__DIR__ . '/candidate_manager.php');
         require_once(__DIR__ . '/prerequisite_helper.php');
         require_once(__DIR__ . '/session_manager.php');
+
+        $department = clean_param(trim($department), PARAM_TEXT);
+        if ($department === '') {
+            throw new \moodle_exception('error_batch_department_required', 'local_tm_certification');
+        }
 
         $session = session_manager::get_session($sessionid);
         $certlevel = (string)$session->certlevel;
@@ -407,6 +422,7 @@ class enrolment_manager {
             }
             $userid = (int)$check['userid'];
             $candidateid = (string)$check['candidateid'];
+            self::fill_department_if_empty($userid, $department);
             $password = self::apply_default_password($userid, $candidateid);
             $enrolid = self::add_to_session($sessionid, $userid, $addedby, self::ENROL_APPROVED, true);
             $provision = [
@@ -429,7 +445,7 @@ class enrolment_manager {
             return $provision;
         }
 
-        $provision = self::provision_or_link_user($email, $firstname, $lastname, $institution);
+        $provision = self::provision_or_link_user($email, $firstname, $lastname, $institution, $department);
         $provision['candidateid'] = candidate_manager::ensure_candidate_id((int)$provision['userid'], $addedby);
         // Always align login password to Tmai + candidate ID for class-day use.
         $provision['initial_password'] = self::apply_default_password(
@@ -580,6 +596,162 @@ class enrolment_manager {
     }
 
     /**
+     * Cancel roster row + drop rollcall only (no Moodle unenrol, no user lifecycle).
+     * Safe inside a delegated DB transaction for session-delete Phase A (0.26.8).
+     */
+    public static function cancel_roster_row_reversible(int $enrolid): void {
+        global $DB;
+
+        self::cancel_enrolment($enrolid, false);
+        if ($DB->get_manager()->table_exists('local_tm_cert_rollcall')) {
+            $DB->delete_records('local_tm_cert_rollcall', ['enrolid' => $enrolid]);
+        }
+    }
+
+    /**
+     * Live A–D eligibility when the session/enrol row may already be gone (Phase B).
+     * Same rules as assess_roster_removal, without requiring an enrol record.
+     *
+     * @return array{
+     *   userid:int,username:string,
+     *   will_delete_user:bool,will_release_candidate_id:bool,will_restore_password:bool,
+     *   reasons:string[]
+     * }
+     */
+    public static function assess_user_lifecycle_live(int $userid, int $excludingenrolid = 0): array {
+        global $DB;
+        require_once(__DIR__ . '/candidate_manager.php');
+
+        $user = $DB->get_record('user', ['id' => $userid, 'deleted' => 0]);
+        if (!$user) {
+            return [
+                'userid' => $userid,
+                'username' => '',
+                'will_delete_user' => false,
+                'will_release_candidate_id' => false,
+                'will_restore_password' => false,
+                'reasons' => ['user_missing'],
+            ];
+        }
+
+        $username = (string)$user->username;
+        $reasons = [];
+        $willdelete = true;
+
+        if (is_siteadmin($user) || $userid < 2) {
+            $willdelete = false;
+            $reasons[] = 'protected_account';
+        }
+        if (!candidate_manager::is_candidate_id_format($username)) {
+            $willdelete = false;
+            $reasons[] = 'existing_account';
+        }
+        if ((int)$user->lastaccess > 0 || (int)$user->firstaccess > 0) {
+            $willdelete = false;
+            $reasons[] = 'has_logged_in';
+        }
+        if (self::user_has_cert_usage_traces($userid)) {
+            $willdelete = false;
+            $reasons[] = 'has_cert_usage';
+        }
+        $otheractive = self::count_other_active_enrols($userid, $excludingenrolid);
+        if ($otheractive > 0) {
+            $willdelete = false;
+            $reasons[] = 'other_active_roster';
+        }
+
+        $willrelease = !$willdelete
+            && self::should_release_candidate_id_on_remove($userid, $excludingenrolid, $username);
+
+        $hasbackup = $DB->get_manager()->table_exists('local_tm_cert_pwbackup')
+            && $DB->record_exists('local_tm_cert_pwbackup', ['userid' => $userid]);
+        $willrestore = !$willdelete && $otheractive === 0 && $hasbackup;
+
+        return [
+            'userid' => $userid,
+            'username' => $username,
+            'will_delete_user' => $willdelete,
+            'will_release_candidate_id' => $willrelease,
+            'will_restore_password' => $willrestore,
+            'reasons' => $reasons,
+        ];
+    }
+
+    /**
+     * Apply A–D user lifecycle + course unenrol after roster row is already cancelled
+     * (or session already deleted). Re-validates live eligibility (Security Review 0.26.8).
+     *
+     * @param array $assessment Prior plan (userid/enrolid); will_* flags are re-checked live.
+     * @param string $certlevel Session level for course unenrol (required if session row gone).
+     * @return array{deleted_user:bool,released_candidate_id:bool,restored_password:bool,course_unenrol:bool,live:array}
+     */
+    public static function apply_roster_removal_lifecycle(
+        array $assessment,
+        bool $confirmdeleteuser,
+        string $certlevel,
+        int $excludingenrolid = 0
+    ): array {
+        global $CFG, $USER;
+        require_once($CFG->dirroot . '/user/lib.php');
+        require_once(__DIR__ . '/candidate_manager.php');
+        require_once(__DIR__ . '/user_delete_lifecycle.php');
+        require_once(__DIR__ . '/course_access_helper.php');
+
+        $deleted = false;
+        $released = false;
+        $restored = false;
+        $unenrol = false;
+        $userid = (int)($assessment['userid'] ?? 0);
+        $enrolid = (int)($assessment['enrolid'] ?? $excludingenrolid);
+
+        if ($userid > 0 && $certlevel !== '') {
+            course_access_helper::maybe_unenrol_level_after_roster_remove($userid, $certlevel, $enrolid);
+            $unenrol = true;
+        }
+
+        if ($userid <= 0) {
+            return [
+                'deleted_user' => false,
+                'released_candidate_id' => false,
+                'restored_password' => false,
+                'course_unenrol' => $unenrol,
+                'live' => [],
+            ];
+        }
+
+        // Never trust frozen will_* from before Phase A — re-assess live.
+        $live = self::assess_user_lifecycle_live($userid, $enrolid);
+
+        if (!empty($live['will_delete_user']) && $confirmdeleteuser) {
+            $user = \core_user::get_user($userid, '*', IGNORE_MISSING);
+            if ($user && !is_siteadmin($user) && $userid > 1 && empty($user->deleted)) {
+                candidate_manager::release_for_userid($userid);
+                self::discard_password_backup($userid);
+                user_delete_lifecycle::release_niduniq_for_deleted_user($userid, (int)$USER->id);
+                \delete_user($user);
+                $deleted = true;
+                $released = true;
+            }
+        } else {
+            if (!empty($live['will_restore_password'])) {
+                $restored = self::restore_password_hash($userid);
+            }
+            if (!empty($live['will_release_candidate_id'])) {
+                candidate_manager::release_for_userid($userid);
+                $released = true;
+            }
+        }
+
+        return [
+            'deleted_user' => $deleted,
+            'released_candidate_id' => $released,
+            'restored_password' => $restored,
+            'course_unenrol' => $unenrol,
+            'live' => $live,
+        ];
+    }
+
+    /**
      * Remove from session roster; optionally delete unused mistaken examinee account.
      * For kept accounts: restore password when leaving last active roster; release
      * candidate ID when first unused participation on an existing account.
@@ -589,26 +761,26 @@ class enrolment_manager {
      * @return array{removed:bool,deleted_user:bool,released_candidate_id:bool,restored_password:bool,assessment:array}
      */
     public static function remove_from_roster(int $enrolid, bool $confirmdeleteuser = false): array {
-        global $CFG, $DB, $USER;
-        require_once($CFG->dirroot . '/user/lib.php');
-        require_once(__DIR__ . '/candidate_manager.php');
-        require_once(__DIR__ . '/user_delete_lifecycle.php');
+        global $DB;
 
         $assessment = self::assess_roster_removal($enrolid);
-        // Cancel roster row; maybe unenrol mapped course (see course_access_helper).
         self::cancel_enrolment($enrolid, true);
 
-        // Drop on-site rollcall for this roster row (QR/staff marks must not keep the ID).
         if ($DB->get_manager()->table_exists('local_tm_cert_rollcall')) {
             $DB->delete_records('local_tm_cert_rollcall', ['enrolid' => $enrolid]);
         }
 
+        // Lifecycle without second unenrol (already done in cancel_enrolment(..., true)).
+        $userid = (int)$assessment['userid'];
         $deleted = false;
         $released = false;
         $restored = false;
-        $userid = (int)$assessment['userid'];
 
         if (!empty($assessment['will_delete_user']) && $confirmdeleteuser) {
+            global $CFG, $USER;
+            require_once($CFG->dirroot . '/user/lib.php');
+            require_once(__DIR__ . '/candidate_manager.php');
+            require_once(__DIR__ . '/user_delete_lifecycle.php');
             $user = \core_user::get_user($userid, '*', MUST_EXIST);
             if (!is_siteadmin($user) && $userid > 1 && empty($user->deleted)) {
                 candidate_manager::release_for_userid($userid);
@@ -623,6 +795,7 @@ class enrolment_manager {
                 $restored = self::restore_password_hash($userid);
             }
             if (!empty($assessment['will_release_candidate_id'])) {
+                require_once(__DIR__ . '/candidate_manager.php');
                 candidate_manager::release_for_userid($userid);
                 $released = true;
             }
@@ -755,6 +928,30 @@ class enrolment_manager {
             return $fallback;
         }
         throw new \moodle_exception('error_moodle_manual_role_not_configured', 'local_tm_certification');
+    }
+
+    /**
+     * Write department only when the account currently has an empty value.
+     * Avoids overwriting staff/admin or previously set examinee departments on re-enrol.
+     *
+     * @param int $userid
+     * @param string $department
+     * @param string|null $knowncurrent Optional current value to skip an extra DB read.
+     */
+    public static function fill_department_if_empty(int $userid, string $department, ?string $knowncurrent = null): void {
+        global $DB;
+
+        $department = clean_param(trim($department), PARAM_TEXT);
+        if ($userid <= 0 || $department === '') {
+            return;
+        }
+        if ($knowncurrent === null) {
+            $knowncurrent = (string)$DB->get_field('user', 'department', ['id' => $userid]);
+        }
+        if (trim((string)$knowncurrent) !== '') {
+            return;
+        }
+        $DB->set_field('user', 'department', $department, ['id' => $userid]);
     }
 
 }

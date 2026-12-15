@@ -227,6 +227,10 @@ class local_tm_certification_add_examinee_form extends moodleform {
         $mform->addElement('text', 'institution', get_string('institution'), ['size' => 40]);
         $mform->setType('institution', PARAM_TEXT);
 
+        $mform->addElement('text', 'department', get_string('department'), ['size' => 40]);
+        $mform->setType('department', PARAM_TEXT);
+        $mform->addRule('department', get_string('required'), 'required', null, 'client');
+
         $mform->addElement('text', 'nationalid', get_string('batch_csv_nationalid', 'local_tm_certification'), [
             'size' => 20,
             'maxlength' => 10,
@@ -235,10 +239,8 @@ class local_tm_certification_add_examinee_form extends moodleform {
         ]);
         $mform->setType('nationalid', PARAM_RAW_TRIMMED);
 
-        $mform->addElement('html', '<div class="aicc-sticky-actions">');
-        $mform->addElement('submit', 'submitbutton', get_string('batch_preview', 'local_tm_certification'),
-            ['class' => 'aicc-btn aicc-btn--primary']);
-        $mform->addElement('html', '</div>');
+        // R12: plain submit — do not wrap in aicc-sticky-actions (causes double chrome).
+        $mform->addElement('submit', 'submitbutton', get_string('batch_preview', 'local_tm_certification'));
     }
 }
 
@@ -256,10 +258,8 @@ class local_tm_certification_batch_form extends moodleform {
             ['accepted_types' => ['.csv', '.txt']]);
         $mform->addRule('batchcsv', null, 'required', null, 'client');
 
-        $mform->addElement('html', '<div class="aicc-sticky-actions">');
-        $mform->addElement('submit', 'submitbutton', get_string('batch_preview', 'local_tm_certification'),
-            ['class' => 'aicc-btn aicc-btn--primary']);
-        $mform->addElement('html', '</div>');
+        // R12: plain submit — sticky-actions chrome belongs to multi-button bars only.
+        $mform->addElement('submit', 'submitbutton', get_string('batch_preview', 'local_tm_certification'));
     }
 }
 
@@ -286,6 +286,7 @@ if ($data = $mform->get_data()) {
         'firstname' => trim((string)$data->firstname),
         'lastname' => trim((string)$data->lastname),
         'institution' => trim((string)($data->institution ?? '')),
+        'department' => trim((string)($data->department ?? '')),
         'nationalid' => $nid,
     ];
     $mform->set_data([
@@ -296,12 +297,15 @@ if ($data = $mform->get_data()) {
         'firstname' => $row['firstname'],
         'lastname' => $row['lastname'],
         'institution' => $row['institution'],
+        'department' => $row['department'],
         'nationalid' => $rawnid,
     ]);
     if ($row['email'] === '' || !validate_email($row['email'])) {
         \core\notification::error(get_string('error_batch_email_invalid', 'local_tm_certification'));
     } else if ($row['firstname'] === '' || $row['lastname'] === '') {
         \core\notification::error(get_string('error_batch_name_required', 'local_tm_certification'));
+    } else if ($row['department'] === '') {
+        \core\notification::error(get_string('error_batch_department_required', 'local_tm_certification'));
     } else if ($nid !== '' && !empty($niderrs = national_id_helper::validate($nid))) {
         \core\notification::error(get_string($niderrs[0], 'local_tm_certification'));
     } else {
@@ -499,9 +503,21 @@ echo dashboard_helper::render_pill([
     'label' => get_string('dash_session_people', 'local_tm_certification', $count),
     'mod' => '',
 ]);
+// R09: instructor return → My courses (validated returnurl or default).
+$instructback = dashboard_helper::plugin_return_url();
+if (!$instructback && !$canmanage && permissions_manager::user_can_instruct()) {
+    $instructback = new moodle_url('/local/tm_certification/my_courses.php');
+}
+if ($instructback) {
+    echo html_writer::link($instructback, get_string('nav_my_courses', 'local_tm_certification'),
+        ['class' => 'aicc-btn aicc-btn--ghost']);
+}
 echo html_writer::link($rosterurl, get_string('roster_back_list', 'local_tm_certification'),
     ['class' => 'aicc-btn aicc-btn--ghost']);
 echo html_writer::end_div();
+
+// R11: compact session context (same for single + batch; stays when switching mode).
+echo dashboard_helper::render_enrol_session_summary($session, $count);
 
 if ($effectivecourseid === 0) {
     echo dashboard_helper::render_alert(get_string('enrol_no_course_hint_short', 'local_tm_certification'), 'warn');
@@ -544,10 +560,23 @@ if ($mode === 'single') {
         $render_batch_preview($preview, $batchtoken, 'single');
     }
 } else {
-    echo html_writer::tag('p', $needsprereq
-        ? get_string('batch_upload_intro_prereq', 'local_tm_certification')
-        : get_string('batch_upload_intro_short', 'local_tm_certification'),
-        ['class' => 'tm-cert-hint-line']);
+    // R13: structured fields + notes (not one long paragraph).
+    echo html_writer::start_div('tm-cert-hint-block');
+    echo html_writer::div(get_string('batch_fields_heading', 'local_tm_certification'), 'tm-cert-hint-block__title');
+    echo html_writer::start_tag('ul', ['class' => 'tm-cert-hint-block__list']);
+    echo html_writer::tag('li', get_string('batch_fields_required', 'local_tm_certification'));
+    echo html_writer::tag('li', get_string('batch_fields_optional', 'local_tm_certification'));
+    echo html_writer::end_tag('ul');
+    echo html_writer::div(get_string('batch_notes_heading', 'local_tm_certification'), 'tm-cert-hint-block__title');
+    echo html_writer::tag('p', get_string('batch_notes_body', 'local_tm_certification'), [
+        'class' => 'tm-cert-hint-block__body',
+    ]);
+    if ($needsprereq) {
+        echo html_writer::tag('p', get_string('batch_notes_prereq', 'local_tm_certification'), [
+            'class' => 'tm-cert-hint-block__body',
+        ]);
+    }
+    echo html_writer::end_div();
     echo html_writer::div(
         html_writer::link(
             new moodle_url('/local/tm_certification/batch_template.php'),

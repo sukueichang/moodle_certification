@@ -166,13 +166,32 @@ body.aicc-login-page {
   padding: 0.25rem 0.15rem;
 }
 
+.aicc-login__logos {
+  display: flex;
+  flex-flow: row nowrap;
+  align-items: center;
+  justify-content: flex-start;
+  /* R15: spacing between logos without a「｜」separator. */
+  gap: 0.85rem 1rem;
+  margin-bottom: 0.85rem;
+  max-width: 100%;
+}
+
 .aicc-login__logo {
   display: block;
-  height: var(--aicc-login-logo-h);
+  flex: 0 1 auto;
+  height: var(--aicc-login-logo-h, 72px);
   width: auto;
-  max-width: min(220px, 70vw);
+  max-width: min(42vw, 180px);
+  min-width: 0;
   object-fit: contain;
-  margin-bottom: 0.85rem;
+  object-position: center;
+  margin: 0;
+}
+
+.aicc-login__logo--tc,
+.aicc-login__logo--tm {
+  height: var(--aicc-login-logo-h, 72px);
 }
 
 .aicc-login__mark {

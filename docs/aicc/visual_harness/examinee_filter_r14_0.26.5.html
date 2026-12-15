@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AICC 0.26.5 — Examinee R14 filter placement</title>
+  <link rel="stylesheet" href="/local_tm_certification/styles_dashboard.css?v=2026121408" />
+  <style>
+    body { margin: 0; background: #d8e2e7; font-family: "Noto Sans TC", "Segoe UI", sans-serif; color: #102028; }
+    .harness-note { max-width: 960px; margin: 12px auto; padding: 10px 14px; background: #fff8e6; border: 1px solid #e0c36a; border-radius: 8px; font-size: 0.9rem; }
+    .aicc-shell { display: block !important; max-width: 960px; margin: 0 auto 24px; min-height: 0 !important; overflow: visible !important; border-radius: 12px; background: #e4eaee; box-shadow: 0 8px 24px rgba(8,24,32,.08); }
+    .aicc-shell__work { padding: 20px 22px 24px; }
+    .aicc-dash-stack { display: flex; flex-direction: column; gap: 16px; }
+    .aicc-panel, .tm-cert-panel { background: #f5f8fa; border: 1px solid #c2d0d7; border-radius: 12px; padding: 14px 16px; }
+    .aicc-panel__head h3, .tm-cert-ph h3 { margin: 0; font-size: 1.05rem; }
+    .aicc-cert-gallery { padding: 12px 14px; border-radius: 12px; background: #fff; border: 1px dashed #9ab; }
+    .aicc-cert-gallery__title { font-weight: 800; margin-bottom: 8px; }
+    .tm-cert-row { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid #d5dee3; }
+    .tm-cert-row:first-child { border-top: 0; }
+    .tm-cert-row-name { font-weight: 700; }
+    .tm-cert-row-sub { font-size: 0.85rem; color: #4f646e; }
+    /* Critical R14 spacing (mirrors lib.php) */
+    .aicc-shell .aicc-date-filter{display:block;padding:1rem 1.15rem 1.1rem;border:1px solid rgba(16,32,40,.12);border-radius:12px;background:rgba(255,255,255,.92);box-shadow:0 1px 0 rgba(16,32,40,.04)}
+    .aicc-shell .aicc-panel--examinee-sessions>.aicc-panel__head,.aicc-shell .aicc-panel--examinee-sessions>.tm-cert-ph{margin-bottom:10px}
+    .aicc-shell .aicc-panel--examinee-sessions>.aicc-date-filter{margin:0 0 12px;padding:.85rem 1rem .9rem}
+    .aicc-shell .aicc-date-filter__heading{margin:0 0 .75rem;font-size:.9rem;font-weight:800;color:#102028}
+    .aicc-shell .aicc-date-filter__presets{display:flex!important;flex-wrap:wrap;gap:.5rem .55rem}
+    .aicc-shell a.aicc-date-filter__chip,.aicc-shell .aicc-date-filter__chip{display:inline-flex!important;align-items:center;justify-content:center;min-height:2.25rem;padding:.35rem .85rem!important;border:1px solid rgba(16,32,40,.16)!important;border-radius:999px!important;background:#fff!important;color:#102028!important;font-size:.86rem!important;font-weight:700!important;line-height:1.2;text-decoration:none!important;box-shadow:none!important}
+    .aicc-shell a.aicc-date-filter__chip.is-active{border-color:#005f7e!important;background:#005f7e!important;color:#fff!important}
+    .compare-label { font-size: 0.75rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #5a717c; margin: 0 0 8px; }
+  </style>
+</head>
+<body class="aicc-plugin-page aicc-dash-page">
+  <p class="harness-note">隔離渲染（非 Moodle 實機）。R14：學員證書區上方<strong>無</strong>時間篩選；篩選僅在「所有檢定場次」標題下方。</p>
+  <div class="aicc-shell">
+    <div class="aicc-shell__work">
+      <div class="aicc-dash-stack" id="examinee-dash">
+        <div class="aicc-cert-gallery" data-r="certs">
+          <div class="aicc-cert-gallery__title">我的證書（示意）</div>
+          <div class="tm-cert-row-sub">此區塊上方與內部皆不應出現時間篩選器。</div>
+        </div>
+
+        <div class="tm-cert-panel aicc-panel aicc-panel--site-sessions aicc-panel--examinee-sessions" data-r="sessions">
+          <div class="tm-cert-ph aicc-panel__head">
+            <h3>所有檢定場次</h3>
+          </div>
+          <div class="aicc-date-filter" role="search" data-r="filter">
+            <div class="aicc-date-filter__heading">時間篩選</div>
+            <div class="aicc-date-filter__presets" role="group">
+              <a class="aicc-date-filter__chip is-active" href="#" aria-current="true">全部</a>
+              <a class="aicc-date-filter__chip" href="#">本年</a>
+              <a class="aicc-date-filter__chip" href="#">本月</a>
+              <a class="aicc-date-filter__chip" href="#">本週</a>
+              <a class="aicc-date-filter__chip" href="#">特定月份</a>
+              <a class="aicc-date-filter__chip" href="#">自訂區間</a>
+            </div>
+          </div>
+          <div class="tm-cert-pb">
+            <div class="tm-cert-row">
+              <div>
+                <div class="tm-cert-row-name">初級示範場次</div>
+                <div class="tm-cert-row-sub">2026/12/20 09:00 · KH01</div>
+              </div>
+            </div>
+            <div class="tm-cert-row">
+              <div>
+                <div class="tm-cert-row-name">中級示範場次</div>
+                <div class="tm-cert-row-sub">2026/11/02 13:00 · TP02</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-top:20px">
+        <div class="compare-label">講師對照（不應改動：頂部篩選 + 場次區塊內無篩選）</div>
+        <div class="aicc-dash-stack" id="instruct-dash">
+          <div class="aicc-date-filter" data-r="instruct-filter">
+            <div class="aicc-date-filter__heading">時間篩選</div>
+            <div class="aicc-date-filter__presets">
+              <a class="aicc-date-filter__chip is-active" href="#">全部</a>
+              <a class="aicc-date-filter__chip" href="#">本年</a>
+            </div>
+          </div>
+          <div class="aicc-panel aicc-panel--site-sessions" data-r="instruct-sessions">
+            <div class="aicc-panel__head tm-cert-ph"><h3>所有檢定場次</h3></div>
+            <div class="tm-cert-pb">
+              <div class="tm-cert-row-sub">此區塊內沒有第二組時間篩選器。</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      var certs = document.querySelector('[data-r="certs"]');
+      var filterInCerts = certs && certs.querySelector('.aicc-date-filter');
+      var sess = document.querySelector('[data-r="sessions"]');
+      var filterInSess = sess && sess.querySelector('.aicc-date-filter');
+      var head = sess && sess.querySelector('.aicc-panel__head');
+      var filterBeforeList = false;
+      if (filterInSess && head) {
+        filterBeforeList = head.compareDocumentPosition(filterInSess) & Node.DOCUMENT_POSITION_FOLLOWING;
+      }
+      var instructSessFilter = document.querySelector('[data-r="instruct-sessions"] .aicc-date-filter');
+      document.title = 'harness ready | certFilter=' + (filterInCerts ? 'yes' : 'no')
+        + ' sessFilter=' + (filterInSess ? 'yes' : 'no')
+        + ' underTitle=' + (filterBeforeList ? 'yes' : 'no')
+        + ' instructDup=' + (instructSessFilter ? 'yes' : 'no');
+    })();
+  </script>
+</body>
+</html>

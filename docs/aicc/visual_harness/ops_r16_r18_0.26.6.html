@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AICC 0.26.6 — R16–R18 ops visual harness</title>
+  <link rel="stylesheet" href="/local_tm_certification/styles/design_system.css?v=2026121410" />
+  <link rel="stylesheet" href="/local_tm_certification/styles/ops_pages.css?v=2026121410" />
+  <link rel="stylesheet" href="/local_tm_certification/styles/my_courses.css?v=2026121410" />
+  <link rel="stylesheet" href="/local_tm_certification/styles/student_pages.css?v=2026121410" />
+  <style>
+    body { margin: 0; background: #d8e2e7; font-family: "Noto Sans TC", "Segoe UI", sans-serif; color: #102028; }
+    .harness-note { max-width: 960px; margin: 12px auto; padding: 10px 14px; background: #fff8e6; border: 1px solid #e0c36a; border-radius: 8px; font-size: 0.9rem; }
+    .aicc-shell { display: block !important; max-width: 960px; margin: 0 auto 24px; padding: 16px; background: #fff; border-radius: 12px; min-height: 0 !important; overflow: visible !important; }
+    .tm-cert-pill { display: inline-flex; padding: 4px 10px; border-radius: 999px; background: #e8f3f7; color: #005f7e; font-size: 0.82rem; font-weight: 600; }
+    .section { margin-bottom: 28px; }
+    .section h2 { margin: 0 0 10px; font-size: 1rem; }
+  </style>
+</head>
+<body class="aicc-plugin-page">
+  <p class="harness-note">隔離渲染（非 Moodle 實機）。R16 僅上方新增學員；R17 間距；R18 刪除為 danger 按鈕＋確認面板。</p>
+  <div class="aicc-shell">
+    <div class="section" data-r="r16">
+      <h2>R16 場次名單</h2>
+      <div class="aicc-panel">
+        <div class="tm-cert-facts">
+          <span class="tm-cert-pill">初級</span>
+          <span class="tm-cert-pill">2026/12/20 09:00</span>
+          <span class="tm-cert-pill">0 人</span>
+        </div>
+        <div class="aicc-page-actions" id="r16-top">
+          <a class="aicc-btn aicc-btn--primary" href="#">新增學員</a>
+          <a class="aicc-btn aicc-btn--ghost" href="#">返回</a>
+        </div>
+      </div>
+      <div class="aicc-panel">
+        <h2 class="aicc-panel__title">學員名單</h2>
+        <div class="aicc-empty">目前沒有學員 — 點上方「新增學員」加入。</div>
+        <div id="r16-bottom-should-be-empty"></div>
+      </div>
+    </div>
+
+    <div class="section" data-r="r17">
+      <h2>R17 我的開課卡片</h2>
+      <div class="aicc-my-courses">
+        <ul class="aicc-my-courses__list">
+          <li class="aicc-my-courses__item">
+            <div class="tm-cert-row aicc-data-row aicc-session-card aicc-my-courses__session is-open">
+              <div class="aicc-my-courses__session-main">
+                <div class="tm-cert-row-name">[初級]檢定課程</div>
+                <div class="tm-cert-row-sub">#42 · 2026/12/20 09:00 · KH01 · 3 人</div>
+              </div>
+              <div class="tm-cert-ops">
+                <a class="aicc-btn aicc-btn--warn aicc-btn--sm" href="#">新增學員</a>
+                <a class="aicc-btn aicc-btn--ghost aicc-btn--sm" href="#">名冊</a>
+                <a class="aicc-btn aicc-btn--primary aicc-btn--sm" href="#">術科</a>
+                <a class="aicc-btn aicc-btn--danger aicc-btn--sm" href="#" data-r="r18-btn">刪除場次</a>
+              </div>
+            </div>
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="section" data-r="r18">
+      <h2>R18 刪除確認</h2>
+      <div class="aicc-confirm aicc-session-delete">
+        <h2 class="aicc-confirm__title">刪除場次</h2>
+        <div class="aicc-meta-grid aicc-session-delete__meta">
+          <div class="aicc-meta-item"><div class="aicc-meta-item__label">場次編號</div><div class="aicc-meta-item__value">42</div></div>
+          <div class="aicc-meta-item"><div class="aicc-meta-item__label">檢定等級</div><div class="aicc-meta-item__value">初級</div></div>
+          <div class="aicc-meta-item"><div class="aicc-meta-item__label">學員數</div><div class="aicc-meta-item__value">3 人</div></div>
+        </div>
+        <h3>確認刪除此場次？</h3>
+        <p>刪除後將產生以下影響：</p>
+        <ul class="aicc-session-delete__impact">
+          <li>此檢定場次將永久移除。</li>
+          <li>已加入此場次的學員報名紀錄將被移除（目前 3 人）。</li>
+          <li>學員帳號及其他場次的紀錄不受影響。</li>
+        </ul>
+        <div class="aicc-page-actions">
+          <a class="aicc-btn aicc-btn--ghost" href="#">取消</a>
+          <button type="button" class="aicc-btn aicc-btn--danger">確認刪除</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      var bottomBtns = document.querySelectorAll('#r16-bottom-should-be-empty .aicc-btn');
+      var topBtns = document.querySelectorAll('#r16-top .aicc-btn--primary');
+      var danger = getComputedStyle(document.querySelector('[data-r="r18-btn"]'));
+      var card = document.querySelector('.aicc-my-courses .aicc-session-card');
+      var gap = card ? getComputedStyle(card).gap : '';
+      document.title = 'harness ready | r16bottom=' + bottomBtns.length
+        + ' r16top=' + topBtns.length
+        + ' dangerBg=' + (danger.backgroundColor || danger.background)
+        + ' cardGap=' + gap;
+    })();
+  </script>
+</body>
+</html>

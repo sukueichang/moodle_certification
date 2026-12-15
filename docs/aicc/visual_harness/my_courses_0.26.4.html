@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AICC 0.26.4 — My courses R08 harness</title>
+  <link rel="stylesheet" href="../../../local_tm_certification/styles_dashboard.css" />
+  <link rel="stylesheet" href="../../../local_tm_certification/styles/my_courses.css" />
+  <style>
+    body { margin: 0; background: #d8e2e7; font-family: "Noto Sans TC", "Segoe UI", sans-serif; }
+    .note { max-width: 960px; margin: 12px auto; padding: 10px 14px; background: #fff8e6; border: 1px solid #e0c36a; border-radius: 8px; }
+  </style>
+</head>
+<body class="aicc-plugin-page aicc-dash-page">
+  <p class="note">隔離瀏覽器測試（非 Moodle 實機）：R08「我的開課」應只有一般「新增場次」按鈕，無長條分頁切換。</p>
+  <div style="max-width:960px;margin:0 auto;padding:16px;">
+    <div class="aicc-shell" style="min-height:0;">
+      <div class="aicc-shell__main">
+        <div class="aicc-shell__work" style="padding:20px 22px;">
+          <div class="aicc-my-courses">
+            <div class="aicc-actions aicc-my-courses__create">
+              <a class="aicc-btn aicc-btn--primary" href="#">新增場次</a>
+            </div>
+            <form class="aicc-my-courses__filters" onsubmit="return false;">
+              <div class="aicc-my-courses__field aicc-my-courses__field--search">
+                <label class="aicc-my-courses__label">搜尋</label>
+                <input class="aicc-my-courses__search" type="search" placeholder="搜尋" />
+              </div>
+              <div class="aicc-my-courses__field">
+                <label class="aicc-my-courses__label">狀態</label>
+                <select class="aicc-my-courses__select"><option>全部</option></select>
+              </div>
+              <div class="aicc-my-courses__field aicc-my-courses__field--submit">
+                <button type="submit" class="aicc-btn aicc-btn--accent aicc-my-courses__submit">搜尋</button>
+              </div>
+            </form>
+            <ul class="aicc-my-courses__list">
+              <li class="aicc-my-courses__item">
+                <div class="tm-cert-row aicc-data-row aicc-session-card aicc-my-courses__session is-open">
+                  <div class="aicc-my-courses__session-main">
+                    <div class="tm-cert-row-name">[初級]檢定</div>
+                    <div class="tm-cert-row-sub">#101 · 示範場次</div>
+                  </div>
+                  <div class="tm-cert-ops">
+                    <a class="aicc-btn aicc-btn--warn aicc-btn--sm" href="#">新增學員</a>
+                    <a class="aicc-btn aicc-btn--ghost aicc-btn--sm" href="#">名冊</a>
+                  </div>
+                </div>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    document.title = 'harness ready | tabs=' + document.querySelectorAll('.aicc-my-courses__tab').length
+      + ' create=' + document.querySelectorAll('.aicc-my-courses__create .aicc-btn--primary').length;
+  </script>
+</body>
+</html>

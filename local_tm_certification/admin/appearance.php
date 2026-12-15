@@ -80,8 +80,12 @@ if ($action !== '' && confirm_sesskey()) {
             'login_bg_dataurl' => optional_param('login_bg_dataurl', '', PARAM_RAW),
             'login_logo_dataurl' => optional_param('login_logo_dataurl', '', PARAM_RAW),
             'login_logo_clear' => optional_param('login_logo_clear', 0, PARAM_INT),
+            'login_logo_tm_dataurl' => optional_param('login_logo_tm_dataurl', '', PARAM_RAW),
+            'login_logo_tm_clear' => optional_param('login_logo_tm_clear', 0, PARAM_INT),
             'login_bg_clear' => optional_param('login_bg_clear', 0, PARAM_INT),
             'login_logo_height' => optional_param('login_logo_height', 72, PARAM_INT),
+            // F01: height is shared; mirror TC height for stored TM key compatibility.
+            'login_logo_tm_height' => optional_param('login_logo_height', 72, PARAM_INT),
             'login_bg_size' => optional_param('login_bg_size', 'cover', PARAM_ALPHA),
             'login_bg_position' => optional_param('login_bg_position', 'center', PARAM_ALPHA),
             'login_bg_overlay' => optional_param('login_bg_overlay', 45, PARAM_INT),
@@ -346,6 +350,12 @@ echo html_writer::empty_tag('input', [
 ]);
 echo html_writer::empty_tag('input', [
     'type' => 'hidden',
+    'name' => 'login_logo_tm_dataurl',
+    'id' => 'ap_login_logo_tm_dataurl',
+    'value' => '',
+]);
+echo html_writer::empty_tag('input', [
+    'type' => 'hidden',
     'name' => 'login_bg_dataurl',
     'id' => 'ap_login_bg_dataurl',
     'value' => '',
@@ -559,8 +569,31 @@ if (!empty($settings['login_has_logo_file']) || appearance_manager::login_logo_u
     echo html_writer::end_div();
 }
 echo html_writer::end_div();
-echo $sliderfield('login_logo_height', get_string('aicc_login_logo_height', 'local_tm_certification'),
+echo $sliderfield('login_logo_height', get_string('aicc_login_logo_height_shared', 'local_tm_certification'),
     (int)$settings['login_logo_height'], 40, 160, 2);
+
+echo html_writer::tag('h3', get_string('aicc_login_section_logo_tm', 'local_tm_certification'), ['class' => 'aicc-form-section__title']);
+echo html_writer::start_div('aicc-appearance-field');
+echo html_writer::tag('label', get_string('aicc_login_logo_tm_file', 'local_tm_certification'), [
+    'for' => 'ap_login_logo_tm_file',
+    'class' => 'aicc-appearance-label',
+]);
+echo html_writer::empty_tag('input', [
+    'type' => 'file',
+    'name' => 'login_logo_tm_file',
+    'id' => 'ap_login_logo_tm_file',
+    'class' => 'aicc-appearance-input',
+    'accept' => 'image/png,image/jpeg,image/gif,image/webp',
+]);
+echo html_writer::div(get_string('aicc_login_logo_tm_hint', 'local_tm_certification'), 'aicc-appearance-help');
+if (!empty($settings['login_has_logo_tm_file']) || appearance_manager::login_logo_tm_url($settings) !== '') {
+    echo html_writer::start_div('aicc-appearance-check');
+    echo html_writer::checkbox('login_logo_tm_clear', 1, false, get_string('aicc_login_logo_tm_remove', 'local_tm_certification'), [
+        'id' => 'ap_login_logo_tm_clear',
+    ]);
+    echo html_writer::end_div();
+}
+echo html_writer::end_div();
 
 echo html_writer::tag('h3', get_string('aicc_login_section_bg', 'local_tm_certification'), ['class' => 'aicc-form-section__title']);
 echo $textfield('login_bg_color', get_string('aicc_login_bg_color', 'local_tm_certification'), 'color', $settings['login_bg_color']);

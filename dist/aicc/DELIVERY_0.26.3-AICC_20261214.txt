@@ -1,0 +1,23 @@
+AICC delivery — 0.26.3-AICC (BUG-01 / BUG-02 UI)
+
+Release:  0.26.3-AICC
+version:  2026121405
+Branch:   feature/aicc-r01-r07-dashboard-sessions
+Date:     2026-12-14
+
+Package:
+  dist/aicc/local_tm_certification_0.26.3-AICC.zip
+  SHA-256: 45EBE9DBD9D0013ED9BCF3597B17A62DA7F213D692BA55EDE6A1C0849AA258AD
+  Zip path backslashes: 0
+  ZIP contains styles_dashboard.css with chip rules: yes
+  ZIP contains critical CSS date-filter in lib.php: yes
+
+Root cause BUG-01: unversioned styles_dashboard.css + missing critical filter CSS + weak selectors vs Boost #region-main a
+Root cause BUG-02: ad-hoc margins; fail open when CSS stale → use unified .aicc-dash-stack gap 16px
+
+Isolated browser harness screenshots:
+  docs/aicc/visual_harness/0.26.3-desktop.png
+  docs/aicc/visual_harness/0.26.3-mobile.png
+Moodle live UI: NOT VERIFIED — Owner retest required.
+
+Do not merge aicc/main until acceptance.

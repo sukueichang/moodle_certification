@@ -239,45 +239,21 @@ function local_tm_certification_apply_script() {
 }
 
 /**
- * Standalone apply.php page. Skipped when my_courses.php embeds the form.
+ * Standalone apply.php page — retired (R04). Redirect instructors to create session.
  */
 function local_tm_certification_apply_page() {
-    global $OUTPUT, $PAGE;
-
     require_login();
     $context = context_system::instance();
-    $PAGE->set_context($context);
+    $GLOBALS['PAGE']->set_context($context);
     if (!permissions_manager::user_can_instruct() && !permissions_manager::user_can_manage()) {
         throw new moodle_exception('error_view_access_denied', 'local_tm_certification');
     }
-
-    $PAGE->set_url(new moodle_url('/local/tm_certification/apply.php'));
-    $PAGE->set_pagelayout('standard');
-    $PAGE->set_title(get_string('app_apply_title', 'local_tm_certification'));
-    $PAGE->set_heading(get_string('app_apply_title', 'local_tm_certification'));
-    dashboard_helper::prepare_shell_page();
-
-    $landing = dashboard_helper::dashboard_landing_url();
-    $rendered = local_tm_certification_apply_render(
-        new moodle_url('/local/tm_certification/apply.php'),
-        $landing,
-        $landing,
-        false
+    redirect(
+        new moodle_url('/local/tm_certification/admin/edit_session.php'),
+        get_string('app_apply_retired', 'local_tm_certification'),
+        null,
+        \core\output\notification::NOTIFY_INFO
     );
-    $subtitle = '';
-    if (empty($rendered['blocked'])) {
-        $subtitle = get_string('app_apply_intro', 'local_tm_certification');
-    }
-
-    echo $OUTPUT->header();
-    echo dashboard_helper::open_shell(
-        get_string('app_apply_title', 'local_tm_certification'),
-        $subtitle,
-        'my_courses'
-    );
-    echo $rendered['html'];
-    echo dashboard_helper::close_shell();
-    echo $OUTPUT->footer();
 }
 
 if (!defined('LOCAL_TM_CERT_APPLY_EMBED')) {

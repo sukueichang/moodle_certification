@@ -1,0 +1,33 @@
+AICC delivery — 0.26.0-AICC (R01～R07)
+
+適用站台: AICC（Site B）— 本版本僅適用於 AICC 檢定站，不適用於原始 Moodle 檢定站（Site A）。
+
+Plugin:   local_tm_certification
+Release:  0.26.0-AICC
+Version:  2026121401
+Branch:   feature/aicc-r01-r07-dashboard-sessions
+HEAD:     1501169
+Base:     origin/aicc/main @ df982df (0.25.0-AICC)
+
+ZIP:
+  dist/aicc/local_tm_certification_0.26.0-AICC.zip
+  bytes: 3977920
+  entries: 174
+  backslash paths: 0
+  SHA-256: 1DE88141CB0ACA680066D73415082BF6E90F6CAFB4A1A21720E50CDE533C5AD6
+
+Scope:
+  R01 dual login logos (TC | TM)
+  R02 instructor/examinee date filter (shared helper; Admin unchanged)
+  R03 clickable instructor stat cards → raw detail
+  R04 instructor direct create session; apply/review retired
+  R05 required-field reminders on session form
+  R06 site-wide session list on dashboards (view ≠ manage)
+  R07 department required on single/batch enrol
+
+Owner actions:
+  1. Install ZIP on AICC test site
+  2. Run acceptance using docs/aicc/R01_R07_SPEC_TEST_MATRIX.md
+  3. Reply ok / 測試無誤 before merge to aicc/main
+
+Do NOT merge to aicc/main or deploy production without Owner acceptance.

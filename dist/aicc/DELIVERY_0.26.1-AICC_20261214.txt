@@ -1,0 +1,18 @@
+AICC delivery — 0.26.1-AICC (R01～R07 security patch)
+
+Release:  0.26.1-AICC
+version:  2026121402
+Branch:   feature/aicc-r01-r07-dashboard-sessions
+Date:     2026-12-14
+
+Package:
+  dist/aicc/local_tm_certification_0.26.0-AICC.zip  (superseded for install)
+  dist/aicc/local_tm_certification_0.26.1-AICC.zip
+  SHA-256: 7E7CF352732A297CD23EB79E19D68319C4D8FE45331493040DAAE78EF64B51A1
+  Zip path backslashes: 0
+
+Fixes vs 0.26.0:
+  - edit_session: bind posted id to URL id; re-check instructor ownership on save
+  - department: fill only when blank on existing accounts (no overwrite staff/admin)
+
+Owner: install 0.26.1 ZIP on AICC site. Do not merge to aicc/main until acceptance (ok / 測試無誤).

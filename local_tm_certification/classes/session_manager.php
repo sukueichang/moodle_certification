@@ -231,6 +231,10 @@ class session_manager {
             $where[] = 's.starttime >= :fromts';
             $params['fromts'] = (int)$filters['from'];
         }
+        if (!empty($filters['to'])) {
+            $where[] = 's.starttime <= :tots';
+            $params['tots'] = (int)$filters['to'];
+        }
 
         $sql = "SELECT s.*, v.name AS venuename, v.venuecode AS venuecode
                   FROM {local_tm_cert_sessions} s
@@ -314,10 +318,16 @@ class session_manager {
     }
 
     /**
-     * Admin-only: permanently delete session + roster rows.
+     * Permanently delete session + roster rows.
+     * Also clears application.sessionid links (unlink only). Does not delete
+     * users, quiz attempts, certificates, course enrolments, rollcall, or assess_res
+     * — callers that need gates (instructor) must block when those records exist.
      */
     public static function delete_session(int $id): void {
         global $DB;
+        if ($DB->get_manager()->table_exists('local_tm_cert_apps')) {
+            $DB->set_field_select('local_tm_cert_apps', 'sessionid', null, 'sessionid = :id', ['id' => $id]);
+        }
         $DB->delete_records('local_tm_cert_enrols', ['sessionid' => $id]);
         $DB->delete_records('local_tm_cert_sessions', ['id' => $id]);
     }

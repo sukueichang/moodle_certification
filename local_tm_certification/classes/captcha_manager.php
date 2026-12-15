@@ -83,7 +83,15 @@ class captcha_manager {
      * @return string|null binary PNG
      */
     public static function render_png(string $token): ?string {
-        $answer = self::peek_answer_for_image($token);
+        return self::render_png_from_answer(self::peek_answer_for_image($token));
+    }
+
+    /**
+     * Shared PNG renderer for session-bound challenges.
+     *
+     * @return string|null binary PNG
+     */
+    public static function render_png_from_answer(string $answer): ?string {
         if ($answer === '' || !function_exists('imagecreatetruecolor')) {
             return null;
         }
@@ -111,6 +119,13 @@ class captcha_manager {
         $bin = ob_get_clean();
         imagedestroy($img);
         return $bin === false ? null : $bin;
+    }
+
+    /**
+     * @return string
+     */
+    public static function make_answer(int $len = 5): string {
+        return self::random_answer($len);
     }
 
     private static function random_answer(int $len): string {

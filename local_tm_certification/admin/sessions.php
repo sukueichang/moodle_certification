@@ -8,13 +8,16 @@
 require_once(__DIR__ . '/../../../config.php');
 require_once(__DIR__ . '/../classes/permissions_manager.php');
 require_once(__DIR__ . '/../classes/session_manager.php');
+require_once(__DIR__ . '/../classes/session_delete_service.php');
 require_once(__DIR__ . '/../classes/dashboard_helper.php');
 
 use local_tm_certification\dashboard_helper;
 use local_tm_certification\permissions_manager;
+use local_tm_certification\session_delete_service;
 use local_tm_certification\session_manager;
 
 require_login();
+global $DB;
 $context = context_system::instance();
 $PAGE->set_context($context);
 $PAGE->set_url(new moodle_url('/local/tm_certification/admin/sessions.php'));
@@ -43,10 +46,9 @@ if ($sessionid && confirm_sesskey()) {
         redirect($PAGE->url, get_string('session_reopened', 'local_tm_certification'), null,
             \core\output\notification::NOTIFY_SUCCESS);
     }
-    if ($action === 'delete' && $canmanage) {
-        session_manager::delete_session($sessionid);
-        redirect($PAGE->url, get_string('session_deleted', 'local_tm_certification'), null,
-            \core\output\notification::NOTIFY_SUCCESS);
+    if ($action === 'delete') {
+        // 0.26.8: legacy GET delete is hard-denied (shared cert gates live on delete_session.php).
+        throw new moodle_exception('session_delete_legacy_denied', 'local_tm_certification');
     }
 }
 
@@ -121,16 +123,11 @@ foreach ($sessions as $s) {
     }
     if ($canmanage) {
         $actions .= ' ' . html_writer::link(
-            new moodle_url('/local/tm_certification/admin/sessions.php', [
-                'action' => 'delete',
+            new moodle_url('/local/tm_certification/admin/delete_session.php', [
                 'id' => $s->id,
-                'sesskey' => sesskey(),
             ]),
             get_string('session_delete', 'local_tm_certification'),
-            [
-                'class' => 'aicc-btn aicc-btn--warn aicc-btn--sm',
-                'onclick' => 'return confirm(' . json_encode(get_string('session_delete_confirm', 'local_tm_certification')) . ');',
-            ]
+            ['class' => 'aicc-btn aicc-btn--warn aicc-btn--sm']
         );
     }
     $venue = (string)$s->venue;
@@ -155,6 +152,57 @@ if (empty($sessions)) {
     echo dashboard_helper::render_data_table($table);
 }
 echo html_writer::end_div();
+
+// R18: delete audit log (survives deleted sessions). Managers only.
+if ($canmanage && $DB->get_manager()->table_exists('local_tm_cert_sessdellog')) {
+    echo html_writer::start_div('aicc-panel');
+    echo html_writer::tag('h2', get_string('session_delete_log_heading', 'local_tm_certification'), [
+        'class' => 'aicc-panel__title',
+    ]);
+    // Fetch enough raw rows so collapsing pending+success still fills ~50 display ops.
+    $logs = $DB->get_records('local_tm_cert_sessdellog', null, 'timecreated DESC, id DESC', '*', 0, 120);
+    if (empty($logs)) {
+        echo html_writer::div(get_string('session_delete_log_empty', 'local_tm_certification'), 'tm-cert-hint-line');
+    } else {
+        $displaylogs = session_delete_service::collapse_audit_logs_for_display($logs);
+        $displaylogs = array_slice($displaylogs, 0, 50);
+        $logtable = new html_table();
+        $logtable->attributes['class'] = 'aicc-table aicc-table--dense';
+        $logtable->head = [
+            get_string('session_delete_log_when', 'local_tm_certification'),
+            get_string('session_delete_log_actor', 'local_tm_certification'),
+            get_string('session_delete_log_session', 'local_tm_certification'),
+            get_string('session_delete_log_enrols', 'local_tm_certification'),
+            get_string('session_delete_log_outcome', 'local_tm_certification'),
+            get_string('session_delete_log_summary', 'local_tm_certification'),
+        ];
+        foreach ($displaylogs as $log) {
+            $actorlabel = trim((string)($log->actorusername ?? ''));
+            $actorid = (int)($log->actorid ?? 0);
+            if ($actorid > 0) {
+                $actoruser = $DB->get_record('user', ['id' => $actorid, 'deleted' => 0], 'id, username');
+                if ($actoruser && trim((string)$actoruser->username) !== '') {
+                    $actorlabel = (string)$actoruser->username;
+                }
+            }
+            $sessionlabel = '#' . (int)$log->sessionid;
+            $sname = trim((string)($log->sessionname ?? ''));
+            if ($sname !== '') {
+                $sessionlabel .= ' ' . $sname;
+            }
+            $logtable->data[] = [
+                userdate((int)$log->timecreated, get_string('strftimedatetimeshort', 'langconfig')),
+                s($actorlabel),
+                s($sessionlabel),
+                (int)$log->enrolcount,
+                s(session_delete_service::format_log_outcome_label((string)$log->outcome)),
+                s(session_delete_service::format_log_summary($log)),
+            ];
+        }
+        echo dashboard_helper::render_data_table($logtable);
+    }
+    echo html_writer::end_div();
+}
 
 echo dashboard_helper::close_shell();
 echo $OUTPUT->footer();
