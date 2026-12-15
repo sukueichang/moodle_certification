@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 /**
  * Privacy subsystem for AICC national ID and account query logs.
  *
