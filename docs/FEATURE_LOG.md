@@ -2,14 +2,19 @@
 
 ## 進行中
 
-### 2026-12-16 — TM Online Training × AICC 講師帳號整合（P6 最終修正・進入 P7 實機驗收）**【進行中・P7 已授權安裝／驗收・非正式啟用】**
+（無進行中交付項。P8 講師帳號整合已依 Owner 決策結案；見下方結案條與 `docs/p1-instructor-integration/P8_CLOSURE.md`。）
 
-- **授權：** Owner 接受目前版本進入 **P7 人工安裝及實機驗收**。**不是**正式啟用通過。**禁止** Agent 操作 VM／正式 DB／代為部署／主線合併／正式 Tag。整合開關維持預設 OFF。
-- **基準提交：** TM `0.13.2`＠`b4517b2`；AICC `0.27.5-AICC`＠`ea26594`；auth `0.1.2-AICC`＠`55a87fc`。docs 分支隨本輪提交。
-- **D15～D19：** 規格不變。D16 真實 LDAP 留待 Owner 實機驗收。D17、D19 由 Owner 於正式啟用前處理。D18 已接受現行技術限制，不再延伸開發。
-- **D16 收斂：** LDAP 講師僅登入／SSO／欄位鎖定個資同步；橋接一律拒絕 LDAP 改密與忘記密碼，提示聯繫公司 MIS。manual／email 密碼管理不變。
-- **文件：** 執行期結果欄皆為「待填／待實機驗證」，未宣稱 PASS。zip SHA-256 與提交後重打結果見 `P6_DELIVERY.md`。
-- **本機測試（Agent 證據，非 GM 簽核）：** 見 `P6_FINAL_TEST_RESULTS.md`。真實 LDAP 登入／SSO／欄位仍待實機。
+## 已結案（講師帳號整合）
+
+### 2026-12-16 — TM Online Training × AICC 講師帳號整合（P8 結案）**【已結案】**
+
+- **Owner 決策（2026-12-16）：** 主要功能實機驗收已完成，目前版本符合使用需求。核准結案，並維持兩站橋接現有啟用狀態。D15～D19 剩餘未驗證項目與已知技術限制由 Owner 接受，不再阻擋本次收版。未測項保留原始紀錄，標記為 Owner 風險接受，不改寫成測試 PASS。
+- **正式版本：** TM `0.13.2`＠`b4517b2`；AICC `0.27.5-AICC`＠`ea26594`；auth `0.1.2-AICC`＠`55a87fc`。三線隔離。
+- **實機驗收通過（Owner 回報／截圖）：** 連線測試、受控啟用、SSO、manual／email 帳密登入、錯密、AICC 改密、TM 改密、忘記密碼。D17 三位排除。
+- **Owner 風險接受：** D15 掛站改密、LDAP 登入／SSO／欄位鎖定、D17 排除後檢查、D18 cron、D19 檢查、以及 4.1～4.6 未逐項回報的細項。LDAP 仍保留待實機驗證，不改寫為 PASS。
+- **D19：** Owner 維持目前正式站 Web Service 設定，不恢復 Token 撤銷開發。Agent 未改正式設定。
+- **安裝包：** AICC 正式目錄 `dist/release/aicc-0.27.5-AICC/`；TM 正式目錄 `dist/release/tm-0.13.2/`。SHA-256 見 `P8_CLOSURE.md`。結案不重包。
+- **文件：** `docs/p1-instructor-integration/P8_CLOSURE.md`。後續使用問題另開 Issue。
 
 ### 2026-12-16 — TM Online Training × AICC 講師帳號整合（P2～P6 Round-2）**【已結案・Round-2 已交付】**
 
