@@ -9,6 +9,7 @@
 - **基準：** `aicc/main` `8ea8f78`／`0.27.5-AICC`。工作樹 `aicc-r02`，分支 `feature/aicc-r02-dashboard-phase1`。
 - **規格：** `artifacts/aicc-r02-dashboard-phase1/`。舊七頁籤 P0 僅歷史紀錄。
 - **收版閘門：** 最終實機驗收前不 push、不合併 `aicc/main`、不建正式 Tag。本機 checkpoint 依本次 Owner 指令建立。
+- **R02-12：** 我的開課四張卡、明細、Excel 已改為跟隨時間篩選；講師全站 Dashboard 維持累積卡。專項證據 `artifacts/aicc-r02-phase2/R02-12-TEST.md`。P4～P7 接續中。
 
 ## 已結案（講師帳號整合）
 

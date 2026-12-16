@@ -1210,16 +1210,26 @@ JS;
         array $filter,
         \moodle_url $baseurl,
         $clickable,
-        array $hidden = []
+        array $hidden = [],
+        $periodlabels = false
     ): string {
         $periodall = (($filter['fromts'] ?? null) === null && ($filter['tots'] ?? null) === null);
         $ratekey = $periodall ? 'dash_stat_rate' : 'dash_stat_rate_period';
+        $sessionkey = 'dash_stat_sessions';
+        $attemptkey = 'dash_stat_attempts';
+        $passedkey = 'dash_stat_passed';
+        if ($periodlabels) {
+            $sessionkey = 'dash_stat_sessions_scope';
+            $attemptkey = 'dash_stat_attempts_scope';
+            $passedkey = 'dash_stat_passed_scope';
+            $ratekey = 'dash_stat_rate_scope';
+        }
         $cards = [
-            ['metric' => 'sessions', 'key' => 'dash_stat_sessions', 'icon' => 'sessions',
+            ['metric' => 'sessions', 'key' => $sessionkey, 'icon' => 'sessions',
                 'value' => (string)(int)$stats['sessions']],
-            ['metric' => 'attempts', 'key' => 'dash_stat_attempts', 'icon' => 'materials',
+            ['metric' => 'attempts', 'key' => $attemptkey, 'icon' => 'materials',
                 'value' => (string)(int)$stats['attempts']],
-            ['metric' => 'passed', 'key' => 'dash_stat_passed', 'icon' => 'cert',
+            ['metric' => 'passed', 'key' => $passedkey, 'icon' => 'cert',
                 'value' => (string)(int)$stats['passed']],
             ['metric' => 'rate', 'key' => $ratekey, 'icon' => 'assess',
                 'value' => self::format_stat_rate($stats['rate'])],

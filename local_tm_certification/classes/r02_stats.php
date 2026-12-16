@@ -28,7 +28,7 @@ class r02_stats {
      * @param int|null $tots
      * @return array
      */
-    public static function summary(int $instructorid, $fromts = null, $tots = null) {
+    public static function summary(int $instructorid, $fromts = null, $tots = null, $periodcards = false) {
         $events = self::events($instructorid);
         $cohorts = r02_cohort::reduce($events);
         $period = r02_cohort::summarize($cohorts, $fromts, $tots);
@@ -64,11 +64,20 @@ class r02_stats {
 
         $rate = ($fromts === null && $tots === null) ? $all['rate'] : $period['rate'];
         $rateden = ($fromts === null && $tots === null) ? $all['denominator'] : $period['denominator'];
+        $cardsessions = $sessions;
+        if ($periodcards) {
+            $cardsessions = [];
+            foreach ($sessions as $session) {
+                if (r02_cohort::in_window((int)$session->starttime, $fromts, $tots)) {
+                    $cardsessions[] = $session;
+                }
+            }
+        }
 
         return [
-            'sessions' => count($sessions),
-            'attempts' => (int)$all['attempts'],
-            'passed' => (int)$all['passed'],
+            'sessions' => count($cardsessions),
+            'attempts' => $periodcards ? (int)$period['attempts'] : (int)$all['attempts'],
+            'passed' => $periodcards ? (int)$period['passed'] : (int)$all['passed'],
             'period_attempts' => (int)$period['attempts'],
             'period_passed' => (int)$period['passed'],
             'denominator' => (int)$rateden,
@@ -76,7 +85,8 @@ class r02_stats {
             'monthly' => $monthly,
             'levels' => $levels,
             'cohorts' => $cohorts,
-            'sessions_rows' => $sessions,
+            'sessions_rows' => $cardsessions,
+            'sessions_all_rows' => $sessions,
         ];
     }
 
@@ -93,10 +103,11 @@ class r02_stats {
         if (!in_array($metric, ['sessions', 'attempts', 'passed', 'rate'], true)) {
             return ['metric' => $metric, 'rows' => []];
         }
-        $stats = self::summary($instructorid, $fromts, $tots);
+        $stats = self::summary($instructorid, $fromts, $tots, !$cumulativecards);
         if ($metric === 'sessions') {
             $rows = [];
-            foreach ($stats['sessions_rows'] as $session) {
+            $sessionrows = $cumulativecards ? $stats['sessions_all_rows'] : $stats['sessions_rows'];
+            foreach ($sessionrows as $session) {
                 $rows[] = [
                     'sessionid' => (int)$session->id,
                     'name' => !empty($session->name)

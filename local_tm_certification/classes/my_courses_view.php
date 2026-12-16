@@ -298,11 +298,11 @@ class my_courses_view {
         $filter = dashboard_date_filter::from_request();
         $baseurl = self::page_url($state);
         $hidden = self::query_params($state);
-        $stats = r02_stats::summary($userid, $filter['fromts'], $filter['tots']);
+        $stats = r02_stats::summary($userid, $filter['fromts'], $filter['tots'], true);
 
         $html = \html_writer::start_div('aicc-dash-stack aicc-my-courses__stats');
         $html .= dashboard_date_filter::render_form($baseurl, $filter, $hidden);
-        $html .= dashboard_helper::render_r02_stat_cards($stats, $filter, $baseurl, true, $hidden);
+        $html .= dashboard_helper::render_r02_stat_cards($stats, $filter, $baseurl, true, $hidden, true);
         $exportparams = array_merge($hidden, dashboard_date_filter::url_params($filter, false));
         $exporturl = new \moodle_url('/local/tm_certification/my_courses_export.php', $exportparams);
         $html .= \html_writer::div(
@@ -319,7 +319,7 @@ class my_courses_view {
                 $filter['stat'],
                 $filter['fromts'],
                 $filter['tots'],
-                true
+                false
             );
             $html .= dashboard_helper::render_r02_detail(
                 $filter['stat'],
