@@ -6,8 +6,7 @@
  * monthpick uses aicc_ym = YYYY-MM.
  * custom uses aicc_from / aicc_to as YYYY-MM-DD (site timezone).
  *
- * Admin Dashboard does not use this in the current release; the helper is
- * reusable when Admin gains the same control later.
+ * Admin Dashboard, My courses, and the management lists use the same control.
  *
  * @package    local_tm_certification
  * @copyright  2026 Techman Robot

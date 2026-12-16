@@ -38,6 +38,8 @@
 - [ ] 注入到 `/` 與 `/my/` 的 Dashboard GET 篩選不得寫死 `dashboard_landing_url()`（`/`）。登入預設 myhome 時 Moodle 會把 `/?aicc_period=…` 轉成 `/my/` 並丟掉 query（見 BUG-20261216-AICC-R02-01）
 - [ ] 各等級成果列的分子必須與該列通過率同一口径（期間首次應考母體中曾經通過）。禁止用「期間首次通過人次／期間檢定人次」當分子卻顯示 ever-pass 通過率（見 BUG-20261216-AICC-R02-02）
 - [ ] 我的開課四張統計卡、明細與 Excel 必須跟隨目前時間篩選。講師全站 Dashboard 仍維持累積卡不隨期間變（見 BUG-20261216-AICC-R02-12）
+- [ ] Admin 考場卡片、明細與 Excel 必須用同一實體考場口径。相同非空考場代碼合併；空白代碼不依名稱合併
+- [ ] Dashboard 輸出考場縣市等使用者資料必須跳脫。管理統計、具名明細與共用 Excel 只給 `user_can_manage()`
 
 ## 2026-12-16
 

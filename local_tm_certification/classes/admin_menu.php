@@ -51,6 +51,15 @@ class admin_menu {
                 'section' => 'local_tm_certification_venues_ext',
             ],
             [
+                'key' => 'students',
+                'group' => self::GROUP_OPS,
+                'labelkey' => 'dash_admin_students',
+                'url' => new \moodle_url('/local/tm_certification/admin/students.php'),
+                'caps' => ['manage'],
+                'kind' => 'external',
+                'section' => 'local_tm_certification_students_ext',
+            ],
+            [
                 'key' => 'instructors',
                 'group' => self::GROUP_OPS,
                 'labelkey' => 'nav_instructor_levels',

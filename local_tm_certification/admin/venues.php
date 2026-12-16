@@ -11,10 +11,14 @@ require_once(__DIR__ . '/../classes/permissions_manager.php');
 require_once(__DIR__ . '/../classes/session_manager.php');
 require_once(__DIR__ . '/../classes/catalog_manager.php');
 require_once(__DIR__ . '/../classes/dashboard_helper.php');
+require_once(__DIR__ . '/../classes/dashboard_date_filter.php');
+require_once(__DIR__ . '/../classes/r02_admin_stats.php');
 
 use local_tm_certification\catalog_manager;
+use local_tm_certification\dashboard_date_filter;
 use local_tm_certification\dashboard_helper;
 use local_tm_certification\permissions_manager;
+use local_tm_certification\r02_admin_stats;
 use local_tm_certification\session_manager;
 
 require_login();
@@ -189,8 +193,20 @@ if ($data = $form->get_data()) {
     }
 }
 
-$venues = catalog_manager::get_venues(null, false);
 $levels = session_manager::level_options();
+$datefilter = dashboard_date_filter::from_request();
+$vq = trim(optional_param('q', '', PARAM_TEXT));
+$vcity = trim(optional_param('city', '', PARAM_TEXT));
+$vactivity = optional_param('activity', '', PARAM_ALPHA);
+if ($vactivity !== 'active' && $vactivity !== 'inactive') {
+    $vactivity = '';
+}
+$venabled = optional_param('enabled', '', PARAM_ALPHA);
+if ($venabled !== 'yes' && $venabled !== 'no') {
+    $venabled = '';
+}
+$vonlynew = optional_param('new', 0, PARAM_INT) ? 1 : 0;
+$physicalvenues = r02_admin_stats::venue_rows($vq, $datefilter['fromts'], $datefilter['tots'], $vcity, $vactivity, $venabled, (bool)$vonlynew);
 
 $PAGE->requires->css(new moodle_url('/local/tm_certification/thirdparty/maplibre/maplibre-gl.css'));
 $PAGE->requires->css(new moodle_url('/local/tm_certification/styles/venue_map.css'));
@@ -421,53 +437,119 @@ echo html_writer::end_div();
 
 echo html_writer::start_div('aicc-panel');
 echo html_writer::tag('h3', get_string('nav_venues', 'local_tm_certification'), ['class' => 'aicc-panel__title']);
+$venuehidden = array_merge(
+    ['q' => $vq, 'city' => $vcity, 'activity' => $vactivity, 'enabled' => $venabled, 'new' => $vonlynew],
+    dashboard_date_filter::url_params($datefilter, false)
+);
+echo dashboard_date_filter::render_form($PAGE->url, $datefilter, [
+    'q' => $vq,
+    'city' => $vcity,
+    'activity' => $vactivity,
+    'enabled' => $venabled,
+    'new' => $vonlynew,
+]);
+echo html_writer::start_tag('form', ['method' => 'get', 'action' => $PAGE->url->out(false)]);
+foreach (dashboard_date_filter::url_params($datefilter, false) as $name => $value) {
+    echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => $name, 'value' => $value]);
+}
+echo html_writer::empty_tag('input', [
+    'type' => 'text',
+    'name' => 'q',
+    'value' => $vq,
+    'placeholder' => get_string('dash_admin_search_venue', 'local_tm_certification'),
+    'class' => 'form-control',
+]);
+echo html_writer::empty_tag('input', [
+    'type' => 'text',
+    'name' => 'city',
+    'value' => $vcity,
+    'placeholder' => get_string('venue_city', 'local_tm_certification'),
+    'class' => 'form-control',
+]);
+echo html_writer::select([
+    'active' => get_string('dash_admin_active', 'local_tm_certification'),
+    'inactive' => get_string('dash_admin_inactive', 'local_tm_certification'),
+], 'activity', $vactivity, ['' => get_string('dash_admin_activity', 'local_tm_certification')], ['class' => 'custom-select']);
+echo html_writer::select([
+    'yes' => get_string('yes'),
+    'no' => get_string('no'),
+], 'enabled', $venabled, ['' => get_string('dash_admin_venue_enabled', 'local_tm_certification')], ['class' => 'custom-select']);
+echo html_writer::start_div('form-check');
+echo html_writer::empty_tag('input', [
+    'type' => 'checkbox',
+    'name' => 'new',
+    'id' => 'id_venue_new',
+    'value' => 1,
+    'checked' => $vonlynew ? 'checked' : null,
+    'class' => 'form-check-input',
+]);
+echo html_writer::tag('label', get_string('dash_admin_new_only', 'local_tm_certification'), [
+    'class' => 'form-check-label',
+    'for' => 'id_venue_new',
+]);
+echo html_writer::end_div();
+echo html_writer::empty_tag('input', ['type' => 'submit', 'value' => get_string('search'), 'class' => 'aicc-btn aicc-btn--primary']);
+echo html_writer::link(new moodle_url('/local/tm_certification/admin/venues.php'), get_string('dash_filter_clear', 'local_tm_certification'), ['class' => 'aicc-btn aicc-btn--ghost']);
+echo html_writer::link(
+    new moodle_url('/local/tm_certification/admin/stats_export.php', array_merge(['kind' => 'venues'], $venuehidden)),
+    get_string('dash_stat_export_xlsx', 'local_tm_certification'),
+    ['class' => 'aicc-btn aicc-btn--ghost']
+);
+echo html_writer::end_tag('form');
+echo html_writer::div(get_string('dash_admin_venue_identity_note', 'local_tm_certification'), 'text-muted');
+echo html_writer::div(
+    get_string('dash_admin_result_count', 'local_tm_certification', count($physicalvenues)),
+    'text-muted'
+);
+echo html_writer::div(get_string('dash_admin_table_scroll', 'local_tm_certification'), 'aicc-table-scroll-hint');
 $table = new html_table();
+$table->attributes['class'] = 'aicc-table aicc-table--nowrap';
 $table->head = [
     get_string('venue_code', 'local_tm_certification'),
     get_string('venue_name', 'local_tm_certification'),
     get_string('session_level', 'local_tm_certification'),
     get_string('venue_city', 'local_tm_certification'),
-    get_string('venue_country', 'local_tm_certification'),
-    get_string('venue_listed', 'local_tm_certification'),
-    get_string('venue_website', 'local_tm_certification'),
-    get_string('venue_passedat', 'local_tm_certification'),
-    get_string('status'),
+    get_string('dash_admin_venue_enabled', 'local_tm_certification'),
+    get_string('dash_admin_activity', 'local_tm_certification'),
+    get_string('dash_stat_sessions_scope', 'local_tm_certification'),
+    get_string('dash_stat_attempts_scope', 'local_tm_certification'),
     get_string('actions'),
 ];
 $table->data = [];
-foreach ($venues as $v) {
-    $city = isset($v->city) ? trim((string)$v->city) : '';
-    $country = isset($v->country) ? trim((string)$v->country) : '';
-    $websiteurl = catalog_manager::public_website(isset($v->website) ? $v->website : '');
-    $websitecell = '-';
-    if ($websiteurl !== '') {
-        try {
-            $websitecell = html_writer::link(new moodle_url($websiteurl), s($websiteurl), [
-                'target' => '_blank',
-                'rel' => 'noopener noreferrer',
-            ]);
-        } catch (Exception $e) {
-            $websitecell = '-';
+foreach ($physicalvenues as $physical) {
+    $levellabels = [];
+    $actions = [];
+    foreach ($physical['rowids'] as $rowid) {
+        $levelcode = isset($physical['rowlevels'][$rowid]) ? (string)$physical['rowlevels'][$rowid] : '';
+        $levellabel = $levels[$levelcode] ?? $levelcode;
+        if ($levellabel !== '' && !in_array($levellabel, $levellabels, true)) {
+            $levellabels[] = $levellabel;
         }
+        $actions[] = html_writer::link(
+            new moodle_url($PAGE->url, ['id' => (int)$rowid]),
+            get_string('edit') . ($levellabel !== '' ? ' ' . $levellabel : ''),
+            ['class' => 'aicc-btn aicc-btn--ghost aicc-btn--sm']
+        ) . ' ' . html_writer::link(
+            new moodle_url($PAGE->url, ['deleteid' => (int)$rowid, 'sesskey' => sesskey()]),
+            get_string('delete') . ($levellabel !== '' ? ' ' . $levellabel : ''),
+            ['class' => 'aicc-btn aicc-btn--warn aicc-btn--sm']
+        );
     }
-    $listedcell = '-';
-    if (isset($v->listed)) {
-        $listedcell = ((int)$v->listed === 1) ? get_string('yes') : get_string('no');
-    }
+    $city = trim((string)$physical['city']);
     $table->data[] = [
-        s((string)$v->venuecode),
-        s($v->name),
-        s($levels[$v->certlevel] ?? $v->certlevel),
+        $physical['code'] !== '' ? s($physical['code']) : '-',
+        s($physical['name']),
+        s(implode(', ', $levellabels)),
         $city !== '' ? s($city) : '-',
-        $country !== '' ? s($country) : '-',
-        $listedcell,
-        $websitecell,
-        !empty($v->passedat) ? userdate((int)$v->passedat, get_string('strftimedate', 'langconfig')) : '-',
-        (int)$v->active ? get_string('yes') : get_string('no'),
-        html_writer::link(new moodle_url($PAGE->url, ['id' => $v->id]), get_string('edit'),
-            ['class' => 'aicc-btn aicc-btn--ghost aicc-btn--sm']) . ' '
-            . html_writer::link(new moodle_url($PAGE->url, ['deleteid' => $v->id, 'sesskey' => sesskey()]),
-                get_string('delete'), ['class' => 'aicc-btn aicc-btn--warn aicc-btn--sm']),
+        !empty($physical['enabled']) ? get_string('yes') : get_string('no'),
+        !empty($physical['active'])
+            ? get_string('dash_admin_active', 'local_tm_certification')
+            : (!empty($physical['in_pool'])
+                ? get_string('dash_admin_inactive', 'local_tm_certification')
+                : get_string('dash_admin_out_of_pool', 'local_tm_certification')),
+        (string)(int)$physical['sessions'],
+        (string)(int)$physical['attempts'],
+        implode(' ', $actions),
     ];
 }
 if (empty($table->data)) {
