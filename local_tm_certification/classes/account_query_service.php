@@ -185,6 +185,16 @@ class account_query_service {
         require_once($CFG->dirroot . '/login/lib.php');
         require_once($CFG->libdir . '/authlib.php');
 
+        // Integrated instructors: no reset mail unless TM is reachable and still entitles them
+        // (same gate as forgot_password.php; the final write always goes to TM, never a local hash).
+        try {
+            if (!\local_tm_certification\bridge\service::reset_allowed_for((string)$user->username, '')) {
+                return self::pw_result('accepted');
+            }
+        } catch (\Throwable $e) {
+            return self::pw_result('accepted');
+        }
+
         // Full native Moodle 3.10 path: auth/capability checks, user_password_resets
         // generate/reuse/re-request rules, send_password_change_confirmation_email /
         // send_password_change_info. Catch print_error (mail failure) so AJAX stays JSON.

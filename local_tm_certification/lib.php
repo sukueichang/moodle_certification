@@ -78,6 +78,25 @@ function local_tm_certification_before_http_headers() {
 }
 
 /**
+ * Moodle 3.8+ callback, runs on every request right after setup. Must stay cheap (no DB).
+ *
+ * Instructor bridge: admin/tool/uploaduser (web index.php and cli/uploaduser.php) can rename
+ * integrated accounts with a raw set_field that fires no event; reconcile at the end of that
+ * same request instead of waiting for the next cron run.
+ */
+function local_tm_certification_after_config() {
+    global $SCRIPT;
+    $path = str_replace('\\', '/', (string)$SCRIPT);
+    if ($path === '' && isset($_SERVER['SCRIPT_FILENAME'])) {
+        $path = str_replace('\\', '/', (string)$_SERVER['SCRIPT_FILENAME']);
+    }
+    if (strpos($path, 'admin/tool/uploaduser/') === false) {
+        return;
+    }
+    \core_shutdown_manager::register_function(['\local_tm_certification\bridge\integrity', 'scan_at_shutdown']);
+}
+
+/**
  * Moodle 3.7+ callback. Intercept native resource/folder/url after require_login,
  * including pluginfile.php and tokenpluginfile.php. Does not change enrolments.
  *

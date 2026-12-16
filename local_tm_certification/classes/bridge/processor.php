@@ -2,7 +2,8 @@
 /**
  * 5-minute bridge worker (D9). One pass is bounded in work and time.
  *
- *  0. integrity scan (username / password policy / auth reconcile; local only)
+ *  0. integrity scan (username / password policy / auth reconcile; local only). The
+ *     dedicated 1-minute task {@see \local_tm_certification\task\bridge_integrity} also runs it.
  *  1. purge expired opid/nonce rows
  *  1b. retry link/register for unregistered links
  *  2. apply due pending rows (TM values already committed at TM) with backoff (D11)
@@ -39,6 +40,7 @@ class processor {
 
         $stats['purged'] = opid_store::purge();
         pending::purge_finished(time() - 30 * DAYSECS);
+        pending::purge_forbidden();
 
         // Username / password-policy / auth reconcile is purely local and must run even when the
         // bridge is off or TM is down (covers CSV rename-only edits that fire no event).
@@ -128,6 +130,10 @@ class processor {
                 continue;
             }
             $field = (string)$row->fieldname;
+            if (!in_array($field, pending::FIELDS, true)) {
+                pending::mark($row, pending::STATUS_ROLLED_BACK, 'forbidden_field');
+                continue;
+            }
             // D10: a queued TM value older than what the link already agreed on is obsolete.
             if ($row->expected_version !== null && $row->expected_version !== ''
                     && (int)$row->expected_version < (int)$link->{'ver_' . $field}) {

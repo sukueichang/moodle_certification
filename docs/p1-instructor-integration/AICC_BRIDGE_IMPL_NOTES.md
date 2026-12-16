@@ -38,6 +38,7 @@ Contract class: `local_tm_certification\bridge\auth_support` (API version **1**)
 | `update_password(\stdClass $user, string $new)` | `['success'=>bool,'code'=>string]` (never queued) |
 | `user_update_allowed($old,$new)` | bool — **username-change veto** for the auth plugin's `user_update()` |
 | `can_change_password($user)`, `can_reset_password($user)` | bool |
+| `password_service_available()` | bool — bridge on **and** TM health OK (0.27.2; forgot-password gate) |
 
 Codes: `auth_fail`, `peer_disabled`, `uncertain`, `conflict`, `validation`, `rate_limited`, `auth_unsupported_password`.
 TM answers a wrong password with a bare `auth_fail` (indistinguishable from a signature failure); AICC treats it as a
@@ -67,14 +68,49 @@ Writes that slip in outside the bridge are reverted to the last synced values by
 
 ## 6. Username / password / auth integrity (workstream D)
 
-- Observer `user_updated` and `user_deleted`: every segment `catch (\Throwable)`.
-- Scheduled task (`*/5`) runs `integrity::scan()` **before** the bridge gate and even when TM is down:
-  username != `username_at_link` → reverted (covers CSV rename-only, 0 events); active + auth `tm_instructor` +
-  password != `not cached` → forced `not cached` + admin alert; auth moved away → neutralised + link `conflict` + alert.
+- Observers `user_updated`, `user_password_updated` (0.27.2) and `user_deleted`: every segment `catch (\Throwable)`.
+  `user_password_updated` exists because `user/editadvanced.php` writes the new password **after** `user_updated` fired
+  (auth switch + password in one save).
+- `integrity::scan()` runs from (0.27.2):
+  - `lib.php` `local_tm_certification_after_config()` → shutdown function on every `admin/tool/uploaduser/` request
+    (web `index.php` and `cli/uploaduser.php`): the CSV rename-only row is reverted at the end of the same request;
+  - scheduled task `bridge_integrity` (`minute */1`, local only, runs with bridge off / TM down);
+  - `bridge_sync` (`*/5`) before the bridge gate (kept as a backstop), Admin button, CLI `--integrity`.
+- Rules: username != `username_at_link` → reverted; active + auth `tm_instructor` + password != `not cached` → forced
+  `not cached` + alert; active + auth moved away (CSV `auth` column, overwrite-with-defaults, editadvanced/WS) →
+  **auth restored to `tm_instructor` + `not cached` + password backup discarded** + alert (0.27.2; before: link `conflict`).
+  Leaving the integration is an Admin bridge action (revoke/unlink), never an auth edit. Core `user_password_history`
+  rows of active integrated users are deleted (core writes one after a successful reset when `passwordreuselimit > 0`;
+  also purged by a shutdown function after each successful `auth_support::update_password`).
+- Residual CSV window (no Core hook exists): uploaduser web/CLI → same request; any other raw DB write → ≤ 1 minute
+  **only if** the server cron runs `admin/cli/cron.php` every minute (window = max(1 min, cron interval)).
 - Preferred prevention (needs `auth_tm_instructor`): `user_update($old,$new)` returning `auth_support::user_update_allowed()`.
-- CSV caveat: uploaduser bypasses `user_update_password` for `is_internal() === true` auths. The auth plugin must
-  report `is_internal() === false`. A CSV that changes `auth` re-localises the account — the scan flags it.
+- CSV caveat: uploaduser bypasses `user_update_password` for `is_internal() === true` auths. The auth plugin
+  reports `is_internal() === false`, so CSV password columns become `not cached`.
+- WS `core_user_update_users`: never calls `auth->user_update()`; `user_update_user()` fires `user_updated`
+  (`externallib.php:651`) and the observer reverts username/auth in the same request. A WS password goes through
+  `auth_tm_instructor::user_update_password()` (TM, fail closed).
+- Pending queue: `pending::enqueue()` / `dead_letter()` throw `coding_exception` for password/username/auth-style fields;
+  the worker rolls back and `purge_forbidden()` deletes any non-profile row.
+- Plugin-missing transition: if `auth_tm_instructor` is not installed, rule 3 only flags `FLAG_AUTH_DRIFT` (unchanged).
+  Install the auth plugin before switching the bridge on.
 - `enrolment_manager::apply_default_password` / `backup_password_hash_once` / `restore_password_hash` refuse for linked users.
+
+### 6.1 TM down / bridge off (0.27.2 evidence by code path)
+
+| Path | Behaviour |
+| --- | --- |
+| Login (`auth_tm_instructor::user_login`) | `service::verify_password` → TM call fails → `false`; never `validate_internal_user_password()` |
+| AICC account page change | `password_change_state()` → `peerdown` / `bridge_disabled` before any call; a TM failure during the current-password check now shows the TM reason, not "wrong current password" |
+| Core `/login/change_password.php` | redirected to the AICC account page (`change_password_url`); without local: `can_change_password()` false → core `nopasswordchange` |
+| AICC `forgot_password.php` / account-query reset | `reset_allowed_for()` (bridge + auth enabled + live entitlement) → no mail |
+| Core `/login/forgot_password.php` | `auth_tm_instructor::can_reset_password()` = `auth_support::password_service_available()` (bridge on + TM health OK) → false ⇒ core sends the "cannot reset here" info mail, no token |
+| Reset token completion (TM went down after the mail) | token deleted, `user_update_password()` → TM fails → `print_error('errorpasswordupdate')`; no local hash, no queue |
+| Admin editadvanced / WS password | `user_update_password()` → TM fails → refused; no local hash |
+
+`auth_unsupported_password` from TM = the TM-side auth cannot check/change the password (e.g. ldap with
+`can_change_password()` false). TM **does** verify ldap passwords through the ldap auth plugin against the directory;
+the hash is not in the Moodle DB. saml2 instructors = 0 (N/A).
 
 ## 7. Operations
 
@@ -84,7 +120,9 @@ Writes that slip in outside the bridge are reverted to the last synced values by
 
 ## 8. Known gaps / risks
 
-1. **No runtime test on a Moodle 3.10 instance.** Only `php -l` and the cross-line crypto vectors.
+1. **No runtime test on a Moodle 3.10 instance.** Only `php -l` and the cross-line crypto vectors. 0.27.2 adds PHPUnit
+   tests (`tests/bridge_integrity_test.php`, `tests/bridge_password_policy_test.php`), not yet executed (QA has no
+   initialised PHPUnit: `vendor/bin/phpunit` missing).
 2. TM responses are not signed (protocol v1): HTTPS is the only integrity protection on the return path.
    Peer URL must be `https` (`$CFG->local_tm_certification_bridge_allow_http` for test rigs only).
 3. SSO ticket travels in a GET URL (60 s, single use by jti, bound to the exact return URL). TM must be configured with

@@ -33,6 +33,19 @@ class observer {
     }
 
     /**
+     * A local password was written through core (update_internal_user_password()).
+     *
+     * @param \core\event\user_password_updated $event
+     */
+    public static function user_password_updated(\core\event\user_password_updated $event): void {
+        try {
+            \local_tm_certification\bridge\hooks::user_password_updated((int)$event->relateduserid);
+        } catch (\Throwable $e) {
+            debugging('local_tm_certification bridge observer: ' . get_class($e), DEBUG_DEVELOPER);
+        }
+    }
+
+    /**
      * After Moodle deletes a user, perform conservative idempotent lifecycle cleanup.
      * Wrapped in try/catch so it never interrupts core user deletion.
      *

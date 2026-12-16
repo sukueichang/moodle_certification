@@ -27,4 +27,15 @@ $tasks = [
         'month' => '*',
         'dayofweek' => '*',
     ],
+    [
+        // Username / password / auth integrity (PASSWORD_USERNAME_CONTROL A4): every minute, local only.
+        // Effective window = max(this interval, how often the server cron calls admin/cli/cron.php).
+        'classname' => 'local_tm_certification\\task\\bridge_integrity',
+        'blocking' => 0,
+        'minute' => '*/1',
+        'hour' => '*',
+        'day' => '*',
+        'month' => '*',
+        'dayofweek' => '*',
+    ],
 ];

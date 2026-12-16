@@ -2,6 +2,16 @@
 
 ## 進行中
 
+### 2026-12-16 — AICC 0.27.2 講師橋接殘留修正（工作流 B）**【進行中】**
+
+- **版本：** `2026121603` / `0.27.2-AICC`（自 0.27.1 / `2026121601`）。搭配 `auth_tm_instructor` 0.1.2-AICC（依賴 ≥ `2026121603`）。
+- **CSV 殘留：** 新排程 `bridge_integrity`（`*/1`，純本機）；`lib.php` `after_config` 對 `admin/tool/uploaduser/`（網頁＋CLI）註冊 shutdown 掃描，同一請求內還原 username。其他原始 DB 寫入窗口 ≤ 1 分鐘（需系統 cron 每分鐘）。
+- **Auth 變更偵測：** 整合講師 auth 被改離（CSV auth 欄／覆寫＋預設／editadvanced／WS）→ 改回 `tm_instructor`＋`not cached`＋清本機密碼備份，連結維持 active（原為 `conflict`）。新增 `user_password_updated` observer（editadvanced 先觸發 user_updated、後寫密碼）。清除整合講師的 core `user_password_history`。
+- **Pending：** `enqueue()`／`dead_letter()` 對 password／username／auth 類欄位丟 `coding_exception`；worker 回滾＋`purge_forbidden()`。
+- **TM 掛：** account-query 重設加 `reset_allowed_for()` 閘；`auth_support::password_service_available()` 供 auth 外掛 `can_reset_password()`；帳號頁目前密碼檢查遇 TM 失敗顯示 TM 原因。
+- **文案：** `bridge_err_auth_unsupported_password` 改為泛指目錄／外部登入（不再只講 SAML；en／zh_tw／zh_cn）。
+- **測試：** `tests/bridge_integrity_test.php`、`tests/bridge_password_policy_test.php`（PHPUnit，尚未執行：QA 無 phpunit）。`php -l`（7.2.34）通過。
+
 ### 2026-12-15 — AICC 0.27.0 講師帳號橋接（本端 P3，對齊 TM 線 0.13.0 wire v1）**【進行中】**
 
 - **基準：** `feature/instructor-bridge-aicc` @ 95bba0f（0.26.9-AICC）；版本 `2026121600` / `0.27.0-AICC`。**不含** `auth_tm_instructor`（工作流 C）。

@@ -240,6 +240,12 @@ class account_settings {
             return ['ok' => false, 'error' => 'aicc_account_password_required'];
         }
         if (!$userauth->user_login($USER->username, $current)) {
+            $fail = \local_tm_certification\bridge\service::last_failure();
+            if ($fail !== null && $fail['code'] !== 'invalid_credentials'
+                    && \local_tm_certification\bridge\idlink::owns_credentials($USER)) {
+                // TM went away (or refused for another reason) between the health check and the call.
+                return ['ok' => false, 'message' => $fail['message']];
+            }
             return ['ok' => false, 'error' => 'aicc_account_password_current'];
         }
         $errmsg = '';

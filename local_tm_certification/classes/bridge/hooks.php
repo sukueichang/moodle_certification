@@ -28,6 +28,29 @@ class hooks {
     }
 
     /**
+     * core\event\user_password_updated: core wrote a local password (editadvanced with an auth
+     * switch, WS, manual/email auth). Integrated accounts are reset to not cached + tm_instructor.
+     */
+    public static function user_password_updated(int $userid): void {
+        global $DB;
+        try {
+            if ($userid <= 1) {
+                return;
+            }
+            $link = idlink::get_by_aicc($userid);
+            if (!$link || $link->status !== idlink::STATUS_ACTIVE) {
+                return;
+            }
+            $user = $DB->get_record('user', ['id' => $userid, 'deleted' => 0], '*', IGNORE_MISSING);
+            if ($user) {
+                integrity::enforce($link, $user);
+            }
+        } catch (\Throwable $e) {
+            debugging('local_tm_certification bridge user_password_updated: ' . get_class($e), DEBUG_DEVELOPER);
+        }
+    }
+
+    /**
      * core\event\user_deleted on AICC: an integrated account that disappears is
      * revoked in the link table (never silently re-created).
      */

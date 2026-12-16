@@ -15,6 +15,7 @@
  * Optional extras for the auth plugin (not part of api_version 1 minimum):
  *   user_update_allowed($old, $new)  veto for user_update() (username change)
  *   can_change_password($user) / can_reset_password($user)
+ *   password_service_available()     bridge on + TM health OK (forgot-password gate)
  *
  * Never logs or returns passwords. Never queues. Never falls back to a local hash.
  *
@@ -71,6 +72,9 @@ class auth_support {
     public static function update_password(\stdClass $user, string $newpassword): array {
         try {
             if (service::update_password($user, $newpassword)) {
+                // Core stores a password_history hash right after a successful reset/change.
+                \core_shutdown_manager::register_function([integrity::class, 'purge_password_history'],
+                    [(int)$user->id]);
                 return ['success' => true, 'code' => 'ok'];
             }
             $f = service::last_failure();
@@ -103,6 +107,19 @@ class auth_support {
     public static function can_reset_password(\stdClass $user): bool {
         try {
             return service::can_reset_password($user);
+        } catch (\Throwable $e) {
+            return false;
+        }
+    }
+
+    /**
+     * Bridge on AND TM answered a recent health ping (cached HEALTH_TTL seconds). Used by
+     * auth_tm_instructor::can_reset_password() so core /login/forgot_password.php issues no
+     * reset token while TM is down. False on any problem.
+     */
+    public static function password_service_available(): bool {
+        try {
+            return config::bridge_enabled() && client::peer_reachable_cached();
         } catch (\Throwable $e) {
             return false;
         }

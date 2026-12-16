@@ -5,17 +5,22 @@
  *
  * Moodle 3.10 offers NO pre-write hook for admin/tool/uploaduser or editadvanced
  * username/password writes, so these checks are reactive:
- *  - observer (user_updated) calls {@see enforce()} for one user,
- *  - the 5-minute task calls {@see scan()} for every link. The scan is the only
- *    thing that catches a CSV rename-only row (fires zero events, U4b).
+ *  - observers (user_updated, user_password_updated) call {@see enforce()} for one user,
+ *  - any admin/tool/uploaduser request (web or CLI) runs {@see scan()} at shutdown
+ *    (lib.php after_config), i.e. in the same request as the CSV write,
+ *  - the 1-minute task (bridge_integrity) and the 5-minute bridge_sync call {@see scan()}.
+ *    These catch a CSV rename-only row (fires zero events, U4b) written by any other path.
  *
  * Rules per link (status active/revoked):
  *  1. username != username_at_link            -> revert with a raw DB write (no recursion)
  *  2. active + auth_tm_instructor + local hash -> force AUTH_PASSWORD_NOT_CACHED, alert
  *  3. active + plugin installed + auth moved away from tm_instructor
- *       - pending legit conversion (nologin / FLAG_AUTH_DRIFT) -> convert
- *       - otherwise (e.g. CSV `auth` column, uploaduser defaults) -> link becomes `conflict`,
- *         local password is neutralised, alert. Admin must re-approve the link.
+ *       - pending legit conversion (nologin / FLAG_AUTH_DRIFT) -> convert silently
+ *       - otherwise (e.g. CSV `auth` column, uploaduser defaults, editadvanced/WS auth change)
+ *         -> auth restored to tm_instructor + password AUTH_PASSWORD_NOT_CACHED, alert.
+ *         Leaving the integration is an Admin bridge action (revoke/unlink), never an auth edit.
+ *  4. active + auth_tm_instructor              -> drop core user_password_history rows (core writes
+ *         a hash there after a successful forgot-password reset when passwordreuselimit > 0).
  * Passwords are never restored, never queued.
  *
  * @package    local_tm_certification
@@ -43,7 +48,7 @@ class integrity {
      *
      * @return string[] alert types raised
      */
-    public static function enforce(\stdClass $link, \stdClass $user): array {
+    public static function enforce(\stdClass $link, \stdClass $user, bool $purgehistory = true): array {
         global $DB;
         $raised = [];
         if (!in_array($link->status, [idlink::STATUS_ACTIVE, idlink::STATUS_REVOKED], true) || !empty($user->deleted)) {
@@ -73,24 +78,61 @@ class integrity {
         if ((string)$user->auth === $authname) {
             if ((string)$user->password !== AUTH_PASSWORD_NOT_CACHED) {
                 $DB->set_field('user', 'password', AUTH_PASSWORD_NOT_CACHED, ['id' => $user->id]);
+                $user->password = AUTH_PASSWORD_NOT_CACHED;
                 bridge_sync::log('password_reset_blocked', 'fail', ['parent_userid' => $link->parent_userid,
                     'detail' => 'local hash written outside bridge; forced to not cached'], (int)$user->id);
                 $raised[] = self::ALERT_PASSWORD;
             }
+            if ($purgehistory) {
+                self::purge_password_history((int)$user->id);
+            }
         } else if (config::auth_plugin_installed()) {
             $pending = (string)$user->auth === 'nologin' || idlink::has_flag($link, idlink::FLAG_AUTH_DRIFT);
-            if ($pending) {
-                link_manager::ensure_credentials_policy($link, $user);
-            } else {
-                $DB->set_field('user', 'password', AUTH_PASSWORD_NOT_CACHED, ['id' => $user->id]);
-                idlink::add_flag($link, idlink::FLAG_AUTH_DRIFT);
-                idlink::set_status($link, idlink::STATUS_CONFLICT, 'auth changed away from ' . $authname . ' outside the bridge');
+            $oldauth = (string)$user->auth;
+            link_manager::ensure_credentials_policy($link, $user);
+            $user->auth = $authname;
+            $user->password = AUTH_PASSWORD_NOT_CACHED;
+            if ($purgehistory) {
+                self::purge_password_history((int)$user->id);
+            }
+            if (!$pending) {
                 bridge_sync::log('auth_conflict', 'conflict', ['parent_userid' => $link->parent_userid,
-                    'detail' => 'auth=' . substr((string)$user->auth, 0, 20)], (int)$user->id);
+                    'detail' => 'auth=' . substr($oldauth, 0, 20) . ' reverted to ' . $authname], (int)$user->id);
                 $raised[] = self::ALERT_AUTH;
             }
         }
         return $raised;
+    }
+
+    /**
+     * Core login/lib.php and login/change_password.php call user_add_password_history() after a
+     * successful auth->user_update_password(); for integrated users that hash must not stay on AICC.
+     */
+    public static function purge_password_history(int $userid): void {
+        global $DB;
+        if ($userid <= 1) {
+            return;
+        }
+        try {
+            $DB->delete_records('user_password_history', ['userid' => $userid]);
+        } catch (\Throwable $e) {
+            debugging('local_tm_certification bridge password history purge: ' . get_class($e), DEBUG_DEVELOPER);
+        }
+    }
+
+    /**
+     * Shutdown hook for admin/tool/uploaduser (web + CLI): reconcile in the same request as
+     * the CSV write instead of waiting for cron. Never throws.
+     */
+    public static function scan_at_shutdown(): void {
+        try {
+            if (during_initial_install() || !empty($GLOBALS['CFG']->upgraderunning)) {
+                return;
+            }
+            self::scan();
+        } catch (\Throwable $e) {
+            debugging('local_tm_certification bridge shutdown scan: ' . get_class($e), DEBUG_DEVELOPER);
+        }
     }
 
     /**
@@ -116,12 +158,22 @@ class integrity {
             unset($row->linkid);
             $stats['scanned']++;
             try {
-                foreach (self::enforce($link, $row) as $type) {
+                foreach (self::enforce($link, $row, false) as $type) {
                     $counts[$type]++;
                 }
             } catch (\Throwable $e) {
                 debugging('local_tm_certification bridge integrity: ' . $e->getMessage(), DEBUG_DEVELOPER);
             }
+        }
+        try {
+            $DB->delete_records_select('user_password_history',
+                'userid IN (SELECT l.aicc_userid
+                              FROM {' . idlink::TABLE . '} l
+                              JOIN {user} u ON u.id = l.aicc_userid
+                             WHERE l.status = :st AND u.auth = :au)',
+                ['st' => idlink::STATUS_ACTIVE, 'au' => config::AUTH_NAME]);
+        } catch (\Throwable $e) {
+            debugging('local_tm_certification bridge password history purge: ' . get_class($e), DEBUG_DEVELOPER);
         }
         $stats['username'] = $counts[self::ALERT_USERNAME];
         $stats['password'] = $counts[self::ALERT_PASSWORD];

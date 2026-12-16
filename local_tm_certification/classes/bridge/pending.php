@@ -3,7 +3,8 @@
  * Bridge pending / dead-letter queue (table local_tm_cert_bridge_pend).
  *
  * Independent of Logstore. Holds shared-profile fields ONLY (firstname,
- * lastname, email). Passwords and usernames are never queued (D1).
+ * lastname, email). Passwords and usernames are never queued (D1): enqueue()
+ * and dead_letter() throw coding_exception for them ({@see assert_queueable()}).
  * Same field + same parent => one live row (last write wins, D10).
  *
  * @package    local_tm_certification
@@ -30,10 +31,29 @@ class pending {
     /** Fields that may ever be queued. */
     public const FIELDS = ['firstname', 'lastname', 'email'];
 
+    /** Credential / identity fields: a programming error if they ever reach the queue (D1/D3). */
+    public const FORBIDDEN_FIELDS = ['password', 'newpassword', 'new_password', 'secret', 'username', 'auth'];
+
+    /**
+     * Throw for credential / identity fields; true when the field is queueable.
+     *
+     * @throws \coding_exception for password / username / auth style fields
+     */
+    public static function assert_queueable(string $field): bool {
+        $norm = strtolower(trim($field));
+        if (in_array($norm, self::FORBIDDEN_FIELDS, true) || strpos($norm, 'pass') !== false
+                || strpos($norm, 'username') !== false) {
+            throw new \coding_exception('local_tm_certification bridge: field "' . substr($norm, 0, 20)
+                . '" must never be queued');
+        }
+        return in_array($field, self::FIELDS, true);
+    }
+
     /**
      * Queue (or merge into) a pending apply for one field.
      *
      * @return \stdClass|null null when the field is not queueable
+     * @throws \coding_exception for password / username / auth style fields
      */
     public static function enqueue(
         int $parentuserid,
@@ -45,7 +65,7 @@ class pending {
         string $source = 'tm'
     ) {
         global $DB;
-        if (!in_array($field, self::FIELDS, true)) {
+        if (!self::assert_queueable($field)) {
             return null;
         }
         $now = time();
@@ -90,6 +110,8 @@ class pending {
     /**
      * Record a conflict that needs a human; never retried automatically.
      * De-duplicated per (parent, field, value, error).
+     *
+     * @throws \coding_exception for password / username / auth style fields
      */
     public static function dead_letter(
         int $parentuserid,
@@ -101,6 +123,9 @@ class pending {
         string $source = 'tm'
     ): void {
         global $DB;
+        if (!self::assert_queueable($field)) {
+            return;
+        }
         $exists = $DB->record_exists_select(
             self::TABLE,
             'parent_userid = ? AND fieldname = ? AND status = ? AND lasterror = ? AND value = ?',
@@ -241,6 +266,22 @@ class pending {
         }
         self::mark($row, self::STATUS_ROLLED_BACK, 'admin_discard');
         return true;
+    }
+
+    /**
+     * Delete any row whose field is not a shared-profile field (defence in depth:
+     * rows written by an older build or by hand must never be applied).
+     *
+     * @return int rows deleted
+     */
+    public static function purge_forbidden(): int {
+        global $DB;
+        list($insql, $params) = $DB->get_in_or_equal(self::FIELDS, SQL_PARAMS_NAMED, 'f', false);
+        $n = $DB->count_records_select(self::TABLE, 'fieldname ' . $insql, $params);
+        if ($n > 0) {
+            $DB->delete_records_select(self::TABLE, 'fieldname ' . $insql, $params);
+        }
+        return $n;
     }
 
     /**
