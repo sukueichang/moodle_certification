@@ -33,7 +33,8 @@
 
 1. 兩站：站台管理 → 外掛 → 認證 → 管理認證。
 2. 確認 **`auth_enabled` 仍同時包含 `email` 與 `ldap`**（不得因安裝而移除；AICC 另需啟用 TM instructor account，且允許 `manual,tm_instructor`）。
-3. 兩站：站台管理 → 外掛 → 本地外掛 → TM Certification → **Instructor account bridge**（名稱以畫面為準）→ 確認「Enable instructor account bridge」**預設未勾（OFF）**。
+3. **TM**：站台管理 → 外掛 → 本地外掛 → TM Certification → **Instructor account bridge** → 確認「Enable instructor account bridge」**預設未勾（OFF）**。  
+   **AICC**：開啟 `/local/tm_certification/admin/settings_bridge.php`（頁名「講師帳號橋接（TM Online Training）」）→ 確認橋接開關**預設 OFF**。安裝外掛 ≠ 開啟整合。
 
 | 項 | 結果 |
 |----|------|
