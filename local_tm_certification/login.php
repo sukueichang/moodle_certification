@@ -159,15 +159,29 @@ if ($bridgeerr !== '' && $errormsg === '') {
 }
 
 if ($errorcode && $errormsg === '') {
+    // Core login/index.php redirects to alternateloginurl before it consumes $SESSION->loginerrormsg,
+    // so a bridge operational message (TM unreachable, bridge off) is still pending here.
+    if ($_SERVER['REQUEST_METHOD'] !== 'POST'
+            && !empty($SESSION->loginerrormsg) && is_string($SESSION->loginerrormsg)) {
+        $errormsg = $SESSION->loginerrormsg;
+    }
+    unset($SESSION->loginerrormsg);
+}
+
+if ($errorcode && $errormsg === '') {
+    // Moodle 3.10 core login/index.php `errorcode` URL parameter scheme.
     switch ($errorcode) {
         case 1:
-            $errormsg = get_string('invalidlogin');
+            $errormsg = get_string('cookiesnotenabled');
             break;
         case 2:
             $errormsg = get_string('username') . ': ' . get_string('invalidusername');
             break;
         case 3:
-            $errormsg = get_string('cookiesnotenabled');
+            $errormsg = get_string('invalidlogin');
+            break;
+        case 4:
+            $errormsg = get_string('sessionerroruser', 'error');
             break;
         default:
             $errormsg = get_string('invalidlogin');
