@@ -2,17 +2,13 @@
 
 ## 進行中
 
-### 2026-12-16 — TM Online Training × AICC 講師帳號整合（P2～P6）**【已結案・等待 Owner P7】**
+### 2026-12-16 — TM Online Training × AICC 講師帳號整合（P2～P6 Round-2 修正）**【進行中・Owner 已審第一輪・不授權 P7】**
 
-- **授權（2026-12-15）：** P1 剩餘驗證＋P2～P6 自動接續；**禁止**正式部署／VM／正式 DB／產品主線合併／正式 Tag。
-- **契約：** `docs/p1-instructor-integration/API_CONTRACT.md`（LOCKED）。
-- **工作線：** `feature/instructor-bridge-tm`、`feature/instructor-bridge-aicc`、`feature/auth-tm-instructor`；互不合併。
-- **Stage-2：** 已結（78 人身分可對；角色不對稱 3 人＝啟用前確認）。
-- **硬性禁止：** 密碼進 S3；Username 任意變更；AICC 本機備援密；改 Core／Theme。
-- **P4：** PASS — `docs/p1-instructor-integration/P4_INTEGRATION_TEST_RESULTS.md`（功能矩陣全 PASS；PHPUnit Windows MAX_PATH BLOCKED）。
-- **P5：** PASS — `docs/p1-instructor-integration/P5_UI_ACCEPTANCE.md` + `p5-screenshots/`。AICC `0.27.1-AICC`＠`0429057`；auth `0.1.1-AICC`＠`58ae43e`。
-- **P6（最終包，2026-12-16）：** 已重包含 P5。`dist/bridge/`：TM `0.13.0`／AICC `0.27.1-AICC`／auth `0.1.1-AICC`；反斜線 0。SHA-256／安裝／P7 SOP／殘留：`docs/p1-instructor-integration/P6_DELIVERY.md`。
-- **停止：** **NOT READY FOR PRODUCTION DEPLOY**。P7＝Owner 人工安裝驗收；P8 另行授權。
+- **授權（2026-12-16）：** 第一輪交付審查後接續修正；**仍禁止**正式部署／VM／正式 DB／產品主線合併／正式 Tag／P7。
+- **本輪目標：** 掛站改密 R1～R4 產品化；Username CSV 殘留防護；LDAP／SAML2 範圍（Stage-2）；補齊執行期測試；升版重包。
+- **平行線：** TM `feature/instructor-bridge-tm`；AICC `feature/instructor-bridge-aicc`；auth `feature/auth-tm-instructor`；docs／執行期測試。
+- **硬性禁止：** 密碼進 S3；Username 任意變更；AICC 本機備援密；改 Core／Theme；改公司 LDAP／SAML 政策。
+- **上一輪（Round-1）：** P4／P5 PASS；P6 包 TM `0.13.0`／AICC `0.27.1-AICC`／auth `0.1.1-AICC`；**NOT READY**（殘留 R1 CSV／R2 PHPUnit／R3 LDAP／R4 掛站改密等）。詳 `P6_DELIVERY.md`。
 
 ### 2026-12-15 — TM Online Training × AICC 講師帳號整合（P1）**【已結案・設計／盤點・已移交開發】**
 
