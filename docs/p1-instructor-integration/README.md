@@ -26,13 +26,13 @@
 | [STAGE2_RECONCILE_ROUND2.md](STAGE2_RECONCILE_ROUND2.md) | Round-2：AICC-only／mig 170 結案 |
 | [LDAP_SAML2_SCOPE.md](LDAP_SAML2_SCOPE.md) | LDAP／SAML2 講師帳密驗收範圍（T3）：auth 分布＋分層建議 |
 | [P4_INTEGRATION_TEST_RESULTS.md](P4_INTEGRATION_TEST_RESULTS.md) | P4 隔離雙站 QA 結果 |
-| [P6_DELIVERY.md](P6_DELIVERY.md) | P6 打包交付：zip SHA-256／commit／安裝順序／P7 驗收 SOP／殘留（**NOT READY FOR PROD**） |
-| [P6_ROUND2_TEST_RESULTS.md](P6_ROUND2_TEST_RESULTS.md) | P6 Round-2 執行期殘留測試：矩陣 1～10＋依序升級＋PHPUnit（PASS 110／FAIL 1／N/A 1） |
+| [P6_DELIVERY.md](P6_DELIVERY.md) | P6 Round-2 打包交付：zip SHA-256／commit／安裝順序／殘留（**NOT READY FOR PROD**） |
+| [P6_ROUND2_TEST_RESULTS.md](P6_ROUND2_TEST_RESULTS.md) | P6 Round-2 執行期測試（初測 110／1／1；F-P6D-1 重測後 111／0／1） |
 
 **工具：** `tools/instructor_bridge_inventory/` — `site_inventory.php`（Stage-1）；`stage2_site_probe.php`／`generate_stage2_paste.php`（Stage-2；產製可貼上指令，金鑰不進 Git）
 
 **P0 結案：** [`../p0-instructor-integration/P0-CLOSURE.md`](../p0-instructor-integration/P0-CLOSURE.md)
 
 **正式環境基準（已核實）：** TM `0.12.12`／AICC `0.26.9-AICC`；Moodle 3.10.4／PHP 7.2.24／MariaDB 10.3.28。  
-本階段**未**授權 P2 產品功能開發。  
+P2～P6 已在 feature 分支開發；**未**授權 P7／正式部署。目前 **NOT READY FOR PRODUCTION DEPLOY**。
 

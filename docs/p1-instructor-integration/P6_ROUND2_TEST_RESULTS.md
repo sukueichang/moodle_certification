@@ -218,7 +218,24 @@ Tests: 28, Assertions: 65, Errors: 28.
 | R-LDAP | — | LDAP 講師／管理員執行期未驗 | P7 以 Owner 提供之 LDAP 測試帳號驗證 |
 | R-PU | 環境 | Windows 上 PHPUnit 需 LongPaths 或 Linux CI 才能在未改 Core 下全綠 | 建議以 Linux CI（或 Owner 決定是否開 LongPathsEnabled）作為正式 PHPUnit 證據 |
 
-## 7. 環境阻擋／注意
+## 7. F-P6D-1 修正後重測（2026-12-16，AICC `2fecb48`／0.27.3-AICC）
+
+P4 隔離站；自訂登入 ON。腳本（QA 機、不入庫）：`p6_fp6d1_retest.php`。
+
+| # | 結果 | 證據 |
+|---|------|------|
+| 2.6 | **PASS** | Core POST 錯誤密碼 → `login.php?errorcode=3` →「登入無效，請重試」（非 cookies） |
+| 2.6b | **PASS** | 未知帳號同「登入無效，請重試」 |
+| map.1／3／4 | **PASS** | `errorcode=1` cookies；`3` 登入無效；`4`「您的連線逾時，請重新登入。」 |
+| 4.1／4.1b | **PASS** | TM 停機＋正確密碼 fail-closed；訊息為 TM 整合無法使用／無法連線，**不是** cookies |
+
+矩陣重計（僅 2.6 FAIL→PASS）：**PASS 111／FAIL 0／BLOCKED 0／N/A 1**。
+
+TM PHPUnit（夾具 `ce419a8`，u6）：**32 PASS／0 FAIL／1 skip**（`mod_attendance`）。未改 Core 時 MAX_PATH 仍 BLOCKED；一次性 shim 後全綠，Core 已還原（hash 與 P4 一致）。
+
+1.11「switched off」重複：Core `loginform.mustache` 螢幕閱讀器副本＋可見 alert；不改 Theme／Core，畫面實際只顯示一次。
+
+## 8. 環境阻擋／注意
 
 - **MAX_PATH：** 見 §3；未改 Windows 設定。QA shim 僅存在於 u6 一次性 Core 副本執行期間，已還原並以 hash 驗證。
 - **無 LDAP／`auth_saml2`／`mod_attendance`：** 8.9 N/A；T-P6D-1；1 skip。

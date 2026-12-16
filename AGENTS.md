@@ -45,5 +45,6 @@ Remind: Site admin → Grades → General settings → **Roles that are graded**
 - **Approved spec:** [`docs/p1-instructor-integration/FINAL_APPROVED_SPEC.md`](docs/p1-instructor-integration/FINAL_APPROVED_SPEC.md)
 - **Design index:** [`docs/p1-instructor-integration/README.md`](docs/p1-instructor-integration/README.md)
 - **P0 evidence / closure:** [`docs/p0-instructor-integration/P0-CLOSURE.md`](docs/p0-instructor-integration/P0-CLOSURE.md)
-- Do **not** merge Site A and AICC product branches. Do **not** start product coding until Owner authorizes P2+.
+- Do **not** merge Site A and AICC product branches. P2–P6 coding is on the three feature branches only.
+- Current packages: see [`docs/p1-instructor-integration/P6_DELIVERY.md`](docs/p1-instructor-integration/P6_DELIVERY.md). **NOT READY FOR PRODUCTION DEPLOY**; P7 is not authorized.
 - Read-only production inventory: `tools/instructor_bridge_inventory/` + `docs/p1-instructor-integration/INVENTORY_SOP.md` (Owner runs; PHP 7.2).

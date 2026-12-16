@@ -146,13 +146,13 @@ TM 端（母站，權威）：CSV 對 manual／email 講師直寫雜湊＝**母�
 
 TM 本機**今日不需**新增任何 hook；日後若加 observer 須遵 R1～R4。
 
-### 7.3 為何仍「不能視為完全符合」
+### 7.3 Round-2 狀態（2026-12-16）
 
 | 落差 | 說明 |
 |------|------|
-| 無產品碼 | 規則 R1～R4 尚無實作，P2 才寫成測試（U1c-P） |
-| ldap 講師 | 執行期未測（U1d） |
-| AICC 改密入口 | 掛站時必須 fail-closed；未實作 |
+| R1～R4 產品碼 | **已實作**（TM `password_control`＋pending allowlist）。執行期：AICC 掛站時 TM 改密成功、佇列無密碼。 |
+| ldap 講師 | 執行期仍未測（QA 無 LDAP）；範圍見 `LDAP_SAML2_SCOPE.md`。 |
+| AICC 改密入口 | TM 掛站 fail-closed：**執行期 PASS**（Round-2 項目 4）。 |
 
 ---
 
@@ -160,12 +160,10 @@ TM 本機**今日不需**新增任何 hook；日後若加 observer 須遵 R1～R
 
 | 規格要求 | 目前 P1 結論 |
 |----------|--------------|
-| D3 母站唯一有效密；AICC 無本機備援 | 核心改密路徑**無 peer 依賴（已實測）**；但 **uploaduser 可繞 auth（C1/C3/C4/C5）**；須 `is_internal()=false`＋auth 變更偵測。**未完全符合** |
-| AICC 掛時密碼仍嚴格 | 母站核心路徑已證零依賴 AICC；產品規則（R1～R4）**未實作** → **未完全符合** |
-| Username 禁止變更（含 Admin） | 僅有寫入後還原＋editadvanced 的 `user_update()` 部分否決；**CSV 更名無事件**；**FAIL 相對規格** |
-| D14 密碼／Username 不放寬 | 同上；CSV 密碼路徑已實測**可繞** |
-
-**P2 未授權前：** 不實作產品碼；本文件與探針腳本只固定證據與約束。  
+| D3 母站唯一有效密；AICC 無本機備援 | Round-2：`is_internal()=false`＋auth 還原＋integrity；CSV 密碼不產 AICC 本機有效密。**產品層已對齊**；LDAP 執行期待 P7。 |
+| AICC 掛時密碼仍嚴格 | R1～R4 **已產品化＋執行期 PASS**。 |
+| Username 禁止變更（含 Admin） | 仍 **FAIL 相對字面規格**（事後還原；CSV 只更名靠 ≤1 分鐘對帳）。 |
+| D14 密碼／Username 不放寬 | 密碼路徑已收斂；Username 殘留視窗見 C1。 |
 
 ---
 

@@ -7,12 +7,13 @@
 | O1～O4 | Stage-1 盤點／mig_map 成因 | **完成／已接受** |
 | O5 | Stage-2 Round-1 | **完成** → `STAGE2_RECONCILE_ROUND1.md` |
 | O6 | Stage-2 Round-2 | **完成** → `STAGE2_RECONCILE_ROUND2.md`（角色不對稱 3 人；無身分衝突） |
-| C1 | Username 寫入後還原 ≠ 規格「禁止變更」 | **合規殘留**；CSV 更名無事件（須排程對帳）；`field_lock` 不可鎖 username；完整符合需另案（Core） |
-| C2 | AICC 掛站時母站改密控制 | 核心路徑零依賴 AICC（QA 實測 PASS）；**產品規則 R1～R4 未實作** → 不可稱符合 |
-| T1 | AICC CSV 改密是否繞過 auth | **已實測（工作流 D）：會繞過**（內建 auth 直寫雜湊；CSV `auth` 欄可改回本機 auth）→ P2 須 `is_internal()=false`＋auth 變更偵測；見 `PASSWORD_USERNAME_CONTROL.md` §3 |
-| T2 | auth 外掛執行期 | P3 實作後 |
+| C1 | Username 寫入後還原 ≠ 規格「禁止變更」 | **合規殘留**。AICC CSV 只更名已同一請求還原；其餘 raw 寫入 ≤1 分鐘對帳。不改 Core 無法寫入前禁止。Owner 須接受此替代或另案 Core。 |
+| C2 | AICC 掛站時母站改密控制 | **Round-2 已產品化＋執行期 PASS**（R1～R4）。見 `PASSWORD_USERNAME_CONTROL.md` §7、`P6_ROUND2_TEST_RESULTS.md` 項目 5。 |
+| T1 | AICC CSV 改密是否繞過 auth | **已緩解**：`is_internal()=false`＋auth 變更偵測＋integrity scan；CSV 密碼欄寫 `not cached`。見 Round-2 項目 7。 |
+| T2 | auth 外掛執行期 | **Round-2 已測**（安裝／相依／WS token／登入）。既有 token 在橋接 OFF 後仍有效 → Owner 決策是否撤銷。 |
 | T3 | LDAP／SAML2 講師帳密驗收範圍 | **範圍已界定（待 Owner 核准）** → `LDAP_SAML2_SCOPE.md`。TM 系統講師 75＝manual 50／email 19／ldap 6／**saml2 0**。manual＋email＝完整橋接；**ldap（6）＝納入登入＋SSO，改密／忘記密碼條件式**（TM `can_change_password()`＋目錄政策，可明確拒絕即合格，不改公司 LDAP／SAML 政策）；**saml2＝N/A**。LDAP 執行期仍須 P7 以真實 LDAP 測試帳號驗證（U1d 未測）；170／297（ldap）屬角色不對稱，決策前不納入 |
 | L2 | lastcronstart 空白 | 不逕判 Cron 異常 |
 | L3 | setup.php chdir | 先 `cd /tmp`；不改正式權限 |
 
-**無**新業務決策請求。**未授權** P2。  
+**仍待 Owner：** T3 分層範圍核准；角色不對稱 3 人；C1 殘留視窗是否接受；橋接 OFF 是否撤銷既有 WS token。  
+**未授權** P7／正式部署。目前 **NOT READY FOR PRODUCTION DEPLOY**。
