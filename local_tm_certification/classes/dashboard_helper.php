@@ -88,36 +88,11 @@ class dashboard_helper {
             ],
         ];
 
-        if ($view === 'examinee') {
-            $items[] = [
-                'key' => 'materials',
-                'label' => get_string('nav_materials', 'local_tm_certification'),
-                'url' => new \moodle_url('/local/tm_certification/materials.php'),
-                'active' => false,
-                'group' => 'personal',
-                'icon' => 'materials',
-            ];
-            $items[] = self::venue_directory_nav_item('personal');
-            $items[] = [
-                'key' => 'certs',
-                'label' => get_string('nav_my_certificates', 'local_tm_certification'),
-                'url' => new \moodle_url('/local/tm_certification/my_certificates.php'),
-                'active' => false,
-                'group' => 'personal',
-                'icon' => 'cert',
-            ];
-            return self::mark_nav_active($items, $activekey);
-        }
+        // Shared overview / personal / student items. Visibility stays on the
+        // previous view rules so regrouping does not grant new menu access.
+        $items[] = self::venue_directory_nav_item('overview');
 
         if ($view === 'instruct') {
-            $items[] = [
-                'key' => 'materials',
-                'label' => get_string('nav_materials', 'local_tm_certification'),
-                'url' => new \moodle_url('/local/tm_certification/materials.php'),
-                'active' => false,
-                'group' => 'personal',
-                'icon' => 'materials',
-            ];
             require_once(__DIR__ . '/material_catalog.php');
             if (material_catalog::instructor_course_state() === 'ok') {
                 $items[] = [
@@ -125,10 +100,24 @@ class dashboard_helper {
                     'label' => get_string('nav_instructor_resources', 'local_tm_certification'),
                     'url' => new \moodle_url('/local/tm_certification/materials.php', ['scope' => 'instructor']),
                     'active' => false,
-                    'group' => 'personal',
+                    'group' => 'overview',
                     'icon' => 'materials',
                 ];
             }
+        }
+
+        if ($view === 'examinee' || $view === 'instruct') {
+            $items[] = [
+                'key' => 'materials',
+                'label' => get_string('nav_materials', 'local_tm_certification'),
+                'url' => new \moodle_url('/local/tm_certification/materials.php'),
+                'active' => false,
+                'group' => 'overview',
+                'icon' => 'materials',
+            ];
+        }
+
+        if ($view === 'instruct') {
             $items[] = [
                 'key' => 'my_courses',
                 'label' => get_string('nav_my_courses', 'local_tm_certification'),
@@ -137,7 +126,9 @@ class dashboard_helper {
                 'group' => 'personal',
                 'icon' => 'apply',
             ];
-            $items[] = self::venue_directory_nav_item('personal');
+        }
+
+        if ($view === 'examinee' || $view === 'instruct') {
             $items[] = [
                 'key' => 'certs',
                 'label' => get_string('nav_my_certificates', 'local_tm_certification'),
@@ -146,16 +137,21 @@ class dashboard_helper {
                 'group' => 'personal',
                 'icon' => 'cert',
             ];
-            if (permissions_manager::user_can_batch_download_certs()) {
-                $items[] = [
-                    'key' => 'cert_batch',
-                    'label' => get_string('dash_action_cert_batch', 'local_tm_certification'),
-                    'url' => new \moodle_url('/local/tm_certification/admin/cert_batch_site.php'),
-                    'active' => false,
-                    'group' => 'certs',
-                    'icon' => 'batch',
-                ];
-            }
+        }
+
+        if (($view === 'instruct' || $view === 'manage')
+                && permissions_manager::user_can_batch_download_certs()) {
+            $items[] = [
+                'key' => 'cert_batch',
+                'label' => get_string('dash_action_cert_batch', 'local_tm_certification'),
+                'url' => new \moodle_url('/local/tm_certification/admin/cert_batch_site.php'),
+                'active' => false,
+                'group' => 'certs',
+                'icon' => 'batch',
+            ];
+        }
+
+        if ($view !== 'manage') {
             return self::mark_nav_active($items, $activekey);
         }
 
@@ -179,7 +175,6 @@ class dashboard_helper {
             'notify' => 'default',
             'about' => 'default',
         ];
-        $items[] = self::venue_directory_nav_item('ops');
         foreach (admin_menu::items() as $menuitem) {
             if (($menuitem['group'] ?? '') !== admin_menu::GROUP_OPS) {
                 continue;
@@ -195,16 +190,6 @@ class dashboard_helper {
                 'active' => false,
                 'group' => 'ops',
                 'icon' => $iconmap[$key] ?? 'default',
-            ];
-        }
-        if (permissions_manager::user_can_batch_download_certs()) {
-            $items[] = [
-                'key' => 'cert_batch',
-                'label' => get_string('dash_action_cert_batch', 'local_tm_certification'),
-                'url' => new \moodle_url('/local/tm_certification/admin/cert_batch_site.php'),
-                'active' => false,
-                'group' => 'certs',
-                'icon' => 'batch',
             ];
         }
         // U24–U29 + Appearance: Settings group from admin_menu (AICC URLs; native Moodle sections remain).
@@ -1090,13 +1075,6 @@ JS;
             );
             // R04: review-applications action retired.
         }
-        if ($view === 'instruct') {
-            $actions .= \html_writer::link(
-                new \moodle_url('/local/tm_certification/admin/edit_session.php'),
-                get_string('dash_action_create_session', 'local_tm_certification'),
-                ['class' => 'aicc-btn aicc-btn--primary']
-            );
-        }
         if ($view === 'manage' && permissions_manager::user_can_batch_download_certs()) {
             $actions .= \html_writer::link(
                 new \moodle_url('/local/tm_certification/admin/cert_batch_site.php'),
@@ -1203,12 +1181,32 @@ JS;
             ['dash_admin_sessions_open', (string)(int)$admin['sessions_open'], '/local/tm_certification/admin/sessions.php', ['status' => 'open']],
             ['dash_admin_sessions_ended', (string)(int)$admin['sessions_ended'], '/local/tm_certification/admin/sessions.php', ['status' => 'ended']],
         ];
+        $iconfor = [
+            'dash_admin_students_total' => 'default',
+            'dash_admin_students_new' => 'default',
+            'dash_admin_instructors' => 'instructors',
+            'dash_admin_instructors_new' => 'instructors',
+            'dash_admin_instructors_valid' => 'instructors',
+            'dash_admin_instructors_expiring' => 'instructors',
+            'dash_admin_instructors_expired' => 'instructors',
+            'dash_admin_instructors_active' => 'instructors',
+            'dash_admin_instructors_inactive' => 'instructors',
+            'dash_admin_venues' => 'venue',
+            'dash_admin_venues_new' => 'venue',
+            'dash_admin_venues_active' => 'venue',
+            'dash_admin_venues_inactive' => 'venue',
+            'dash_admin_sessions_new' => 'sessions',
+            'dash_admin_sessions_open' => 'sessions',
+            'dash_admin_sessions_ended' => 'sessions',
+        ];
         $out = \html_writer::tag('h3', get_string('dash_admin_heading', 'local_tm_certification'), ['class' => 'aicc-panel__title']);
         $out .= \html_writer::div(get_string('dash_admin_expiring_note', 'local_tm_certification'), 'text-muted');
         $out .= \html_writer::start_div('aicc-stat-grid');
         foreach ($cards as $card) {
             $params = array_merge($period, $card[3]);
-            $inner = \html_writer::div(get_string($card[0], 'local_tm_certification'), 'aicc-stat-card__label')
+            $icon = $iconfor[$card[0]] ?? 'default';
+            $inner = \html_writer::div(self::shell_nav_icon_svg($icon), 'aicc-stat-card__icon')
+                . \html_writer::div(get_string($card[0], 'local_tm_certification'), 'aicc-stat-card__label')
                 . \html_writer::div(self::render_stat_number((string)$card[1]), 'aicc-stat-card__value');
             $out .= \html_writer::link(new \moodle_url($card[2], $params), $inner, [
                 'class' => 'aicc-panel aicc-stat-card aicc-stat-card--clickable',
@@ -1216,25 +1214,37 @@ JS;
         }
         $out .= \html_writer::end_div();
 
-        $levelbits = [];
         $labels = session_manager::level_options();
+        $out .= \html_writer::start_div('aicc-stat-charts aicc-admin-breakdown');
+        $out .= \html_writer::start_div('aicc-panel aicc-stat-panel');
+        $out .= \html_writer::tag('h3', get_string('dash_admin_sessions_by_level', 'local_tm_certification'), [
+            'class' => 'aicc-panel__title',
+        ]);
+        $out .= \html_writer::start_tag('ul', ['class' => 'aicc-stat-levels']);
         foreach ($admin['sessions_by_level'] as $code => $count) {
-            $levelbits[] = s($labels[$code] ?? $code) . ' ' . (int)$count;
+            $out .= \html_writer::start_tag('li');
+            $out .= \html_writer::span(s($labels[$code] ?? $code), 'aicc-stat-levels__name');
+            $out .= \html_writer::span((string)(int)$count, 'aicc-stat-levels__value');
+            $out .= \html_writer::end_tag('li');
         }
-        $out .= \html_writer::div(
-            get_string('dash_admin_sessions_by_level', 'local_tm_certification') . '：' . implode(' · ', $levelbits),
-            'text-muted'
-        );
-        $citybits = [];
-        foreach ($admin['cities'] as $city => $count) {
-            $citybits[] = s($city) . ' ' . (int)$count;
+        $out .= \html_writer::end_tag('ul');
+        $out .= \html_writer::end_div();
+        if (!empty($admin['cities'])) {
+            $out .= \html_writer::start_div('aicc-panel aicc-stat-panel');
+            $out .= \html_writer::tag('h3', get_string('dash_admin_venues_by_city', 'local_tm_certification'), [
+                'class' => 'aicc-panel__title',
+            ]);
+            $out .= \html_writer::start_tag('ul', ['class' => 'aicc-stat-levels']);
+            foreach ($admin['cities'] as $city => $count) {
+                $out .= \html_writer::start_tag('li');
+                $out .= \html_writer::span(s($city), 'aicc-stat-levels__name');
+                $out .= \html_writer::span((string)(int)$count, 'aicc-stat-levels__value');
+                $out .= \html_writer::end_tag('li');
+            }
+            $out .= \html_writer::end_tag('ul');
+            $out .= \html_writer::end_div();
         }
-        if (!empty($citybits)) {
-            $out .= \html_writer::div(
-                get_string('dash_admin_venues_by_city', 'local_tm_certification') . '：' . implode(' · ', $citybits),
-                'text-muted'
-            );
-        }
+        $out .= \html_writer::end_div();
         return $out;
     }
 

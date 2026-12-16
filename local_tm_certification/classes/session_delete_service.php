@@ -52,6 +52,25 @@ class session_delete_service {
     private static $currentsnapshot = null;
 
     /**
+     * List-only cache filled by warm_block_codes().
+     * Delete-path get_block_codes() must stay live and must not read this cache,
+     * so the under-lock recheck still sees concurrent roster / score / cert changes.
+     *
+     * @var array<int,string[]>
+     */
+    private static $blockcodecache = [];
+
+    /**
+     * CLI comparison helper. Not used by web requests.
+     */
+    public static function reset_block_code_cache_for_cli(): void {
+        if (!defined('CLI_SCRIPT') || !CLI_SCRIPT) {
+            return;
+        }
+        self::$blockcodecache = [];
+    }
+
+    /**
      * @param mixed $fn
      */
     private static function run_testhook(string $name, ...$args): void {
@@ -266,6 +285,9 @@ class session_delete_service {
     public static function get_block_codes(int $sessionid): array {
         global $DB;
 
+        // Always recompute. A request cache here would skip the under-lock recheck
+        // in delete_with_roster_cleanup(), because delete_session.php already
+        // called get_block_codes() earlier in the same request.
         $codes = [];
         if ($sessionid <= 0 || !$DB->record_exists('local_tm_cert_sessions', ['id' => $sessionid])) {
             return ['not_found'];
@@ -326,6 +348,204 @@ class session_delete_service {
         }
 
         return array_values(array_unique($codes));
+    }
+
+    /**
+     * Fill the block-code cache for a session list with the same rules as get_block_codes().
+     *
+     * Shared checks are loaded once. Per-enrol overall results and certificate
+     * lookups still use the existing helpers so the allow/deny result stays identical.
+     *
+     * @param int[] $sessionids
+     */
+    public static function warm_block_codes(array $sessionids): void {
+        global $DB;
+
+        $sessionids = array_values(array_unique(array_filter(array_map('intval', $sessionids))));
+        $pending = [];
+        foreach ($sessionids as $sid) {
+            if ($sid <= 0) {
+                self::$blockcodecache[$sid] = ['not_found'];
+                continue;
+            }
+            if (!array_key_exists($sid, self::$blockcodecache)) {
+                $pending[] = $sid;
+            }
+        }
+        if (empty($pending)) {
+            return;
+        }
+
+        list($insql, $params) = $DB->get_in_or_equal($pending, SQL_PARAMS_NAMED, 's');
+        $sessions = $DB->get_records_select('local_tm_cert_sessions', "id $insql", $params, '', 'id,certlevel,starttime');
+        $enrols = $DB->get_records_select(
+            'local_tm_cert_enrols',
+            "sessionid $insql",
+            $params,
+            '',
+            'id,sessionid,userid,practicalpass,practicalscore'
+        );
+
+        $enrolsby = [];
+        $usersby = [];
+        $practical = [];
+        $enrolids = [];
+        foreach ($enrols as $enrol) {
+            $sid = (int)$enrol->sessionid;
+            $eid = (int)$enrol->id;
+            $enrolsby[$sid][] = $eid;
+            $usersby[$sid][(int)$enrol->userid] = (int)$enrol->userid;
+            $enrolids[] = $eid;
+            if ((int)$enrol->practicalpass === 1 || $enrol->practicalscore !== null) {
+                $practical[$sid] = true;
+            }
+        }
+
+        $rollcall = [];
+        if ($DB->get_manager()->table_exists('local_tm_cert_rollcall')) {
+            $rollrows = $DB->get_records_select('local_tm_cert_rollcall', "sessionid $insql", $params, '', 'id,sessionid');
+            foreach ($rollrows as $row) {
+                $rollcall[(int)$row->sessionid] = true;
+            }
+        }
+
+        $assess = [];
+        if (!empty($enrolids) && $DB->get_manager()->table_exists('local_tm_cert_assess_res')) {
+            list($einsql, $eparams) = $DB->get_in_or_equal($enrolids, SQL_PARAMS_NAMED, 'e');
+            $assessrows = $DB->get_records_select('local_tm_cert_assess_res', "enrolid $einsql", $eparams, '', 'id,enrolid');
+            foreach ($assessrows as $row) {
+                $assess[(int)$row->enrolid] = true;
+            }
+        }
+
+        foreach ($pending as $sid) {
+            if (empty($sessions[$sid])) {
+                self::$blockcodecache[$sid] = ['not_found'];
+                continue;
+            }
+            $codes = [];
+            $sessionenrols = isset($enrolsby[$sid]) ? $enrolsby[$sid] : [];
+            $userids = isset($usersby[$sid]) ? array_values($usersby[$sid]) : [];
+            if (!empty($rollcall[$sid])) {
+                $codes[] = 'rollcall';
+            }
+            $level = (string)$sessions[$sid]->certlevel;
+            if (!empty($userids) && self::roster_has_quiz_attempts($level, $userids)) {
+                $codes[] = 'quiz_attempt';
+            }
+            if (!empty($sessionenrols)) {
+                if (!empty($practical[$sid])) {
+                    $codes[] = 'practical';
+                }
+                foreach ($sessionenrols as $eid) {
+                    if (!empty($assess[$eid])) {
+                        $codes[] = 'assess_score';
+                        break;
+                    }
+                }
+                foreach ($sessionenrols as $eid) {
+                    $overall = assessment_manager::evaluate_overall((int)$eid);
+                    if ($overall['overall'] !== null) {
+                        $codes[] = 'result';
+                        break;
+                    }
+                }
+            }
+            if (!empty($userids) && self::roster_has_exam_certificate($level, $userids, (int)$sessions[$sid]->starttime)) {
+                $codes[] = 'certificate';
+            }
+            self::$blockcodecache[$sid] = array_values(array_unique($codes));
+        }
+    }
+
+    /**
+     * Whether the instructor session list may show the delete button.
+     *
+     * Managers keep the existing list behaviour. Instructors see the button only
+     * when this user owns the session, the audit table is available, and the
+     * same block codes used by delete_with_roster_cleanup() are empty.
+     * Any uncertainty hides the button. This does not replace the delete page checks.
+     *
+     * @param \stdClass $session
+     * @param int $userid
+     * @return bool
+     */
+    public static function instructor_list_may_show_delete(\stdClass $session, int $userid): bool {
+        $map = self::instructor_list_delete_visibility([(int)($session->id ?? 0) => $session], $userid);
+        return !empty($map[(int)($session->id ?? 0)]);
+    }
+
+    /**
+     * Batch visibility for instructor session lists.
+     *
+     * @param array $sessions session id => session record
+     * @param int $userid
+     * @return array<int,bool>
+     */
+    public static function instructor_list_delete_visibility(array $sessions, int $userid): array {
+        global $DB;
+
+        $out = [];
+        $ids = [];
+        foreach ($sessions as $session) {
+            if ($session instanceof \stdClass) {
+                $out[(int)$session->id] = false;
+                $ids[] = (int)$session->id;
+            }
+        }
+        if ($userid <= 0 || empty($out)) {
+            return $out;
+        }
+
+        // Admin delete stays on the existing manager path.
+        if (permissions_manager::user_can_manage()) {
+            foreach ($out as $sid => $unused) {
+                $out[$sid] = true;
+            }
+            return $out;
+        }
+
+        if (!permissions_manager::user_can_instruct()) {
+            return $out;
+        }
+
+        try {
+            if (!$DB->get_manager()->table_exists('local_tm_cert_sessdellog')) {
+                return $out;
+            }
+        } catch (\Throwable $e) {
+            return $out;
+        }
+
+        try {
+            self::warm_block_codes($ids);
+        } catch (\Throwable $e) {
+            return $out;
+        }
+
+        foreach ($sessions as $session) {
+            if (!($session instanceof \stdClass)) {
+                continue;
+            }
+            $sid = (int)$session->id;
+            if ($sid <= 0 || !self::instructor_owns_session($session, $userid)) {
+                continue;
+            }
+            try {
+                if (array_key_exists($sid, self::$blockcodecache)) {
+                    $blocks = self::$blockcodecache[$sid];
+                } else {
+                    $blocks = self::get_block_codes($sid);
+                }
+            } catch (\Throwable $e) {
+                continue;
+            }
+            if (!is_array($blocks) || !empty($blocks)) {
+                continue;
+            }
+            $out[$sid] = true;
+        }
+        return $out;
     }
 
     /**

@@ -274,8 +274,8 @@ class my_courses_view {
      */
     public static function render($userid, array $state) {
         $html = \html_writer::start_div('aicc-my-courses');
-        $html .= self::render_personal_stats((int)$userid, $state);
         $html .= self::render_create_action();
+        $html .= self::render_personal_stats((int)$userid, $state);
         $html .= self::render_sessions((int)$userid, $state);
         $html .= \html_writer::end_div();
         return $html;
@@ -376,11 +376,15 @@ class my_courses_view {
             return $html;
         }
 
+        require_once(__DIR__ . '/session_delete_service.php');
+        $deletevisible = session_delete_service::instructor_list_delete_visibility($sessions, (int)$userid);
+
         $html .= \html_writer::start_tag('ul', array('class' => 'aicc-my-courses__list'));
         foreach ($sessions as $session) {
+            $showdelete = !empty($deletevisible[(int)$session->id]);
             $html .= \html_writer::tag(
                 'li',
-                self::render_session_row($session, $state),
+                self::render_session_row($session, $state, $showdelete),
                 array('class' => 'aicc-my-courses__item')
             );
         }
@@ -497,9 +501,10 @@ class my_courses_view {
      *
      * @param \stdClass $session
      * @param array $state
+     * @param bool $showdelete Precomputed by instructor_list_delete_visibility().
      * @return string
      */
-    private static function render_session_row(\stdClass $session, array $state) {
+    private static function render_session_row(\stdClass $session, array $state, $showdelete) {
         $ended = session_manager::is_ended($session);
         $when = userdate((int)$session->starttime, get_string('strftimedatetimeshort', 'langconfig'));
         $venue = self::format_venue($session);
@@ -536,12 +541,15 @@ class my_courses_view {
             get_string('dash_action_practical', 'local_tm_certification'),
             array('class' => 'aicc-btn aicc-btn--primary aicc-btn--sm')
         );
-        // R18: always show delete for own sessions; eligibility checked on the delete page.
-        $ops .= \html_writer::link(
-            new \moodle_url(self::PATH_DELETE, array('id' => (int)$session->id)),
-            get_string('session_delete', 'local_tm_certification'),
-            array('class' => 'aicc-btn aicc-btn--danger aicc-btn--sm')
-        );
+        // Hide when the shared delete gate says this session cannot be deleted.
+        // The delete page still re-checks eligibility, captcha, and audit rules.
+        if ($showdelete) {
+            $ops .= \html_writer::link(
+                new \moodle_url(self::PATH_DELETE, array('id' => (int)$session->id)),
+                get_string('session_delete', 'local_tm_certification'),
+                array('class' => 'aicc-btn aicc-btn--danger aicc-btn--sm')
+            );
+        }
         $ops .= \html_writer::end_div();
 
         $class = 'tm-cert-row aicc-data-row aicc-session-card aicc-my-courses__session';

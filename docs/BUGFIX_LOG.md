@@ -40,8 +40,17 @@
 - [ ] 我的開課四張統計卡、明細與 Excel 必須跟隨目前時間篩選。講師全站 Dashboard 仍維持累積卡不隨期間變（見 BUG-20261216-AICC-R02-12）
 - [ ] Admin 考場卡片、明細與 Excel 必須用同一實體考場口径。相同非空考場代碼合併；空白代碼不依名稱合併
 - [ ] Dashboard 輸出考場縣市等使用者資料必須跳脫。管理統計、具名明細與共用 Excel 只給 `user_can_manage()`
+- [ ] Admin Dashboard 卡片樣式不得只掛在 `body.aicc-plugin-page`。Admin 保留原生 chrome，統計卡仍須套用 `.aicc-shell` 卡片規則，且選擇器權重須高過 Boost `#region-main a`
+- [ ] 講師場次列表刪除按鈕必須共用 `session_delete_service` 既有封鎖判定；無法確認時隱藏。隱藏按鈕不可取代後端拒絕
+- [ ] `get_block_codes()` 不得用 request cache 供應刪除路徑。列表可批次預載，但鎖定後的即時重查必須重新計算，否則會漏掉確認與鎖定之間新寫入的成績／證書封鎖
 
 ## 2026-12-16
+
+### [BUG-20261216-AICC-R02-13] Admin Dashboard 統計卡樣式異常
+- **現象** Owner 實機：Admin Dashboard 卡片標題過小、數字未放大、Icon 與內距異常；講師 Dashboard 正常。
+- **根因** 卡片視覺規則掛在 `body.aicc-plugin-page`。Admin 不是 learner audience，`/my/` 不會加上該 class。統計卡又是 `<a>`，會吃到 Boost 連結樣式。
+- **修復（0.29.1-AICC）** 沿用講師卡片規則，改掛 `#region-main .aicc-shell`／`.aicc-shell`。Admin 仍保留原生 chrome。管理卡補上既有圖示；級別與縣市改為既有圖表面板層次。不改統計口径。
+- **預防** 見強制檢查清單。刪除列表可批次預載封鎖碼，但 `get_block_codes()` 的鎖定後重查必須重新計算。
 
 ### [BUG-20261216-AICC-R02-01] 講師儀表板時間篩選在 /my/ 失效
 - **現象** 本機 QA：登入後儀表板停在 `/my/`。點「本年」晶片連到 `/?aicc_period=year`，Moodle 把已登入使用者從 `/` 轉到 `/my/` 並丟掉查詢字串，畫面仍是「全部」。直接開 `/my/?aicc_period=year` 則篩選正確。

@@ -11,7 +11,11 @@
 
 /* R08: tabs removed; primary create action above filters. */
 .aicc-shell .aicc-my-courses__create {
-  margin: 0 0 14px;
+  margin: 0 0 16px;
+}
+
+.aicc-shell .aicc-my-courses__create .aicc-btn {
+  min-height: 44px;
 }
 
 .aicc-shell .aicc-my-courses__stats {
@@ -315,6 +319,10 @@
 }
 
 @media (max-width: 720px) {
+  .aicc-shell .aicc-my-courses__create .aicc-btn {
+    width: 100%;
+  }
+
   .aicc-shell .aicc-shell__work {
     padding: 12px;
   }
