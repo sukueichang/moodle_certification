@@ -274,8 +274,67 @@ class my_courses_view {
      */
     public static function render($userid, array $state) {
         $html = \html_writer::start_div('aicc-my-courses');
+        $html .= self::render_personal_stats((int)$userid, $state);
         $html .= self::render_create_action();
         $html .= self::render_sessions((int)$userid, $state);
+        $html .= \html_writer::end_div();
+        return $html;
+    }
+
+    /**
+     * Personal R02 stats above the existing session list. Does not add a second list.
+     *
+     * @param int $userid
+     * @param array $state
+     * @return string
+     */
+    private static function render_personal_stats($userid, array $state) {
+        require_once(__DIR__ . '/r02_stats.php');
+        require_once(__DIR__ . '/dashboard_date_filter.php');
+        $userid = (int)$userid;
+        if ($userid <= 0) {
+            return '';
+        }
+        $filter = dashboard_date_filter::from_request();
+        $baseurl = self::page_url($state);
+        $hidden = self::query_params($state);
+        $stats = r02_stats::summary($userid, $filter['fromts'], $filter['tots']);
+
+        $html = \html_writer::start_div('aicc-dash-stack aicc-my-courses__stats');
+        $html .= dashboard_date_filter::render_form($baseurl, $filter, $hidden);
+        $html .= dashboard_helper::render_r02_stat_cards($stats, $filter, $baseurl, true, $hidden);
+        $exportparams = array_merge($hidden, dashboard_date_filter::url_params($filter, false));
+        $exporturl = new \moodle_url('/local/tm_certification/my_courses_export.php', $exportparams);
+        $html .= \html_writer::div(
+            \html_writer::link(
+                $exporturl,
+                get_string('dash_stat_export_xlsx', 'local_tm_certification'),
+                array('class' => 'aicc-btn aicc-btn--ghost')
+            ),
+            'aicc-actions'
+        );
+        if (($filter['stat'] ?? '') !== '') {
+            $detail = r02_stats::details(
+                $userid,
+                $filter['stat'],
+                $filter['fromts'],
+                $filter['tots'],
+                true
+            );
+            $html .= dashboard_helper::render_r02_detail(
+                $filter['stat'],
+                $detail['rows'],
+                $filter,
+                $baseurl,
+                $hidden
+            );
+        }
+        if ((int)$stats['attempts'] > 0 || (int)$stats['sessions'] > 0) {
+            $html .= \html_writer::start_div('aicc-stat-charts');
+            $html .= dashboard_helper::render_r02_monthly($stats['monthly']);
+            $html .= dashboard_helper::render_r02_levels($stats['levels']);
+            $html .= \html_writer::end_div();
+        }
         $html .= \html_writer::end_div();
         return $html;
     }

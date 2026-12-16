@@ -2,7 +2,13 @@
 
 ## 進行中
 
-（無進行中交付項。P8 講師帳號整合已依 Owner 決策結案。）
+### 2026-12-16 — AICC Dashboard R02 第一階段＋R02-12／P4～P7**【進行中】**
+
+- **第一階段 Owner 驗收（2026-12-16）：** `0.28.0-AICC`（`2026121610`）除「我的開課」四張統計卡未跟隨時間篩選外，其餘規格測試 OK。ZIP `dist/aicc/local_tm_certification_AICC_v0.28.0_20261216.zip`，SHA-256 `24F786F4C653104DB8D4A608E4D262139C530E3FCA5B568025194D6C7DD67129`。本機 checkpoint 保留該成果，不合併、不 Tag。
+- **本次授權：** R02-12 修正後直接做 P4～P7，最終只交付一份新 ZIP。建議 `0.29.0-AICC`。
+- **基準：** `aicc/main` `8ea8f78`／`0.27.5-AICC`。工作樹 `aicc-r02`，分支 `feature/aicc-r02-dashboard-phase1`。
+- **規格：** `artifacts/aicc-r02-dashboard-phase1/`。舊七頁籤 P0 僅歷史紀錄。
+- **收版閘門：** 最終實機驗收前不 push、不合併 `aicc/main`、不建正式 Tag。本機 checkpoint 依本次 Owner 指令建立。
 
 ## 已結案（講師帳號整合）
 

@@ -66,13 +66,23 @@ aicc_check(
 );
 aicc_check(
     'POL-INST-REVOKED',
-    material_policy::may_read_level(false, [], false) === false,
-    'revoked instructor without a roster loses level access'
+    material_policy::may_read_level(false, [], false, false) === false,
+    'revoked instructor without examinee identity or roster loses level access'
 );
 aicc_check(
     'POL-INST-KEEP-STUDENT',
-    material_policy::may_read_level(false, [1], false) === true,
+    material_policy::may_read_level(false, [1], false, false) === true,
     'revoked instructor keeps a level that still has an approved roster'
+);
+aicc_check(
+    'POL-EXAMINEE-ALL',
+    material_policy::may_read_level(false, [], false, true) === true,
+    'valid examinee identity reads every level without a roster'
+);
+aicc_check(
+    'POL-EXAMINEE-BLOCK',
+    material_policy::may_read_level(true, [], false, true) === false,
+    'blocked examinee cannot read level materials'
 );
 aicc_check(
     'POL-LIB',

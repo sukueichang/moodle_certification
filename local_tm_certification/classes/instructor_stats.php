@@ -147,6 +147,103 @@ class instructor_stats {
     }
 
     /**
+     * Valid attempt events for R02 cohort stats. Full history; no date filter.
+     *
+     * $instructorid 0 = every ended session with a non-zero instructor.
+     * $instructorid > 0 = that instructor only.
+     *
+     * @param int $instructorid
+     * @return array<int,array>
+     */
+    public static function collect_valid_events(int $instructorid = 0): array {
+        if ($instructorid < 0) {
+            return [];
+        }
+        $sessions = self::load_sessions_scope($instructorid);
+        if (empty($sessions)) {
+            return [];
+        }
+
+        $enrols = self::load_approved_enrols(array_keys($sessions));
+        $rollcall = self::load_rollcall_status(array_keys($enrols));
+        $levels = [];
+        foreach ($sessions as $session) {
+            $levels[(string)$session->certlevel] = (string)$session->certlevel;
+        }
+        $components = self::load_components(array_values($levels));
+        $manual = self::load_manual_results($enrols);
+        $quiz = self::load_quiz_scores($enrols, $components);
+        $attendance = self::load_attendance($enrols, $sessions, $components);
+        $context = [
+            'components' => $components,
+            'manual' => $manual['rows'],
+            'manualdupes' => $manual['dupes'],
+            'quizresolved' => $quiz['resolved'],
+            'quizscores' => $quiz['scores'],
+            'attemptfallback' => $quiz['attemptfallback'],
+            'attresolved' => $attendance['resolved'],
+            'presentids' => $attendance['presentids'],
+            'preferlogs' => $attendance['preferlogs'],
+            'presentusers' => $attendance['presentusers'],
+            'anyusers' => $attendance['anyusers'],
+        ];
+
+        $userids = [];
+        foreach ($enrols as $enrol) {
+            $userids[(int)$enrol->userid] = (int)$enrol->userid;
+        }
+        $users = self::load_users(array_values($userids));
+
+        $events = [];
+        foreach ($enrols as $enrol) {
+            $sessionid = (int)$enrol->sessionid;
+            if (!isset($sessions[$sessionid])) {
+                continue;
+            }
+            $session = $sessions[$sessionid];
+            $overall = self::overall_for($enrol, $session, $context);
+            $status = isset($rollcall[(int)$enrol->id]) ? $rollcall[(int)$enrol->id] : '';
+            if ($status === rollcall_manager::STATUS_ABSENT) {
+                continue;
+            }
+            $attended = ($status === rollcall_manager::STATUS_PRESENT
+                || $status === rollcall_manager::STATUS_LATE);
+            $completed = ($overall === true || $overall === false);
+            if (!$attended && !$completed) {
+                continue;
+            }
+            $userid = (int)$enrol->userid;
+            $sessionname = trim((string)($session->name ?? ''));
+            if ($sessionname === '') {
+                $sessionname = session_manager::build_session_name((string)$session->certlevel);
+            }
+            $events[] = [
+                'userid' => $userid,
+                'certlevel' => (string)$session->certlevel,
+                'starttime' => (int)$session->starttime,
+                'passed' => $overall,
+                'sessionid' => $sessionid,
+                'instructorid' => (int)$session->instructorid,
+                'enrolid' => (int)$enrol->id,
+                'source' => 'enrol',
+                'sessionname' => $sessionname,
+                'fullname' => isset($users[$userid]) ? fullname($users[$userid]) : (string)$userid,
+            ];
+        }
+        return $events;
+    }
+
+    /**
+     * Ended sessions in the site-wide or personal instructor scope.
+     *
+     * @param int $instructorid 0 = all instructors
+     * @return array<int,\stdClass>
+     */
+    public static function ended_sessions_scope(int $instructorid = 0): array {
+        return self::load_sessions_scope($instructorid);
+    }
+
+    /**
      * Raw rows behind one summary card. Same scope and date filter as summary().
      *
      * @param int $userid
@@ -446,6 +543,44 @@ class instructor_stats {
      * @param int|null $tots
      * @return array<int,\stdClass>
      */
+    /**
+     * @param int $instructorid 0 loads every ended session with instructorid <> 0.
+     * @return array<int,\stdClass>
+     */
+    private static function load_sessions_scope(int $instructorid): array {
+        global $DB;
+        if (!self::table_exists('local_tm_cert_sessions')) {
+            return [];
+        }
+        $where = 'instructorid <> 0 AND status = :ended';
+        $params = ['ended' => session_manager::STATUS_ENDED];
+        if ($instructorid > 0) {
+            $where .= ' AND instructorid = :userid';
+            $params['userid'] = $instructorid;
+        }
+        $rows = $DB->get_records_select(
+            'local_tm_cert_sessions',
+            $where,
+            $params,
+            'starttime ASC, id ASC',
+            'id, name, certlevel, starttime, attendancecmid, attendancesessid, instructorid, status, venue, venueid'
+        );
+        $out = [];
+        foreach ($rows as $row) {
+            if ((int)$row->instructorid === 0) {
+                continue;
+            }
+            if ($instructorid > 0 && (int)$row->instructorid !== $instructorid) {
+                continue;
+            }
+            if ((int)$row->status !== session_manager::STATUS_ENDED) {
+                continue;
+            }
+            $out[(int)$row->id] = $row;
+        }
+        return $out;
+    }
+
     private static function load_sessions(int $userid, $fromts = null, $tots = null): array {
         global $DB;
         if ($userid <= 0 || !self::table_exists('local_tm_cert_sessions')) {

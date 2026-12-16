@@ -1225,6 +1225,13 @@ body.aicc-plugin-page .aicc-shell .aicc-stat-card__hint {
   font-weight: 600;
   color: #5a717c;
 }
+body.aicc-plugin-page .aicc-shell .aicc-stat-card__note {
+  margin-top: 0.4rem;
+  font-size: 0.72rem;
+  font-weight: 500;
+  line-height: 1.4;
+  color: #5a717c;
+}
 /* ——— Dashboard stack spacing (single gap rule; no ad-hoc margins) ——— */
 .aicc-shell .aicc-dash-stack {
   display: flex;

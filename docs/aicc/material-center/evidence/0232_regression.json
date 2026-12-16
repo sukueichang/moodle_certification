@@ -2,7 +2,7 @@
     "summary": "PASS",
     "pass": 14,
     "fail": 0,
-    "php": "8.3.30",
+    "php": "7.2.34",
     "results": [
         {
             "id": "BUG002-OLD-LEN",

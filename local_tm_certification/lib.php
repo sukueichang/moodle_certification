@@ -323,6 +323,7 @@ function local_tm_certification_aicc_shell_critical_css(): string {
 .aicc-shell .aicc-date-filter__field{display:flex;flex-direction:column;gap:.35rem;min-width:9.5rem}
 .aicc-shell .aicc-date-filter__label{font-size:.8rem;font-weight:700;color:#5a717c}
 .aicc-shell .aicc-date-filter__input,.aicc-shell .aicc-date-filter__select{min-height:2.35rem;padding:.4rem .65rem;border:1px solid rgba(16,32,40,.18);border-radius:10px;background:#fff;color:#102028;font:inherit;font-size:.92rem}
+.aicc-shell .aicc-stat-card__note{margin-top:.4rem;font-size:.72rem;font-weight:500;line-height:1.4;color:#5a717c}
 @media (max-width:900px){.aicc-shell__menu-btn{display:inline-flex!important}.aicc-shell__nav{position:fixed!important;z-index:40;left:0;top:0;width:min(280px,88vw)!important;max-width:min(280px,88vw)!important;height:100vh!important;transform:translateX(-105%);overflow-x:hidden!important}.aicc-shell.is-nav-open .aicc-shell__nav{transform:none}.aicc-shell__menu{flex-direction:column!important;flex-wrap:nowrap!important;gap:4px}.aicc-shell .aicc-kpis,.aicc-shell .tm-cert-home-kpis{grid-template-columns:1fr}}
 CSS;
 }

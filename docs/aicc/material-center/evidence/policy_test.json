@@ -1,8 +1,8 @@
 {
     "suite": "material-center-policy",
     "fail": 0,
-    "pass": 35,
-    "total": 35,
+    "pass": 37,
+    "total": 37,
     "results": [
         {
             "id": "POL-CONST",
@@ -72,12 +72,22 @@
         {
             "id": "POL-INST-REVOKED",
             "result": "PASS",
-            "detail": "revoked instructor without a roster loses level access"
+            "detail": "revoked instructor without examinee identity or roster loses level access"
         },
         {
             "id": "POL-INST-KEEP-STUDENT",
             "result": "PASS",
             "detail": "revoked instructor keeps a level that still has an approved roster"
+        },
+        {
+            "id": "POL-EXAMINEE-ALL",
+            "result": "PASS",
+            "detail": "valid examinee identity reads every level without a roster"
+        },
+        {
+            "id": "POL-EXAMINEE-BLOCK",
+            "result": "PASS",
+            "detail": "blocked examinee cannot read level materials"
         },
         {
             "id": "POL-LIB",
