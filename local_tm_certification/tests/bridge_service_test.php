@@ -438,10 +438,36 @@ class bridge_service_test extends \advanced_testcase {
         }
     }
 
+    /**
+     * Pick an installed passwordless auth plugin. Prefers saml2 (the real SSO case) but does not require it:
+     * core create_user() cleans an unknown auth (PARAM_AUTH) to '' so the fixture must use a plugin that exists.
+     *
+     * @return string|null auth shortname or null when none of the passwordless plugins is installed
+     */
+    private function pick_installed_passwordless_auth(): ?string {
+        global $CFG;
+        require_once($CFG->libdir . '/moodlelib.php');
+        // Order: saml2 first, then core-bundled passwordless plugins (nologin ships with every Moodle).
+        $candidates = array_unique(array_merge(['saml2', 'nologin', 'shibboleth', 'cas'], entitlement::PASSWORDLESS_AUTH));
+        foreach ($candidates as $auth) {
+            if (exists_auth_plugin($auth)) {
+                return $auth;
+            }
+        }
+        return null;
+    }
+
     public function test_password_verify_and_update_report_unsupported_for_saml2_like_auth(): void {
         $this->resetAfterTest();
         $this->setup_instructor_role();
-        $this->make_instructor(['auth' => 'saml2', 'username' => 'sso.only']);
+
+        $auth = $this->pick_installed_passwordless_auth();
+        if ($auth === null) {
+            $this->markTestSkipped('No passwordless auth plugin (saml2/nologin/shibboleth/cas/...) is installed on this site.');
+        }
+        $user = $this->make_instructor(['auth' => $auth, 'username' => 'sso.only']);
+        // Guard against the fixture silently degrading (PARAM_AUTH clears unknown auth to '').
+        $this->assertSame($auth, (string)$user->auth, 'fixture user must really carry the passwordless auth');
 
         foreach (['verify' => ['username' => 'sso.only', 'password' => 'x'],
                 'update' => ['username' => 'sso.only', 'new_password' => 'New-Passw0rd!x']] as $method => $payload) {
@@ -451,6 +477,29 @@ class bridge_service_test extends \advanced_testcase {
             } catch (bridge_exception $e) {
                 $this->assertSame(bridge_exception::AUTH_UNSUPPORTED_PASSWORD, $e->errcode);
             }
+        }
+    }
+
+    public function test_password_verify_and_update_fail_closed_for_empty_or_unknown_auth(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->setup_instructor_role();
+        $user = $this->make_instructor(['username' => 'no.auth', 'password' => 'Correct-Horse-1!']);
+        // Force an empty auth regardless of how create_user() cleaned it (same state QA produced for unknown saml2).
+        $DB->set_field('user', 'auth', '', ['id' => $user->id]);
+
+        // Never verified/updated: verify answers auth_fail; update may answer auth_fail or unsupported (both fail closed).
+        try {
+            password_service::verify(['username' => 'no.auth', 'password' => 'Correct-Horse-1!'], self::OPID);
+            $this->fail('empty auth must not verify');
+        } catch (bridge_exception $e) {
+            $this->assertSame(bridge_exception::AUTH_FAIL, $e->errcode);
+        }
+        try {
+            password_service::update(['username' => 'no.auth', 'new_password' => 'Brand-New-Passw0rd!1'], self::OPID);
+            $this->fail('empty auth must not update');
+        } catch (bridge_exception $e) {
+            $this->assertContains($e->errcode, [bridge_exception::AUTH_FAIL, bridge_exception::AUTH_UNSUPPORTED_PASSWORD]);
         }
     }
 
