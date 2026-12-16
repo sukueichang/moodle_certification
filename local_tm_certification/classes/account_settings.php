@@ -145,7 +145,11 @@ class account_settings {
             return ['integrated' => false, 'ok' => false, 'reason' => 'notintegrated'];
         }
         $s = \local_tm_certification\bridge\profile_sync::edit_state($user);
-        return ['integrated' => true, 'ok' => $s['ok'], 'reason' => $s['reason']];
+        $locked = [];
+        if (!empty($s['ok'])) {
+            $locked = \local_tm_certification\bridge\profile_sync::fetch_locked_fields($link);
+        }
+        return ['integrated' => true, 'ok' => $s['ok'], 'reason' => $s['reason'], 'locked_fields' => $locked];
     }
 
     /**
@@ -160,6 +164,17 @@ class account_settings {
             return ['ok' => false, 'error' => 'aicc_account_self_only'];
         }
         $user = $DB->get_record('user', ['id' => $USER->id, 'deleted' => 0], '*', MUST_EXIST);
+        $link = \local_tm_certification\bridge\idlink::get_by_aicc((int)$user->id);
+        $locked = $link ? \local_tm_certification\bridge\profile_sync::fetch_locked_fields($link) : [];
+        if (in_array('firstname', $locked, true)) {
+            $firstname = (string)$user->firstname;
+        }
+        if (in_array('lastname', $locked, true)) {
+            $lastname = (string)$user->lastname;
+        }
+        if (in_array('email', $locked, true)) {
+            $email = (string)$user->email;
+        }
         $res = \local_tm_certification\bridge\profile_sync::edit_own($user, [
             'firstname' => $firstname, 'lastname' => $lastname, 'email' => $email,
         ]);
@@ -171,7 +186,7 @@ class account_settings {
         return $res;
     }
     /**
-     * @return string locked|external|internal
+     * @return string locked|external|internal|bridge_down|ldap_mis
      */
     public static function password_mode(): string {
         global $USER;
@@ -181,6 +196,9 @@ class account_settings {
             // Shared password lives at TM Online Training: no change while TM is unreachable / bridge off.
             return 'bridge_down';
         }
+        if (self::integrated_parent_auth() === 'ldap') {
+            return 'ldap_mis';
+        }
         if (!$userauth->can_change_password()) {
             return 'locked';
         }
@@ -188,6 +206,26 @@ class account_settings {
             return 'external';
         }
         return 'internal';
+    }
+
+    /**
+     * TM auth of an integrated instructor. Empty when unknown. LDAP is never inspected beyond this label.
+     */
+    public static function integrated_parent_auth(): string {
+        global $USER;
+        if (!\local_tm_certification\bridge\idlink::owns_credentials($USER)
+                || !\local_tm_certification\bridge\idlink::is_integrated($USER)) {
+            return '';
+        }
+        $link = \local_tm_certification\bridge\idlink::get_by_aicc((int)$USER->id);
+        if (!$link) {
+            return '';
+        }
+        $live = \local_tm_certification\bridge\entitlement::fetch((int)$link->parent_userid);
+        if (empty($live['ok'])) {
+            return '';
+        }
+        return (string)$live['auth'];
     }
 
     /**
@@ -229,6 +267,9 @@ class account_settings {
         if (\local_tm_certification\bridge\idlink::owns_credentials($USER)
                 && !\local_tm_certification\bridge\service::password_change_state($USER)['ok']) {
             return ['ok' => false, 'error' => 'bridge_password_peerdown'];
+        }
+        if (self::integrated_parent_auth() === 'ldap') {
+            return ['ok' => false, 'message' => get_string('bridge_err_ldap_password_contact_mis', 'local_tm_certification')];
         }
         if (!$userauth->can_change_password() || self::external_password_url_for($userauth)) {
             return ['ok' => false, 'error' => 'aicc_account_password_locked'];

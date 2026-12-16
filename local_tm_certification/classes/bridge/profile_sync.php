@@ -257,6 +257,17 @@ class profile_sync {
         if (isset($changes['email']) && self::email_in_use((int)$user->id, $changes['email'])) {
             return ['ok' => false, 'error' => 'bridge_edit_email_in_use'];
         }
+        $locked = self::fetch_locked_fields($link);
+        $blocked = [];
+        foreach (array_keys($changes) as $f) {
+            if (in_array($f, $locked, true)) {
+                $blocked[] = $f;
+                unset($changes[$f]);
+            }
+        }
+        if (empty($changes)) {
+            return ['ok' => false, 'error' => 'bridge_edit_field_locked'];
+        }
         $r = self::push($link, $changes, (int)$user->id);
         if (!$r['ok']) {
             bridge_sync::log('profile_edit', $r['code'] === 'uncertain' ? 'uncertain' : 'fail', [
@@ -264,6 +275,13 @@ class profile_sync {
                 'fields' => implode(',', array_keys($changes)), 'detail' => $r['message'],
             ], (int)$user->id);
             return ['ok' => false, 'error' => self::error_key($r['code'], $r['message'])];
+        }
+        $refused = self::refused_fields($r['data'] ?? []);
+        foreach ($refused as $f) {
+            unset($changes[$f]);
+        }
+        if (empty($changes)) {
+            return ['ok' => false, 'error' => 'bridge_edit_field_locked'];
         }
         $local = self::apply_local((int)$user->id, $changes);
         if (!$local['ok']) {
@@ -280,7 +298,11 @@ class profile_sync {
         self::record_sync($link, array_merge($current, $changes), $r['versions']);
         bridge_sync::log('profile_edit', 'ok', [
             'opid' => $r['opid'], 'parent_userid' => $link->parent_userid, 'fields' => implode(',', array_keys($changes)),
+            'refused' => implode(',', array_merge($blocked, $refused)),
         ], (int)$user->id);
+        if ($blocked || $refused) {
+            return ['ok' => false, 'error' => 'bridge_edit_field_locked'];
+        }
         return ['ok' => true];
     }
 
@@ -320,10 +342,55 @@ class profile_sync {
         return $r;
     }
 
+    /**
+     * Locked shared fields reported by TM profile/get. Unknown names are ignored.
+     * If TM cannot be asked, every shared field is treated as locked.
+     *
+     * @return string[]
+     */
+    public static function fetch_locked_fields(\stdClass $link): array {
+        $r = client::call('profile/get', ['parent_userid' => (int)$link->parent_userid]);
+        if (empty($r['ok'])) {
+            return self::FIELDS;
+        }
+        return self::clean_locked_fields($r['data']['locked_fields'] ?? []);
+    }
+
+    /**
+     * @param mixed $raw
+     * @return string[]
+     */
+    public static function clean_locked_fields($raw): array {
+        if (!is_array($raw)) {
+            return [];
+        }
+        $out = [];
+        foreach ($raw as $f) {
+            if (is_string($f) && in_array($f, self::FIELDS, true) && !in_array($f, $out, true)) {
+                $out[] = $f;
+            }
+        }
+        return $out;
+    }
+
+    /**
+     * @param array $data profile/update success payload
+     * @return string[]
+     */
+    public static function refused_fields(array $data): array {
+        if (empty($data['refused']) || !is_array($data['refused'])) {
+            return [];
+        }
+        return self::clean_locked_fields(array_keys($data['refused']));
+    }
+
     public static function error_key(string $code, string $detail = ''): string {
         switch ($code) {
             case 'conflict':
-                return $detail === 'email_in_use' ? 'bridge_edit_email_in_use' : 'bridge_edit_conflict';
+                if ($detail === 'email_in_use') {
+                    return 'bridge_edit_email_in_use';
+                }
+                return $detail === 'field_locked' ? 'bridge_edit_field_locked' : 'bridge_edit_conflict';
             case 'uncertain':
                 return 'bridge_edit_uncertain';
             case 'validation':
@@ -380,9 +447,26 @@ class profile_sync {
         $r = $reason === '' ? self::push($link, $changes, $userid)
             : ['ok' => false, 'code' => 'validation', 'opid' => '', 'message' => $reason, 'versions' => []];
         if ($r['ok']) {
-            self::record_sync($link, $now, $r['versions']);
-            bridge_sync::log('profile_push', 'ok', [
-                'opid' => $r['opid'], 'parent_userid' => $link->parent_userid, 'fields' => implode(',', array_keys($changes)),
+            $refused = self::refused_fields($r['data'] ?? []);
+            if ($refused) {
+                $revert = [];
+                foreach ($refused as $f) {
+                    if (isset($last[$f])) {
+                        $revert[$f] = $last[$f];
+                    }
+                    unset($now[$f], $changes[$f]);
+                }
+                if ($revert) {
+                    self::apply_local($userid, $revert);
+                }
+            }
+            if ($changes) {
+                self::record_sync($link, array_merge($last, $changes), $r['versions']);
+            }
+            bridge_sync::log('profile_push', $refused ? 'fail' : 'ok', [
+                'opid' => $r['opid'], 'parent_userid' => $link->parent_userid,
+                'fields' => implode(',', array_keys($changes)),
+                'refused' => implode(',', $refused),
             ], $userid);
             return;
         }

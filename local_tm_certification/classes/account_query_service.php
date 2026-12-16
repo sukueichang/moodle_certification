@@ -305,6 +305,13 @@ class account_query_service {
         if (!has_capability('moodle/user:changeownpassword', $systemcontext, $user->id)) {
             return false;
         }
+        try {
+            if (!\local_tm_certification\bridge\service::reset_allowed_for((string)$user->username, '')) {
+                return false;
+            }
+        } catch (\Throwable $e) {
+            return false;
+        }
         return true;
     }
 

@@ -73,7 +73,18 @@ class service {
     /**
      * Human text for a machine code (en/zh_tw via lang pack).
      */
-    public static function failure_message(string $code): string {
+    public static function failure_message(string $code, string $detail = ''): string {
+        if ($code === 'auth_unsupported_password') {
+            if ($detail === 'ldap_password_contact_mis') {
+                return get_string('bridge_err_ldap_password_contact_mis', 'local_tm_certification');
+            }
+            if ($detail === 'passwordless_auth') {
+                return get_string('bridge_err_auth_unsupported_password', 'local_tm_certification');
+            }
+        }
+        if ($code === 'uncertain' && $detail === 'username_drift') {
+            return get_string('bridge_err_username_drift', 'local_tm_certification');
+        }
         $key = 'bridge_err_' . $code;
         if (get_string_manager()->string_exists($key, 'local_tm_certification')) {
             return get_string($key, 'local_tm_certification');
@@ -109,7 +120,7 @@ class service {
             bridge_sync::log('password_verify', 'fail', ['code' => $r['code'], 'opid' => $r['opid'],
                 'parent_userid' => $link->parent_userid], (int)$user->id);
             // TM answers a wrong password with a bare auth_fail (same as unknown / not entitled).
-            return self::fail($r['code'] === 'auth_fail' ? 'invalid_credentials' : $r['code']);
+            return self::fail($r['code'] === 'auth_fail' ? 'invalid_credentials' : $r['code'], (string)$r['message']);
         }
         if (empty($r['data']['verified'])) {
             bridge_sync::log('password_verify', 'fail', ['code' => 'invalid_credentials', 'opid' => $r['opid'],
@@ -158,7 +169,10 @@ class service {
             bridge_sync::log('password_update', $r['code'] === 'uncertain' ? 'uncertain' : 'fail', [
                 'code' => $r['code'], 'opid' => $r['opid'], 'parent_userid' => $link->parent_userid,
             ], (int)$user->id);
-            return self::fail($r['message'] === 'password_policy' ? 'password_policy' : $r['code']);
+            if ($r['message'] === 'password_policy') {
+                return self::fail('password_policy');
+            }
+            return self::fail($r['code'], (string)$r['message']);
         }
         // Keep the local column unusable (D3). No hash of the new password is stored.
         $DB->set_field('user', 'password', AUTH_PASSWORD_NOT_CACHED, ['id' => $user->id]);
@@ -261,6 +275,16 @@ class service {
                 (int)$user->id);
             return false;
         }
+        $link = idlink::get_by_aicc((int)$user->id);
+        if ($link) {
+            $live = entitlement::fetch((int)$link->parent_userid);
+            if (!empty($live['ok']) && (string)$live['auth'] === 'ldap') {
+                bridge_sync::log('forgot_password', 'skipped', [
+                    'code' => 'ldap_password_contact_mis',
+                ], (int)$user->id);
+                return false;
+            }
+        }
         return true;
     }
 
@@ -299,8 +323,8 @@ class service {
         }
     }
 
-    private static function fail(string $code): bool {
-        self::$lastfailure = ['code' => $code, 'message' => self::failure_message($code)];
+    private static function fail(string $code, string $detail = ''): bool {
+        self::$lastfailure = ['code' => $code, 'message' => self::failure_message($code, $detail), 'detail' => $detail];
         return false;
     }
 }

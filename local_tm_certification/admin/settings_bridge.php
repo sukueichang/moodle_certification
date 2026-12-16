@@ -240,6 +240,29 @@ echo html_writer::div(
 );
 echo html_writer::div(get_string('bridge_switch_help', 'local_tm_certification'), 'form-text text-muted mb-3');
 
+$unalerts = integrity::username_alerts();
+echo $OUTPUT->heading(get_string('bridge_username_alerts_heading', 'local_tm_certification'), 3);
+if (!$unalerts) {
+    echo html_writer::div(get_string('bridge_username_alerts_none', 'local_tm_certification'), 'text-muted mb-3');
+} else {
+    echo $OUTPUT->notification(get_string('bridge_username_alerts_count', 'local_tm_certification', count($unalerts)),
+        'notifyproblem');
+    $ut = new html_table();
+    $ut->head = [
+        get_string('bridge_username_alerts_userid', 'local_tm_certification'),
+        get_string('bridge_username_alerts_outcome', 'local_tm_certification'),
+        get_string('time'),
+    ];
+    foreach ($unalerts as $userid => $row) {
+        $ut->data[] = [
+            html_writer::link(new moodle_url('/user/editadvanced.php', ['id' => $userid]), (int)$userid),
+            s($row['outcome'] . ($row['reason'] !== '' ? ' (' . $row['reason'] . ')' : '')),
+            $row['time'] ? userdate($row['time']) : '-',
+        ];
+    }
+    echo html_writer::table($ut);
+}
+
 echo $OUTPUT->heading(get_string('bridge_tools', 'local_tm_certification'), 3);
 echo html_writer::div(
     $btn('seed', get_string('bridge_btn_seed_dry', 'local_tm_certification'), 'btn-outline-secondary', ['dryrun' => 1])

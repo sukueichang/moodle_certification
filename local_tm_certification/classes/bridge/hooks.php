@@ -70,6 +70,46 @@ class hooks {
     }
 
     /**
+     * D16: native /login/forgot_password.php request form goes to the AICC forgot page
+     * so LDAP instructors see the standing "contact company MIS" note and no reset mail
+     * is sent. Token completion stays on the native page. Do not write
+     * $CFG->forgottenpasswordurl (Moodle 3.10 would drop the token).
+     */
+    public static function maybe_redirect_core_forgot_request(): void {
+        global $SCRIPT, $SESSION;
+        if ((defined('CLI_SCRIPT') && CLI_SCRIPT)
+                || (defined('AJAX_SCRIPT') && AJAX_SCRIPT)
+                || (defined('WS_SERVER') && WS_SERVER)) {
+            return;
+        }
+        $path = str_replace('\\', '/', (string)$SCRIPT);
+        if ($path === '' && isset($_SERVER['SCRIPT_FILENAME'])) {
+            $path = str_replace('\\', '/', (string)$_SERVER['SCRIPT_FILENAME']);
+        }
+        if (substr($path, -strlen('/login/forgot_password.php')) !== '/login/forgot_password.php') {
+            return;
+        }
+        if (!empty($_GET['token']) || !empty($_POST['token']) || !empty($SESSION->password_reset_token)) {
+            return;
+        }
+        require_once(__DIR__ . '/../login_page_manager.php');
+        $dest = \local_tm_certification\login_page_manager::forgot_url();
+        $method = strtoupper((string)($_SERVER['REQUEST_METHOD'] ?? 'GET'));
+        if ($method !== 'POST') {
+            redirect($dest);
+        }
+        $username = isset($_POST['username']) ? trim((string)$_POST['username']) : '';
+        $email = isset($_POST['email']) ? trim((string)$_POST['email']) : '';
+        try {
+            if (!service::reset_allowed_for($username, $email)) {
+                redirect($dest);
+            }
+        } catch (\Throwable $e) {
+            redirect($dest);
+        }
+    }
+
+    /**
      * lib.php after_require_login: revalidate a signed-in integrated instructor
      * every SESSION_REVALIDATE_TTL. TM outage keeps the session (spec section 5).
      * Suspended/deleted parent => logout. Revoked => AICC instructor role removed

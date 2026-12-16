@@ -21,7 +21,8 @@ class bridge_integrity extends \core\task\scheduled_task {
 
     public function execute(): void {
         $stats = \local_tm_certification\bridge\integrity::scan();
-        if ($stats['username'] + $stats['password'] + $stats['auth'] > 0) {
+        $conflicts = isset($stats['username_conflict']) ? (int)$stats['username_conflict'] : 0;
+        if ($stats['username'] + $stats['password'] + $stats['auth'] + $conflicts > 0) {
             mtrace('local_tm_certification bridge integrity: ' . json_encode($stats));
         }
     }

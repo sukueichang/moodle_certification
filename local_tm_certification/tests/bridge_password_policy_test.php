@@ -13,8 +13,10 @@ defined('MOODLE_INTERNAL') || die();
 
 use local_tm_certification\bridge\auth_support;
 use local_tm_certification\bridge\config;
+use local_tm_certification\bridge\entitlement;
 use local_tm_certification\bridge\idlink;
 use local_tm_certification\bridge\pending;
+use local_tm_certification\bridge\profile_sync;
 use local_tm_certification\bridge\service;
 
 /**
@@ -157,5 +159,33 @@ class local_tm_certification_bridge_password_policy_testcase extends advanced_te
         $this->assertFalse(service::reset_allowed_for($user->username, ''));
         $this->assertTrue(service::reset_allowed_for($plain->username, ''));
         $this->assertFalse(auth_support::password_service_available());
+    }
+
+    /**
+     * D16: TM entitlement payload keeps LDAP password change refused with the MIS detail.
+     */
+    public function test_entitlement_interpret_ldap_password_change_refused(): void {
+        $i = entitlement::interpret([
+            'status' => 'active',
+            'entitled' => true,
+            'username' => 'ldap.instr',
+            'auth' => 'ldap',
+            'password_change_allowed' => false,
+            'password_change_reason' => 'ldap_password_contact_mis',
+        ]);
+        $this->assertSame('ldap', $i['auth']);
+        $this->assertFalse($i['password_change_allowed']);
+        $this->assertSame('ldap_password_contact_mis', $i['password_change_reason']);
+    }
+
+    /**
+     * D16: AICC keeps only known locked field names from the TM profile payload.
+     */
+    public function test_clean_locked_fields_ignores_unknown_names(): void {
+        $this->assertSame(['email'], profile_sync::clean_locked_fields(['email', 'username', 'email', 1]));
+        $this->assertSame(['firstname', 'email'], profile_sync::refused_fields([
+            'refused' => ['firstname' => 'field_locked', 'city' => 'field_locked', 'email' => 'field_locked'],
+        ]));
+        $this->assertSame('bridge_edit_field_locked', profile_sync::error_key('conflict', 'field_locked'));
     }
 }

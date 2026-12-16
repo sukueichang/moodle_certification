@@ -137,6 +137,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && confirm_sesskey()) {
         $errormsg = $SESSION->loginerrormsg;
     }
     unset($SESSION->loginerrormsg);
+    $bridgefail = \local_tm_certification\bridge\service::last_failure();
+    if (is_array($bridgefail) && ($bridgefail['detail'] ?? '') === 'username_drift') {
+        $errormsg = get_string('bridge_err_username_drift', 'local_tm_certification');
+    }
     if ($errormsg === '') {
         // Same wording policy as core login/index.php. $autherror holds AUTH_LOGIN_* values, which are
         // NOT the `errorcode` URL parameter scheme used by the switch below (before this fix a wrong

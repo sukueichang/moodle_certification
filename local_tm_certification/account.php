@@ -259,6 +259,14 @@ function local_tm_certification_render_account_password(int $userid): string {
         $html .= html_writer::end_div();
         return $html;
     }
+    if ($mode === 'ldap_mis') {
+        $html .= dashboard_helper::render_alert(
+            get_string('bridge_err_ldap_password_contact_mis', 'local_tm_certification'),
+            'warn'
+        );
+        $html .= html_writer::end_div();
+        return $html;
+    }
     if ($mode === 'bridge_down') {
         $html .= dashboard_helper::render_alert(get_string('bridge_password_peerdown', 'local_tm_certification'), 'warn');
         $html .= html_writer::end_div();
@@ -400,10 +408,18 @@ function local_tm_certification_render_bridge_profile_form(stdClass $user, array
         'lastname' => ['lastname', 'text', 'family-name'],
         'email' => ['email', 'email', 'email'],
     ];
+    $locked = isset($state['locked_fields']) && is_array($state['locked_fields']) ? $state['locked_fields'] : [];
+    if ($locked) {
+        $html .= dashboard_helper::render_alert(
+            get_string('bridge_profile_field_locked', 'local_tm_certification'),
+            'info'
+        );
+    }
     foreach ($fields as $name => $meta) {
+        $islocked = in_array($name, $locked, true);
         $html .= html_writer::start_div('aicc-field');
         $html .= html_writer::tag('label', get_string($meta[0]), ['for' => 'aicc-bridge-' . $name]);
-        $html .= html_writer::empty_tag('input', [
+        $attrs = [
             'type' => $meta[1],
             'name' => $name,
             'id' => 'aicc-bridge-' . $name,
@@ -412,7 +428,12 @@ function local_tm_certification_render_bridge_profile_form(stdClass $user, array
             'maxlength' => 100,
             'value' => (string)$user->{$name},
             'autocomplete' => $meta[2],
-        ]);
+        ];
+        if ($islocked) {
+            $attrs['readonly'] = 'readonly';
+            $attrs['aria-readonly'] = 'true';
+        }
+        $html .= html_writer::empty_tag('input', $attrs);
         $html .= html_writer::end_div();
     }
     $html .= html_writer::tag('button', get_string('savechanges'), [

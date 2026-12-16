@@ -28,9 +28,10 @@ class entitlement {
     /**
      * Interpret an `entitlement` response (TM wire protocol v1).
      * Keys: status (active|suspended|deleted|not_found), entitled (bool, system-context
-     * roles_instruct + active + confirmed), username?, auth?, password_supported?.
+     * roles_instruct + active + confirmed), username?, auth?, password_supported?,
+     * password_change_allowed?, password_change_reason?.
      *
-     * @return array{status:string,username:string,auth:string}
+     * @return array{status:string,username:string,auth:string,password_change_allowed:?bool,password_change_reason:string}
      */
     public static function interpret(array $data): array {
         $s = (string)($data['status'] ?? '');
@@ -43,27 +44,35 @@ class entitlement {
         } else {
             $status = self::ACTIVE;
         }
+        $changeallowed = null;
+        if (array_key_exists('password_change_allowed', $data)) {
+            $changeallowed = !empty($data['password_change_allowed']);
+        }
         return [
             'status' => $status,
             'username' => \core_text::strtolower(trim((string)($data['username'] ?? ''))),
             'auth' => substr((string)($data['auth'] ?? ''), 0, 20),
+            'password_change_allowed' => $changeallowed,
+            'password_change_reason' => substr((string)($data['password_change_reason'] ?? ''), 0, 40),
         ];
     }
 
     /**
      * Ask the peer about a parent user (no local state change).
      *
-     * @return array{ok:bool,code:string,status:string,username:string,auth:string,transport:bool}
+     * @return array{ok:bool,code:string,status:string,username:string,auth:string,transport:bool,password_change_allowed:?bool,password_change_reason:string}
      */
     public static function fetch(int $parentuserid, int $timeout = 8): array {
         $r = client::call('entitlement', ['parent_userid' => $parentuserid], ['timeout' => $timeout]);
         if (!$r['ok']) {
             return ['ok' => false, 'code' => $r['code'], 'status' => '', 'username' => '', 'auth' => '',
-                'transport' => $r['transport']];
+                'transport' => $r['transport'], 'password_change_allowed' => null, 'password_change_reason' => ''];
         }
         $i = self::interpret($r['data']);
         return ['ok' => true, 'code' => 'ok', 'status' => $i['status'], 'username' => $i['username'],
-            'auth' => $i['auth'], 'transport' => false];
+            'auth' => $i['auth'], 'transport' => false,
+            'password_change_allowed' => $i['password_change_allowed'],
+            'password_change_reason' => $i['password_change_reason']];
     }
 
     /**

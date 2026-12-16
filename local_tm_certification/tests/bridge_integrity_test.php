@@ -77,6 +77,42 @@ class local_tm_certification_bridge_integrity_testcase extends advanced_testcase
     }
 
     /**
+     * D18: if the original username is held by another account, do not overwrite it.
+     */
+    public function test_username_revert_conflict_never_overwrites_other_account(): void {
+        global $DB;
+        $this->resetAfterTest();
+        [$user] = $this->make_integrated();
+        $orig = $user->username;
+        $DB->set_field('user', 'username', 'renamed_drift', ['id' => $user->id]);
+        $taker = $this->getDataGenerator()->create_user(['username' => $orig]);
+
+        $sink = $this->redirectEvents();
+        $stats = integrity::scan();
+        $this->assertSame(0, $stats['username']);
+        $this->assertSame(1, $stats['username_conflict']);
+        $this->assertSame($orig, $DB->get_field('user', 'username', ['id' => $taker->id]));
+        $this->assertSame('renamed_drift', $DB->get_field('user', 'username', ['id' => $user->id]));
+        $alerts = integrity::username_alerts();
+        $this->assertArrayHasKey((int)$user->id, $alerts);
+        $this->assertSame('conflict', $alerts[(int)$user->id]['outcome']);
+
+        integrity::scan();
+        $logged = array_values(array_filter($sink->get_events(), function($e) {
+            return $e instanceof \local_tm_certification\event\bridge_sync
+                && isset($e->other['action']) && $e->other['action'] === 'username_revert'
+                && isset($e->other['outcome']) && $e->other['outcome'] === 'conflict';
+        }));
+        $this->assertCount(1, $logged, 'persistent conflict is logged once');
+        $sink->close();
+
+        $DB->set_field('user', 'username', $orig . '.other', ['id' => $taker->id]);
+        integrity::scan();
+        $this->assertSame($orig, $DB->get_field('user', 'username', ['id' => $user->id]));
+        $this->assertSame([], integrity::username_alerts());
+    }
+
+    /**
      * Revoked links keep the username lock (credential rules are for active links only).
      */
     public function test_revoked_link_username_reverted(): void {

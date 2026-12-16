@@ -13,6 +13,8 @@
  *
  * Rules per link (status active/revoked):
  *  1. username != username_at_link            -> revert with a raw DB write (no recursion)
+ *     If username_at_link is held by another non-deleted account, do not overwrite that account:
+ *     keep the drifted name, log conflict once, and list the user id on the bridge settings page.
  *  2. active + auth_tm_instructor + local hash -> force AUTH_PASSWORD_NOT_CACHED, alert
  *  3. active + plugin installed + auth moved away from tm_instructor
  *       - pending legit conversion (nologin / FLAG_AUTH_DRIFT) -> convert silently
@@ -39,6 +41,9 @@ class integrity {
     public const ALERT_USERNAME = 'username_revert';
     public const ALERT_PASSWORD = 'password_forced';
     public const ALERT_AUTH = 'auth_conflict';
+    public const ALERT_USERNAME_CONFLICT = 'username_conflict';
+
+    public const CFG_USERNAME_ALERTS = 'bridge_username_alerts';
 
     /** Minimum seconds between two admin messages of the same type. */
     public const ALERT_THROTTLE = 3600;
@@ -58,16 +63,14 @@ class integrity {
         // 1. Username is immutable for integrated accounts (also covers rename-only CSV).
         $expected = (string)$link->username_at_link;
         if ($expected !== '' && (string)$user->username !== $expected) {
-            try {
-                $DB->set_field('user', 'username', $expected, ['id' => $user->id]);
-                $user->username = $expected;
-                bridge_sync::log('username_revert', 'ok', ['parent_userid' => $link->parent_userid], (int)$user->id);
-            } catch (\Throwable $e) {
-                bridge_sync::log('username_revert', 'fail', [
-                    'parent_userid' => $link->parent_userid, 'detail' => 'revert_failed',
-                ], (int)$user->id);
+            $outcome = self::revert_username($link, $user);
+            if ($outcome === 'ok') {
+                $raised[] = self::ALERT_USERNAME;
+            } else {
+                $raised[] = self::ALERT_USERNAME_CONFLICT;
             }
-            $raised[] = self::ALERT_USERNAME;
+        } else if ($expected !== '' && (string)$user->username === $expected) {
+            self::clear_username_alert((int)$user->id);
         }
 
         // 2./3. Credential policy only applies to active links.
@@ -149,7 +152,8 @@ class integrity {
                  WHERE l.status IN (:s1, :s2) AND l.aicc_userid > 1 AND u.deleted = 0
               ORDER BY l.id';
         $rows = $DB->get_records_sql($sql, ['s1' => idlink::STATUS_ACTIVE, 's2' => idlink::STATUS_REVOKED]);
-        $counts = [self::ALERT_USERNAME => 0, self::ALERT_PASSWORD => 0, self::ALERT_AUTH => 0];
+        $counts = [self::ALERT_USERNAME => 0, self::ALERT_PASSWORD => 0, self::ALERT_AUTH => 0,
+            self::ALERT_USERNAME_CONFLICT => 0];
         foreach ($rows as $row) {
             $link = $DB->get_record(idlink::TABLE, ['id' => $row->linkid], '*', IGNORE_MISSING);
             if (!$link) {
@@ -178,6 +182,7 @@ class integrity {
         $stats['username'] = $counts[self::ALERT_USERNAME];
         $stats['password'] = $counts[self::ALERT_PASSWORD];
         $stats['auth'] = $counts[self::ALERT_AUTH];
+        $stats['username_conflict'] = $counts[self::ALERT_USERNAME_CONFLICT];
         foreach ($counts as $type => $n) {
             if ($n > 0) {
                 self::alert($type, $n);
@@ -239,5 +244,94 @@ class integrity {
             return false;
         }
         return true;
+    }
+
+    /**
+     * Restore username_at_link. Never overwrites another account.
+     *
+     * @return string ok|conflict|failed
+     */
+    public static function revert_username(\stdClass $link, \stdClass $user): string {
+        global $DB, $CFG;
+
+        $expected = (string)$link->username_at_link;
+        $mnethostid = isset($user->mnethostid) ? (int)$user->mnethostid : (int)$CFG->mnet_localhost_id;
+        try {
+            $taken = $DB->record_exists_select('user',
+                'username = :u AND mnethostid = :m AND id <> :id AND deleted = 0',
+                ['u' => $expected, 'm' => $mnethostid, 'id' => (int)$user->id]);
+        } catch (\Throwable $e) {
+            self::record_username_alert((int)$user->id, 'failed', 'dml');
+            bridge_sync::log('username_revert', 'fail', [
+                'parent_userid' => $link->parent_userid, 'detail' => 'dml',
+            ], (int)$user->id);
+            return 'failed';
+        }
+        if ($taken) {
+            self::record_username_alert((int)$user->id, 'conflict', 'username_in_use');
+            return 'conflict';
+        }
+        try {
+            $DB->set_field('user', 'username', $expected, ['id' => $user->id]);
+            $user->username = $expected;
+            self::clear_username_alert((int)$user->id);
+            bridge_sync::log('username_revert', 'ok', ['parent_userid' => $link->parent_userid], (int)$user->id);
+            return 'ok';
+        } catch (\Throwable $e) {
+            self::record_username_alert((int)$user->id, 'failed', 'revert_failed');
+            bridge_sync::log('username_revert', 'fail', [
+                'parent_userid' => $link->parent_userid, 'detail' => 'revert_failed',
+            ], (int)$user->id);
+            return 'failed';
+        }
+    }
+
+    /**
+     * Username restore problems, keyed by AICC user id. Ids and outcomes only.
+     *
+     * @return array<int,array{outcome:string,reason:string,time:int}>
+     */
+    public static function username_alerts(): array {
+        $raw = get_config(config::COMPONENT, self::CFG_USERNAME_ALERTS);
+        $data = is_string($raw) && $raw !== '' ? json_decode($raw, true) : [];
+        if (!is_array($data)) {
+            return [];
+        }
+        $out = [];
+        foreach ($data as $userid => $row) {
+            if ((int)$userid > 0 && is_array($row) && isset($row['outcome'])) {
+                $out[(int)$userid] = [
+                    'outcome' => (string)$row['outcome'],
+                    'reason' => (string)($row['reason'] ?? ''),
+                    'time' => (int)($row['time'] ?? 0),
+                ];
+            }
+        }
+        return $out;
+    }
+
+    public static function clear_username_alert(int $userid): void {
+        $alerts = self::username_alerts();
+        if (isset($alerts[$userid])) {
+            unset($alerts[$userid]);
+            set_config(self::CFG_USERNAME_ALERTS, $alerts ? json_encode($alerts) : '', config::COMPONENT);
+        }
+    }
+
+    /**
+     * Record a conflict/failure once until the state changes, so a stuck conflict is
+     * trackable without one log row per cron minute.
+     */
+    private static function record_username_alert(int $userid, string $outcome, string $reason): void {
+        $alerts = self::username_alerts();
+        $isnew = !isset($alerts[$userid]) || $alerts[$userid]['outcome'] !== $outcome
+            || $alerts[$userid]['reason'] !== $reason;
+        $alerts[$userid] = ['outcome' => $outcome, 'reason' => $reason, 'time' => time()];
+        set_config(self::CFG_USERNAME_ALERTS, json_encode($alerts), config::COMPONENT);
+        if ($isnew) {
+            bridge_sync::log('username_revert', $outcome === 'conflict' ? 'conflict' : 'fail', [
+                'detail' => $reason,
+            ], $userid);
+        }
     }
 }
