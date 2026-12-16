@@ -16,5 +16,4 @@
 | L3 | setup.php chdir | 先 `cd /tmp`；不改正式權限 |
 
 **D15～D19 已核准（2026-12-16）：** T3 範圍＝D16 已核准（LDAP 實機＝待實機驗證）；C1＝D18 有條件接受；橋接 OFF 撤 token＝D19；3 人＝D17（上線前 Owner 決定）。見 `FINAL_APPROVED_SPEC.md`、`GO_LIVE_CHECKLIST.md`。  
-**仍待：** LDAP 實機驗證；170／237／297 授予或排除；各項執行期驗證由 GM 填寫。  
-Owner 已授權 **P7 人工安裝及實機驗收**。**未授權**正式部署或正式啟用。目前 **NOT READY FOR PRODUCTION DEPLOY**。D16 真實 LDAP、D17、D19 由 Owner 於正式啟用前處理。
+**P8（2026-12-16）：** Owner 已決定 170／237／297 排除，並核准結案及維持橋接現有啟用狀態。LDAP 實機驗證與其他未測項保留原始紀錄，標記為 Owner 風險接受，不再阻擋本次收版，也不改寫為測試 PASS。D19：維持目前正式站 Web Service 設定，不恢復 Token 撤銷開發。細節見 `P8_CLOSURE.md`。
