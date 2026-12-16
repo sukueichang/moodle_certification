@@ -52,6 +52,8 @@ ZIP 不入 Git。正式包內容未重打、未修改。Windows 核對：zip 內
 
 歷史 AICC 安裝包可由 Git 中對應 `version.php` release 的 commit，在 Windows 以 `tar.exe` 重建。重建 ZIP 的檔案時間戳可能使 SHA-256 與舊包不同；外掛檔內容以該 commit 為準。
 
+P8 清理：在正式包已複製且 SHA-256 不變後，刪除 20 個可依 Git 重建或已由正式目錄取代的舊版／重複 AICC ZIP，合計 72,430,192 bytes。Git 歷史、Tag、原始碼與文件未刪。
+
 無法由 Git 確認重建來源、因此保留不刪的 AICC ZIP：
 
 - `dist\bridge\local_tm_certification_AICC_0.27.4_2026121605.zip`（release `0.27.4-AICC` 未出現在任何已掃描的 `version.php` commit）
