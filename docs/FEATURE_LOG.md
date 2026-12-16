@@ -1,8 +1,19 @@
-﻿# FEATURE_LOG — 檢定外掛
+# FEATURE_LOG — 檢定外掛
 
 ## 進行中
 
-（無進行中交付項。0.26 系列已結案；較早未結案／已併入結案之歷史條目見下方第二個「進行中」區。）
+（無進行中交付項。P8 講師帳號整合已依 Owner 決策結案。）
+
+## 已結案（講師帳號整合）
+
+### 2026-12-16 — AICC 講師帳號橋接 0.27.5-AICC（P8 結案）**【已結案】**
+
+- **Owner 決策（2026-12-16）：** 核准結案，並維持橋接現有啟用狀態。未測項保留原始紀錄，標記為 Owner 風險接受，不改寫成測試 PASS。
+- **正式版本：** `0.27.5-AICC`（`2026121606`）。已驗收產品 commit `ea2659436dfdf8e0471963e550db81e4082df728`。只合併 `aicc/main`。
+- **安裝包：** `dist/release/aicc-0.27.5-AICC/local_tm_certification_AICC_0.27.5_2026121606.zip`。SHA-256 `9F21DE0EDF84E0F92704C511127AABAD5BADE6DBEC6A49FF2D14BFFC33EDE706`。結案不重包。
+- **搭配：** `auth_tm_instructor` `0.1.2-AICC`，主線 `auth/main`。
+- **文件：** 完整結案見 docs 分支 `docs/p1-instructor-integration/P8_CLOSURE.md`。發布紀錄：`docs/aicc/RELEASE_0.27.5.md`。
+
 
 ## 已結案（AICC 正式驗收通過）
 
@@ -569,5 +580,6 @@
   - 以等級驅動下拉清單（考場／講師）。
 - **版本／狀態：** 0.2.2（2026072904）；**進行中（待測）**
 - **注意：** 升級過程曾遇 XMLDB `CHAR NOT NULL DEFAULT ''` 警告，已修復於 `db/upgrade.php`（見 `docs/BUGFIX_LOG.md`）。
+
 
 

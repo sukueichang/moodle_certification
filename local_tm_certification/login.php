@@ -130,21 +130,62 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && confirm_sesskey()) {
     }
 
     $errorcode = (int)$autherror;
+    // Instructor bridge (auth_tm_instructor): operational failures (TM Online Training unreachable,
+    // bridge off, ...) are reported through $SESSION->loginerrormsg, which core login/index.php
+    // would show. Show the same text here instead of a misleading "invalid login".
+    if (!empty($SESSION->loginerrormsg) && is_string($SESSION->loginerrormsg)) {
+        $errormsg = $SESSION->loginerrormsg;
+    }
+    unset($SESSION->loginerrormsg);
+    $bridgefail = \local_tm_certification\bridge\service::last_failure();
+    if (is_array($bridgefail) && ($bridgefail['detail'] ?? '') === 'username_drift') {
+        $errormsg = get_string('bridge_err_username_drift', 'local_tm_certification');
+    }
+    if ($errormsg === '') {
+        // Same wording policy as core login/index.php. $autherror holds AUTH_LOGIN_* values, which are
+        // NOT the `errorcode` URL parameter scheme used by the switch below (before this fix a wrong
+        // password, AUTH_LOGIN_FAILED = 3, was reported as "cookies are not enabled").
+        $errormsg = ((int)$autherror === AUTH_LOGIN_UNAUTHORISED)
+            ? get_string('unauthorisedlogin', '', $username)
+            : get_string('invalidlogin');
+    }
     $frm->username = $username;
     // Failed login: keep $SESSION->lang ($loginlang) for re-render.
     $SESSION->lang = $loginlang;
 }
 
+$bridgeerr = optional_param('bridgeerr', '', PARAM_ALPHANUMEXT);
+if ($bridgeerr !== '' && $errormsg === '') {
+    $errmsgkey = 'bridge_login_err_' . $bridgeerr;
+    $errormsg = get_string_manager()->string_exists($errmsgkey, 'local_tm_certification')
+        ? get_string($errmsgkey, 'local_tm_certification')
+        : get_string('bridge_login_err_failed', 'local_tm_certification');
+}
+
 if ($errorcode && $errormsg === '') {
+    // Core login/index.php redirects to alternateloginurl before it consumes $SESSION->loginerrormsg,
+    // so a bridge operational message (TM unreachable, bridge off) is still pending here.
+    if ($_SERVER['REQUEST_METHOD'] !== 'POST'
+            && !empty($SESSION->loginerrormsg) && is_string($SESSION->loginerrormsg)) {
+        $errormsg = $SESSION->loginerrormsg;
+    }
+    unset($SESSION->loginerrormsg);
+}
+
+if ($errorcode && $errormsg === '') {
+    // Moodle 3.10 core login/index.php `errorcode` URL parameter scheme.
     switch ($errorcode) {
         case 1:
-            $errormsg = get_string('invalidlogin');
+            $errormsg = get_string('cookiesnotenabled');
             break;
         case 2:
             $errormsg = get_string('username') . ': ' . get_string('invalidusername');
             break;
         case 3:
-            $errormsg = get_string('cookiesnotenabled');
+            $errormsg = get_string('invalidlogin');
+            break;
+        case 4:
+            $errormsg = get_string('sessionerroruser', 'error');
             break;
         default:
             $errormsg = get_string('invalidlogin');
@@ -208,6 +249,8 @@ $body = login_view::render([
     'logintoken' => $logintoken,
     'showqueryentry' => $showqueryentry,
     'showforgotentry' => $showforgotentry,
+    'showssoentry' => \local_tm_certification\bridge\sso::entry_available(),
+    'ssourl' => \local_tm_certification\bridge\sso::start_url()->out(false),
 ]);
 
 @header('Content-Type: text/html; charset=utf-8');

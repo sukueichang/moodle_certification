@@ -42,7 +42,13 @@ if (data_submitted() && confirm_sesskey()) {
     } else {
         $action = optional_param('action', '', PARAM_ALPHANUMEXT);
         $result = null;
-        if ($section === 'avatar' && $action === 'upload') {
+        if ($section === 'profile' && $action === 'profile') {
+            $result = account_settings::save_own_profile(
+                optional_param('firstname', '', PARAM_RAW_TRIMMED),
+                optional_param('lastname', '', PARAM_RAW_TRIMMED),
+                optional_param('email', '', PARAM_RAW_TRIMMED)
+            );
+        } else if ($section === 'avatar' && $action === 'upload') {
             $result = account_settings::save_own_avatar();
         } else if ($section === 'avatar' && $action === 'delete') {
             $result = account_settings::delete_own_avatar();
@@ -57,6 +63,7 @@ if (data_submitted() && confirm_sesskey()) {
         }
         if (is_array($result) && !empty($result['ok'])) {
             $okkeys = [
+                'profile' => 'bridge_profile_saved',
                 'avatar' => 'aicc_account_avatar_saved',
                 'password' => 'aicc_account_password_saved',
                 'language' => 'aicc_account_language_saved',
@@ -140,10 +147,15 @@ function local_tm_certification_render_account_profile(stdClass $user): string {
         $html .= html_writer::tag('dd', s($row['value']));
     }
     $html .= html_writer::end_tag('dl');
-    $html .= html_writer::div(
-        s(get_string('aicc_account_editable_none', 'local_tm_certification')),
-        'aicc-account-note'
-    );
+    $bridge = account_settings::bridge_profile_state($user);
+    if ($bridge['integrated']) {
+        $html .= local_tm_certification_render_bridge_profile_form($user, $bridge);
+    } else {
+        $html .= html_writer::div(
+            s(get_string('aicc_account_editable_none', 'local_tm_certification')),
+            'aicc-account-note'
+        );
+    }
     $html .= html_writer::end_div();
     return $html;
 }
@@ -247,6 +259,19 @@ function local_tm_certification_render_account_password(int $userid): string {
         $html .= html_writer::end_div();
         return $html;
     }
+    if ($mode === 'ldap_mis') {
+        $html .= dashboard_helper::render_alert(
+            get_string('bridge_err_ldap_password_contact_mis', 'local_tm_certification'),
+            'warn'
+        );
+        $html .= html_writer::end_div();
+        return $html;
+    }
+    if ($mode === 'bridge_down') {
+        $html .= dashboard_helper::render_alert(get_string('bridge_password_peerdown', 'local_tm_certification'), 'warn');
+        $html .= html_writer::end_div();
+        return $html;
+    }
     if ($mode === 'external') {
         $ext = account_settings::password_external_url();
         $html .= dashboard_helper::render_alert(
@@ -347,5 +372,74 @@ function local_tm_certification_render_account_language(int $userid): string {
     ]);
     $html .= html_writer::end_tag('form');
     $html .= html_writer::end_div();
+    return $html;
+}
+
+/**
+ * D6: integrated instructors edit firstname / lastname / email (synced with TM Online Training).
+ *
+ * @param stdClass $user
+ * @param array $state from account_settings::bridge_profile_state()
+ * @return string
+ */
+function local_tm_certification_render_bridge_profile_form(stdClass $user, array $state): string {
+    $html = html_writer::tag('h3', get_string('bridge_profile_title', 'local_tm_certification'), [
+        'class' => 'aicc-panel__subtitle',
+    ]);
+    $html .= html_writer::div(s(get_string('bridge_profile_intro', 'local_tm_certification')), 'aicc-panel__intro');
+    if (!$state['ok']) {
+        $html .= dashboard_helper::render_alert(
+            get_string('bridge_edit_' . $state['reason'], 'local_tm_certification'),
+            'warn'
+        );
+        return $html;
+    }
+    $html .= html_writer::start_tag('form', [
+        'method' => 'post',
+        'action' => account_settings::url('profile')->out(false),
+        'class' => 'aicc-account-form',
+        'autocomplete' => 'off',
+    ]);
+    $html .= html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()]);
+    $html .= html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'userid', 'value' => (int)$user->id]);
+    $html .= html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'action', 'value' => 'profile']);
+    $fields = [
+        'firstname' => ['firstname', 'text', 'given-name'],
+        'lastname' => ['lastname', 'text', 'family-name'],
+        'email' => ['email', 'email', 'email'],
+    ];
+    $locked = isset($state['locked_fields']) && is_array($state['locked_fields']) ? $state['locked_fields'] : [];
+    if ($locked) {
+        $html .= dashboard_helper::render_alert(
+            get_string('bridge_profile_field_locked', 'local_tm_certification'),
+            'info'
+        );
+    }
+    foreach ($fields as $name => $meta) {
+        $islocked = in_array($name, $locked, true);
+        $html .= html_writer::start_div('aicc-field');
+        $html .= html_writer::tag('label', get_string($meta[0]), ['for' => 'aicc-bridge-' . $name]);
+        $attrs = [
+            'type' => $meta[1],
+            'name' => $name,
+            'id' => 'aicc-bridge-' . $name,
+            'class' => 'aicc-input',
+            'required' => 'required',
+            'maxlength' => 100,
+            'value' => (string)$user->{$name},
+            'autocomplete' => $meta[2],
+        ];
+        if ($islocked) {
+            $attrs['readonly'] = 'readonly';
+            $attrs['aria-readonly'] = 'true';
+        }
+        $html .= html_writer::empty_tag('input', $attrs);
+        $html .= html_writer::end_div();
+    }
+    $html .= html_writer::tag('button', get_string('savechanges'), [
+        'type' => 'submit',
+        'class' => 'aicc-btn aicc-btn--primary',
+    ]);
+    $html .= html_writer::end_tag('form');
     return $html;
 }

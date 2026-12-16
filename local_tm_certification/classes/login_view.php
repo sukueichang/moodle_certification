@@ -25,6 +25,8 @@ class login_view {
      *   showqueryentry?: bool,   // U22 public account lookup only
      *   showforgotentry?: bool,  // Moodle native forgot-password (independent of U22)
      *   forgoturl?: string,
+     *   showssoentry?: bool,     // instructor bridge: 講師登入 (TM Online Training SSO)
+     *   ssourl?: string,
      * }
      * @return string
      */
@@ -209,6 +211,19 @@ class login_view {
         }
         $html .= \html_writer::tag('button', get_string('login'), $submitattrs);
         $html .= \html_writer::end_tag('form');
+
+        if (!empty($opts['showssoentry']) && !empty($opts['ssourl'])) {
+            $html .= \html_writer::div(
+                \html_writer::link((string)$opts['ssourl'], get_string('bridge_login_instructor', 'local_tm_certification'), [
+                    'class' => 'aicc-btn aicc-btn--ghost aicc-login__sso-btn',
+                    'id' => 'aicc-login-instructor',
+                    'rel' => 'nofollow',
+                ]),
+                'aicc-login__sso'
+            );
+            $html .= \html_writer::div(get_string('bridge_login_instructor_hint', 'local_tm_certification'),
+                'aicc-login__sso-hint');
+        }
 
         if ($showqueryentry || $showforgotentry) {
             $html .= \html_writer::start_div('aicc-login__links');

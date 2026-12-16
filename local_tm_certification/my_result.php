@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 /**
  * Examinee view: own scores for a rostered session (U05).
  *

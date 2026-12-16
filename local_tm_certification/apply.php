@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 /**
  * Instructor: apply to open a certification course (session only, no roster).
  *

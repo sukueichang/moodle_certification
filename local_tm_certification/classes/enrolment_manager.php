@@ -167,6 +167,10 @@ class enrolment_manager {
 
         $user = $DB->get_record('user', ['id' => $userid, 'deleted' => 0], '*', MUST_EXIST);
         $auth = (string)$user->auth;
+        // Integrated instructors: the only valid password lives at TM Online Training. Never set a local one.
+        if (\local_tm_certification\bridge\idlink::owns_credentials($user)) {
+            return '';
+        }
         // External auth cannot use a Moodle-only password reset for class-day sheets.
         if ($auth !== 'manual' && $auth !== 'email') {
             return '';
@@ -191,7 +195,8 @@ class enrolment_manager {
         if (!$DB->get_manager()->table_exists('local_tm_cert_pwbackup')) {
             return;
         }
-        if ($DB->record_exists('local_tm_cert_pwbackup', ['userid' => $userid])) {
+        if ($DB->record_exists('local_tm_cert_pwbackup', ['userid' => $userid])
+                || \local_tm_certification\bridge\idlink::owns_credentials($userid)) {
             return;
         }
         $hash = $DB->get_field('user', 'password', ['id' => $userid, 'deleted' => 0]);
@@ -221,6 +226,11 @@ class enrolment_manager {
         global $DB;
 
         if ($userid < 2 || !$DB->get_manager()->table_exists('local_tm_cert_pwbackup')) {
+            return false;
+        }
+        if (\local_tm_certification\bridge\idlink::owns_credentials($userid)) {
+            // Never restore a local hash for an integrated instructor (D3): drop the stale backup instead.
+            $DB->delete_records('local_tm_cert_pwbackup', ['userid' => $userid]);
             return false;
         }
         $backup = $DB->get_record('local_tm_cert_pwbackup', ['userid' => $userid]);

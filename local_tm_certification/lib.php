@@ -78,6 +78,31 @@ function local_tm_certification_before_http_headers() {
 }
 
 /**
+ * Moodle 3.8+ callback, runs on every request right after setup. Must stay cheap (no DB)
+ * except the native forgot-password request path, which may look up the posted account.
+ *
+ * Instructor bridge: admin/tool/uploaduser (web index.php and cli/uploaduser.php) can rename
+ * integrated accounts with a raw set_field that fires no event; reconcile at the end of that
+ * same request instead of waiting for the next cron run.
+ */
+function local_tm_certification_after_config() {
+    global $SCRIPT;
+    $path = str_replace('\\', '/', (string)$SCRIPT);
+    if ($path === '' && isset($_SERVER['SCRIPT_FILENAME'])) {
+        $path = str_replace('\\', '/', (string)$_SERVER['SCRIPT_FILENAME']);
+    }
+    try {
+        \local_tm_certification\bridge\hooks::maybe_redirect_core_forgot_request();
+    } catch (\Throwable $e) {
+        debugging('local_tm_certification forgot-password redirect: ' . get_class($e), DEBUG_DEVELOPER);
+    }
+    if (strpos($path, 'admin/tool/uploaduser/') === false) {
+        return;
+    }
+    \core_shutdown_manager::register_function(['\local_tm_certification\bridge\integrity', 'scan_at_shutdown']);
+}
+
+/**
  * Moodle 3.7+ callback. Intercept native resource/folder/url after require_login,
  * including pluginfile.php and tokenpluginfile.php. Does not change enrolments.
  *
@@ -88,6 +113,13 @@ function local_tm_certification_before_http_headers() {
  * @param mixed $preventredirect
  */
 function local_tm_certification_after_require_login($courseorid = null, $autologinguest = false, $cm = null, $setwantsurltome = true, $preventredirect = false) {
+    // Instructor bridge: periodic entitlement revalidation of signed-in integrated instructors.
+    // Never throws; a TM outage never logs anybody out.
+    try {
+        \local_tm_certification\bridge\hooks::after_require_login();
+    } catch (\Throwable $e) {
+        debugging('local_tm_certification bridge after_require_login: ' . get_class($e), DEBUG_DEVELOPER);
+    }
     require_once(__DIR__ . '/classes/material_guard.php');
     \local_tm_certification\material_guard::after_login($courseorid, $cm, $preventredirect);
 }

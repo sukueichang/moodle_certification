@@ -46,6 +46,29 @@ class provider implements
             'resultcount' => 'privacy:metadata:acctqlog:resultcount',
         ], 'privacy:metadata:acctqlog');
 
+        // Instructor account bridge (TM Online Training x AICC).
+        $collection->add_database_table('local_tm_cert_idlink', [
+            'parent_userid' => 'privacy:metadata:bridge_idlink:parent_userid',
+            'aicc_userid' => 'privacy:metadata:bridge_idlink:aicc_userid',
+            'username_at_link' => 'privacy:metadata:bridge_idlink:username_at_link',
+            'sync_firstname' => 'privacy:metadata:bridge_idlink:sync_profile',
+            'sync_lastname' => 'privacy:metadata:bridge_idlink:sync_profile',
+            'sync_email' => 'privacy:metadata:bridge_idlink:sync_profile',
+            'status' => 'privacy:metadata:bridge_idlink:status',
+        ], 'privacy:metadata:bridge_idlink');
+        $collection->add_database_table('local_tm_cert_bridge_pend', [
+            'parent_userid' => 'privacy:metadata:bridge_pend:parent_userid',
+            'fieldname' => 'privacy:metadata:bridge_pend:field',
+            'value' => 'privacy:metadata:bridge_pend:value',
+        ], 'privacy:metadata:bridge_pend');
+        $collection->add_external_location_link('tm_online_training', [
+            'userid' => 'privacy:metadata:bridge_peer:userid',
+            'firstname' => 'privacy:metadata:bridge_peer:profile',
+            'lastname' => 'privacy:metadata:bridge_peer:profile',
+            'email' => 'privacy:metadata:bridge_peer:profile',
+            'password' => 'privacy:metadata:bridge_peer:password',
+        ], 'privacy:metadata:bridge_peer');
+
         return $collection;
     }
 

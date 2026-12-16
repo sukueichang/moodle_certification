@@ -34,6 +34,16 @@
 - [ ] Moodle 3.10 `get_string()` 必須是 Core 或外掛既有 key。禁止 `moodle/newpasswordagain`；變更密碼標籤用 `local_tm_certification` 自有字串（見 BUG-007）
 - [ ] 學員／講師 AICC Header 不得再放語言切換；登入頁、使用者選單、個人設定語言維持（見 UI-001）
 - [ ] 講師場次名單不得輸出既有身分證（含遮罩、隱藏欄、data 屬性）；補登走 preview token，空白不得清除（見 ENH-005）
+- [ ] 自訂登入頁 `errorcode` URL 參數必須照 Moodle 3.10 `login/index.php`：1 cookies／2 invalidusername／3 invalidlogin／4 sessionerroruser；`AUTH_LOGIN_*` 是另一套數值，不可混用（見 F-P6D-1）
+
+## 2026-12-16
+
+### [F-P6D-1] AICC 自訂登入頁錯誤碼對調，錯誤密碼顯示「cookies 未啟用」
+- **現象** P6 round-2 2.6：自訂登入 ON 時對 Core `/login/index.php` POST 錯誤密碼（或未知帳號）→ `login.php?errorcode=3` → 顯示 cookies 未啟用。TM 斷線時同一路徑蓋掉「無法連線至 TM Online Training」營運訊息（4.1b）。
+- **根因** `login.php` 的 URL `errorcode` switch 把 1／3 對調（0.21.0-AICC 引入）。另外 Core 在讀取 `$SESSION->loginerrormsg` 之前就轉址到 `alternateloginurl`，橋接營運訊息留在 session 未被顯示。
+- **修復（0.27.3-AICC）** 依 Core 對應 1 cookiesnotenabled／2 invalidusername／3 invalidlogin，補 4 sessionerroruser；未知碼仍 fail-closed 為 invalidlogin。GET 帶 errorcode 且 `$SESSION->loginerrormsg` 有值時優先顯示該訊息並清除。
+- **未修** 1.11（自訂登入 OFF）「switched off」重複兩次：來自 Core `loginform.mustache` 同時輸出 `accesshide` 讀屏連結與可見 alert，非外掛重複 echo；畫面上只顯示一次，不覆寫 Core 樣板。
+- **預防** 見強制檢查清單 errorcode 條目。
 
 ## 2026-12-14
 
