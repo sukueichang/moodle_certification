@@ -8,8 +8,9 @@
  *  - Passwords are used in memory only: never stored, queued, cached (opid cache holds success flags only),
  *    logged, put in events, or echoed in a response.
  *  - Password changes have zero dependency on the peer being reachable (this runs entirely on TM).
- *  - Directory accounts (ldap, D16) stay directory accounts: verify / update go through the auth plugin only;
- *    the user is never converted to manual and no local hash is written. SAML2 is out of the bridge scope.
+ *  - Directory accounts (ldap, D16) stay directory accounts: verify goes through the auth plugin only.
+ *    LDAP password update is always refused (company rule: LDAP users do not change their own passwords).
+ *    The user is never converted to manual and no local hash is written. SAML2 is out of the bridge scope.
  *
  * @package    local_tm_certification
  */
@@ -120,6 +121,16 @@ class password_service {
             bridge_activity::log('password_update', bridge_exception::AUTH_FAIL, $user ? (int)$user->id : 0, $opid);
             throw new bridge_exception(bridge_exception::AUTH_FAIL);
         }
+        // D16: company rule — LDAP users do not change their own passwords via the bridge.
+        // Check this before the enabled-auth gate so the refusal is always the MIS prompt,
+        // even when the LDAP plugin is not in the PHPUnit enabled-auth list.
+        // Do not inspect or change LDAP plugin settings; leave TM native LDAP management as-is.
+        if ((string)$user->auth === 'ldap') {
+            self::assert_identity_stable('password_update', $user, $data, $opid);
+            bridge_activity::log('password_update', bridge_exception::AUTH_UNSUPPORTED_PASSWORD, (int)$user->id, $opid,
+                ['auth' => 'ldap', 'reason' => self::DETAIL_LDAP_CONTACT_MIS]);
+            throw new bridge_exception(bridge_exception::AUTH_UNSUPPORTED_PASSWORD, self::DETAIL_LDAP_CONTACT_MIS);
+        }
         if (!entitlement::auth_supports_password($user) || !is_enabled_auth($user->auth)) {
             $detail = entitlement::auth_supports_password($user) ? self::DETAIL_AUTH_DISABLED : self::DETAIL_PASSWORDLESS;
             bridge_activity::log('password_update', bridge_exception::AUTH_UNSUPPORTED_PASSWORD, (int)$user->id, $opid,
@@ -127,14 +138,6 @@ class password_service {
             throw new bridge_exception(bridge_exception::AUTH_UNSUPPORTED_PASSWORD, $detail);
         }
         self::assert_identity_stable('password_update', $user, $data, $opid);
-
-        // D16: company rule — LDAP users do not change their own passwords via the bridge.
-        // Do not inspect or change LDAP plugin settings; leave TM native LDAP management as-is.
-        if ((string)$user->auth === 'ldap') {
-            bridge_activity::log('password_update', bridge_exception::AUTH_UNSUPPORTED_PASSWORD, (int)$user->id, $opid,
-                ['auth' => 'ldap', 'reason' => self::DETAIL_LDAP_CONTACT_MIS]);
-            throw new bridge_exception(bridge_exception::AUTH_UNSUPPORTED_PASSWORD, self::DETAIL_LDAP_CONTACT_MIS);
-        }
 
         try {
             $auth = get_auth_plugin($user->auth);
