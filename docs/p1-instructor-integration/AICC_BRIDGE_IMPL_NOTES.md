@@ -26,6 +26,13 @@ Inbound (TM → AICC) via `bridge/v1/index.php` + `classes/bridge/server.php`: `
 TM's own switch is reported back (`bridge_enabled`) and stored as `peer_ack`. Health polling (task) and inbound
 handshake keep it current. Disabling is immediate and local, then best-effort `handshake disable`.
 
+Install safety: install/upgrade of `local_tm_certification` (and of `auth_tm_instructor`) never writes `$CFG->auth`,
+never disables `manual` / `email` / `ldap`, and never changes `user.auth`. `bridge_enabled` defaults to `0`
+(install ≠ enable); Enable stays on only after a successful handshake. `user.auth = tm_instructor` is set per account
+when that account is linked (`link_manager::ensure_credentials_policy()` / bridge-created users) or restored for an
+already-linked account by the integrity scan (§6). The Admin enables `auth_tm_instructor` separately in Manage
+authentication, which appends it to `$CFG->auth` and keeps the existing methods. Never replace `$CFG->auth`.
+
 ## 3. Services for `auth_tm_instructor` (workstream C)
 
 Contract class: `local_tm_certification\bridge\auth_support` (API version **1**).
