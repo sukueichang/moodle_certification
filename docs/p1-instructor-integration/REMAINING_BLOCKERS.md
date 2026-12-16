@@ -11,7 +11,7 @@
 | C2 | AICC 掛站時母站改密控制 | 核心路徑零依賴 AICC（QA 實測 PASS）；**產品規則 R1～R4 未實作** → 不可稱符合 |
 | T1 | AICC CSV 改密是否繞過 auth | **已實測（工作流 D）：會繞過**（內建 auth 直寫雜湊；CSV `auth` 欄可改回本機 auth）→ P2 須 `is_internal()=false`＋auth 變更偵測；見 `PASSWORD_USERNAME_CONTROL.md` §3 |
 | T2 | auth 外掛執行期 | P3 實作後 |
-| T3 | LDAP／SAML2 講師帳密驗收範圍 | Stage-2 auth 分布後界定 |
+| T3 | LDAP／SAML2 講師帳密驗收範圍 | **範圍已界定（待 Owner 核准）** → `LDAP_SAML2_SCOPE.md`。TM 系統講師 75＝manual 50／email 19／ldap 6／**saml2 0**。manual＋email＝完整橋接；**ldap（6）＝納入登入＋SSO，改密／忘記密碼條件式**（TM `can_change_password()`＋目錄政策，可明確拒絕即合格，不改公司 LDAP／SAML 政策）；**saml2＝N/A**。LDAP 執行期仍須 P7 以真實 LDAP 測試帳號驗證（U1d 未測）；170／297（ldap）屬角色不對稱，決策前不納入 |
 | L2 | lastcronstart 空白 | 不逕判 Cron 異常 |
 | L3 | setup.php chdir | 先 `cd /tmp`；不改正式權限 |
 
