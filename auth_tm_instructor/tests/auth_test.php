@@ -64,6 +64,25 @@ class auth_tm_instructor_auth_testcase extends advanced_testcase {
     }
 
     /**
+     * Without a usable bridge a password change is refused and no local hash is written.
+     */
+    public function test_password_change_fails_closed_without_bridge() {
+        global $DB;
+        $this->resetAfterTest();
+        if (\auth_tm_instructor\bridge_gateway::is_enabled()) {
+            $this->markTestSkipped('Bridge is enabled in this environment.');
+        }
+        $user = $this->getDataGenerator()->create_user(['auth' => 'tm_instructor', 'username' => 'tminstructor4']);
+        $DB->set_field('user', 'password', AUTH_PASSWORD_NOT_CACHED, ['id' => $user->id]);
+        $auth = get_auth_plugin('tm_instructor');
+
+        $this->assertFalse($auth->user_update_password($user, 'New-Pass-123!'));
+        $this->assertSame(AUTH_PASSWORD_NOT_CACHED, $DB->get_field('user', 'password', ['id' => $user->id]));
+        $this->assertFalse(\auth_tm_instructor\bridge_gateway::password_service_available());
+        $this->assertFalse($auth->user_login('tminstructor4', 'New-Pass-123!'));
+    }
+
+    /**
      * Username changes are rejected (before-write hook order).
      */
     public function test_user_update_rejects_username_change() {

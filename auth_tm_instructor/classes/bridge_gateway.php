@@ -122,6 +122,28 @@ class bridge_gateway {
     }
 
     /**
+     * Bridge enabled AND TM reachable per local's cached health check (forgot-password gate).
+     * Older local builds without auth_support::password_service_available() fall back to is_enabled().
+     * False on any problem.
+     *
+     * @return bool
+     */
+    public static function password_service_available() {
+        if (!self::is_enabled()) {
+            return false;
+        }
+        $class = self::SUPPORT_CLASS;
+        if (!method_exists($class, 'password_service_available')) {
+            return true;
+        }
+        try {
+            return (bool)$class::password_service_available();
+        } catch (\Throwable $e) {
+            return false;
+        }
+    }
+
+    /**
      * Verify a password against the TM parent site (via local).
      *
      * @param \stdClass $user Moodle user record (id, username, auth).

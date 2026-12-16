@@ -13,7 +13,7 @@ forwards Moodle's auth callbacks to `local_tm_certification` and nothing else.
 Order matters:
 
 1. Upgrade/install the **AICC-line** `local_tm_certification` whose `version.php`
-   `$plugin->version >= 2026121600` and which ships
+   `$plugin->version >= 2026121603` (`0.27.2-AICC`) and which ships
    `local_tm_certification\bridge\auth_support` (see CONTRACT below).
 2. Install `auth_tm_instructor` (zip; on Windows use `tar.exe`, see `docs/DEV_WORKFLOW.md` §4).
 3. Site administration > Plugins > Authentication > Manage authentication: enable
@@ -23,8 +23,9 @@ Order matters:
 5. Assign the auth method to instructor accounts (admin, or automatic on first link by local).
 
 Moodle refuses to install this plugin while the dependency
-(`local_tm_certification >= 2026121600`) is not met. `2026121600` = AICC `0.27.0-AICC` (first build shipping
-`bridge\auth_support`); AICC `0.26.9` (`2026121502`) does not satisfy it.
+(`local_tm_certification >= 2026121603`) is not met. `2026121603` = AICC `0.27.2-AICC` (adds
+`auth_support::password_service_available()` and the 1-minute integrity task); `0.27.0`/`0.27.1` and AICC
+`0.26.9` (`2026121502`) do not satisfy it.
 
 Uninstall/disable: turn the integration switch off first (accounts then cannot log
 in through this method; students using `manual` are unaffected). Disabling does
@@ -38,9 +39,29 @@ in through this method; students using `manual` are unaffected). Disabling does
 | `user_update_password` | Calls `auth_support::update_password()` (immediate, never queued). On success keeps local `password = not cached`. |
 | `prevent_local_passwords` | `true` |
 | `is_internal` | `false` (`is_synchronised_with_external` also `false`; no profile sync here) |
-| `can_change_password` / `can_reset_password` | `true` only when `auth_support::is_enabled()` |
-| `change_password_url` | `null` (standard Moodle form / AICC page) |
-| `user_update($olduser, $newuser)` | Username is locked: a changed username throws `moodle_exception('err_username_locked')`; if core already wrote it, the old username is restored first. Covers `user/editadvanced.php`. |
+| `can_change_password` | `true` only when `auth_support::is_enabled()` (TM-down handling is on the AICC account page) |
+| `can_reset_password` | `true` only when `auth_support::password_service_available()` (bridge on **and** TM health OK); falls back to `is_enabled()` with an older local |
+| `change_password_url` | AICC account page (`account_settings::url('password')`) when local provides it, else `null` (core form, still TM-only) |
+| `user_update($olduser, $newuser)` | Username is locked: a changed username throws `moodle_exception('err_username_locked')`; if core already wrote it, the old username is restored first. Covers `user/editadvanced.php` / `user/edit.php` when the submitted auth is this plugin. |
+
+### TM Online Training down (fail closed, never a local password)
+
+| Entry | Result |
+|-------|--------|
+| Login | `user_login()` → `false` (+ "TM unreachable" notice); no `validate_internal_user_password()` |
+| Core `/login/change_password.php` | redirected to the AICC account page, which refuses while TM is unreachable; without local, `can_change_password()` is `false` → core `nopasswordchange` |
+| Core `/login/forgot_password.php` | `can_reset_password()` is `false` → core mails its "cannot reset here" notice; no token |
+| Token completion after TM went down | core deletes the token, `user_update_password()` → `false` → `errorpasswordupdate`; nothing written locally, nothing queued |
+| Admin editadvanced / WS password | `user_update_password()` → `false`; nothing written locally |
+
+### Web services (`core_user_update_users`)
+
+Core never calls `auth->user_update()` on the WS path, so this plugin cannot veto a WS username/auth
+change. `user_update_user()` fires `\core\event\user_updated` (`user/externallib.php:651`); the
+`local_tm_certification` observer reverts the username and restores `auth = tm_instructor` +
+`not cached` in the same request (local test `test_user_updated_event_reverts_username_and_auth`).
+A WS password goes through `user_update_password()` (TM only, fail closed). No `can_edit_profile`
+override is needed: it would also block the instructor's own AICC profile page.
 | `can_be_manually_set` | `true` |
 | `can_signup` | `false` |
 
@@ -74,6 +95,9 @@ class auth_support {
      * @return array ['success' => bool, 'code' => string]
      */
     public static function update_password(\stdClass $user, string $newpassword): array;
+
+    /** Optional (local >= 2026121603): bridge on AND TM health OK. Used by can_reset_password(). */
+    public static function password_service_available(): bool;
 }
 ```
 
@@ -109,8 +133,13 @@ auth_tm_instructor/
 
 ## Known gaps
 
-- `local_tm_certification\bridge\auth_support` ships in AICC `0.27.0-AICC` (`2026121600`). If local is
-  missing/older/bridge disabled, every login/password change through this plugin fails closed by design.
-- Admin CSV (`uploaduser`) password writes may bypass `user_update_password` (BLOCKED per `PASSWORD_USERNAME_CONTROL.md` §3).
-- Username-change restoration is local's observer, not this plugin.
-- LDAP/SAML2 instructors: TM returns `auth_unsupported_password` where no password exists.
+- If local is missing/older/bridge disabled, every login/password change through this plugin fails closed by design.
+- Admin CSV (`uploaduser`): because `is_internal()` is `false`, a CSV password column becomes `not cached`
+  (`PASSWORD_USERNAME_CONTROL.md` §3, C2). A CSV `auth` column or a rename-only row bypasses this plugin;
+  local reverts them at the end of the uploaduser request and in its 1-minute integrity task.
+- Username/auth restoration after CSV/WS writes is local's observer + scan, not this plugin.
+- Directory-backed instructors on TM: TM verifies **ldap** passwords through its ldap auth plugin against the
+  directory (the hash is not in the Moodle DB), so ldap instructors log in normally. Password **change** for ldap
+  depends on the TM ldap plugin's `can_change_password()`; when the directory refuses, TM answers
+  `auth_unsupported_password` and this plugin shows a generic "directory / external sign-in" message.
+  saml2 instructors: none in scope (N/A).

@@ -39,7 +39,7 @@ $string['err_conflict'] = 'The account on TM Online Training conflicts with this
 $string['err_uncertain'] = 'The result from TM Online Training is uncertain. The password was not changed; please try again later.';
 $string['err_rate_limited'] = 'Too many attempts. Please wait a while and try again.';
 $string['err_validation'] = 'The request was rejected by TM Online Training (invalid data or password policy).';
-$string['err_auth_unsupported_password'] = 'This account signs in to TM Online Training with a method that has no password (for example SAML). Use the "Instructor sign-in" button on the login page instead.';
+$string['err_auth_unsupported_password'] = 'Your TM Online Training account uses a directory or external sign-in (for example the company directory), and that system does not allow this password to be checked or changed from here. Nothing was changed. Use the "Instructor sign-in" button on the login page, and change the password through your company\'s usual process.';
 $string['login_sso_button'] = 'Instructor sign-in (TM Online Training)';
 
 $string['privacy:metadata:tm_peer'] = 'The TM Online Training parent site, which verifies and changes instructor passwords.';

@@ -39,7 +39,7 @@ $string['err_conflict'] = 'TM Online Training 上的帳號與本帳號發生衝�
 $string['err_uncertain'] = 'TM Online Training 回應結果不確定，密碼未變更，請稍後再試。';
 $string['err_rate_limited'] = '嘗試次數過多，請稍候再試。';
 $string['err_validation'] = 'TM Online Training 拒絕此要求（資料無效或不符合密碼政策）。';
-$string['err_auth_unsupported_password'] = '此帳號在 TM Online Training 使用無密碼的登入方式（例如 SAML），請改用登入頁的「講師登入」按鈕。';
+$string['err_auth_unsupported_password'] = '您的 TM Online Training 帳號使用目錄或外部登入（例如公司目錄），該系統不允許從這裡檢查或變更此密碼，未做任何變更。請使用登入頁的「講師登入」按鈕，並依公司既有流程變更密碼。';
 $string['login_sso_button'] = '講師登入（TM Online Training）';
 
 $string['privacy:metadata:tm_peer'] = 'TM Online Training 母站，負責驗證與變更講師密碼。';

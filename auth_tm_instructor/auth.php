@@ -219,13 +219,15 @@ class auth_plugin_tm_instructor extends auth_plugin_base {
     }
 
     /**
-     * Forgot-password is allowed only when the bridge is available and enabled.
-     * Mail/token flow is driven by Moodle/local and ends in user_update_password().
+     * Forgot-password is allowed only when the bridge is enabled AND TM Online Training answered
+     * a recent health check, so core /login/forgot_password.php issues no reset token while TM is
+     * down (core then mails its "cannot reset here" notice). The token flow always ends in
+     * user_update_password(), which is TM-only and fails closed: no local password is ever set.
      *
      * @return bool
      */
     public function can_reset_password() {
-        return \auth_tm_instructor\bridge_gateway::is_enabled();
+        return \auth_tm_instructor\bridge_gateway::password_service_available();
     }
 
     /**
