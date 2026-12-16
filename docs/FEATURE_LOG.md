@@ -2,7 +2,13 @@
 
 ## 進行中
 
-### 2026-12-16 — TM Online Training × AICC 講師帳號整合（P2～P6 Round-2）**【已結案・等待 Owner 審閱・不授權 P7】**
+### 2026-12-16 — TM Online Training × AICC 講師帳號整合（P6 最終修正・D15～D19）**【進行中・不授權 P7】**
+
+- **授權：** P6 最終修正／驗收／重包；**禁止** VM／正式 DB／正式部署／改 Core／Theme／主線合併／Tag。
+- **基準：** TM `0.13.1`＠`ce419a8`；AICC `0.27.3-AICC`＠`2fecb48`；auth `0.1.2-AICC`＠`0eb105e`；docs `7cade82`。
+- **D15～D19：** Owner 已核准；本輪納入規格並實作 D19 Token 撤銷、安裝安全、LDAP 分層與 Username 例外。
+
+### 2026-12-16 — TM Online Training × AICC 講師帳號整合（P2～P6 Round-2）**【已結案・Round-2 已交付】**
 
 - **授權（2026-12-16）：** 第一輪交付審查後接續修正；**仍禁止**正式部署／VM／正式 DB／產品主線合併／正式 Tag／P7。
 - **產品：** TM `0.13.1`＠`ce419a8`（產品 `611fded`）；AICC `0.27.3-AICC`＠`2fecb48`；auth `0.1.2-AICC`＠`0eb105e`。互不合併。
