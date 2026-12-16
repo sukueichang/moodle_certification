@@ -122,4 +122,21 @@ Owner 正式核准維持現有啟用狀態，不需要關閉兩站橋接。Agent
 
 ## 7. Git 結果
 
-本節在 PR、合併與 Tag 完成後補上實際 URL、merge commit 與 Tag 指向。產品程式不因結案文件而改變。
+| 項目 | 結果 |
+|------|------|
+| Docs PR | https://github.com/sukueichang/moodle_certification/pull/9 → `docs/main` merge `d81ad74f7d24f721ae103ac9fb055484392868a5` |
+| TM PR | https://github.com/sukueichang/moodle_certification/pull/10 → `site-a/main` merge `5dfd3c6e8f3a88c928c989b27437a14736fc94b4` |
+| AICC PR | https://github.com/sukueichang/moodle_certification/pull/11 → `aicc/main` merge `8ea8f783c9b705beef565f86edb25083e00d8588` |
+| Auth PR | https://github.com/sukueichang/moodle_certification/pull/12 → `auth/main` merge `c58284ef5fe457a3dec6c02c6210b90a8e3e5df1` |
+| Tag `site-a-v0.13.2` | annotated，指向 `5dfd3c6e8f3a88c928c989b27437a14736fc94b4` |
+| Tag `aicc-v0.27.5` | annotated，指向 `8ea8f783c9b705beef565f86edb25083e00d8588` |
+| Tag `auth-tm-instructor-v0.1.2` | annotated，指向 `c58284ef5fe457a3dec6c02c6210b90a8e3e5df1` |
+
+合併後產品樹已核對：
+- `site-a/main` 的 `local_tm_certification` 與 `b4517b2` 無差異，release `0.13.2`。
+- `aicc/main` 的 `local_tm_certification` 與 `ea26594` 無差異，release `0.27.5-AICC`。
+- `auth/main` 的 `auth_tm_instructor` 與 `55a87fc` 無差異，release `0.1.2-AICC`。
+- `aicc/main` 與 `site-a/main` 不含 `auth_tm_instructor`。
+- `auth/main` 內的 `local_tm_certification` 仍為 `0.26.9-AICC` 副本，不是 AICC 正式安裝來源。
+
+AICC 合併時 `docs/FEATURE_LOG.md` 有衝突，已保留 `aicc/main` 既有 0.26.9 結案紀錄，並加上本版結案條。產品程式未改。
