@@ -15,5 +15,6 @@
 | L2 | lastcronstart 空白 | 不逕判 Cron 異常 |
 | L3 | setup.php chdir | 先 `cd /tmp`；不改正式權限 |
 
-**仍待 Owner：** T3 分層範圍核准；角色不對稱 3 人；C1 殘留視窗是否接受；橋接 OFF 是否撤銷既有 WS token。  
+**D15～D19 已核准（2026-12-16）：** T3 範圍＝D16 已核准（LDAP 實機＝待實機驗證）；C1＝D18 有條件接受；橋接 OFF 撤 token＝D19；3 人＝D17（上線前 Owner 決定）。見 `FINAL_APPROVED_SPEC.md`、`GO_LIVE_CHECKLIST.md`。  
+**仍待：** LDAP 實機驗證；170／237／297 授予或排除；各項執行期驗證由 GM 填寫。  
 **未授權** P7／正式部署。目前 **NOT READY FOR PRODUCTION DEPLOY**。

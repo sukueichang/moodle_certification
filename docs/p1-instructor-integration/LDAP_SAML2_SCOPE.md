@@ -4,8 +4,9 @@
 |------|------|
 | 日期 | 2026-12-16 |
 | 性質 | **範圍界定文件**（僅引用既有 Stage-2 統計、`PASSWORD_USERNAME_CONTROL.md`、`TECH_VERIFICATION.md`、`FINAL_APPROVED_SPEC.md`、P4／P6 文件與現行橋接碼）。**無新增盤點**、無 PII（僅引用已公布 uid 170／237／297） |
-| 關閉 | `REMAINING_BLOCKERS.md` **T3**（範圍已界定）；`TECH_VERIFICATION.md` T12（saml2 講師 = 0 → 該情境 N/A） |
+| 關閉 | `REMAINING_BLOCKERS.md` **T3**（範圍已核准 D16）；`TECH_VERIFICATION.md` T12（saml2 講師 = 0 → 不在本版橋接範圍）。**LDAP 實機驗證仍開啟（待實機驗證）** |
 | 不變 | **不得**修改公司 LDAP／SAML 政策；**不得**建立本機備援密碼；**不得**把 LDAP 密碼視為存在 Moodle DB |
+| **Owner 決策** | **D16 已核准（2026-12-16）**：manual 50＋email 19＝完整規格；ldap 6＝納入範圍（條件式改密）；**saml2 0＝不在講師橋接支援範圍（本版）**，既有 SAML2 使用者不得受影響。**LDAP 執行期＝待實機驗證**（非 PASS、非 N/A），直到以真實 LDAP 完成登入／SSO／欄位鎖定／密碼政策驗證；此為**正式啟用前必要條件**（見 `GO_LIVE_CHECKLIST.md`）。本文下列「N/A」用語針對 saml2 解讀為「不在本版支援範圍」，**不**適用於 LDAP 執行期。D16 補充：LDAP 不能改密時 UI 須以清楚自然語言說明；姓名／Email 須遵守 LDAP 欄位鎖定；不得修改 LDAP 伺服器／政策；不得將 LDAP 轉 manual 或建本機備援密碼。 |
 | 產品狀態 | 本文只界定「驗收範圍」。P6 三包仍 **NOT READY FOR PRODUCTION DEPLOY**（`P6_DELIVERY.md` §6） |
 
 證據等級：**統計**＝Stage-2 正式站；**碼證**＝讀程式（TM bridge／auth_tm_instructor／核心引用）；**未實測**＝需真實 LDAP（QA 無 LDAP，`TECH_VERIFICATION` U1d／T10 BLOCKED）。
@@ -155,7 +156,17 @@ TM 原生改密（`login/change_password.php`）本來就走 `auth->user_update_
 
 ---
 
-## 7. 仍需 Owner 決策／提供（無需重選 D1～D14）
+### 6.4 D16 核准後狀態（2026-12-16）
+
+| 項目 | 狀態 |
+|------|------|
+| §6.2 分層範圍 | **Owner 已核准（D16）** |
+| saml2 | **不在講師橋接支援範圍**；既有 SAML2 使用者登入／功能不得受影響 |
+| LDAP 本機可隔離檢查 | 先做（碼路徑／單元層／設定判斷） |
+| LDAP 真實登入／SSO／欄位鎖定／密碼政策（A15a～A15e 執行期） | **待實機驗證**（非 PASS、非 N/A）；**正式啟用前必要** |
+| 170／297（ldap）／237 | 依 D17，Owner 上線前決定；見 `GO_LIVE_CHECKLIST.md` |
+
+## 7. 仍需 Owner 決策／提供（無需重選 D1～D19；§7 #1 已由 D16 核准）
 
 | # | 項目 | 影響 |
 |---|------|------|

@@ -54,3 +54,21 @@ Windows 僅 `tar.exe`。
 - 三個工作線（**不得互相合併**）：TM `feature/instructor-bridge-tm`（`ce419a8`／0.13.1）、AICC `feature/instructor-bridge-aicc`（`2fecb48`／0.27.3-AICC）、auth `feature/auth-tm-instructor`（`0eb105e`／0.1.2-AICC）。
 - ZIP 僅 `tar.exe`；`dist/bridge/*.zip` 被 gitignore，以 `P6_DELIVERY.md` 之 SHA-256 為準。
 - 目前狀態：**NOT READY FOR PRODUCTION DEPLOY**（不授權 P7）；無 Tag、無主線合併。
+
+## 7. D15～D19（Owner 已核准，2026-12-16）
+
+- 唯一規格：`FINAL_APPROVED_SPEC.md` §2（D1～D19）。**D15 已取代**舊「兩站皆健康才可改密」：AICC 掛→TM 仍可改密；TM 掛→AICC 講師不得改密；AICC 恢復後以 TM 最新密驗證；不存／不排隊明文或 hash；無 AICC 本機備援密碼；AICC 故障不影響 TM 原生密碼管理。
+- D16 LDAP／SAML2 分層：`LDAP_SAML2_SCOPE.md`（saml2 不在本版範圍；LDAP 實機＝待實機驗證）。D17：170／237／297 上線前 Owner 決定。D18：Username 事後還原例外（cron 每分鐘為前置）。D19：ON→OFF 僅撤銷橋接講師 WS token。
+- 交接文件：`P7_OWNER_MIN_SOP.md`（Owner 實機 SOP；**P7 未授權**）、`GO_LIVE_CHECKLIST.md`（**NOT READY FOR PRODUCTION ENABLE**；須真實 LDAP＋環境檢查）。執行期結果欄由 GM／Owner 填寫，Agent 不得代填 PASS。
+- 新 Agent 必讀補充：`AGENTS.md` → `FINAL_APPROVED_SPEC.md` → `LDAP_SAML2_SCOPE.md` → `P6_DELIVERY.md` → `GO_LIVE_CHECKLIST.md`。
+
+## 8. 三外掛、分支與 ZIP 重打
+
+| 外掛 | 目標站 | Branch（不得互相合併） |
+|------|--------|------------------------|
+| `local_tm_certification` | TM Online Training | `feature/instructor-bridge-tm` |
+| `local_tm_certification` | AICC | `feature/instructor-bridge-aicc` |
+| `auth_tm_instructor` | 僅 AICC | `feature/auth-tm-instructor` |
+
+文件分支：`docs/p1-instructor-integration-spec`（僅文件；**不提交 zip**）。版號／commit／SHA-256 以 `P6_DELIVERY.md`（及後續更新）為準。  
+重打 zip（Windows）：僅用 `tar.exe -a -c -f <zip> -C <worktree> <plugin_dir>`；禁用 `Compress-Archive`／`ZipFile`；上傳前確認 0 筆含 `\`。
