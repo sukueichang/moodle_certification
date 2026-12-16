@@ -136,11 +136,21 @@ PNG 依 repo 規則不進 git，保存在 `artifacts/aicc-r02-phase2/screenshots
 
 - Branch：`feature/aicc-r02-dashboard-phase1`
 - Worktree：`C:\Users\waylon.su\Desktop\tm_course_registration\aicc-r02`
-- Base：`8ea8f78`
-- 第一階段 checkpoint：`7725c4f`
-- R02-12 checkpoint：`9577551`
-- 產品 commit 與 ZIP 雜湊在打包後補記於本檔末節。
-- 未 push、未合併、未 Tag。
+- Base：`8ea8f783c9b705beef565f86edb25083e00d8588`
+- 第一階段 checkpoint：`7725c4f603ec021fdc01f375c257bd50d1e269cb`
+- R02-12 checkpoint：`95775511991d37baa7676a5ba2b25f79a80aab58`
+- 產品 commit：`b3bd5da0a5c4e9bd5fba50e2d5749bb170267850`
+- 外掛版本：`0.29.0-AICC`
+- Moodle plugin version：`2026121611`
+- ZIP：`C:\Users\waylon.su\Desktop\tm_course_registration\aicc-r02\dist\aicc\local_tm_certification_AICC_v0.29.0_20261216.zip`
+- 大小：4,128,884 bytes
+- SHA-256：`E9B46DC9AF48BDA7DD8AA37B92A56C7EEECDE0B045E6C6E2654E2A41821460A7`
+- ZIP 結構：單一根目錄 `local_tm_certification`，217 entries，193 個檔案，0 筆 `\`，含 `version.php`
+- 與產品 commit 外掛目錄比對：193/193 檔逐位元一致
+- 打包工具：`tar.exe`
+- `0.28.0` ZIP 仍在，4,111,194 bytes，SHA-256 `24F786F4C653104DB8D4A608E4D262139C530E3FCA5B568025194D6C7DD67129`
+- `0.27.5` ZIP SHA-256 仍為 `9F21DE0EDF84E0F92704C511127AABAD5BADE6DBEC6A49FF2D14BFFC33EDE706`
+- 未 push、未合併、未 Tag。後續文件 commit 只補本節，不改外掛目錄。
 
 ## 12. 已知限制與 NOT VERIFIED
 

@@ -10,7 +10,7 @@
 - **規格：** `artifacts/aicc-r02-dashboard-phase1/`。舊七頁籤 P0 僅歷史紀錄。
 - **收版閘門：** 最終實機驗收前不 push、不合併 `aicc/main`、不建正式 Tag。本機 checkpoint 依本次 Owner 指令建立。
 - **R02-12：** 我的開課四張卡、明細、Excel 已改為跟隨時間篩選；講師全站 Dashboard 維持累積卡。專項證據 `artifacts/aicc-r02-phase2/R02-12-TEST.md`。
-- **P4～P7：** Admin 共用 Dashboard、管理統計、篩選與 Excel 已完成。交付版本 `0.29.0-AICC`（`2026121611`）。證據見 `artifacts/aicc-r02-phase2/R02-PHASE2-DELIVERY.md`。本機 ZIP 與最終 commit 的外掛目錄一致。Owner 最終實機驗收與正式收版授權前不 push、不合併、不 Tag。
+- **P4～P7：** Admin 共用 Dashboard、管理統計、篩選與 Excel 已完成。交付版本 `0.29.0-AICC`（`2026121611`）。產品 commit `b3bd5da0a5c4e9bd5fba50e2d5749bb170267850`。ZIP `dist/aicc/local_tm_certification_AICC_v0.29.0_20261216.zip`，4,128,884 bytes，SHA-256 `E9B46DC9AF48BDA7DD8AA37B92A56C7EEECDE0B045E6C6E2654E2A41821460A7`。ZIP 外掛檔與該產品 commit 193/193 一致。證據見 `artifacts/aicc-r02-phase2/R02-PHASE2-DELIVERY.md`。Owner 最終實機驗收與正式收版授權前不 push、不合併、不 Tag。
 
 ## 已結案（講師帳號整合）
 
