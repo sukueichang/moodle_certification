@@ -57,6 +57,18 @@ class profile_sync {
     }
 
     /**
+     * Allowlist guard: only idlink::FIELDS may be validated, queued or pushed. Username, credentials and any other
+     * column are a hard failure, never a silent skip.
+     *
+     * @throws bridge_exception validation
+     */
+    public static function assert_shared_field(string $field): void {
+        if (!in_array($field, idlink::FIELDS, true)) {
+            throw new bridge_exception(bridge_exception::VALIDATION, 'field');
+        }
+    }
+
+    /**
      * Validate and normalise one shared value.
      *
      * @return string normalised value
@@ -65,6 +77,7 @@ class profile_sync {
     public static function validate_value(string $field, $value, int $userid): string {
         global $DB, $CFG;
 
+        self::assert_shared_field($field);
         if (!is_string($value)) {
             throw new bridge_exception(bridge_exception::VALIDATION, $field);
         }
@@ -199,6 +212,9 @@ class profile_sync {
         }
 
         $actor = !empty($USER->id) ? (int)$USER->id : 0;
+        // Observers run synchronously inside the caller's transaction (e.g. core_user_update_users): never call the
+        // peer from there; the row is left due for the next scheduled run instead.
+        $intransaction = $DB->is_transaction_started();
         foreach (idlink::FIELDS as $f) {
             $current = (string)$user->{$f};
             $stored = $link->{'hash_' . $f};
@@ -211,6 +227,10 @@ class profile_sync {
                 continue;
             }
             $row = self::enqueue($link, $f, $current, time(), $actor);
+            if ($intransaction) {
+                $DB->set_field(self::PEND_TABLE, 'nextretry', 0, ['id' => $row->id]);
+                continue;
+            }
             if (!self::$skippush) {
                 $outcome = self::attempt($link, $row);
                 if ($outcome === 'unreachable' || $outcome === 'retry') {
@@ -258,6 +278,7 @@ class profile_sync {
     public static function enqueue(\stdClass $link, string $field, string $value, int $version, int $actorid): \stdClass {
         global $DB;
 
+        self::assert_shared_field($field);
         $now = time();
         $hash = idlink::field_hash($value);
         $existing = $DB->get_record(self::PEND_TABLE, ['linkid' => $link->id, 'fieldname' => $field]);
@@ -299,7 +320,8 @@ class profile_sync {
     public static function attempt(\stdClass $link, \stdClass $row): string {
         global $DB;
 
-        $field = $row->fieldname;
+        $field = (string)$row->fieldname;
+        self::assert_shared_field($field);
         $payload = [
             'source_site' => 'tm',
             'parent_userid' => (int)$link->parent_userid,
@@ -369,6 +391,11 @@ class profile_sync {
         foreach ($rows as $row) {
             if (time() > $deadline || $connectfails >= 3) {
                 break;
+            }
+            if (!in_array((string)$row->fieldname, idlink::FIELDS, true)) {
+                $DB->delete_records(self::PEND_TABLE, ['id' => $row->id]);
+                $stats['dropped']++;
+                continue;
             }
             $link = $DB->get_record(idlink::TABLE, ['id' => $row->linkid]);
             $user = $link ? $DB->get_record('user', ['id' => $link->parent_userid, 'deleted' => 0]) : null;
@@ -449,7 +476,8 @@ class profile_sync {
     /**
      * Scheduled reconcile for renames that fire NO user_updated event (e.g. CSV "rename only", direct DB edits):
      * restore username_at_link for every active link. Runs regardless of the bridge switch (username is the key
-     * the peer uses for credential verification). Bounded, single indexed join.
+     * the peer uses for credential verification). Bounded, single indexed join. Called every minute by
+     * task\reconcile_bridge_usernames (residual window) and again by the 5-minute pending task as a fallback.
      *
      * @return int number of usernames restored
      */
@@ -470,7 +498,9 @@ class profile_sync {
                     $fixed++;
                 }
             } catch (\Throwable $e) {
-                debugging('local_tm_certification bridge username reconcile failed: ' . get_class($e), DEBUG_DEVELOPER);
+                $msg = 'local_tm_certification bridge username reconcile failed: ' . get_class($e);
+                error_log($msg);
+                debugging($msg, DEBUG_DEVELOPER);
             }
         }
         return $fixed;

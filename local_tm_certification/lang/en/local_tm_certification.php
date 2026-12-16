@@ -880,3 +880,8 @@ $string['bridge_test_failed'] = 'Peer check failed: {$a}';
 $string['bridge_test_pending'] = 'Pending profile changes (S3 queue)';
 $string['bridge_test_pending_none'] = 'No pending changes.';
 $string['bridge_test_links'] = 'Active instructor links: {$a}';
+$string['task_reconcile_bridge_usernames'] = 'Instructor bridge: restore usernames of linked instructors';
+$string['setting_bridge_password_rules'] = 'Password changes on this site';
+$string['setting_bridge_password_rules_desc'] = 'This site is the password authority. Password changes here (own change, forgotten password, Admin edit, CSV upload) never call the AICC site, are never put in the pending queue (neither plain text nor hash), and never depend on the AICC site being reachable. The bridge has no observer on password events.';
+$string['setting_bridge_username_residual'] = 'Username changes of linked instructors';
+$string['setting_bridge_username_residual_desc'] = 'Usernames of linked instructors are restored after any change. Admin edits and web service updates are reverted immediately. A CSV upload that only renames users (Upload users with "Allow renames") fires no Moodle event, so the new username stays visible until the next run of the scheduled task "Instructor bridge: restore usernames of linked instructors": at most {$a} minute(s) when cron runs every minute. Do not enable "Allow renames" for linked instructors. If cron is stopped, run: php admin/cli/scheduled_task.php --execute=\'\\local_tm_certification\\task\\reconcile_bridge_usernames\'';

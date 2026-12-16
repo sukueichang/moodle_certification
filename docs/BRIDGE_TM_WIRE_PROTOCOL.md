@@ -61,20 +61,33 @@ AICC must also accept `profile/update` with `{parent_userid, aicc_userid, fields
 Table `local_tm_cert_bridge_pend`: one row per (link, field), newest value wins. States
 `pending_peer` → `uncertain` (same opid retried) → deleted on commit; `conflict`/`validation` answers → `dead_letter`
 (no blind retry). Backoff 120 s … 3600 s, never needs Admin. Task `process_bridge_pending` every 5 min (lock
-`pending_flush`), also drift scan, username reconcile and nonce/opid purge. No password/username column exists.
+`pending_flush`), also drift scan, username reconcile (fallback) and nonce/opid purge. No password/username column
+exists; `profile_sync::assert_shared_field()` rejects any field outside `idlink::FIELDS` in `validate_value`,
+`enqueue` and `attempt`, and `flush` drops such rows. Observer edits made inside a DB transaction (e.g. WS
+`core_user_update_users`) are queued with `nextretry=0` and never pushed from inside the transaction.
 
-## Password rules
+## Password rules (PASSWORD_USERNAME_CONTROL §7.2 R1–R4, `bridge\password_control`)
 
-* Native TM password changes (login/change_password, forgot, Admin, CSV) have **no bridge hook**: no observer on
-  password events, zero calls to AICC. Covered by `bridge_service_test::test_profile_sync_and_observer_never_handle_passwords`.
+* R1 Native TM password changes (login/change_password, forgot, Admin, CSV, WS) have **no bridge hook**: no observer
+  on password events, no `check_password_policy` / `print_password_policy` callback, zero calls to AICC.
+* R2 Plaintext / hash never enter the pending queue (allowlist above).
+* R3 No AICC health or bridge-state check on any password path (`password_service` has no `client::` / `config::`).
+* R4 Every observer callback catches `\Throwable` and logs via `password_control::log_observer_failure()`
+  (`error_log` + `debugging`, class and location only).
+* `password_control::audit_sources()` / `assert_no_peer_dependency_on_password_paths()` is the executable source
+  audit; PHPUnit `bridge_service_test` runs it and proves it detects each violation.
 * `password/*` always resolves the user's own auth plugin; SSO-style auth (`saml2, shibboleth, cas, oauth2, mnet, lti,
   nologin, none, webservice`) or `can_change_password()==false` → `auth_unsupported_password`.
 
 ## Username control (post-write, not a pre-write block)
 
 `user_updated` observer (wrapped in `catch \Throwable`) restores `username_at_link` for `active` links; scheduled
-`reconcile_usernames()` does the same for renames that fire no event (CSV rename-only, direct DB). Residual window:
-the new username is visible until the observer / next 5-minute run.
+`reconcile_usernames()` does the same for renames that fire no event (CSV rename-only, direct DB). The dedicated task
+`reconcile_bridge_usernames` runs **every minute** (lock `username_reconcile`, no peer calls, independent of the
+bridge switch); `process_bridge_pending` keeps calling it every 5 minutes as a fallback. Residual window for CSV
+rename-only: **≤ 1 minute** when cron runs every minute (`reconcile_bridge_usernames::RESIDUAL_WINDOW_MINUTES`).
+If the original username has been taken by another account meanwhile, the revert fails safely and is logged
+(`username_reverted` / `revert_failed`). Admin guidance is shown on the bridge settings page.
 
 ## Role asymmetry
 

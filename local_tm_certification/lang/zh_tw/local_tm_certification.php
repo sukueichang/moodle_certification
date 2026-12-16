@@ -879,3 +879,8 @@ $string['bridge_test_failed'] = '對端檢查失敗：{$a}';
 $string['bridge_test_pending'] = '待同步個資變更（S3 佇列）';
 $string['bridge_test_pending_none'] = '目前沒有待同步項目。';
 $string['bridge_test_links'] = '已連結的有效講師數：{$a}';
+$string['task_reconcile_bridge_usernames'] = '講師帳號整合：還原已連結講師的使用者名稱';
+$string['setting_bridge_password_rules'] = '本站的密碼變更';
+$string['setting_bridge_password_rules_desc'] = '本站是密碼權威。在本站改密（自行變更、忘記密碼、管理員編輯、CSV 上傳）一律不呼叫 AICC 站台、不放入待同步佇列（明文與雜湊皆不放），也不依賴 AICC 站台是否可連線。整合功能未監聽任何密碼事件。';
+$string['setting_bridge_username_residual'] = '已連結講師的使用者名稱變更';
+$string['setting_bridge_username_residual_desc'] = '已連結講師的使用者名稱被變更後一律還原。管理員編輯與 Web 服務更新會立即還原。CSV 上傳若只做更名（上傳使用者並勾選「允許更名」）不會觸發任何 Moodle 事件，新名稱會維持到排程工作「講師帳號整合：還原已連結講師的使用者名稱」下次執行為止：cron 每分鐘執行時最多 {$a} 分鐘。請勿對已連結講師啟用「允許更名」。若 cron 已停止，請執行：php admin/cli/scheduled_task.php --execute=\'\\local_tm_certification\\task\\reconcile_bridge_usernames\'';

@@ -27,4 +27,14 @@ $tasks = [
         'month' => '*',
         'dayofweek' => '*',
     ],
+    [
+        // Instructor bridge username reconcile only (CSV rename fires no event): every minute.
+        'classname' => 'local_tm_certification\\task\\reconcile_bridge_usernames',
+        'blocking' => 0,
+        'minute' => '*',
+        'hour' => '*',
+        'day' => '*',
+        'month' => '*',
+        'dayofweek' => '*',
+    ],
 ];

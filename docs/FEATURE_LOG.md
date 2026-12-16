@@ -2,6 +2,13 @@
 
 ## 規劃中（規格已鎖定）
 
+### 2026-12-16 — 講師帳號整合：母站改密 R1～R4 產品化＋CSV 更名殘留窗口（0.13.1）
+
+- **R1～R4（PASSWORD_USERNAME_CONTROL §7.2）：** 新增 `bridge\password_control`（`allowed_pending_fields()`、`audit_sources()`／`assert_no_peer_dependency_on_password_paths()` 原始碼稽核、`log_observer_failure()`）；`profile_sync::assert_shared_field()` 於 `validate_value`／`enqueue`／`attempt` 拒絕 `idlink::FIELDS` 以外欄位（含 password、username），`flush` 丟棄此類列；observer 兩個 callback 皆 `catch (\Throwable)`＋`error_log`；交易內的 `user_updated` 只入列（`nextretry=0`）不打對端。不新增任何 AICC 健康門檻。
+- **Username：** 新排程 `reconcile_bridge_usernames` 每分鐘只做 username 對帳（不推佇列、不呼叫對端）；CSV 單純更名殘留窗口＝cron 每分鐘時 ≤ 1 分鐘；設定頁顯示改密規則與更名殘留／手動 CLI 指令（en／zh_tw／zh_cn）。
+- **測試：** `bridge_service_test` 新增 R1～R4 稽核、欄位白名單、掛站改密、交易延後推送、每分鐘對帳等案例。
+- **版本／狀態：** 0.13.1（2026121603）；開發中，PHPUnit 尚未於 Moodle 實機執行（僅 PHP 7.2 語法檢查＋稽核腳本）。
+
 ### 2026-12-15 — 講師帳號整合 P2（TM 端 bridge，0.13.0）
 
 - **範圍：** local_tm_certification（Site A 線，非 AICC）。表 local_tm_cert_idlink／ridge_pend／ridge_opid；ridge/v1/index.php 端點（health／handshake／password verify·update／profile get·update／entitlement／link register／sso ticket）；設定頁與連線測試；S3 待同步（僅姓名／Email）＋每 5 分鐘 task；user_updated 寫入後還原 username＋排程補還原；user_deleted→deleted_parent。

@@ -13,6 +13,7 @@ namespace local_tm_certification;
 use local_tm_certification\bridge\bridge_exception;
 use local_tm_certification\bridge\entitlement;
 use local_tm_certification\bridge\idlink;
+use local_tm_certification\bridge\password_control;
 use local_tm_certification\bridge\password_service;
 use local_tm_certification\bridge\profile_sync;
 
@@ -26,6 +27,8 @@ require_once(__DIR__ . '/../classes/permissions_manager.php');
  * @covers \local_tm_certification\bridge\idlink
  * @covers \local_tm_certification\bridge\profile_sync
  * @covers \local_tm_certification\bridge\password_service
+ * @covers \local_tm_certification\bridge\password_control
+ * @covers \local_tm_certification\task\reconcile_bridge_usernames
  */
 class bridge_service_test extends \advanced_testcase {
 
@@ -132,11 +135,208 @@ class bridge_service_test extends \advanced_testcase {
      */
     public function test_profile_sync_and_observer_never_handle_passwords(): void {
         $dir = __DIR__ . '/../classes/';
-        foreach (['bridge/profile_sync.php', 'observer.php', 'task/process_bridge_pending.php'] as $file) {
+        foreach (['bridge/profile_sync.php', 'task/process_bridge_pending.php', 'task/reconcile_bridge_usernames.php'] as $file) {
             $this->assertDoesNotMatchRegularExpressionCompat('/password/i', file_get_contents($dir . $file), $file);
         }
+        // The observer only references the password_control logging helper, never a password event or value.
+        $this->assertDoesNotMatchRegularExpressionCompat('/password_updated|update_password|->password\b|newpassword/i',
+            file_get_contents($dir . 'observer.php'), 'observer.php');
         $events = file_get_contents(__DIR__ . '/../db/events.php');
         $this->assertStringNotContainsString('password', strtolower($events));
+    }
+
+    /** Mark the bridge active towards an unreachable peer (nothing listens on port 9). */
+    private function activate_bridge_with_dead_peer(): void {
+        set_config('bridge_enabled', 1, 'local_tm_certification');
+        set_config('peer_enabled_ack', 1, 'local_tm_certification');
+        set_config('peer_wwwroot', 'https://127.0.0.1:9', 'local_tm_certification');
+        set_config('shared_secret', str_repeat('k', 48), 'local_tm_certification');
+        $this->assertTrue(\local_tm_certification\bridge\config::active());
+    }
+
+    public function test_password_control_source_audit_is_clean(): void {
+        $this->assertSame([], password_control::audit_sources());
+        password_control::assert_no_peer_dependency_on_password_paths();
+    }
+
+    public function test_password_control_audit_detects_each_rule_violation(): void {
+        $src = realpath(__DIR__ . '/..');
+        $dst = make_request_directory();
+        $files = ['db/events.php', 'lib.php', 'classes/bridge/profile_sync.php', 'classes/bridge/password_service.php',
+            'classes/task/process_bridge_pending.php', 'classes/task/reconcile_bridge_usernames.php', 'classes/observer.php'];
+        foreach ($files as $rel) {
+            @mkdir(dirname($dst . '/' . $rel), 0777, true);
+            copy($src . '/' . $rel, $dst . '/' . $rel);
+        }
+        $this->assertSame([], password_control::audit_sources($dst), 'copy starts compliant');
+
+        file_put_contents($dst . '/db/events.php', "\n// '\\core\\event\\user_password_updated'\n", FILE_APPEND);
+        file_put_contents($dst . '/lib.php',
+            "\nfunction local_tm_certification_check_password_policy(\$p, \$u) { return ''; }\n", FILE_APPEND);
+        file_put_contents($dst . '/classes/bridge/profile_sync.php', "\n// newpassword\n", FILE_APPEND);
+        file_put_contents($dst . '/classes/bridge/password_service.php', "\n// client::request('health', [])\n", FILE_APPEND);
+        $obs = file_get_contents($dst . '/classes/observer.php');
+        file_put_contents($dst . '/classes/observer.php', str_replace('catch (\Throwable', 'catch (\Exception', $obs));
+
+        $violations = implode("\n", password_control::audit_sources($dst));
+        $this->assertStringContainsString('R1 db/events.php', $violations);
+        $this->assertStringContainsString('R1 lib.php: check_password_policy', $violations);
+        $this->assertStringContainsString('R2 classes/bridge/profile_sync.php', $violations);
+        $this->assertStringContainsString('R3 classes/bridge/password_service.php: client::', $violations);
+        $this->assertStringContainsString('R4 classes/observer.php: user_updated', $violations);
+        $this->assertStringContainsString('R4 classes/observer.php: user_deleted', $violations);
+
+        $this->expectException(\coding_exception::class);
+        password_control::assert_no_peer_dependency_on_password_paths($dst);
+    }
+
+    public function test_events_registry_has_no_password_observer(): void {
+        $observers = [];
+        include(__DIR__ . '/../db/events.php');
+        $this->assertNotEmpty($observers);
+        foreach ($observers as $o) {
+            $this->assertDoesNotMatchRegularExpressionCompat('/password/i', $o['eventname'], $o['eventname']);
+        }
+    }
+
+    public function test_pending_queue_rejects_every_non_shared_field(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $user = $this->getDataGenerator()->create_user();
+        $link = idlink::register($user, 711, 'sso');
+
+        $this->assertSame(idlink::FIELDS, password_control::allowed_pending_fields());
+        $this->assertNotContains('username', password_control::allowed_pending_fields());
+        foreach (['password', 'username', 'auth', 'idnumber', 'secret', 'EMAIL', ''] as $field) {
+            $this->assertFalse(password_control::is_allowed_pending_field($field), $field);
+            try {
+                profile_sync::enqueue($link, $field, 'Correct-Horse-1!', time(), 0);
+                $this->fail('enqueue accepted ' . $field);
+            } catch (bridge_exception $e) {
+                $this->assertSame(bridge_exception::VALIDATION, $e->errcode);
+            }
+            try {
+                profile_sync::validate_value($field, 'value', (int)$user->id);
+                $this->fail('validate_value accepted ' . $field);
+            } catch (bridge_exception $e) {
+                $this->assertSame(bridge_exception::VALIDATION, $e->errcode);
+            }
+        }
+        $this->assertSame(0, $DB->count_records('local_tm_cert_bridge_pend'));
+    }
+
+    public function test_flush_drops_rows_outside_allowlist_without_peer_call(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->activate_bridge_with_dead_peer();
+        $user = $this->getDataGenerator()->create_user();
+        $link = idlink::register($user, 712, 'sso');
+        $DB->insert_record('local_tm_cert_bridge_pend', (object)[
+            'linkid' => $link->id, 'parent_userid' => $user->id, 'aicc_userid' => 712,
+            'fieldname' => 'username', 'newvalue' => 'x', 'value_hash' => idlink::field_hash('x'),
+            'opid' => self::OPID, 'source_site' => 'tm', 'actorid' => 0, 'expected_version' => 1,
+            'status' => profile_sync::ST_PENDING, 'attempts' => 0, 'nextretry' => 0,
+            'timecreated' => time(), 'timemodified' => time(),
+        ]);
+
+        $stats = profile_sync::flush(30);
+        $this->assertSame(1, $stats['dropped']);
+        $this->assertSame(0, $stats['retry'] + $stats['committed'] + $stats['dead_letter']);
+        $this->assertSame(0, $DB->count_records('local_tm_cert_bridge_pend'));
+    }
+
+    /**
+     * R1 + R3: with the bridge active and the peer unreachable, native password writes succeed, queue nothing and
+     * make no peer attempt (no pending row = attempt() never ran, it only delivers queued rows).
+     */
+    public function test_native_password_change_with_dead_peer_succeeds_and_queues_nothing(): void {
+        global $CFG, $DB;
+        require_once($CFG->dirroot . '/user/lib.php');
+        $this->resetAfterTest();
+        $this->activate_bridge_with_dead_peer();
+        $user = $this->getDataGenerator()->create_user(['username' => 'pw.instr', 'password' => 'Old-Passw0rd!x']);
+        idlink::register($user, 721, 'sso');
+
+        // Own change / forgot password / Admin form: update_internal_user_password (user_password_updated only).
+        $this->assertTrue(update_internal_user_password($DB->get_record('user', ['id' => $user->id]), 'New-Passw0rd!1'));
+        $this->assertTrue(validate_internal_user_password($DB->get_record('user', ['id' => $user->id]), 'New-Passw0rd!1'));
+
+        // Admin / WS path through user_update_user with a password: fires user_updated -> our observer.
+        user_update_user((object)['id' => $user->id, 'password' => 'Newer-Passw0rd!2'], true, true);
+        $this->assertTrue(validate_internal_user_password($DB->get_record('user', ['id' => $user->id]), 'Newer-Passw0rd!2'));
+
+        // CSV path: hash written directly, then user_updated.
+        $DB->set_field('user', 'password', hash_internal_user_password('Csv-Passw0rd!3'), ['id' => $user->id]);
+        \core\event\user_updated::create_from_userid($user->id)->trigger();
+
+        $this->assertSame(0, $DB->count_records('local_tm_cert_bridge_pend'));
+        $this->assertSame('pw.instr', $DB->get_field('user', 'username', ['id' => $user->id]));
+    }
+
+    public function test_observer_push_is_deferred_inside_transaction(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->activate_bridge_with_dead_peer();
+        $user = $this->getDataGenerator()->create_user(['firstname' => 'Before']);
+        $link = idlink::register($user, 731, 'sso');
+
+        $tx = $DB->start_delegated_transaction();
+        $DB->set_field('user', 'firstname', 'After', ['id' => $user->id]);
+        profile_sync::on_user_updated((int)$user->id);
+        $tx->allow_commit();
+
+        $row = $DB->get_record('local_tm_cert_bridge_pend', ['linkid' => $link->id, 'fieldname' => 'firstname'], '*', MUST_EXIST);
+        $this->assertSame(0, (int)$row->attempts, 'no peer attempt inside the transaction');
+        $this->assertSame(0, (int)$row->nextretry, 'due for the next scheduled run');
+    }
+
+    public function test_observer_failure_logger_accepts_errors(): void {
+        password_control::log_observer_failure('test observer', new \TypeError('boom'));
+        $this->assertDebuggingCalled();
+    }
+
+    public function test_username_reconcile_task_runs_every_minute_and_restores_csv_rename(): void {
+        global $DB;
+        $this->resetAfterTest();
+
+        $tasks = [];
+        include(__DIR__ . '/../db/tasks.php');
+        $found = null;
+        foreach ($tasks as $t) {
+            if ($t['classname'] === 'local_tm_certification\\task\\reconcile_bridge_usernames') {
+                $found = $t;
+            }
+        }
+        $this->assertNotNull($found);
+        $this->assertContains($found['minute'], ['*', '*/1']);
+        $this->assertSame('*', $found['hour']);
+        $this->assertSame(1, task\reconcile_bridge_usernames::RESIDUAL_WINDOW_MINUTES);
+
+        $user = $this->getDataGenerator()->create_user(['username' => 'csv.minute']);
+        idlink::register($user, 741, 'sso');
+        $DB->set_field('user', 'username', 'csv.minute.renamed', ['id' => $user->id]);
+
+        $this->expectOutputRegex('/usernames_reverted=1/');
+        (new task\reconcile_bridge_usernames())->execute();
+        $this->assertSame('csv.minute', $DB->get_field('user', 'username', ['id' => $user->id]));
+    }
+
+    public function test_username_reconcile_skips_inactive_links_and_survives_taken_username(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $revoked = $this->getDataGenerator()->create_user(['username' => 'revoked.instr']);
+        $rlink = idlink::register($revoked, 751, 'sso');
+        idlink::set_status((int)$rlink->id, idlink::STATUS_REVOKED);
+        $DB->set_field('user', 'username', 'revoked.renamed', ['id' => $revoked->id]);
+
+        $user = $this->getDataGenerator()->create_user(['username' => 'taken.orig']);
+        idlink::register($user, 752, 'sso');
+        $DB->set_field('user', 'username', 'taken.renamed', ['id' => $user->id]);
+        $this->getDataGenerator()->create_user(['username' => 'taken.orig']);
+
+        $this->assertSame(0, profile_sync::reconcile_usernames());
+        $this->assertSame('revoked.renamed', $DB->get_field('user', 'username', ['id' => $revoked->id]));
+        $this->assertSame('taken.renamed', $DB->get_field('user', 'username', ['id' => $user->id]));
     }
 
     private function assertDoesNotMatchRegularExpressionCompat(string $pattern, string $subject, string $msg): void {

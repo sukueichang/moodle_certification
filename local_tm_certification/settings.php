@@ -233,6 +233,17 @@ if ($hassiteconfig) {
             html_writer::link($bridgetesturl, get_string('setting_bridge_test_link', 'local_tm_certification'),
                 ['class' => 'btn btn-secondary'])
         ));
+        $bridgepage->add(new admin_setting_description(
+            'local_tm_certification_bridge_password_rules',
+            get_string('setting_bridge_password_rules', 'local_tm_certification'),
+            get_string('setting_bridge_password_rules_desc', 'local_tm_certification')
+        ));
+        $bridgepage->add(new admin_setting_description(
+            'local_tm_certification_bridge_username_residual',
+            get_string('setting_bridge_username_residual', 'local_tm_certification'),
+            get_string('setting_bridge_username_residual_desc', 'local_tm_certification',
+                \local_tm_certification\task\reconcile_bridge_usernames::RESIDUAL_WINDOW_MINUTES)
+        ));
     }
     $settingpages['bridge'] = $bridgepage;
 
