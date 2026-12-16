@@ -2,6 +2,26 @@
 
 ## 規劃中（規格已鎖定）
 
+### 2026-12-16 — 講師帳號整合：D16 LDAP 欄位鎖定＋D18 username 還原衝突（0.13.2）
+
+- **D16 LDAP：** LDAP 講師留在範圍內（verify／update 只走自身 auth plugin；不轉 manual、不寫本地 hash）。`auth_unsupported_password` 的 `detail` 改為與 auth 名稱無關的固定值：`passwordless_auth`／`auth_disabled`／`directory_password_readonly`／`directory_password_change_url`（auth 有 `change_password_url()` 時比照 core `login/change_password.php` 拒絕，不寫目錄密碼）。新增 `bridge\field_lock`（規則同 core `user/edit_form.php`：`locked`，或 `unlockedifempty` 且 TM 值非空）：`profile/update` 不寫鎖定欄位，全部鎖定 → `conflict/field_locked`，混合 → 未鎖定欄位照常套用並回 `refused`；auth plugin 無法載入視為全鎖（fail closed）。`profile/get`／`link/register` 回 `locked_fields`。TM→AICC 推送只讀不寫 TM 欄位。SAML2 不支援、不改全站 auth。
+- **D18 username：** 還原前檢查 `username_at_link` 是否被其他未刪除帳號（同 mnethostid）使用：是則不覆寫、保留漂移名稱、記 `username_reverted/conflict`（僅 user id）；DML 失敗記 `revert_failed`；皆不回報成功。異常清單存 plugin config `bridge_username_alerts`，連線測試頁列出（含目前漂移數），下次成功還原或不再漂移時自動清除；同一狀態只記一次事件。漂移期間 `password/verify`／`password/update`／`link/register` 回 `uncertain/username_drift`，以 username 查詢且等於他人連結的 `username_at_link` 亦拒絕；`sso/ticket` 暫時拒絕。每分鐘對帳例外會記錄且不 rethrow（避免 cron fail-delay 拉長窗口）。設定頁註明殘留窗口非絕對 SLA、取決於 cron；新增「目錄帳號（LDAP）與單一登入」說明（en／zh_tw／zh_cn）。
+- **測試：** `bridge_service_test` 新增 username 衝突不覆寫＋可追蹤、DML 失敗、警示清除與例外記錄、漂移期間拒絕密碼路徑、field_lock 假 config、鎖定欄位不寫入（假 config 與真 `auth_manual` 設定）、`auth_ldap` 鎖定設定讀取與 LDAP 改密 detail（不需 LDAP 伺服器）。QA 機（PHP 7.2.34／Moodle 3.10.4）：32 tests／195 assertions 全過（因 Windows 260 字元路徑限制，dataroot 重設的 unlink 警告會讓每個測試報錯，故以不轉換 warning 的 phpunit 設定執行）。
+- **版本／狀態：** 0.13.2（2026121605）；待驗收。
+
+### 2026-12-16 — 講師帳號整合：母站改密 R1～R4 產品化＋CSV 更名殘留窗口（0.13.1）
+
+- **R1～R4（PASSWORD_USERNAME_CONTROL §7.2）：** 新增 `bridge\password_control`（`allowed_pending_fields()`、`audit_sources()`／`assert_no_peer_dependency_on_password_paths()` 原始碼稽核、`log_observer_failure()`）；`profile_sync::assert_shared_field()` 於 `validate_value`／`enqueue`／`attempt` 拒絕 `idlink::FIELDS` 以外欄位（含 password、username），`flush` 丟棄此類列；observer 兩個 callback 皆 `catch (\Throwable)`＋`error_log`；交易內的 `user_updated` 只入列（`nextretry=0`）不打對端。不新增任何 AICC 健康門檻。
+- **Username：** 新排程 `reconcile_bridge_usernames` 每分鐘只做 username 對帳（不推佇列、不呼叫對端）；CSV 單純更名殘留窗口＝cron 每分鐘時 ≤ 1 分鐘；設定頁顯示改密規則與更名殘留／手動 CLI 指令（en／zh_tw／zh_cn）。
+- **測試：** `bridge_service_test` 新增 R1～R4 稽核、欄位白名單、掛站改密、交易延後推送、每分鐘對帳等案例。
+- **版本／狀態：** 0.13.1（2026121603）；開發中，PHPUnit 尚未於 Moodle 實機執行（僅 PHP 7.2 語法檢查＋稽核腳本）。
+
+### 2026-12-15 — 講師帳號整合 P2（TM 端 bridge，0.13.0）
+
+- **範圍：** local_tm_certification（Site A 線，非 AICC）。表 local_tm_cert_idlink／ridge_pend／ridge_opid；ridge/v1/index.php 端點（health／handshake／password verify·update／profile get·update／entitlement／link register／sso ticket）；設定頁與連線測試；S3 待同步（僅姓名／Email）＋每 5 分鐘 task；user_updated 寫入後還原 username＋排程補還原；user_deleted→deleted_parent。
+- **硬規則：** 密碼不進佇列、TM 原生改密不呼叫 AICC、不改 Core／Theme。
+- **規格：** docs/BRIDGE_TM_WIRE_PROTOCOL.md。
+- **版本／狀態：** 0.13.0（2026121501）；開發中，尚未於 Moodle 實機驗收（無 PHP 7.2／Moodle 環境）。
 ### 2026-09-01 — 術科輸入頁精簡＋分數 0～100（0.12.10）
 
 - **UI：** 移除「請輸入術科分數…寫〔參〕／〔缺〕」說明區塊。

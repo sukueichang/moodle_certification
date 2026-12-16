@@ -848,3 +848,51 @@ $string['mig_exp_err_openssl'] = 'PHP OpenSSL extension is required for archive 
 $string['mig_exp_err_decrypt'] = 'Failed to decrypt or verify migration archive integrity.';
 
 
+
+// Instructor account bridge (TM Online Training x AICC).
+$string['event_bridge_activity'] = 'Instructor bridge activity';
+$string['task_process_bridge_pending'] = 'Instructor bridge: deliver pending profile changes';
+$string['bridge_username_locked'] = 'The username of an account linked to the instructor bridge cannot be changed. The change was reverted.';
+$string['bridge_sso_login_required'] = 'Please log in to TM Online Training to continue.';
+$string['bridge_sso_unavailable'] = 'Instructor quick login is currently unavailable.';
+$string['bridge_sso_bad_return'] = 'Invalid return address for instructor quick login.';
+$string['bridge_sso_not_entitled'] = 'Your account does not have the instructor role required for quick login.';
+$string['setting_bridge_heading'] = 'Instructor account bridge';
+$string['setting_bridge_desc'] = 'Connects TM Online Training with the AICC site for instructor accounts (password verification, first/last name and email sync, quick login). Both sites must use the same shared secret.';
+$string['setting_bridge_peer_wwwroot'] = 'Peer site URL (AICC)';
+$string['setting_bridge_peer_wwwroot_desc'] = 'HTTPS root URL of the AICC Moodle site, e.g. https://aicc.example.com (no trailing path or query).';
+$string['setting_bridge_peer_wwwroot_invalid'] = 'Enter an https:// site URL without query string or credentials.';
+$string['setting_bridge_shared_secret'] = 'Shared secret';
+$string['setting_bridge_shared_secret_desc'] = 'HMAC secret shared with the AICC site. Use a long random value; it is never written to logs and never shown in clear text by this plugin.';
+$string['setting_bridge_secret_weak'] = 'The shared secret must be at least {$a} characters long and contain no whitespace.';
+$string['setting_bridge_enabled'] = 'Enable instructor account bridge';
+$string['setting_bridge_enabled_desc'] = 'Single switch. Saving notifies the peer site (handshake). Cross-site calls are accepted only when this site is enabled and the peer has acknowledged. Disabling keeps all links and does not restore any local passwords.';
+$string['setting_bridge_test'] = 'Connection test';
+$string['setting_bridge_test_link'] = 'Open connection test';
+$string['bridge_test_title'] = 'Instructor bridge: connection test';
+$string['bridge_test_action_health'] = 'Test connection';
+$string['bridge_test_action_handshake'] = 'Send handshake';
+$string['bridge_test_secret_set'] = 'Shared secret configured';
+$string['bridge_test_peer_ack'] = 'Peer acknowledged enable';
+$string['bridge_test_active'] = 'Bridge active (both sides)';
+$string['bridge_test_ok'] = 'The peer answered and the signature was accepted.';
+$string['bridge_test_failed'] = 'Peer check failed: {$a}';
+$string['bridge_test_pending'] = 'Pending profile changes (S3 queue)';
+$string['bridge_test_pending_none'] = 'No pending changes.';
+$string['bridge_test_links'] = 'Active instructor links: {$a}';
+$string['task_reconcile_bridge_usernames'] = 'Instructor bridge: restore usernames of linked instructors';
+$string['setting_bridge_password_rules'] = 'Password changes on this site';
+$string['setting_bridge_password_rules_desc'] = 'This site is the password authority. Password changes here (own change, forgotten password, Admin edit, CSV upload) never call the AICC site, are never put in the pending queue (neither plain text nor hash), and never depend on the AICC site being reachable. The bridge has no observer on password events.';
+$string['setting_bridge_username_residual'] = 'Username changes of linked instructors';
+$string['setting_bridge_username_residual_desc'] = 'Usernames of linked instructors are restored after any change. Admin edits and web service updates are reverted immediately. A CSV upload that only renames users (Upload users with "Allow renames") fires no Moodle event, so the new username stays visible until the next run of the scheduled task "Instructor bridge: restore usernames of linked instructors": about {$a} minute(s) when cron runs every minute. This is not an absolute guarantee (SLA): the window depends on cron actually running every minute, and grows while cron is stopped, late or overloaded. Running cron every minute is a production precondition. While a username is changed, password checks, password changes and quick login for that instructor are refused until it is restored. If the original username is meanwhile used by another account, that account is never overwritten: the changed username stays, the case is logged and listed on the connection test page until an Admin resolves it. Do not enable "Allow renames" for linked instructors. If cron is stopped, run: php admin/cli/scheduled_task.php --execute=\'\\local_tm_certification\\task\\reconcile_bridge_usernames\'';
+$string['setting_bridge_directory_accounts'] = 'Directory accounts (LDAP) and single sign-on';
+$string['setting_bridge_directory_accounts_desc'] = 'Instructors whose account uses the directory (LDAP) stay directory accounts: their password is checked by the directory through this site\'s authentication plugin, they are never converted to manual accounts and no local password is stored. Under the company rule, LDAP users do not change their own passwords; password change and forgot-password through the instructor bridge are always refused. First name, last name and email fields that the authentication plugin locks are never overwritten from the AICC site; unlocked fields still sync. This plugin does not change the LDAP server or company policy. SAML2 single sign-on is not supported by the instructor bridge; other SAML2 users are not affected.';
+$string['bridge_username_revert_conflict'] = 'The username of an account linked to the instructor bridge was changed, and its original username is now used by another account. The other account was not changed. Ask an Admin to resolve the username conflict.';
+$string['bridge_username_revert_failed'] = 'The username of an account linked to the instructor bridge was changed and could not be restored. The failure was logged; ask an Admin to check it.';
+$string['bridge_sso_username_reconciling'] = 'The username of your account is being restored. Please try instructor quick login again in a few minutes. If this persists, contact an Admin.';
+$string['bridge_test_username'] = 'Usernames of linked instructors';
+$string['bridge_test_username_drifted'] = 'Linked instructors whose username currently differs from the linked username: {$a}';
+$string['bridge_test_username_alerts_none'] = 'No username restore problems.';
+$string['bridge_test_username_alerts'] = 'Usernames that could not be restored: {$a}. Resolve each one (for example rename the account that took the original username), then wait for the next scheduled run.';
+$string['bridge_test_username_userid'] = 'User ID';
+$string['bridge_test_username_outcome'] = 'Problem';

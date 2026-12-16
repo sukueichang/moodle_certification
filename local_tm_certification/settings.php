@@ -200,6 +200,58 @@ if ($hassiteconfig) {
     }
     $settingpages['notify'] = $notify;
 
+    // Instructor account bridge (TM Online Training x AICC): peer URL, shared secret, single switch, test.
+    $bridgepage = new admin_settingpage('local_tm_certification_bridge', get_string('setting_bridge_heading', 'local_tm_certification'));
+    if ($ADMIN->fulltree) {
+        $bridgetesturl = new moodle_url('/local/tm_certification/admin/bridge_test.php');
+        $bridgepage->add(new admin_setting_heading(
+            'local_tm_certification_bridge_h',
+            get_string('setting_bridge_heading', 'local_tm_certification'),
+            get_string('setting_bridge_desc', 'local_tm_certification')
+        ));
+        $bridgepage->add(new \local_tm_certification\bridge\admin_setting_peer_url(
+            'local_tm_certification/' . \local_tm_certification\bridge\config::CFG_PEER_ROOT,
+            get_string('setting_bridge_peer_wwwroot', 'local_tm_certification'),
+            get_string('setting_bridge_peer_wwwroot_desc', 'local_tm_certification')
+        ));
+        $bridgepage->add(new \local_tm_certification\bridge\admin_setting_shared_secret(
+            'local_tm_certification/' . \local_tm_certification\bridge\config::CFG_SECRET,
+            get_string('setting_bridge_shared_secret', 'local_tm_certification'),
+            get_string('setting_bridge_shared_secret_desc', 'local_tm_certification')
+        ));
+        $bridgeenabled = new admin_setting_configcheckbox(
+            'local_tm_certification/' . \local_tm_certification\bridge\config::CFG_ENABLED,
+            get_string('setting_bridge_enabled', 'local_tm_certification'),
+            get_string('setting_bridge_enabled_desc', 'local_tm_certification'),
+            0
+        );
+        $bridgeenabled->set_updatedcallback('local_tm_certification_bridge_enabled_changed');
+        $bridgepage->add($bridgeenabled);
+        $bridgepage->add(new admin_setting_description(
+            'local_tm_certification_bridge_test',
+            get_string('setting_bridge_test', 'local_tm_certification'),
+            html_writer::link($bridgetesturl, get_string('setting_bridge_test_link', 'local_tm_certification'),
+                ['class' => 'btn btn-secondary'])
+        ));
+        $bridgepage->add(new admin_setting_description(
+            'local_tm_certification_bridge_password_rules',
+            get_string('setting_bridge_password_rules', 'local_tm_certification'),
+            get_string('setting_bridge_password_rules_desc', 'local_tm_certification')
+        ));
+        $bridgepage->add(new admin_setting_description(
+            'local_tm_certification_bridge_username_residual',
+            get_string('setting_bridge_username_residual', 'local_tm_certification'),
+            get_string('setting_bridge_username_residual_desc', 'local_tm_certification',
+                \local_tm_certification\task\reconcile_bridge_usernames::RESIDUAL_WINDOW_MINUTES)
+        ));
+        $bridgepage->add(new admin_setting_description(
+            'local_tm_certification_bridge_directory_accounts',
+            get_string('setting_bridge_directory_accounts', 'local_tm_certification'),
+            get_string('setting_bridge_directory_accounts_desc', 'local_tm_certification')
+        ));
+    }
+    $settingpages['bridge'] = $bridgepage;
+
     // --- Register visible items in admin_menu order ---
     foreach (admin_menu::items() as $item) {
         $section = $item['section'];

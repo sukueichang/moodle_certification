@@ -18,6 +18,26 @@
 - [ ] Windows 打包 zip：用 `tar.exe`，內部路徑必須是 `/` 而非 `\`（見 [`DEV_WORKFLOW.md` §4](DEV_WORKFLOW.md#4-打包外掛-zipwindows上傳-moodle)）
 - [ ] 升級頁 `cURL`／遠端 plugin API 錯誤 ≠ DB 升級失敗，可繼續本地升級
 - [ ] SQL `sql_like`／`sql_concat`：變數名稱與傳入欄位一致（見 BUG-20260827-01）
+- [ ] 外掛代寫 `mdl_user.username`：先查同 mnethostid 是否已被其他帳號使用，衝突不覆寫、記錄且不回報成功（見 BUG-20261216-01）
+- [ ] 代 peer 寫入使用者欄位：先檢查該使用者 auth plugin 的 `field_lock_*`，鎖定欄位不可寫（見 BUG-20261216-01）
+
+---
+
+## 2026-12-16
+
+### [BUG-20261216-01] 講師帳號整合：username 還原未檢查唯一性、AICC 可覆寫 LDAP 鎖定欄位
+- **現象**  
+  已連結講師被改名後，若原 username 已被其他帳號佔用，還原直接 `set_field`（靠 DB unique index 失敗；在交易內會連帶中止交易），且無可追蹤狀態；漂移期間密碼驗證以「目前 username」呼叫 auth plugin（LDAP 會查到別的目錄項目）。AICC→TM 的姓名／Email 不理會 auth plugin 的欄位鎖定。
+- **根因**  
+  `profile_sync::revert_username` 無唯一性預檢；`password_service` 未檢查 username 漂移；`apply_inbound` 未讀 `field_lock_*`。
+- **修復**  
+  還原前預檢、衝突不覆寫＋`bridge_username_alerts`＋連線測試頁；漂移期間密碼／連結／SSO 暫時拒絕；新增 `bridge\field_lock`，鎖定欄位不寫入（0.13.2／2026121605）。
+- **影響檔案**  
+  `classes/bridge/profile_sync.php`、`entitlement.php`、`password_service.php`、`server.php`、`sso.php`、`field_lock.php`、`classes/task/*bridge*.php`、`admin/bridge_test.php`、`settings.php`、lang、`version.php`
+- **結果**  
+  其他帳號永不被覆寫；衝突／失敗可在連線測試頁與事件記錄追蹤；LDAP 鎖定欄位維持目錄值。
+- **預防**  
+  見強制檢查清單新增兩條。
 
 ---
 

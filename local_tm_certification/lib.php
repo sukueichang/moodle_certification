@@ -336,3 +336,10 @@ function local_tm_certification_before_footer(): string {
     require_once(__DIR__ . '/classes/user_edit_candidate_field.php');
     return \local_tm_certification\user_edit_candidate_field::render_inject_markup();
 }
+
+/**
+ * Admin setting callback: tell the bridge peer about the local single switch (best effort, never throws).
+ */
+function local_tm_certification_bridge_enabled_changed(): void {
+    \local_tm_certification\bridge\handshake::sync_with_peer();
+}

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" ?>
-<XMLDB PATH="local/tm_certification/db" VERSION="2026120920" COMMENT="TM Certification DB Schema">
+<XMLDB PATH="local/tm_certification/db" VERSION="2026121501" COMMENT="TM Certification DB Schema">
   <TABLES>
 
     <TABLE NAME="local_tm_cert_sessions" COMMENT="Certification exam sessions">
@@ -307,5 +307,87 @@
       </INDEXES>
     </TABLE>
 
+
+    <TABLE NAME="local_tm_cert_idlink" COMMENT="Instructor account bridge: TM user id to peer (AICC) user id link">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="parent_userid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" COMMENT="user.id on TM Online Training"/>
+        <FIELD NAME="aicc_userid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" COMMENT="user.id on AICC"/>
+        <FIELD NAME="status" TYPE="char" LENGTH="20" NOTNULL="true" DEFAULT="active"
+               COMMENT="active|revoked|deleted_parent|conflict|pending_admin"/>
+        <FIELD NAME="username_at_link" TYPE="char" LENGTH="100" NOTNULL="true" DEFAULT="-"
+               COMMENT="Username frozen at link time; reverted by observer if changed"/>
+        <FIELD NAME="link_source" TYPE="char" LENGTH="20" NOTNULL="true" DEFAULT="sso"
+               COMMENT="sso|password|mig_map|admin"/>
+        <FIELD NAME="ver_firstname" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" COMMENT="Field version (unix ts of last committed change)"/>
+        <FIELD NAME="ver_lastname" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0"/>
+        <FIELD NAME="ver_email" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0"/>
+        <FIELD NAME="hash_firstname" TYPE="char" LENGTH="64" NOTNULL="false" COMMENT="sha256 of value last known in sync"/>
+        <FIELD NAME="hash_lastname" TYPE="char" LENGTH="64" NOTNULL="false"/>
+        <FIELD NAME="hash_email" TYPE="char" LENGTH="64" NOTNULL="false"/>
+        <FIELD NAME="timechecked" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" COMMENT="Last drift scan"/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0"/>
+        <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="uq_parent_userid" UNIQUE="true" FIELDS="parent_userid"/>
+        <INDEX NAME="idx_aicc_userid" UNIQUE="false" FIELDS="aicc_userid"/>
+        <INDEX NAME="idx_status_checked" UNIQUE="false" FIELDS="status, timechecked"/>
+      </INDEXES>
+    </TABLE>
+
+    <TABLE NAME="local_tm_cert_bridge_pend" COMMENT="Instructor bridge S3 pending queue (firstname/lastname/email only; NEVER passwords)">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="linkid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" COMMENT="local_tm_cert_idlink.id"/>
+        <FIELD NAME="parent_userid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0"/>
+        <FIELD NAME="aicc_userid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0"/>
+        <FIELD NAME="fieldname" TYPE="char" LENGTH="20" NOTNULL="true" DEFAULT="firstname" COMMENT="firstname|lastname|email"/>
+        <FIELD NAME="newvalue" TYPE="char" LENGTH="255" NOTNULL="true" DEFAULT="-"/>
+        <FIELD NAME="value_hash" TYPE="char" LENGTH="64" NOTNULL="true" DEFAULT="-"/>
+        <FIELD NAME="opid" TYPE="char" LENGTH="36" NOTNULL="true" DEFAULT="-"/>
+        <FIELD NAME="source_site" TYPE="char" LENGTH="10" NOTNULL="true" DEFAULT="tm"/>
+        <FIELD NAME="actorid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0"/>
+        <FIELD NAME="expected_version" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" COMMENT="Field version of this change (unix ts)"/>
+        <FIELD NAME="status" TYPE="char" LENGTH="20" NOTNULL="true" DEFAULT="pending_peer"
+               COMMENT="pending_peer|uncertain|dead_letter"/>
+        <FIELD NAME="attempts" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0"/>
+        <FIELD NAME="nextretry" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0"/>
+        <FIELD NAME="lasterror" TYPE="char" LENGTH="60" NOTNULL="false" COMMENT="Machine error code only"/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0"/>
+        <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="uq_link_field" UNIQUE="true" FIELDS="linkid, fieldname"/>
+        <INDEX NAME="idx_status_retry" UNIQUE="false" FIELDS="status, nextretry"/>
+      </INDEXES>
+    </TABLE>
+
+    <TABLE NAME="local_tm_cert_bridge_opid" COMMENT="Instructor bridge: nonce replay guard and opid idempotency cache (short TTL)">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="nonce" TYPE="char" LENGTH="64" NOTNULL="true" DEFAULT="-"/>
+        <FIELD NAME="opid" TYPE="char" LENGTH="36" NOTNULL="true" DEFAULT="-"/>
+        <FIELD NAME="route" TYPE="char" LENGTH="40" NOTNULL="true" DEFAULT="-"/>
+        <FIELD NAME="httpcode" TYPE="int" LENGTH="4" NOTNULL="true" DEFAULT="0"/>
+        <FIELD NAME="resultjson" TYPE="text" NOTNULL="false" COMMENT="Cached success response (never contains secrets)"/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0"/>
+        <FIELD NAME="timeexpire" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="uq_nonce" UNIQUE="true" FIELDS="nonce"/>
+        <INDEX NAME="idx_opid_route" UNIQUE="false" FIELDS="opid, route"/>
+        <INDEX NAME="idx_timeexpire" UNIQUE="false" FIELDS="timeexpire"/>
+      </INDEXES>
+    </TABLE>
   </TABLES>
 </XMLDB>

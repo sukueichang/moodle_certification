@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 /**
  * Simplified Chinese language strings for local_tm_certification.
  *
@@ -847,3 +847,51 @@ $string['mig_exp_err_openssl'] = '系统缺少 PHP OpenSSL 扩充模组，无法
 $string['mig_exp_err_decrypt'] = '封存档解密或完整性验证失败。';
 
 
+
+// 讲师账号整合（TM Online Training × AICC）。
+$string['event_bridge_activity'] = '讲师账号整合活动';
+$string['task_process_bridge_pending'] = '讲师账号整合：补同步待处理个资变更';
+$string['bridge_username_locked'] = '已链接讲师整合的账号不可变更用户名，本次变更已还原。';
+$string['bridge_sso_login_required'] = '请先登录 TM Online Training。';
+$string['bridge_sso_unavailable'] = '讲师快速登录目前无法使用。';
+$string['bridge_sso_bad_return'] = '讲师快速登录的返回网址无效。';
+$string['bridge_sso_not_entitled'] = '您的账号不具备快速登录所需的讲师角色。';
+$string['setting_bridge_heading'] = '讲师账号整合';
+$string['setting_bridge_desc'] = '连接 TM Online Training 与 AICC 站点的讲师账号（密码验证、姓名与 Email 同步、快速登录）。两站须使用相同共用密钥。';
+$string['setting_bridge_peer_wwwroot'] = '对端站点网址（AICC）';
+$string['setting_bridge_peer_wwwroot_desc'] = 'AICC Moodle 站点的 HTTPS 根网址，例如 https://aicc.example.com（不含路径或查询字符串）。';
+$string['setting_bridge_peer_wwwroot_invalid'] = '请输入 https:// 开头、不含查询字符串与账号密码的站点网址。';
+$string['setting_bridge_shared_secret'] = '共用密钥';
+$string['setting_bridge_shared_secret_desc'] = '与 AICC 站点共用的 HMAC 密钥。请使用足够长的随机值；本插件不会写入日志，也不会以明文显示。';
+$string['setting_bridge_secret_weak'] = '共用密钥至少需 {$a} 个字符且不可含空白。';
+$string['setting_bridge_enabled'] = '启用讲师账号整合';
+$string['setting_bridge_enabled_desc'] = '单一开关。保存时会通知对端（握手）。仅在本站已启用且对端已确认时才接受跨站调用。停用会保留所有关联，且不会恢复任何本机密码。';
+$string['setting_bridge_test'] = '连接测试';
+$string['setting_bridge_test_link'] = '打开连接测试';
+$string['bridge_test_title'] = '讲师整合：连接测试';
+$string['bridge_test_action_health'] = '测试连接';
+$string['bridge_test_action_handshake'] = '发送握手';
+$string['bridge_test_secret_set'] = '已设置共用密钥';
+$string['bridge_test_peer_ack'] = '对端已确认启用';
+$string['bridge_test_active'] = '整合生效中（双方）';
+$string['bridge_test_ok'] = '对端已响应且签名通过。';
+$string['bridge_test_failed'] = '对端检查失败：{$a}';
+$string['bridge_test_pending'] = '待同步个资变更（S3 队列）';
+$string['bridge_test_pending_none'] = '目前没有待同步项目。';
+$string['bridge_test_links'] = '已链接的有效讲师数：{$a}';
+$string['task_reconcile_bridge_usernames'] = '讲师账号整合：还原已链接讲师的用户名';
+$string['setting_bridge_password_rules'] = '本站的密码变更';
+$string['setting_bridge_password_rules_desc'] = '本站是密码权威。在本站改密（自行变更、忘记密码、管理员编辑、CSV 上传）一律不调用 AICC 站点、不放入待同步队列（明文与哈希皆不放），也不依赖 AICC 站点是否可连接。整合功能未监听任何密码事件。';
+$string['setting_bridge_username_residual'] = '已链接讲师的用户名变更';
+$string['setting_bridge_username_residual_desc'] = '已链接讲师的用户名被变更后一律还原。管理员编辑与 Web 服务更新会立即还原。CSV 上传若只做更名（上传用户并勾选“允许更名”）不会触发任何 Moodle 事件，新名称会维持到计划任务“讲师账号整合：还原已链接讲师的用户名”下次执行为止：cron 每分钟执行时约 {$a} 分钟。此时间并非绝对保证（SLA）：窗口取决于 cron 是否确实每分钟执行，cron 停止、延迟或负载过高时会拉长。cron 每分钟执行是正式环境的前提条件。用户名被变更期间，该讲师的密码检查、改密与快速登录一律拒绝，直到还原为止。若原用户名已被其他账号使用，绝不覆写该账号：保留变更后的名称、记录并列在连接测试页，直到管理员处理。请勿对已链接讲师启用“允许更名”。若 cron 已停止，请执行：php admin/cli/scheduled_task.php --execute=\'\\local_tm_certification\\task\\reconcile_bridge_usernames\'';
+$string['setting_bridge_directory_accounts'] = '目录账号（LDAP）与单点登录';
+$string['setting_bridge_directory_accounts_desc'] = '使用目录（LDAP）账号的讲师维持为目录账号：密码经由本站的认证插件交给目录检查，不会转为手动账号，也不在本站存储密码。依公司既有规则，LDAP 用户不自行改密；经讲师桥接的改密与忘记密码一律拒绝。认证插件锁定的名字、姓氏、Email 字段不会被 AICC 站点覆写；未锁定的字段仍会同步。本插件不修改 LDAP 服务器或公司政策。讲师账号整合不支持 SAML2 单点登录；其他 SAML2 用户不受影响。';
+$string['bridge_username_revert_conflict'] = '已链接讲师整合的账号用户名被变更，且原用户名已被其他账号使用。其他账号未被变更。请联系管理员处理用户名冲突。';
+$string['bridge_username_revert_failed'] = '已链接讲师整合的账号用户名被变更且无法还原。已记录此失败，请联系管理员检查。';
+$string['bridge_sso_username_reconciling'] = '您的账号用户名正在还原中，请于数分钟后再试讲师快速登录。若持续发生，请联系管理员。';
+$string['bridge_test_username'] = '已链接讲师的用户名';
+$string['bridge_test_username_drifted'] = '目前用户名与链接时不同的已链接讲师：{$a}';
+$string['bridge_test_username_alerts_none'] = '没有用户名还原问题。';
+$string['bridge_test_username_alerts'] = '无法还原的用户名：{$a} 笔。请逐笔处理（例如将占用原用户名的账号改名），再等待下一次计划任务执行。';
+$string['bridge_test_username_userid'] = '用户 ID';
+$string['bridge_test_username_outcome'] = '问题';

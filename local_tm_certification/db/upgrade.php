@@ -411,5 +411,76 @@ function xmldb_local_tm_certification_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026120920, 'local', 'tm_certification');
     }
 
+    if ($oldversion < 2026121501) {
+        // Instructor account bridge (TM Online Training x AICC), P2: idlink, S3 pending queue, opid/nonce cache.
+        $table = new xmldb_table('local_tm_cert_idlink');
+        if (!$dbman->table_exists($table)) {
+            $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+            $table->add_field('parent_userid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $table->add_field('aicc_userid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $table->add_field('status', XMLDB_TYPE_CHAR, '20', null, XMLDB_NOTNULL, null, 'active');
+            $table->add_field('username_at_link', XMLDB_TYPE_CHAR, '100', null, XMLDB_NOTNULL, null, '-');
+            $table->add_field('link_source', XMLDB_TYPE_CHAR, '20', null, XMLDB_NOTNULL, null, 'sso');
+            $table->add_field('ver_firstname', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $table->add_field('ver_lastname', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $table->add_field('ver_email', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $table->add_field('hash_firstname', XMLDB_TYPE_CHAR, '64', null, null, null, null);
+            $table->add_field('hash_lastname', XMLDB_TYPE_CHAR, '64', null, null, null, null);
+            $table->add_field('hash_email', XMLDB_TYPE_CHAR, '64', null, null, null, null);
+            $table->add_field('timechecked', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $table->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $table->add_field('timemodified', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+            $table->add_index('uq_parent_userid', XMLDB_INDEX_UNIQUE, ['parent_userid']);
+            $table->add_index('idx_aicc_userid', XMLDB_INDEX_NOTUNIQUE, ['aicc_userid']);
+            $table->add_index('idx_status_checked', XMLDB_INDEX_NOTUNIQUE, ['status', 'timechecked']);
+            $dbman->create_table($table);
+        }
+
+        $table = new xmldb_table('local_tm_cert_bridge_pend');
+        if (!$dbman->table_exists($table)) {
+            $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+            $table->add_field('linkid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $table->add_field('parent_userid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $table->add_field('aicc_userid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $table->add_field('fieldname', XMLDB_TYPE_CHAR, '20', null, XMLDB_NOTNULL, null, 'firstname');
+            $table->add_field('newvalue', XMLDB_TYPE_CHAR, '255', null, XMLDB_NOTNULL, null, '-');
+            $table->add_field('value_hash', XMLDB_TYPE_CHAR, '64', null, XMLDB_NOTNULL, null, '-');
+            $table->add_field('opid', XMLDB_TYPE_CHAR, '36', null, XMLDB_NOTNULL, null, '-');
+            $table->add_field('source_site', XMLDB_TYPE_CHAR, '10', null, XMLDB_NOTNULL, null, 'tm');
+            $table->add_field('actorid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $table->add_field('expected_version', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $table->add_field('status', XMLDB_TYPE_CHAR, '20', null, XMLDB_NOTNULL, null, 'pending_peer');
+            $table->add_field('attempts', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $table->add_field('nextretry', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $table->add_field('lasterror', XMLDB_TYPE_CHAR, '60', null, null, null, null);
+            $table->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $table->add_field('timemodified', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+            $table->add_index('uq_link_field', XMLDB_INDEX_UNIQUE, ['linkid', 'fieldname']);
+            $table->add_index('idx_status_retry', XMLDB_INDEX_NOTUNIQUE, ['status', 'nextretry']);
+            $dbman->create_table($table);
+        }
+
+        $table = new xmldb_table('local_tm_cert_bridge_opid');
+        if (!$dbman->table_exists($table)) {
+            $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+            $table->add_field('nonce', XMLDB_TYPE_CHAR, '64', null, XMLDB_NOTNULL, null, '-');
+            $table->add_field('opid', XMLDB_TYPE_CHAR, '36', null, XMLDB_NOTNULL, null, '-');
+            $table->add_field('route', XMLDB_TYPE_CHAR, '40', null, XMLDB_NOTNULL, null, '-');
+            $table->add_field('httpcode', XMLDB_TYPE_INTEGER, '4', null, XMLDB_NOTNULL, null, '0');
+            $table->add_field('resultjson', XMLDB_TYPE_TEXT, null, null, null, null, null);
+            $table->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $table->add_field('timeexpire', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+            $table->add_index('uq_nonce', XMLDB_INDEX_UNIQUE, ['nonce']);
+            $table->add_index('idx_opid_route', XMLDB_INDEX_NOTUNIQUE, ['opid', 'route']);
+            $table->add_index('idx_timeexpire', XMLDB_INDEX_NOTUNIQUE, ['timeexpire']);
+            $dbman->create_table($table);
+        }
+
+        upgrade_plugin_savepoint(true, 2026121501, 'local', 'tm_certification');
+    }
+
     return true;
 }
