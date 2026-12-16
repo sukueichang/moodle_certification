@@ -17,10 +17,29 @@ Order matters:
    `local_tm_certification\bridge\auth_support` (see CONTRACT below).
 2. Install `auth_tm_instructor` (zip; on Windows use `tar.exe`, see `docs/DEV_WORKFLOW.md` §4).
 3. Site administration > Plugins > Authentication > Manage authentication: enable
-   **TM instructor account**.
+   **TM instructor account** (eye icon). This **appends** `tm_instructor` to the enabled list;
+   keep `manual`, `email`, `ldap` (and any other existing method) enabled. Do **not** replace
+   `$CFG->auth` (no `$CFG->auth = 'tm_instructor'` in `config.php`, no
+   `admin/cli/cfg.php --name=auth --set=tm_instructor`): that would lock out every student,
+   site admin and directory user.
 4. In `local_tm_certification` settings: set peer URL / shared secret, run the
    connection test and handshake, then switch the single integration switch on.
-5. Assign the auth method to instructor accounts (admin, or automatic on first link by local).
+5. Accounts move to `tm_instructor` **one at a time**, when that instructor is linked (first
+   bridge login / Admin approval / seeded verification), or when an Admin edits that single
+   account. Never bulk-convert instructors (CSV `auth` column, SQL) to this method.
+
+### Install safety (what installing does NOT do)
+
+- Neither this plugin nor `local_tm_certification` has an install/upgrade step that writes
+  `$CFG->auth`, disables `manual` / `email` / `ldap`, or changes any `user.auth`.
+  Installing only registers the plugin; it stays disabled until step 3.
+- Install ≠ enable: local's `bridge_enabled` defaults to `0` on install/upgrade, and the switch
+  only turns on after a successful handshake with TM (it rolls back to off otherwise).
+- Links (and therefore auth changes) are created only while the bridge is active. A link made
+  while this plugin was missing keeps its old auth and is flagged `FLAG_AUTH_DRIFT`; once this
+  plugin is installed, local's 1-minute integrity task moves **those linked accounts only** to
+  `tm_instructor` + `not cached`. Follow the order above (install this plugin before the
+  switch is first turned on) and there is nothing to move.
 
 Moodle refuses to install this plugin while the dependency
 (`local_tm_certification >= 2026121603`) is not met. `2026121603` = AICC `0.27.2-AICC` (adds
