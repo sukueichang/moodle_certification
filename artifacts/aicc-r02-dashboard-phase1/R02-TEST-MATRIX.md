@@ -25,3 +25,9 @@
 | T-ADMIN | Admin 第二階段 | — | DEFERRED |
 
 未驗證不得寫成正式站 PASS。
+
+## Owner 最終狀態（2026-12-16）
+
+Owner 已完成 `0.29.1-AICC` 最終實機複驗，九項複驗全部通過。R02-01～R02-13、R02-16～R02-18 驗收通過。R02-14 暫緩。R02-15 結案。
+
+上表本機結果維持原紀錄。本機當時的 NOT VERIFIED 項，不因 Owner 九項複驗通過而改寫為測試 PASS。個別未驗證清單見 `artifacts/aicc-r02-0291/R02-CLOSURE.md`。

@@ -2,24 +2,20 @@
 
 ## 進行中
 
-### 2026-12-16 — AICC 0.29.1 Owner 實機驗收修正（R02-13／16／17／18）**【待 Owner 最終實機複驗】**
+目前沒有進行中的 R02 開發項。
 
-- **授權：** Owner 正式授權 R02-13、R02-16、R02-17、R02-18，統一交付 `0.29.1-AICC`。R02-14 暫緩、R02-15 結案，本批不改。
-- **基準：** 分支 `feature/aicc-r02-dashboard-phase1`，上次 HEAD `4c7fc73`，上次產品 commit `b3bd5da`，`0.29.0-AICC`（`2026121611`）。0.29.0／0.28.0 ZIP 保留。
-- **範圍：** 僅 UI／操作入口／選單分類與文案。不改統計口径、考場整併、歷史成果補列、ACL。講師刪除按鈕改為依既有封鎖條件顯示；後端拒絕、CAPTCHA、交易與審計保留。
-- **本機結果：** Admin 卡片改套講師卡片規則。講師檢定儀表板移除新增場次；我的開課只保留頁首一個新增場次。全站選單改為總覽／個人／學員，Admin 營運與設定保留。證據見 `artifacts/aicc-r02-0291/`。
-- **交付：** 產品 commit `d3057e3efdb711b4c52d5bc9bbdd9405725c36b5`。版本 `0.29.1-AICC`（`2026121612`）。ZIP `dist/aicc/local_tm_certification_AICC_v0.29.1_20261216.zip`，4,131,228 bytes，SHA-256 `94F37C9D6E45AFFF5B09B2592C0D0A3425FDC6F6E61F6BA314983805E3A563CC`。ZIP 與已提交工作樹外掛檔 193/193 逐位元一致；與產品 commit 在換行正規化後 193/193 一致。0.29.0 ZIP 仍保留。
-- **收版：** Owner 最終複驗前不 push、不合併、不 Tag、不部署。先前 0.29.0 實機驗收不視為本版已重新通過。
+## 已結案（AICC Dashboard R02）
 
-### 2026-12-16 — AICC Dashboard R02 第一階段＋R02-12／P4～P7**【待 Owner 最終實機驗收】**
+### 2026-12-16 — AICC Dashboard R02／0.29.1-AICC**【已結案】**
 
-- **第一階段 Owner 驗收（2026-12-16）：** `0.28.0-AICC`（`2026121610`）除「我的開課」四張統計卡未跟隨時間篩選外，其餘規格測試 OK。ZIP `dist/aicc/local_tm_certification_AICC_v0.28.0_20261216.zip`，SHA-256 `24F786F4C653104DB8D4A608E4D262139C530E3FCA5B568025194D6C7DD67129`。本機 checkpoint 保留該成果，不合併、不 Tag。
-- **本次授權：** R02-12 修正後直接做 P4～P7，最終只交付一份新 ZIP。建議 `0.29.0-AICC`。
-- **基準：** `aicc/main` `8ea8f78`／`0.27.5-AICC`。工作樹 `aicc-r02`，分支 `feature/aicc-r02-dashboard-phase1`。
-- **規格：** `artifacts/aicc-r02-dashboard-phase1/`。舊七頁籤 P0 僅歷史紀錄。
-- **收版閘門：** 最終實機驗收前不 push、不合併 `aicc/main`、不建正式 Tag。本機 checkpoint 依本次 Owner 指令建立。
-- **R02-12：** 我的開課四張卡、明細、Excel 已改為跟隨時間篩選；講師全站 Dashboard 維持累積卡。專項證據 `artifacts/aicc-r02-phase2/R02-12-TEST.md`。
-- **P4～P7：** Admin 共用 Dashboard、管理統計、篩選與 Excel 已完成。交付版本 `0.29.0-AICC`（`2026121611`）。產品 commit `b3bd5da0a5c4e9bd5fba50e2d5749bb170267850`。ZIP `dist/aicc/local_tm_certification_AICC_v0.29.0_20261216.zip`，4,128,884 bytes，SHA-256 `E9B46DC9AF48BDA7DD8AA37B92A56C7EEECDE0B045E6C6E2654E2A41821460A7`。ZIP 外掛檔與該產品 commit 193/193 一致。證據見 `artifacts/aicc-r02-phase2/R02-PHASE2-DELIVERY.md`。Owner 最終實機驗收與正式收版授權前不 push、不合併、不 Tag。
+- **Owner 最終實機複驗（2026-12-16）：** 九項複驗全部通過，確認目前版本功能及 UI 無問題。正式授權 Push、PR、合併 `aicc/main`、Tag 與 R02 結案。
+- **正式版本：** `0.29.1-AICC`（`2026121612`）。已驗收產品 commit `d3057e3efdb711b4c52d5bc9bbdd9405725c36b5`。只合併 `aicc/main`。
+- **安裝包：** `dist/aicc/local_tm_certification_AICC_v0.29.1_20261216.zip`，4,131,228 bytes，SHA-256 `94F37C9D6E45AFFF5B09B2592C0D0A3425FDC6F6E61F6BA314983805E3A563CC`。結案不重包。ZIP 與產品 commit 在換行正規化後 193/193 一致。
+- **規格狀態：** R02-01～R02-13、R02-16～R02-18 Owner 驗收通過。R02-14 暫緩，維持現況，不阻擋結案。R02-15 調查結案，不修改。
+- **保留：** 0.27.5 密碼同步與既有 AICC 功能完整保留。0.29.0／0.28.0 ZIP 未覆蓋。
+- **未驗證：** 個別技術項維持原紀錄的 NOT VERIFIED，不因 Owner 九項複驗通過而改寫成測試 PASS。清單見 `artifacts/aicc-r02-0291/R02-CLOSURE.md`。
+- **文件：** `docs/aicc/RELEASE_0.29.1.md`、`artifacts/aicc-r02-0291/R02-CLOSURE.md`。
+- **部署：** 結案不操作 VM、不重新部署、不改正式站資料、不改 Site A。
 
 ## 已結案（講師帳號整合）
 
