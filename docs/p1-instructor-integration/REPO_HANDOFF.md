@@ -48,18 +48,18 @@ Windows 僅 `tar.exe`。
 - 跨站比對用 HMAC，不用原始姓名／Email；mig_map 須用 `sourceid`↔母站 `uid` 核對 hu／he／hn。  
 - Username／掛站改密合規狀態以 `PASSWORD_USERNAME_CONTROL.md` §7～§8 為準（R1～R4 已產品化；Username 字面規格仍未完全符合）。  
 
-## 6. P6 Round-2 交付（2026-12-16）
+## 6. P6 最終修正交付（2026-12-16）
 
-- 打包物、SHA-256、各線 commit、安裝順序、殘留：`P6_DELIVERY.md`。測試：`P6_ROUND2_TEST_RESULTS.md`。
-- 三個工作線（**不得互相合併**）：TM `feature/instructor-bridge-tm`（`ce419a8`／0.13.1）、AICC `feature/instructor-bridge-aicc`（`2fecb48`／0.27.3-AICC）、auth `feature/auth-tm-instructor`（`0eb105e`／0.1.2-AICC）。
+- 打包物、SHA-256、各線版本、安裝順序、殘留：`P6_DELIVERY.md`。本機測試：`P6_FINAL_TEST_RESULTS.md`。Round-2 歷史：`P6_ROUND2_TEST_RESULTS.md`。
+- 三個工作線（**不得互相合併**）：TM `feature/instructor-bridge-tm`（0.13.2）、AICC `feature/instructor-bridge-aicc`（0.27.5-AICC）、auth `feature/auth-tm-instructor`（0.1.2-AICC）。
 - ZIP 僅 `tar.exe`；`dist/bridge/*.zip` 被 gitignore，以 `P6_DELIVERY.md` 之 SHA-256 為準。
-- 目前狀態：**NOT READY FOR PRODUCTION DEPLOY**（不授權 P7）；無 Tag、無主線合併。
+- 目前狀態：**NOT READY FOR PRODUCTION DEPLOY／ENABLE**。Owner 已授權進入 P7 人工安裝及實機驗收；此授權不是正式啟用通過。無 Tag、無主線合併。產品提交見 `P6_DELIVERY.md`。
 
 ## 7. D15～D19（Owner 已核准，2026-12-16）
 
 - 唯一規格：`FINAL_APPROVED_SPEC.md` §2（D1～D19）。**D15 已取代**舊「兩站皆健康才可改密」：AICC 掛→TM 仍可改密；TM 掛→AICC 講師不得改密；AICC 恢復後以 TM 最新密驗證；不存／不排隊明文或 hash；無 AICC 本機備援密碼；AICC 故障不影響 TM 原生密碼管理。
-- D16 LDAP／SAML2 分層：`LDAP_SAML2_SCOPE.md`（saml2 不在本版範圍；LDAP 實機＝待實機驗證）。D17：170／237／297 上線前 Owner 決定。D18：Username 事後還原例外（cron 每分鐘為前置）。D19：ON→OFF 僅撤銷橋接講師 WS token。
-- 交接文件：`P7_OWNER_MIN_SOP.md`（Owner 實機 SOP；**P7 未授權**）、`GO_LIVE_CHECKLIST.md`（**NOT READY FOR PRODUCTION ENABLE**；須真實 LDAP＋環境檢查）。執行期結果欄由 GM／Owner 填寫，Agent 不得代填 PASS。
+- D16 LDAP／SAML2 分層：`LDAP_SAML2_SCOPE.md`（LDAP 僅登入／SSO／欄位鎖定個資；橋接不提供 LDAP 改密或重設，提示聯繫公司 MIS；saml2 不在本版範圍；LDAP 登入／SSO／欄位實機＝待實機驗證）。D17：170／237／297 上線前 Owner 決定。D18：Username 事後還原例外（cron 每分鐘為前置）。D19：原核准為 ON→OFF 僅撤銷橋接講師 WS token；開發暫停，待 Owner 決定是否改以關閉 AICC Web Service 總開關結案。
+- 交接文件：`P7_OWNER_MIN_SOP.md`（Owner 實機 SOP；**P7 已授權人工安裝／驗收**）、`GO_LIVE_CHECKLIST.md`（**NOT READY FOR PRODUCTION ENABLE**；須真實 LDAP＋環境檢查）。執行期結果欄由 GM／Owner 填寫，Agent 不得代填 PASS。
 - 新 Agent 必讀補充：`AGENTS.md` → `FINAL_APPROVED_SPEC.md` → `LDAP_SAML2_SCOPE.md` → `P6_DELIVERY.md` → `GO_LIVE_CHECKLIST.md`。
 
 ## 8. 三外掛、分支與 ZIP 重打

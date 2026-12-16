@@ -130,7 +130,7 @@ TM 端（母站，權威）：CSV 對 manual／email 講師直寫雜湊＝**母�
 | 自改／忘記／Admin 表單改密的寫入函式 | `auth->user_update_password()` → `update_internal_user_password()`（§2）；**核心路徑內 0 筆網路符號**（探針 A4 PASS） |
 | 執行期「peer 掛」模擬 | 死代理（`127.0.0.1:9`）＋ `http/https` 串流包裝器計數：manual／email 各 1 次改密 → **成功**、新雜湊可驗、舊密失效、`user_password_updated`＝1、**對外嘗試＝0**（A1-manual／A1-email PASS） |
 | QA 內對 `user_password_updated` 的 observer | **無**（A5）；`user_updated` 僅 `local_tm_certification`（AICC 現行）與 core_badges |
-| ldap 講師（TM：6 位） | 寫入目錄：`auth/ldap/auth.php:1332`；是否可改取決於 `can_change_password()`（`:1646-1648`，需 `stdchangepassword` 或 `changepasswordurl`）；**QA 無 LDAP，執行期未測** |
+| ldap 講師（TM：6 位） | 橋接**一律拒絕**改密／重設（D16 收斂）；不調查 LDAP Server 改密能力、不改公司政策。登入仍委派 TM LDAP 外掛驗目錄。QA 無 LDAP，登入執行期未測。 |
 
 ### 7.2 母站（TM）控制規則（供 P2 實作與驗收）
 

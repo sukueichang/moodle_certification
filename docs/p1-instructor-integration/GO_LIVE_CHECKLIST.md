@@ -1,6 +1,6 @@
 # 講師橋接 — 正式啟用檢核表（GO-LIVE）
 
-> **目前狀態：NOT READY FOR PRODUCTION ENABLE。P7 尚未授權。**
+> **目前狀態：NOT READY FOR PRODUCTION ENABLE。Owner 已授權進入 P7 人工安裝及實機驗收；此授權不是正式啟用通過。**
 > 規格：`FINAL_APPROVED_SPEC.md`（D1～D19）。實機步驟：`P7_OWNER_MIN_SOP.md`。交付包：`P6_DELIVERY.md`。
 > 勾選欄由 GM／Owner 填寫；Agent **不得**代填 PASS。無密鑰／密碼／個資。
 
@@ -9,7 +9,7 @@
 | 階段 | 意義 | 目前狀態 |
 |------|------|----------|
 | **A. 本機開發／測試完成** | 在隔離 QA 完成實作、單元／隔離雙站測試、打包；**不**代表可上正式站 | 以 `P6_DELIVERY.md`／測試文件為準；D15～D19 實作與重測結果**待 GM 填寫**，未填者視為未完成 |
-| **B. 可進行實機驗收（Live Acceptance）** | Owner 書面授權 P7 後，在預備／正式環境依 `P7_OWNER_MIN_SOP.md` 執行（橋接預設 OFF） | **未授權** |
+| **B. 可進行實機驗收（Live Acceptance）** | Owner 書面授權 P7 後，在預備／正式環境依 `P7_OWNER_MIN_SOP.md` 執行（橋接預設 OFF） | **Owner 已授權進入 P7**；結果欄仍由 Owner 填寫 |
 | **C. 可正式啟用（Production Enable）** | 橋接開關可在正式站打開 | **BLOCKED**：須**真實 LDAP 驗證**＋下列環境檢查全數完成＋Owner 簽核 |
 
 ---
@@ -22,7 +22,7 @@
 | A2 | D16：manual／email 全功能；LDAP 本機可隔離檢查（碼路徑／單元）；saml2 使用者不受影響 | 待填 | LDAP 實機不在此階段 |
 | A3 | D17：170／237／297 不被自動授 TM 講師角色；無破壞其他角色 | 待填 | |
 | A4 | D18：Username 還原——固定 user id 配對、唯一性檢查、失敗不覆蓋他人、有日誌 | 待填 | |
-| A5 | D19：ON→OFF 僅撤銷橋接講師 WS token | 待填 | |
+| A5 | D19：ON→OFF 僅撤銷橋接講師 WS token；或 Owner 改採關閉 AICC Web Service 總開關 | 待填 | Token 自動撤銷開發暫停；依賴查證見 `P6_FINAL_TEST_RESULTS.md` §6。Agent 不代填 |
 | A6 | 三個 zip 以 `tar.exe` 重打；0 筆含 `\`；SHA-256 記入 `P6_DELIVERY.md` | 待填 | zip 不入 Git |
 | A7 | 三外掛版號／commit 與文件一致（見 `REPO_HANDOFF.md`） | 待填 | |
 
@@ -30,7 +30,7 @@
 
 | # | 項目 | 結果 |
 |---|------|------|
-| B1 | Owner 書面授權 P7 | 待填（**目前未授權**） |
+| B1 | Owner 書面授權 P7 | 待填（Owner 已接受進入 P7；本欄仍由 Owner 填寫） |
 | B2 | 兩站完整備份與回滾演練計畫 | 待填 |
 | B3 | 安裝順序確認：TM → AICC local → AICC auth；不裝錯站 | 待填 |
 | B4 | 橋接預設 OFF；`auth_enabled` 仍含 email＋ldap | 待填 |
@@ -44,8 +44,7 @@
 | C1.1 | 真實 LDAP 帳號：AICC 帳密登入（含錯密失敗、目錄不可達之營運性錯誤） | **待實機驗證** |
 | C1.2 | 真實 LDAP 帳號：SSO（快速登入） | **待實機驗證** |
 | C1.3 | LDAP 欄位鎖定（姓名／Email） | **待實機驗證** |
-| C1.4 | LDAP 密碼政策／改密／忘記密碼（可成功，或 UI 以清楚自然語言說明無法改密） | **待實機驗證** |
-| C1.5 | 確認未改 LDAP 伺服器／政策；未轉 manual；無本機備援密碼 | **待實機驗證** |
+| C1.4 | 確認未改 LDAP 伺服器／政策；未轉 manual；無本機備援密碼 | **待實機驗證** |
 
 > 無本機 LDAP ＝「待實機驗證」，**不是** PASS、**不是** N/A。C-1 未完成＝**不得正式啟用**。
 

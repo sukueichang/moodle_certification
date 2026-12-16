@@ -10,11 +10,11 @@
 | C1 | Username 寫入後還原 ≠ 規格「禁止變更」 | **合規殘留**。AICC CSV 只更名已同一請求還原；其餘 raw 寫入 ≤1 分鐘對帳。不改 Core 無法寫入前禁止。Owner 須接受此替代或另案 Core。 |
 | C2 | AICC 掛站時母站改密控制 | **Round-2 已產品化＋執行期 PASS**（R1～R4）。見 `PASSWORD_USERNAME_CONTROL.md` §7、`P6_ROUND2_TEST_RESULTS.md` 項目 5。 |
 | T1 | AICC CSV 改密是否繞過 auth | **已緩解**：`is_internal()=false`＋auth 變更偵測＋integrity scan；CSV 密碼欄寫 `not cached`。見 Round-2 項目 7。 |
-| T2 | auth 外掛執行期 | **Round-2 已測**（安裝／相依／WS token／登入）。既有 token 在橋接 OFF 後仍有效 → Owner 決策是否撤銷。 |
-| T3 | LDAP／SAML2 講師帳密驗收範圍 | **範圍已界定（待 Owner 核准）** → `LDAP_SAML2_SCOPE.md`。TM 系統講師 75＝manual 50／email 19／ldap 6／**saml2 0**。manual＋email＝完整橋接；**ldap（6）＝納入登入＋SSO，改密／忘記密碼條件式**（TM `can_change_password()`＋目錄政策，可明確拒絕即合格，不改公司 LDAP／SAML 政策）；**saml2＝N/A**。LDAP 執行期仍須 P7 以真實 LDAP 測試帳號驗證（U1d 未測）；170／297（ldap）屬角色不對稱，決策前不納入 |
+| T2 | auth 外掛執行期 | **Round-2 已測**（安裝／相依／WS token／登入）。既有 token 在橋接 OFF 後仍有效。D19 自動撤銷暫停；本機查證檢定功能不依賴 Moodle WS，建議 Owner 確認後關閉 AICC WS 總開關。 |
+| T3 | LDAP／SAML2 講師帳密驗收範圍 | **D16 已核准並收斂** → `LDAP_SAML2_SCOPE.md`。TM 系統講師 75＝manual 50／email 19／ldap 6／**saml2 0**。manual＋email＝完整橋接；**ldap（6）＝登入＋SSO＋欄位鎖定個資**；橋接不提供 LDAP 改密／重設（提示聯繫公司 MIS）；**saml2＝N/A**。LDAP 登入／SSO／欄位鎖定仍須 P7 真實帳號驗證；170／297（ldap）屬角色不對稱，決策前不納入 |
 | L2 | lastcronstart 空白 | 不逕判 Cron 異常 |
 | L3 | setup.php chdir | 先 `cd /tmp`；不改正式權限 |
 
 **D15～D19 已核准（2026-12-16）：** T3 範圍＝D16 已核准（LDAP 實機＝待實機驗證）；C1＝D18 有條件接受；橋接 OFF 撤 token＝D19；3 人＝D17（上線前 Owner 決定）。見 `FINAL_APPROVED_SPEC.md`、`GO_LIVE_CHECKLIST.md`。  
 **仍待：** LDAP 實機驗證；170／237／297 授予或排除；各項執行期驗證由 GM 填寫。  
-**未授權** P7／正式部署。目前 **NOT READY FOR PRODUCTION DEPLOY**。
+Owner 已授權 **P7 人工安裝及實機驗收**。**未授權**正式部署或正式啟用。目前 **NOT READY FOR PRODUCTION DEPLOY**。D16 真實 LDAP、D17、D19 由 Owner 於正式啟用前處理。

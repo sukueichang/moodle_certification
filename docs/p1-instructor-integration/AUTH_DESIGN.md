@@ -61,7 +61,7 @@
 | 規則 | 說明 |
 |------|------|
 | 不得默認本機 hash | 講師密碼**不一定**由 Moodle DB 管理；TM `verify_password`／改密必須走**該使用者**的 auth plugin（`get_auth_plugin($user->auth)->user_login`／`user_update_password`），不可只 `validate_internal_user_password` |
-| LDAP | 驗密／改密能力取決於 LDAP 外掛與目錄政策；整合須回傳明確錯誤，不得假裝已改 Moodle hash |
+| LDAP | 登入：TM 以 LDAP 外掛向目錄驗密，Moodle 不存密碼。**D16 收斂：** LDAP 使用者不自行改密；橋接一律拒絕改密／重設，提示請聯繫公司 MIS。不調查 LDAP Server 改密能力，不改公司政策，不寫 Moodle hash。 |
 | SAML2 | 通常**無**帳密可驗證；一般「帳號＋密碼」登入 AICC 可能不适用。**講師快速登入（Session Ticket）**仍應可服務（母站已登入狀態發票） |
 | email／manual | 密碼在 Moodle（或 email 自助流程）→ 為 D3 主要路徑 |
 | Stage-2 必做 | 統計**講師角色**族群的 auth 分布（全站分布不足以推講師） |

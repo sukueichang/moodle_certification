@@ -2,12 +2,14 @@
 
 ## 進行中
 
-### 2026-12-16 — TM Online Training × AICC 講師帳號整合（P6 最終修正・D15～D19）**【進行中・不授權 P7】**
+### 2026-12-16 — TM Online Training × AICC 講師帳號整合（P6 最終修正・進入 P7 實機驗收）**【進行中・P7 已授權安裝／驗收・非正式啟用】**
 
-- **授權：** P6 最終修正／驗收／重包；**禁止** VM／正式 DB／正式部署／改 Core／Theme／主線合併／Tag。
-- **基準：** TM `0.13.1`＠`ce419a8`；AICC `0.27.3-AICC`＠`2fecb48`；auth `0.1.2-AICC`＠`0eb105e`；docs `7cade82`。
-- **D15～D19：** Owner 已核准；本輪納入規格並實作 D19 Token 撤銷、安裝安全、LDAP 分層與 Username 例外。
-- **文件（docs 分支）：** 已更新 `FINAL_APPROVED_SPEC.md`（D1～D19；D15 取代「兩站皆健康才可改密」）、`LDAP_SAML2_SCOPE.md`、新增 `P7_OWNER_MIN_SOP.md`／`GO_LIVE_CHECKLIST.md`，並更新 README／REPO_HANDOFF／AGENTS.md。執行期結果欄皆為「待填／待實機驗證」，未宣稱 PASS；**P7 未授權**。
+- **授權：** Owner 接受目前版本進入 **P7 人工安裝及實機驗收**。**不是**正式啟用通過。**禁止** Agent 操作 VM／正式 DB／代為部署／主線合併／正式 Tag。整合開關維持預設 OFF。
+- **基準提交：** TM `0.13.2`＠`b4517b2`；AICC `0.27.5-AICC`＠`ea26594`；auth `0.1.2-AICC`＠`55a87fc`。docs 分支隨本輪提交。
+- **D15～D19：** 規格不變。D16 真實 LDAP 留待 Owner 實機驗收。D17、D19 由 Owner 於正式啟用前處理。D18 已接受現行技術限制，不再延伸開發。
+- **D16 收斂：** LDAP 講師僅登入／SSO／欄位鎖定個資同步；橋接一律拒絕 LDAP 改密與忘記密碼，提示聯繫公司 MIS。manual／email 密碼管理不變。
+- **文件：** 執行期結果欄皆為「待填／待實機驗證」，未宣稱 PASS。zip SHA-256 與提交後重打結果見 `P6_DELIVERY.md`。
+- **本機測試（Agent 證據，非 GM 簽核）：** 見 `P6_FINAL_TEST_RESULTS.md`。真實 LDAP 登入／SSO／欄位仍待實機。
 
 ### 2026-12-16 — TM Online Training × AICC 講師帳號整合（P2～P6 Round-2）**【已結案・Round-2 已交付】**
 
