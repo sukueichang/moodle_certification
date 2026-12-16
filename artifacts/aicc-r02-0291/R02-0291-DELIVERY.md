@@ -124,10 +124,18 @@ Admin `/my/` 不會加上學員／講師才有的 `body.aicc-plugin-page`。既�
 - 上次交付 HEAD：`4c7fc7385bf62937a0cf4c96596240b8232d9c0d`
 - 外掛版本：`0.29.1-AICC`
 - Moodle plugin version：`2026121612`
-- 產品 commit、最終 HEAD、ZIP 路徑、大小、SHA-256、結構與逐檔比對：打包後補記。
-- 0.29.0 ZIP 仍在，SHA-256 `E9B46DC9AF48BDA7DD8AA37B92A56C7EEECDE0B045E6C6E2654E2A41821460A7`
+- 產品 commit：`d3057e3efdb711b4c52d5bc9bbdd9405725c36b5`
+- ZIP：`C:\Users\waylon.su\Desktop\tm_course_registration\aicc-r02\dist\aicc\local_tm_certification_AICC_v0.29.1_20261216.zip`
+- 大小：4,131,228 bytes
+- SHA-256：`94F37C9D6E45AFFF5B09B2592C0D0A3425FDC6F6E61F6BA314983805E3A563CC`
+- ZIP 結構：單一根目錄 `local_tm_certification`，217 entries，193 個檔案，0 筆 `\`，含 `version.php`（`2026121612`／`0.29.1-AICC`）
+- 打包工具：`tar.exe`
+- 與目前已提交工作樹外掛目錄比對：193/193 檔逐位元一致
+- 與產品 commit 外掛目錄比對：換行正規化後 193/193 一致。本機 `core.autocrlf=true`，Git 物件為 LF，工作樹與 ZIP 為 CRLF；原始位元一致的是 10 個無換行轉換檔。此差異只在換行，內容未另改。
+- 以同一方法重驗 0.29.0 ZIP：換行正規化後亦為 193/193；ZIP 本身雜湊未變。
+- 0.29.0 ZIP 仍在，4,128,884 bytes，SHA-256 `E9B46DC9AF48BDA7DD8AA37B92A56C7EEECDE0B045E6C6E2654E2A41821460A7`
 - 0.28.0 ZIP 仍在，SHA-256 `24F786F4C653104DB8D4A608E4D262139C530E3FCA5B568025194D6C7DD67129`
-- 未 push、未合併、未 Tag、未操作 VM、未部署、未產生 Site A 安裝包。
+- 未 push、未合併、未 Tag、未操作 VM、未部署、未產生 Site A 安裝包。後續文件 commit 只補本節，不改外掛目錄。
 
 ## G. Owner 最終複驗清單
 
