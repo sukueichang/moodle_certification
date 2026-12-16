@@ -1,7 +1,7 @@
 # AICC R02／0.29.1 結案紀錄
 
 日期：2026-12-16  
-狀態：Owner 最終實機複驗通過，正式收版授權已下達。本文件記錄結案規格與已驗收交付物。合併與 Tag 結果在完成後補記。
+狀態：已結案。Owner 最終實機複驗通過，已合併 `aicc/main` 並建立正式 Tag。
 
 ## Owner 結論
 
@@ -75,5 +75,8 @@
 - Branch：`feature/aicc-r02-dashboard-phase1`
 - Worktree：`C:\Users\waylon.su\Desktop\tm_course_registration\aicc-r02`
 - 收版前遠端 `aicc/main`：`8ea8f783c9b705beef565f86edb25083e00d8588`
-- PR、合併 commit、Tag 指向：收版完成後補記
+- PR：[#15](https://github.com/sukueichang/moodle_certification/pull/15)，已合併至 `aicc/main`
+- 合併 commit：`d3f9ddafd1d99da74837f85ce3b9b5187a4efb60`
+- 正式 Tag：`aicc-v0.29.1`，Annotated Tag，指向 `d3f9ddafd1d99da74837f85ce3b9b5187a4efb60`
+- Tag 外掛內容與已驗收 ZIP 換行正規化後 193/193 一致
 - VM／重新部署：未執行

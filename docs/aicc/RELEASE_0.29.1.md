@@ -16,6 +16,9 @@ Owner 完成最終實機複驗，九項全部通過，並授權正式收版及 R
 | Feature branch | `feature/aicc-r02-dashboard-phase1` |
 | 合併目標 | `aicc/main` |
 | Release Tag | `aicc-v0.29.1` |
+| PR | [#15](https://github.com/sukueichang/moodle_certification/pull/15) |
+| 合併 Commit | `d3f9ddafd1d99da74837f85ce3b9b5187a4efb60` |
+| Tag 指向 | `d3f9ddafd1d99da74837f85ce3b9b5187a4efb60` |
 | ZIP | `dist/aicc/local_tm_certification_AICC_v0.29.1_20261216.zip` |
 | ZIP 大小 | 4,131,228 bytes |
 | SHA-256 | `94F37C9D6E45AFFF5B09B2592C0D0A3425FDC6F6E61F6BA314983805E3A563CC` |

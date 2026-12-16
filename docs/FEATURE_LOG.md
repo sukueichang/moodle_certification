@@ -14,6 +14,7 @@
 - **規格狀態：** R02-01～R02-13、R02-16～R02-18 Owner 驗收通過。R02-14 暫緩，維持現況，不阻擋結案。R02-15 調查結案，不修改。
 - **保留：** 0.27.5 密碼同步與既有 AICC 功能完整保留。0.29.0／0.28.0 ZIP 未覆蓋。
 - **未驗證：** 個別技術項維持原紀錄的 NOT VERIFIED，不因 Owner 九項複驗通過而改寫成測試 PASS。清單見 `artifacts/aicc-r02-0291/R02-CLOSURE.md`。
+- **收版：** PR [#15](https://github.com/sukueichang/moodle_certification/pull/15) 已合併至 `aicc/main`。合併 commit 與 Tag `aicc-v0.29.1` 均指向 `d3f9ddafd1d99da74837f85ce3b9b5187a4efb60`。
 - **文件：** `docs/aicc/RELEASE_0.29.1.md`、`artifacts/aicc-r02-0291/R02-CLOSURE.md`。
 - **部署：** 結案不操作 VM、不重新部署、不改正式站資料、不改 Site A。
 
