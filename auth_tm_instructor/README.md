@@ -69,7 +69,7 @@ in through this method; students using `manual` are unaffected). Disabling does
 |-------|--------|
 | Login | `user_login()` → `false` (+ "TM unreachable" notice); no `validate_internal_user_password()` |
 | Core `/login/change_password.php` | redirected to the AICC account page, which refuses while TM is unreachable; without local, `can_change_password()` is `false` → core `nopasswordchange` |
-| Core `/login/forgot_password.php` | `can_reset_password()` is `false` → core mails its "cannot reset here" notice; no token |
+| Core `/login/forgot_password.php` | Request form (no token) is sent to the AICC forgot page, which never mails LDAP instructors and shows the standing MIS note. Token completion stays native. While TM is down, `can_reset_password()` is `false` → core mails its "cannot reset here" notice; no token |
 | Token completion after TM went down | core deletes the token, `user_update_password()` → `false` → `errorpasswordupdate`; nothing written locally, nothing queued |
 | Admin editadvanced / WS password | `user_update_password()` → `false`; nothing written locally |
 
@@ -158,7 +158,6 @@ auth_tm_instructor/
   local reverts them at the end of the uploaduser request and in its 1-minute integrity task.
 - Username/auth restoration after CSV/WS writes is local's observer + scan, not this plugin.
 - Directory-backed instructors on TM: TM verifies **ldap** passwords through its ldap auth plugin against the
-  directory (the hash is not in the Moodle DB), so ldap instructors log in normally. Password **change** for ldap
-  depends on the TM ldap plugin's `can_change_password()`; when the directory refuses, TM answers
-  `auth_unsupported_password` and this plugin shows a generic "directory / external sign-in" message.
-  saml2 instructors: none in scope (N/A).
+  directory (the hash is not in the Moodle DB), so ldap instructors log in normally. LDAP instructors cannot
+  change or reset the password through the bridge; AICC shows “please contact company MIS”. TM native LDAP
+  management is left unchanged. saml2 instructors: none in scope (N/A).
