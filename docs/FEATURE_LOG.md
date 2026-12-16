@@ -2,7 +2,20 @@
 
 ## 進行中
 
-（無進行中交付項。P8 講師帳號整合已依 Owner 決策結案。）
+目前沒有進行中的 R02 開發項。
+
+## 已結案（AICC Dashboard R02）
+
+### 2026-12-16 — AICC Dashboard R02／0.29.1-AICC**【已結案】**
+
+- **Owner 最終實機複驗（2026-12-16）：** 九項複驗全部通過，確認目前版本功能及 UI 無問題。正式授權 Push、PR、合併 `aicc/main`、Tag 與 R02 結案。
+- **正式版本：** `0.29.1-AICC`（`2026121612`）。已驗收產品 commit `d3057e3efdb711b4c52d5bc9bbdd9405725c36b5`。只合併 `aicc/main`。
+- **安裝包：** `dist/aicc/local_tm_certification_AICC_v0.29.1_20261216.zip`，4,131,228 bytes，SHA-256 `94F37C9D6E45AFFF5B09B2592C0D0A3425FDC6F6E61F6BA314983805E3A563CC`。結案不重包。ZIP 與產品 commit 在換行正規化後 193/193 一致。
+- **規格狀態：** R02-01～R02-13、R02-16～R02-18 Owner 驗收通過。R02-14 暫緩，維持現況，不阻擋結案。R02-15 調查結案，不修改。
+- **保留：** 0.27.5 密碼同步與既有 AICC 功能完整保留。0.29.0／0.28.0 ZIP 未覆蓋。
+- **未驗證：** 個別技術項維持原紀錄的 NOT VERIFIED，不因 Owner 九項複驗通過而改寫成測試 PASS。清單見 `artifacts/aicc-r02-0291/R02-CLOSURE.md`。
+- **文件：** `docs/aicc/RELEASE_0.29.1.md`、`artifacts/aicc-r02-0291/R02-CLOSURE.md`。
+- **部署：** 結案不操作 VM、不重新部署、不改正式站資料、不改 Site A。
 
 ## 已結案（講師帳號整合）
 

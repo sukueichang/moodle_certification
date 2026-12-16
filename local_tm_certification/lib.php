@@ -323,7 +323,22 @@ function local_tm_certification_aicc_shell_critical_css(): string {
 .aicc-shell .aicc-date-filter__field{display:flex;flex-direction:column;gap:.35rem;min-width:9.5rem}
 .aicc-shell .aicc-date-filter__label{font-size:.8rem;font-weight:700;color:#5a717c}
 .aicc-shell .aicc-date-filter__input,.aicc-shell .aicc-date-filter__select{min-height:2.35rem;padding:.4rem .65rem;border:1px solid rgba(16,32,40,.18);border-radius:10px;background:#fff;color:#102028;font:inherit;font-size:.92rem}
+.aicc-shell .aicc-stat-card__note{margin-top:.4rem;font-size:.72rem;font-weight:500;line-height:1.4;color:#5a717c}
 @media (max-width:900px){.aicc-shell__menu-btn{display:inline-flex!important}.aicc-shell__nav{position:fixed!important;z-index:40;left:0;top:0;width:min(280px,88vw)!important;max-width:min(280px,88vw)!important;height:100vh!important;transform:translateX(-105%);overflow-x:hidden!important}.aicc-shell.is-nav-open .aicc-shell__nav{transform:none}.aicc-shell__menu{flex-direction:column!important;flex-wrap:nowrap!important;gap:4px}.aicc-shell .aicc-kpis,.aicc-shell .tm-cert-home-kpis{grid-template-columns:1fr}}
+#region-main .aicc-shell .aicc-stat-grid,.aicc-shell .aicc-stat-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin:0 0 16px}
+#region-main .aicc-shell .aicc-stat-grid>.aicc-stat-card.aicc-panel,.aicc-shell .aicc-stat-grid>.aicc-stat-card.aicc-panel{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:8px;min-height:124px;margin:0;padding:20px 20px 18px 24px;position:relative;overflow:hidden;background:#fff;border:1px solid #c2d0d7;border-radius:10px;box-shadow:0 1px 0 rgba(20,36,43,.04)}
+#region-main .aicc-shell .aicc-stat-card::before,.aicc-shell .aicc-stat-card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:linear-gradient(180deg,#005f7e,#74b42a)}
+#region-main .aicc-shell .aicc-stat-card__icon,.aicc-shell .aicc-stat-card__icon{display:flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:8px;background:rgba(0,95,126,.1);color:#005f7e}
+#region-main .aicc-shell .aicc-stat-card__icon .aicc-shell__svg,.aicc-shell .aicc-stat-card__icon .aicc-shell__svg{width:18px;height:18px}
+#region-main .aicc-shell .aicc-stat-card__label,.aicc-shell .aicc-stat-card__label{margin:0;color:#4f646e;font-size:.84rem;font-weight:700;line-height:1.35}
+#region-main .aicc-shell .aicc-stat-card__value,.aicc-shell .aicc-stat-card__value{margin:4px 0 0;color:#005f7e;font-size:2rem;font-weight:800;line-height:1.05}
+#region-main .aicc-shell a.aicc-stat-card--clickable,.aicc-shell a.aicc-stat-card--clickable{display:block;text-decoration:none!important;color:inherit!important;cursor:pointer}
+#region-main .aicc-shell .aicc-stat-charts,.aicc-shell .aicc-stat-charts{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:16px}
+#region-main .aicc-shell .aicc-stat-charts>.aicc-stat-panel.aicc-panel,.aicc-shell .aicc-stat-charts>.aicc-stat-panel.aicc-panel{margin:0;padding:18px 20px 16px;overflow:hidden}
+#region-main .aicc-shell .aicc-stat-panel>.aicc-panel__title,.aicc-shell .aicc-stat-panel>.aicc-panel__title{margin:0 0 14px;font-size:1rem;font-weight:800;line-height:1.35;color:#102028}
+@media (max-width:1100px){#region-main .aicc-shell .aicc-stat-grid,.aicc-shell .aicc-stat-grid{grid-template-columns:1fr 1fr}}
+@media (max-width:900px){#region-main .aicc-shell .aicc-stat-charts,.aicc-shell .aicc-stat-charts{grid-template-columns:1fr}}
+@media (max-width:640px){#region-main .aicc-shell .aicc-stat-grid,.aicc-shell .aicc-stat-grid{grid-template-columns:1fr}#region-main .aicc-shell .aicc-stat-grid>.aicc-stat-card.aicc-panel,.aicc-shell .aicc-stat-grid>.aicc-stat-card.aicc-panel{min-height:108px;padding:18px 16px 16px 20px}}
 CSS;
 }
 

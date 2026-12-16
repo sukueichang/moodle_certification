@@ -1148,7 +1148,8 @@ body.aicc-plugin-page.pagelayout-mydashboard #region-main > :not(.tm-cert-home-d
   gap: 16px;
   margin: 0 0 16px;
 }
-body.aicc-plugin-page .aicc-shell .aicc-stat-grid > .aicc-stat-card.aicc-panel {
+#region-main .aicc-shell .aicc-stat-grid > .aicc-stat-card.aicc-panel,
+.aicc-shell .aicc-stat-grid > .aicc-stat-card.aicc-panel {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -1164,7 +1165,8 @@ body.aicc-plugin-page .aicc-shell .aicc-stat-grid > .aicc-stat-card.aicc-panel {
   border-radius: 10px;
   box-shadow: 0 1px 0 rgba(20, 36, 43, 0.04);
 }
-body.aicc-plugin-page .aicc-shell .aicc-stat-card::before {
+#region-main .aicc-shell .aicc-stat-card::before,
+.aicc-shell .aicc-stat-card::before {
   content: "";
   position: absolute;
   left: 0;
@@ -1173,7 +1175,8 @@ body.aicc-plugin-page .aicc-shell .aicc-stat-card::before {
   width: 4px;
   background: linear-gradient(180deg, #005f7e, #74b42a);
 }
-body.aicc-plugin-page .aicc-shell .aicc-stat-card__icon {
+#region-main .aicc-shell .aicc-stat-card__icon,
+.aicc-shell .aicc-stat-card__icon {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1183,18 +1186,21 @@ body.aicc-plugin-page .aicc-shell .aicc-stat-card__icon {
   background: rgba(0, 95, 126, 0.1);
   color: #005f7e;
 }
-body.aicc-plugin-page .aicc-shell .aicc-stat-card__icon .aicc-shell__svg {
+#region-main .aicc-shell .aicc-stat-card__icon .aicc-shell__svg,
+.aicc-shell .aicc-stat-card__icon .aicc-shell__svg {
   width: 18px;
   height: 18px;
 }
-body.aicc-plugin-page .aicc-shell .aicc-stat-card__label {
+#region-main .aicc-shell .aicc-stat-card__label,
+.aicc-shell .aicc-stat-card__label {
   margin: 0;
   color: #4f646e;
   font-size: 0.84rem;
   font-weight: 700;
   line-height: 1.35;
 }
-body.aicc-plugin-page .aicc-shell .aicc-stat-card__value {
+#region-main .aicc-shell .aicc-stat-card__value,
+.aicc-shell .aicc-stat-card__value {
   margin: 4px 0 0;
   color: #005f7e;
   font-size: 2rem;
@@ -1202,27 +1208,40 @@ body.aicc-plugin-page .aicc-shell .aicc-stat-card__value {
   line-height: 1.05;
   font-variant-numeric: tabular-nums;
 }
-body.aicc-plugin-page .aicc-shell a.aicc-stat-card--clickable {
+#region-main .aicc-shell a.aicc-stat-card--clickable,
+.aicc-shell a.aicc-stat-card--clickable {
   display: block;
   text-decoration: none;
   color: inherit;
   cursor: pointer;
   transition: box-shadow var(--aicc-motion, 280ms) ease, border-color var(--aicc-motion, 280ms) ease;
 }
-body.aicc-plugin-page .aicc-shell a.aicc-stat-card--clickable:hover,
-body.aicc-plugin-page .aicc-shell a.aicc-stat-card--clickable:focus {
+#region-main .aicc-shell a.aicc-stat-card--clickable:hover,
+#region-main .aicc-shell a.aicc-stat-card--clickable:focus,
+.aicc-shell a.aicc-stat-card--clickable:hover,
+.aicc-shell a.aicc-stat-card--clickable:focus {
   border-color: #005f7e;
   box-shadow: 0 0 0 2px rgba(0, 95, 126, 0.18);
   outline: none;
 }
-body.aicc-plugin-page .aicc-shell a.aicc-stat-card--clickable.is-active {
+#region-main .aicc-shell a.aicc-stat-card--clickable.is-active,
+.aicc-shell a.aicc-stat-card--clickable.is-active {
   border-color: #005f7e;
   box-shadow: 0 0 0 2px rgba(0, 95, 126, 0.28);
 }
-body.aicc-plugin-page .aicc-shell .aicc-stat-card__hint {
+#region-main .aicc-shell .aicc-stat-card__hint,
+.aicc-shell .aicc-stat-card__hint {
   margin-top: 0.45rem;
   font-size: 0.75rem;
   font-weight: 600;
+  color: #5a717c;
+}
+#region-main .aicc-shell .aicc-stat-card__note,
+.aicc-shell .aicc-stat-card__note {
+  margin-top: 0.4rem;
+  font-size: 0.72rem;
+  font-weight: 500;
+  line-height: 1.4;
   color: #5a717c;
 }
 /* ——— Dashboard stack spacing (single gap rule; no ad-hoc margins) ——— */
@@ -1406,12 +1425,14 @@ body.aicc-plugin-page .aicc-shell .aicc-date-filter__apply,
   grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
   gap: 16px;
 }
-body.aicc-plugin-page .aicc-shell .aicc-stat-charts > .aicc-stat-panel.aicc-panel {
+#region-main .aicc-shell .aicc-stat-charts > .aicc-stat-panel.aicc-panel,
+.aicc-shell .aicc-stat-charts > .aicc-stat-panel.aicc-panel {
   margin: 0;
   padding: 18px 20px 16px;
   overflow: hidden;
 }
-body.aicc-plugin-page .aicc-shell .aicc-stat-panel > .aicc-panel__title {
+#region-main .aicc-shell .aicc-stat-panel > .aicc-panel__title,
+.aicc-shell .aicc-stat-panel > .aicc-panel__title {
   margin: 0 0 14px;
   font-size: 1rem;
   font-weight: 800;
@@ -1469,7 +1490,8 @@ body.aicc-plugin-page .aicc-shell .aicc-stat-panel > .aicc-panel__title {
   .aicc-stat-grid {
     grid-template-columns: 1fr;
   }
-  body.aicc-plugin-page .aicc-shell .aicc-stat-grid > .aicc-stat-card.aicc-panel {
+  #region-main .aicc-shell .aicc-stat-grid > .aicc-stat-card.aicc-panel,
+  .aicc-shell .aicc-stat-grid > .aicc-stat-card.aicc-panel {
     min-height: 108px;
     padding: 18px 16px 16px 20px;
   }

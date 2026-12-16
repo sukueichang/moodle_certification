@@ -188,6 +188,26 @@
   margin: 0;
 }
 
+.aicc-shell table.aicc-table.aicc-table--sources th,
+.aicc-shell table.aicc-table.aicc-table--sources td,
+.aicc-shell table.aicc-table.aicc-table--nowrap th,
+.aicc-shell table.aicc-table.aicc-table--nowrap td {
+  white-space: nowrap;
+}
+
+.aicc-table-scroll-hint {
+  display: none;
+  margin: 8px 0;
+  color: var(--aicc-muted, #4f646e);
+  font-size: 0.85rem;
+}
+
+@media (max-width: 767px) {
+  .aicc-table-scroll-hint {
+    display: block;
+  }
+}
+
 .aicc-shell table.aicc-table.aicc-table--dense th,
 .aicc-shell table.aicc-table.aicc-table--dense td {
   padding: 7px 6px;

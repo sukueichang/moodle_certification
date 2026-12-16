@@ -35,8 +35,40 @@
 - [ ] 學員／講師 AICC Header 不得再放語言切換；登入頁、使用者選單、個人設定語言維持（見 UI-001）
 - [ ] 講師場次名單不得輸出既有身分證（含遮罩、隱藏欄、data 屬性）；補登走 preview token，空白不得清除（見 ENH-005）
 - [ ] 自訂登入頁 `errorcode` URL 參數必須照 Moodle 3.10 `login/index.php`：1 cookies／2 invalidusername／3 invalidlogin／4 sessionerroruser；`AUTH_LOGIN_*` 是另一套數值，不可混用（見 F-P6D-1）
+- [ ] 注入到 `/` 與 `/my/` 的 Dashboard GET 篩選不得寫死 `dashboard_landing_url()`（`/`）。登入預設 myhome 時 Moodle 會把 `/?aicc_period=…` 轉成 `/my/` 並丟掉 query（見 BUG-20261216-AICC-R02-01）
+- [ ] 各等級成果列的分子必須與該列通過率同一口径（期間首次應考母體中曾經通過）。禁止用「期間首次通過人次／期間檢定人次」當分子卻顯示 ever-pass 通過率（見 BUG-20261216-AICC-R02-02）
+- [ ] 我的開課四張統計卡、明細與 Excel 必須跟隨目前時間篩選。講師全站 Dashboard 仍維持累積卡不隨期間變（見 BUG-20261216-AICC-R02-12）
+- [ ] Admin 考場卡片、明細與 Excel 必須用同一實體考場口径。相同非空考場代碼合併；空白代碼不依名稱合併
+- [ ] Dashboard 輸出考場縣市等使用者資料必須跳脫。管理統計、具名明細與共用 Excel 只給 `user_can_manage()`
+- [ ] Admin Dashboard 卡片樣式不得只掛在 `body.aicc-plugin-page`。Admin 保留原生 chrome，統計卡仍須套用 `.aicc-shell` 卡片規則，且選擇器權重須高過 Boost `#region-main a`
+- [ ] 講師場次列表刪除按鈕必須共用 `session_delete_service` 既有封鎖判定；無法確認時隱藏。隱藏按鈕不可取代後端拒絕
+- [ ] `get_block_codes()` 不得用 request cache 供應刪除路徑。列表可批次預載，但鎖定後的即時重查必須重新計算，否則會漏掉確認與鎖定之間新寫入的成績／證書封鎖
 
 ## 2026-12-16
+
+### [BUG-20261216-AICC-R02-13] Admin Dashboard 統計卡樣式異常
+- **現象** Owner 實機：Admin Dashboard 卡片標題過小、數字未放大、Icon 與內距異常；講師 Dashboard 正常。
+- **根因** 卡片視覺規則掛在 `body.aicc-plugin-page`。Admin 不是 learner audience，`/my/` 不會加上該 class。統計卡又是 `<a>`，會吃到 Boost 連結樣式。
+- **修復（0.29.1-AICC）** 沿用講師卡片規則，改掛 `#region-main .aicc-shell`／`.aicc-shell`。Admin 仍保留原生 chrome。管理卡補上既有圖示；級別與縣市改為既有圖表面板層次。不改統計口径。
+- **預防** 見強制檢查清單。刪除列表可批次預載封鎖碼，但 `get_block_codes()` 的鎖定後重查必須重新計算。
+
+### [BUG-20261216-AICC-R02-01] 講師儀表板時間篩選在 /my/ 失效
+- **現象** 本機 QA：登入後儀表板停在 `/my/`。點「本年」晶片連到 `/?aicc_period=year`，Moodle 把已登入使用者從 `/` 轉到 `/my/` 並丟掉查詢字串，畫面仍是「全部」。直接開 `/my/?aicc_period=year` 則篩選正確。
+- **根因** 首頁／我的首頁注入的 Dashboard 時間篩選一律以 `dashboard_landing_url()`（`/`）當 action。登入預設首頁是 myhome 時，查詢參數無法存活。
+- **修復（0.28.0-AICC）** 篩選改用目前頁：`mydashboard`／`my-index` 用 `/my/`，frontpage 仍用 `/`。登入／側欄落地網址不變。
+- **預防** 注入到 `/` 與 `/my/` 的 GET 篩選、明細、晶片不得寫死站首；必須跟實際渲染頁走。Moodle 把 `/` 轉 `/my/` 時不會保留 query。
+
+### [BUG-20261216-AICC-R02-12] 我的開課統計卡未跟隨時間篩選
+- **現象** Owner 實機：切換時間篩選後，我的開課四張卡仍顯示該講師 overall 數據。每月應考人次與各等級成果已正確跟隨。
+- **根因** 個人統計沿用講師全站 Dashboard 的累積卡口径，場次／人次／通過人次固定全歷史；明細也對累積卡忽略期間。
+- **修復** 僅我的開課改為期間卡：場次依場次開始時間、人次依首次應考日、通過人次依首次通過日、通過率仍用期間首次應考母體的最終通過結果。卡片名稱改為檢定場次／檢定人次／通過人次／通過率。講師全站 Dashboard 不改。
+- **預防** 我的開課卡片、明細、Excel 與目前時間條件必須同一口径；全站講師頁的累積卡規則不可被個人頁修正覆寫。
+
+### [BUG-20261216-AICC-R02-02] 各等級成果列分子與通過率口径不一致
+- **現象** 獨立審查：若 2025 首次應考未通過、2027 才首次通過，2025 期間通過人次為 0、期間通過率可更新為 100%。等級列若顯示 `0/1 · 100%`，會把兩種口径混在同一列。
+- **根因** `render_stat_levels()` 用期間首次通過人次當分子，通過率卻用 ever-passed／期間首次應考母體。
+- **修復（0.28.0-AICC）** 等級列改顯示 `ratepassed/attempts · rate`。期間首次通過人次仍只用於累積／期間通過人次卡，不拿來當等級列分子。
+- **預防** 各等級成果列分子必須與該列通過率同一口径。
 
 ### [F-P6D-1] AICC 自訂登入頁錯誤碼對調，錯誤密碼顯示「cookies 未啟用」
 - **現象** P6 round-2 2.6：自訂登入 ON 時對 Core `/login/index.php` POST 錯誤密碼（或未知帳號）→ `login.php?errorcode=3` → 顯示 cookies 未啟用。TM 斷線時同一路徑蓋掉「無法連線至 TM Online Training」營運訊息（4.1b）。

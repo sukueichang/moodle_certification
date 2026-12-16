@@ -11,11 +11,15 @@ require_once(__DIR__ . '/../classes/session_manager.php');
 require_once(__DIR__ . '/../classes/catalog_manager.php');
 require_once(__DIR__ . '/../classes/course_access_helper.php');
 require_once(__DIR__ . '/../classes/dashboard_helper.php');
+require_once(__DIR__ . '/../classes/dashboard_date_filter.php');
+require_once(__DIR__ . '/../classes/r02_admin_stats.php');
 
 use local_tm_certification\catalog_manager;
 use local_tm_certification\course_access_helper;
+use local_tm_certification\dashboard_date_filter;
 use local_tm_certification\dashboard_helper;
 use local_tm_certification\permissions_manager;
+use local_tm_certification\r02_admin_stats;
 use local_tm_certification\session_manager;
 
 require_login();
@@ -68,7 +72,26 @@ if (data_submitted() && confirm_sesskey() && !optional_param('save_validity', 0,
         \core\output\notification::NOTIFY_SUCCESS);
 }
 
-$users = catalog_manager::get_instructor_users_from_mapping(500);
+$users = catalog_manager::get_instructor_users_from_mapping(0);
+$datefilter = dashboard_date_filter::from_request();
+$iq = trim(optional_param('q', '', PARAM_TEXT));
+$ilevel = optional_param('level', '', PARAM_ALPHANUMEXT);
+if ($ilevel !== '' && !array_key_exists($ilevel, session_manager::level_options())) {
+    $ilevel = '';
+}
+$iqual = optional_param('qual', '', PARAM_ALPHA);
+if (!in_array($iqual, ['valid', 'expiring', 'expired', 'pending'], true)) {
+    $iqual = '';
+}
+$iactivity = optional_param('activity', '', PARAM_ALPHA);
+if ($iactivity !== 'active' && $iactivity !== 'inactive') {
+    $iactivity = '';
+}
+$ionlynew = optional_param('new', 0, PARAM_INT) ? 1 : 0;
+$matched = [];
+foreach (r02_admin_stats::instructor_rows($iq, $datefilter['fromts'], $datefilter['tots'], $ilevel, $iqual, $iactivity, (bool)$ionlynew) as $row) {
+    $matched[(int)$row['userid']] = $row;
+}
 $matrix = catalog_manager::instructor_level_matrix();
 $profiles = catalog_manager::get_instructor_cert_profiles(array_map(static function(\stdClass $u): int {
     return (int)$u->id;
@@ -146,6 +169,7 @@ echo html_writer::tag('h3', get_string('instructor_levels_section', 'local_tm_ce
     ['class' => 'aicc-panel__title']);
 echo html_writer::tag('p', get_string('instructor_levels_intro', 'local_tm_certification'), ['class' => 'text-muted']);
 echo html_writer::tag('p', get_string('instructor_levels_validity_hint', 'local_tm_certification'), ['class' => 'text-muted']);
+echo html_writer::tag('p', get_string('dash_admin_instructor_scope_note', 'local_tm_certification'), ['class' => 'text-muted']);
 foreach ($levels as $lv => $label) {
     $months = catalog_manager::instructor_validity_months($lv);
     echo dashboard_helper::render_pill([
@@ -158,11 +182,72 @@ foreach ($levels as $lv => $label) {
 }
 echo html_writer::empty_tag('br');
 echo html_writer::empty_tag('br');
-if (empty($users)) {
+
+$hidden = array_merge(
+    ['q' => $iq, 'level' => $ilevel, 'qual' => $iqual, 'activity' => $iactivity, 'new' => $ionlynew],
+    dashboard_date_filter::url_params($datefilter, false)
+);
+echo dashboard_date_filter::render_form($PAGE->url, $datefilter, [
+    'q' => $iq,
+    'level' => $ilevel,
+    'qual' => $iqual,
+    'activity' => $iactivity,
+    'new' => $ionlynew,
+]);
+echo html_writer::start_tag('form', ['method' => 'get', 'action' => $PAGE->url->out(false)]);
+foreach (dashboard_date_filter::url_params($datefilter, false) as $name => $value) {
+    echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => $name, 'value' => $value]);
+}
+echo html_writer::empty_tag('input', [
+    'type' => 'text',
+    'name' => 'q',
+    'value' => $iq,
+    'placeholder' => get_string('dash_admin_search_instructor', 'local_tm_certification'),
+    'class' => 'form-control',
+]);
+echo html_writer::select(session_manager::level_options(), 'level', $ilevel, ['' => get_string('all')], ['class' => 'custom-select']);
+echo html_writer::select([
+    'valid' => get_string('dash_admin_qual_valid', 'local_tm_certification'),
+    'expiring' => get_string('dash_admin_qual_expiring', 'local_tm_certification'),
+    'expired' => get_string('dash_admin_qual_expired', 'local_tm_certification'),
+    'pending' => get_string('dash_admin_qual_pending', 'local_tm_certification'),
+], 'qual', $iqual, ['' => get_string('dash_admin_qual', 'local_tm_certification')], ['class' => 'custom-select']);
+echo html_writer::select([
+    'active' => get_string('dash_admin_active', 'local_tm_certification'),
+    'inactive' => get_string('dash_admin_inactive', 'local_tm_certification'),
+], 'activity', $iactivity, ['' => get_string('dash_admin_activity', 'local_tm_certification')], ['class' => 'custom-select']);
+echo html_writer::start_div('form-check');
+echo html_writer::empty_tag('input', [
+    'type' => 'checkbox',
+    'name' => 'new',
+    'id' => 'id_instructor_new',
+    'value' => 1,
+    'checked' => $ionlynew ? 'checked' : null,
+    'class' => 'form-check-input',
+]);
+echo html_writer::tag('label', get_string('dash_admin_new_only', 'local_tm_certification'), [
+    'class' => 'form-check-label',
+    'for' => 'id_instructor_new',
+]);
+echo html_writer::end_div();
+echo html_writer::empty_tag('input', ['type' => 'submit', 'value' => get_string('search'), 'class' => 'aicc-btn aicc-btn--primary']);
+echo html_writer::link(new moodle_url('/local/tm_certification/admin/instructors.php'), get_string('dash_filter_clear', 'local_tm_certification'), ['class' => 'aicc-btn aicc-btn--ghost']);
+echo html_writer::link(
+    new moodle_url('/local/tm_certification/admin/stats_export.php', array_merge(['kind' => 'instructors'], $hidden)),
+    get_string('dash_stat_export_xlsx', 'local_tm_certification'),
+    ['class' => 'aicc-btn aicc-btn--ghost']
+);
+echo html_writer::end_tag('form');
+
+if (empty($matched)) {
     echo dashboard_helper::render_empty_state(get_string('instructor_levels_empty', 'local_tm_certification'));
 }
 
 foreach ($users as $u) {
+    if (!isset($matched[(int)$u->id])) {
+        continue;
+    }
+    $stat = $matched[(int)$u->id];
     $current = $matrix[(int)$u->id] ?? [];
     $profile = $profiles[(int)$u->id] ?? null;
     $certdate = !empty($profile->certifiedat) ? date('Y-m-d', (int)$profile->certifiedat) : '';
@@ -171,6 +256,28 @@ foreach ($users as $u) {
     echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()]);
     echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'userid', 'value' => (int)$u->id]);
     echo html_writer::tag('h4', fullname($u) . ' (' . s($u->email) . ')');
+    $rate = ($stat['rate'] === null)
+        ? get_string('dash_stat_rate_na', 'local_tm_certification')
+        : number_format(((float)$stat['rate']) * 100, 1) . '%';
+    echo html_writer::div(
+        get_string('dash_admin_qual', 'local_tm_certification') . '：'
+        . get_string('dash_admin_qual_' . $stat['qual'], 'local_tm_certification')
+        . ' · '
+        . (!empty($stat['active'])
+            ? get_string('dash_admin_active', 'local_tm_certification')
+            : (!empty($stat['in_pool'])
+                ? get_string('dash_admin_inactive', 'local_tm_certification')
+                : get_string('dash_admin_out_of_pool', 'local_tm_certification')))
+        . ' · '
+        . get_string('dash_stat_sessions_scope', 'local_tm_certification') . ' ' . (int)$stat['sessions']
+        . ' · '
+        . get_string('dash_stat_attempts_scope', 'local_tm_certification') . ' ' . (int)$stat['attempts']
+        . ' · '
+        . get_string('dash_stat_passed_scope', 'local_tm_certification') . ' ' . (int)$stat['passed']
+        . ' · '
+        . get_string('dash_stat_rate_scope', 'local_tm_certification') . ' ' . $rate,
+        'text-muted mb-2'
+    );
     foreach ($levels as $lv => $label) {
         $checked = !empty($current[$lv]) ? 'checked' : null;
         echo html_writer::start_div('form-check form-check-inline');

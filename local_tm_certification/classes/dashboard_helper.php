@@ -20,6 +20,27 @@ class dashboard_helper {
     }
 
     /**
+     * Date-filter action URL for the injected home / My home dashboard.
+     * Moodle may send a logged-in user from /?query to /my/ and drop the query.
+     * Chips must stay on the page that is actually rendering the dashboard.
+     *
+     * @return \moodle_url
+     */
+    public static function dashboard_filter_url(): \moodle_url {
+        global $PAGE;
+        $layout = '';
+        $pagetype = '';
+        if (!empty($PAGE)) {
+            $layout = (string)($PAGE->pagelayout ?? '');
+            $pagetype = (string)($PAGE->pagetype ?? '');
+        }
+        if ($layout === 'mydashboard' || $pagetype === 'my-index') {
+            return new \moodle_url('/my/');
+        }
+        return self::dashboard_landing_url();
+    }
+
+    /**
      * Product title for dashboard / home-card (same for all roles).
      */
     public static function title_for_view(string $view): string {
@@ -67,36 +88,11 @@ class dashboard_helper {
             ],
         ];
 
-        if ($view === 'examinee') {
-            $items[] = [
-                'key' => 'materials',
-                'label' => get_string('nav_materials', 'local_tm_certification'),
-                'url' => new \moodle_url('/local/tm_certification/materials.php'),
-                'active' => false,
-                'group' => 'personal',
-                'icon' => 'materials',
-            ];
-            $items[] = self::venue_directory_nav_item('personal');
-            $items[] = [
-                'key' => 'certs',
-                'label' => get_string('nav_my_certificates', 'local_tm_certification'),
-                'url' => new \moodle_url('/local/tm_certification/my_certificates.php'),
-                'active' => false,
-                'group' => 'personal',
-                'icon' => 'cert',
-            ];
-            return self::mark_nav_active($items, $activekey);
-        }
+        // Shared overview / personal / student items. Visibility stays on the
+        // previous view rules so regrouping does not grant new menu access.
+        $items[] = self::venue_directory_nav_item('overview');
 
         if ($view === 'instruct') {
-            $items[] = [
-                'key' => 'materials',
-                'label' => get_string('nav_materials', 'local_tm_certification'),
-                'url' => new \moodle_url('/local/tm_certification/materials.php'),
-                'active' => false,
-                'group' => 'personal',
-                'icon' => 'materials',
-            ];
             require_once(__DIR__ . '/material_catalog.php');
             if (material_catalog::instructor_course_state() === 'ok') {
                 $items[] = [
@@ -104,10 +100,24 @@ class dashboard_helper {
                     'label' => get_string('nav_instructor_resources', 'local_tm_certification'),
                     'url' => new \moodle_url('/local/tm_certification/materials.php', ['scope' => 'instructor']),
                     'active' => false,
-                    'group' => 'personal',
+                    'group' => 'overview',
                     'icon' => 'materials',
                 ];
             }
+        }
+
+        if ($view === 'examinee' || $view === 'instruct') {
+            $items[] = [
+                'key' => 'materials',
+                'label' => get_string('nav_materials', 'local_tm_certification'),
+                'url' => new \moodle_url('/local/tm_certification/materials.php'),
+                'active' => false,
+                'group' => 'overview',
+                'icon' => 'materials',
+            ];
+        }
+
+        if ($view === 'instruct') {
             $items[] = [
                 'key' => 'my_courses',
                 'label' => get_string('nav_my_courses', 'local_tm_certification'),
@@ -116,7 +126,9 @@ class dashboard_helper {
                 'group' => 'personal',
                 'icon' => 'apply',
             ];
-            $items[] = self::venue_directory_nav_item('personal');
+        }
+
+        if ($view === 'examinee' || $view === 'instruct') {
             $items[] = [
                 'key' => 'certs',
                 'label' => get_string('nav_my_certificates', 'local_tm_certification'),
@@ -125,16 +137,21 @@ class dashboard_helper {
                 'group' => 'personal',
                 'icon' => 'cert',
             ];
-            if (permissions_manager::user_can_batch_download_certs()) {
-                $items[] = [
-                    'key' => 'cert_batch',
-                    'label' => get_string('dash_action_cert_batch', 'local_tm_certification'),
-                    'url' => new \moodle_url('/local/tm_certification/admin/cert_batch_site.php'),
-                    'active' => false,
-                    'group' => 'certs',
-                    'icon' => 'batch',
-                ];
-            }
+        }
+
+        if (($view === 'instruct' || $view === 'manage')
+                && permissions_manager::user_can_batch_download_certs()) {
+            $items[] = [
+                'key' => 'cert_batch',
+                'label' => get_string('dash_action_cert_batch', 'local_tm_certification'),
+                'url' => new \moodle_url('/local/tm_certification/admin/cert_batch_site.php'),
+                'active' => false,
+                'group' => 'certs',
+                'icon' => 'batch',
+            ];
+        }
+
+        if ($view !== 'manage') {
             return self::mark_nav_active($items, $activekey);
         }
 
@@ -142,6 +159,7 @@ class dashboard_helper {
             'sessions' => 'sessions',
             'applications' => 'apps',
             'venues' => 'venue',
+            'students' => 'default',
             'instructors' => 'instructors',
             'assess' => 'assess',
             'legacy_migrate' => 'migrate',
@@ -157,7 +175,6 @@ class dashboard_helper {
             'notify' => 'default',
             'about' => 'default',
         ];
-        $items[] = self::venue_directory_nav_item('ops');
         foreach (admin_menu::items() as $menuitem) {
             if (($menuitem['group'] ?? '') !== admin_menu::GROUP_OPS) {
                 continue;
@@ -173,16 +190,6 @@ class dashboard_helper {
                 'active' => false,
                 'group' => 'ops',
                 'icon' => $iconmap[$key] ?? 'default',
-            ];
-        }
-        if (permissions_manager::user_can_batch_download_certs()) {
-            $items[] = [
-                'key' => 'cert_batch',
-                'label' => get_string('dash_action_cert_batch', 'local_tm_certification'),
-                'url' => new \moodle_url('/local/tm_certification/admin/cert_batch_site.php'),
-                'active' => false,
-                'group' => 'certs',
-                'icon' => 'batch',
             ];
         }
         // U24–U29 + Appearance: Settings group from admin_menu (AICC URLs; native Moodle sections remain).
@@ -1068,13 +1075,6 @@ JS;
             );
             // R04: review-applications action retired.
         }
-        if ($view === 'instruct') {
-            $actions .= \html_writer::link(
-                new \moodle_url('/local/tm_certification/admin/edit_session.php'),
-                get_string('dash_action_create_session', 'local_tm_certification'),
-                ['class' => 'aicc-btn aicc-btn--primary']
-            );
-        }
         if ($view === 'manage' && permissions_manager::user_can_batch_download_certs()) {
             $actions .= \html_writer::link(
                 new \moodle_url('/local/tm_certification/admin/cert_batch_site.php'),
@@ -1111,102 +1111,34 @@ JS;
      * @param array $levels
      */
     private static function render_dashboard_manage_panels(array $levels): string {
-        // R04: pending-application KPI / review panel retired. Keep open + week KPIs.
-        $opensessions = session_manager::get_sessions();
-        $openonly = session_manager::get_sessions(['status' => session_manager::STATUS_OPEN]);
-        $weekcount = self::count_enrols_since(time() - (7 * DAYSECS));
-
-        $out = \html_writer::start_div('tm-cert-kpis aicc-kpis');
-        $out .= \html_writer::div(
-            \html_writer::div(self::render_stat_number((string)count($openonly)), 'n')
-            . \html_writer::div(get_string('dash_kpi_open', 'local_tm_certification'), 'l'),
-            'tm-cert-kpi aicc-kpi'
-        );
-        $out .= \html_writer::div(
-            \html_writer::div(self::render_stat_number((string)$weekcount), 'n')
-            . \html_writer::div(get_string('dash_kpi_week', 'local_tm_certification'), 'l'),
-            'tm-cert-kpi aicc-kpi'
-        );
-        $out .= \html_writer::end_div();
-
-        $out .= \html_writer::start_div('tm-cert-panel aicc-panel');
-        $out .= \html_writer::start_div('tm-cert-ph aicc-panel__head');
-        $out .= \html_writer::tag('h3', get_string('dash_section_sessions_manage', 'local_tm_certification'));
-        $out .= \html_writer::end_div();
-        if (empty($opensessions)) {
-            $out .= self::render_empty_state(get_string('dash_empty_sessions', 'local_tm_certification'));
-        } else {
-            $out .= \html_writer::start_div('tm-cert-pb');
-            foreach (array_slice($opensessions, 0, 12) as $s) {
-                $out .= self::render_manage_session_row($s, 'manage');
-            }
-            $out .= \html_writer::end_div();
-        }
-        $out .= \html_writer::end_div();
-
-        return $out;
-    }
-
-    /**
-     * Instructor home: personal stats (R02/R03) plus site-wide session list (R06).
-     * Personal management of own sessions remains on my_courses.php.
-     */
-    private static function render_dashboard_instruct_stats(int $userid): string {
-        require_once(__DIR__ . '/instructor_stats.php');
+        require_once(__DIR__ . '/r02_stats.php');
+        require_once(__DIR__ . '/r02_admin_stats.php');
         require_once(__DIR__ . '/dashboard_date_filter.php');
-        require_once(__DIR__ . '/session_manager.php');
 
         $filter = dashboard_date_filter::from_request();
-        $baseurl = self::dashboard_landing_url();
-        // Parent home panel wraps this in .aicc-dash-stack for unified gap.
-        $out = dashboard_date_filter::render_form($baseurl, $filter);
+        $baseurl = self::dashboard_filter_url();
+        $canmanage = permissions_manager::user_can_manage();
+        $stats = r02_stats::summary(0, $filter['fromts'], $filter['tots']);
 
-        $stats = \local_tm_certification\instructor_stats::summary(
-            $userid,
-            $filter['fromts'],
-            $filter['tots']
-        );
-        $cards = [
-            ['metric' => 'sessions', 'key' => 'dash_stat_sessions', 'icon' => 'sessions',
-                'value' => (int)$stats['sessions']],
-            ['metric' => 'attempts', 'key' => 'dash_stat_attempts', 'icon' => 'materials',
-                'value' => (int)$stats['attempts']],
-            ['metric' => 'passed', 'key' => 'dash_stat_passed', 'icon' => 'cert',
-                'value' => (int)$stats['passed']],
-            ['metric' => 'rate', 'key' => 'dash_stat_rate', 'icon' => 'assess',
-                'value' => self::format_stat_rate($stats['rate'])],
-        ];
-        $out .= \html_writer::start_div('aicc-stat-grid');
-        foreach ($cards as $card) {
-            $cardurl = new \moodle_url($baseurl, array_merge(
-                dashboard_date_filter::url_params($filter, false),
-                [dashboard_date_filter::PARAM_STAT => $card['metric']]
-            ));
-            $active = ($filter['stat'] === $card['metric']) ? ' is-active' : '';
-            $inner = \html_writer::div(self::shell_nav_icon_svg((string)$card['icon']), 'aicc-stat-card__icon')
-                . \html_writer::div(get_string($card['key'], 'local_tm_certification'), 'aicc-stat-card__label')
-                . \html_writer::div(self::render_stat_number((string)$card['value']), 'aicc-stat-card__value')
-                . \html_writer::div(get_string('dash_stat_click_hint', 'local_tm_certification'),
-                    'aicc-stat-card__hint');
-            $out .= \html_writer::link($cardurl, $inner, [
-                'class' => 'aicc-panel aicc-stat-card aicc-stat-card--clickable' . $active,
-                'aria-label' => get_string('dash_stat_open_detail', 'local_tm_certification',
-                    get_string($card['key'], 'local_tm_certification')),
-            ]);
-        }
-        $out .= \html_writer::end_div();
-
-        if ($filter['stat'] !== '') {
-            $detail = \local_tm_certification\instructor_stats::details(
-                $userid,
-                $filter['stat'],
-                $filter['fromts'],
-                $filter['tots']
+        $out = \html_writer::start_div('aicc-dash-stack');
+        $out .= dashboard_date_filter::render_form($baseurl, $filter);
+        $out .= self::render_r02_stat_cards($stats, $filter, $baseurl, $canmanage, []);
+        if ($canmanage) {
+            $exportparams = array_merge(['kind' => 'shared'], dashboard_date_filter::url_params($filter, false));
+            $out .= \html_writer::div(
+                \html_writer::link(
+                    new \moodle_url('/local/tm_certification/admin/stats_export.php', $exportparams),
+                    get_string('dash_stat_export_xlsx', 'local_tm_certification'),
+                    ['class' => 'aicc-btn aicc-btn--ghost']
+                ),
+                'aicc-actions'
             );
-            $out .= self::render_instructor_stat_detail($filter['stat'], $detail['rows'], $filter, $baseurl);
         }
-
-        if ((int)$stats['sessions'] === 0) {
+        if ($canmanage && ($filter['stat'] ?? '') !== '') {
+            $detail = r02_stats::details(0, $filter['stat'], $filter['fromts'], $filter['tots'], true);
+            $out .= self::render_r02_detail($filter['stat'], $detail['rows'], $filter, $baseurl, []);
+        }
+        if ((int)$stats['sessions'] === 0 && (int)$stats['attempts'] === 0) {
             $out .= self::render_empty_state(get_string('dash_stat_empty', 'local_tm_certification'));
         } else {
             $out .= \html_writer::start_div('aicc-stat-charts');
@@ -1214,9 +1146,238 @@ JS;
             $out .= self::render_stat_levels($stats['levels']);
             $out .= \html_writer::end_div();
         }
+        if ($canmanage) {
+            $out .= self::render_admin_stat_cards(r02_admin_stats::summary($filter['fromts'], $filter['tots']), $filter);
+        }
+        $out .= self::render_dashboard_site_sessions('manage', 0, $filter, $baseurl);
+        $out .= \html_writer::end_div();
+        return $out;
+    }
 
+    /**
+     * Admin-only management cards. Shared certification cards stay above.
+     *
+     * @param array $admin
+     * @param array $filter
+     * @return string
+     */
+    private static function render_admin_stat_cards(array $admin, array $filter): string {
+        $period = dashboard_date_filter::url_params($filter, false);
+        $cards = [
+            ['dash_admin_students_total', (string)(int)$admin['students'], '/local/tm_certification/admin/students.php', []],
+            ['dash_admin_students_new', (string)(int)$admin['students_new'], '/local/tm_certification/admin/students.php', ['new' => 1]],
+            ['dash_admin_instructors', (string)(int)$admin['instructors'], '/local/tm_certification/admin/instructors.php', []],
+            ['dash_admin_instructors_new', (string)(int)$admin['instructors_new'], '/local/tm_certification/admin/instructors.php', ['new' => 1]],
+            ['dash_admin_instructors_valid', (string)(int)$admin['instructors_valid'], '/local/tm_certification/admin/instructors.php', ['qual' => 'valid']],
+            ['dash_admin_instructors_expiring', (string)(int)$admin['instructors_expiring'], '/local/tm_certification/admin/instructors.php', ['qual' => 'expiring']],
+            ['dash_admin_instructors_expired', (string)(int)$admin['instructors_expired'], '/local/tm_certification/admin/instructors.php', ['qual' => 'expired']],
+            ['dash_admin_instructors_active', (string)(int)$admin['instructors_active'], '/local/tm_certification/admin/instructors.php', ['activity' => 'active']],
+            ['dash_admin_instructors_inactive', (string)(int)$admin['instructors_inactive'], '/local/tm_certification/admin/instructors.php', ['activity' => 'inactive']],
+            ['dash_admin_venues', (string)(int)$admin['venues'], '/local/tm_certification/admin/venues.php', []],
+            ['dash_admin_venues_new', (string)(int)$admin['venues_new'], '/local/tm_certification/admin/venues.php', ['new' => 1]],
+            ['dash_admin_venues_active', (string)(int)$admin['venues_active'], '/local/tm_certification/admin/venues.php', ['activity' => 'active']],
+            ['dash_admin_venues_inactive', (string)(int)$admin['venues_inactive'], '/local/tm_certification/admin/venues.php', ['activity' => 'inactive']],
+            ['dash_admin_sessions_new', (string)(int)$admin['sessions_new'], '/local/tm_certification/admin/sessions.php', []],
+            ['dash_admin_sessions_open', (string)(int)$admin['sessions_open'], '/local/tm_certification/admin/sessions.php', ['status' => 'open']],
+            ['dash_admin_sessions_ended', (string)(int)$admin['sessions_ended'], '/local/tm_certification/admin/sessions.php', ['status' => 'ended']],
+        ];
+        $iconfor = [
+            'dash_admin_students_total' => 'default',
+            'dash_admin_students_new' => 'default',
+            'dash_admin_instructors' => 'instructors',
+            'dash_admin_instructors_new' => 'instructors',
+            'dash_admin_instructors_valid' => 'instructors',
+            'dash_admin_instructors_expiring' => 'instructors',
+            'dash_admin_instructors_expired' => 'instructors',
+            'dash_admin_instructors_active' => 'instructors',
+            'dash_admin_instructors_inactive' => 'instructors',
+            'dash_admin_venues' => 'venue',
+            'dash_admin_venues_new' => 'venue',
+            'dash_admin_venues_active' => 'venue',
+            'dash_admin_venues_inactive' => 'venue',
+            'dash_admin_sessions_new' => 'sessions',
+            'dash_admin_sessions_open' => 'sessions',
+            'dash_admin_sessions_ended' => 'sessions',
+        ];
+        $out = \html_writer::tag('h3', get_string('dash_admin_heading', 'local_tm_certification'), ['class' => 'aicc-panel__title']);
+        $out .= \html_writer::div(get_string('dash_admin_expiring_note', 'local_tm_certification'), 'text-muted');
+        $out .= \html_writer::start_div('aicc-stat-grid');
+        foreach ($cards as $card) {
+            $params = array_merge($period, $card[3]);
+            $icon = $iconfor[$card[0]] ?? 'default';
+            $inner = \html_writer::div(self::shell_nav_icon_svg($icon), 'aicc-stat-card__icon')
+                . \html_writer::div(get_string($card[0], 'local_tm_certification'), 'aicc-stat-card__label')
+                . \html_writer::div(self::render_stat_number((string)$card[1]), 'aicc-stat-card__value');
+            $out .= \html_writer::link(new \moodle_url($card[2], $params), $inner, [
+                'class' => 'aicc-panel aicc-stat-card aicc-stat-card--clickable',
+            ]);
+        }
+        $out .= \html_writer::end_div();
+
+        $labels = session_manager::level_options();
+        $out .= \html_writer::start_div('aicc-stat-charts aicc-admin-breakdown');
+        $out .= \html_writer::start_div('aicc-panel aicc-stat-panel');
+        $out .= \html_writer::tag('h3', get_string('dash_admin_sessions_by_level', 'local_tm_certification'), [
+            'class' => 'aicc-panel__title',
+        ]);
+        $out .= \html_writer::start_tag('ul', ['class' => 'aicc-stat-levels']);
+        foreach ($admin['sessions_by_level'] as $code => $count) {
+            $out .= \html_writer::start_tag('li');
+            $out .= \html_writer::span(s($labels[$code] ?? $code), 'aicc-stat-levels__name');
+            $out .= \html_writer::span((string)(int)$count, 'aicc-stat-levels__value');
+            $out .= \html_writer::end_tag('li');
+        }
+        $out .= \html_writer::end_tag('ul');
+        $out .= \html_writer::end_div();
+        if (!empty($admin['cities'])) {
+            $out .= \html_writer::start_div('aicc-panel aicc-stat-panel');
+            $out .= \html_writer::tag('h3', get_string('dash_admin_venues_by_city', 'local_tm_certification'), [
+                'class' => 'aicc-panel__title',
+            ]);
+            $out .= \html_writer::start_tag('ul', ['class' => 'aicc-stat-levels']);
+            foreach ($admin['cities'] as $city => $count) {
+                $out .= \html_writer::start_tag('li');
+                $out .= \html_writer::span(s($city), 'aicc-stat-levels__name');
+                $out .= \html_writer::span((string)(int)$count, 'aicc-stat-levels__value');
+                $out .= \html_writer::end_tag('li');
+            }
+            $out .= \html_writer::end_tag('ul');
+            $out .= \html_writer::end_div();
+        }
+        $out .= \html_writer::end_div();
+        return $out;
+    }
+
+    /**
+     * Instructor home: site-wide R02 stats. No raw-data cards and no Excel.
+     * Personal management of own sessions remains on my_courses.php.
+     */
+    private static function render_dashboard_instruct_stats(int $userid): string {
+        require_once(__DIR__ . '/r02_stats.php');
+        require_once(__DIR__ . '/dashboard_date_filter.php');
+        require_once(__DIR__ . '/session_manager.php');
+
+        $filter = dashboard_date_filter::from_request();
+        $filter['stat'] = '';
+        $baseurl = self::dashboard_filter_url();
+        $out = dashboard_date_filter::render_form($baseurl, $filter);
+        $stats = r02_stats::summary(0, $filter['fromts'], $filter['tots']);
+        $out .= self::render_r02_stat_cards($stats, $filter, $baseurl, false, []);
+        if ((int)$stats['sessions'] === 0 && (int)$stats['attempts'] === 0) {
+            $out .= self::render_empty_state(get_string('dash_stat_empty', 'local_tm_certification'));
+        } else {
+            $out .= \html_writer::start_div('aicc-stat-charts');
+            $out .= self::render_stat_monthly($stats['monthly']);
+            $out .= self::render_stat_levels($stats['levels']);
+            $out .= \html_writer::end_div();
+        }
         $out .= self::render_dashboard_site_sessions('instruct', $userid, $filter, $baseurl);
         return $out;
+    }
+
+    /**
+     * Shared R02 cards. $clickable enables personal raw-data links.
+     *
+     * @param array $stats
+     * @param array $filter
+     * @param \moodle_url $baseurl
+     * @param bool $clickable
+     * @param array $hidden
+     * @return string
+     */
+    public static function render_r02_stat_cards(
+        array $stats,
+        array $filter,
+        \moodle_url $baseurl,
+        $clickable,
+        array $hidden = [],
+        $periodlabels = false
+    ): string {
+        $periodall = (($filter['fromts'] ?? null) === null && ($filter['tots'] ?? null) === null);
+        $ratekey = $periodall ? 'dash_stat_rate' : 'dash_stat_rate_period';
+        $sessionkey = 'dash_stat_sessions';
+        $attemptkey = 'dash_stat_attempts';
+        $passedkey = 'dash_stat_passed';
+        if ($periodlabels) {
+            $sessionkey = 'dash_stat_sessions_scope';
+            $attemptkey = 'dash_stat_attempts_scope';
+            $passedkey = 'dash_stat_passed_scope';
+            $ratekey = 'dash_stat_rate_scope';
+        }
+        $cards = [
+            ['metric' => 'sessions', 'key' => $sessionkey, 'icon' => 'sessions',
+                'value' => (string)(int)$stats['sessions']],
+            ['metric' => 'attempts', 'key' => $attemptkey, 'icon' => 'materials',
+                'value' => (string)(int)$stats['attempts']],
+            ['metric' => 'passed', 'key' => $passedkey, 'icon' => 'cert',
+                'value' => (string)(int)$stats['passed']],
+            ['metric' => 'rate', 'key' => $ratekey, 'icon' => 'assess',
+                'value' => self::format_stat_rate($stats['rate'])],
+        ];
+        $out = \html_writer::start_div('aicc-stat-grid');
+        foreach ($cards as $card) {
+            $inner = \html_writer::div(self::shell_nav_icon_svg((string)$card['icon']), 'aicc-stat-card__icon')
+                . \html_writer::div(get_string($card['key'], 'local_tm_certification'), 'aicc-stat-card__label')
+                . \html_writer::div(self::render_stat_number((string)$card['value']), 'aicc-stat-card__value');
+            if ($card['metric'] === 'rate') {
+                $inner .= \html_writer::div(
+                    get_string('dash_stat_rate_note', 'local_tm_certification'),
+                    'aicc-stat-card__note'
+                );
+            }
+            if ($clickable) {
+                $params = array_merge($hidden, dashboard_date_filter::url_params($filter, false), [
+                    dashboard_date_filter::PARAM_STAT => $card['metric'],
+                ]);
+                $cardurl = new \moodle_url($baseurl, $params);
+                $active = (($filter['stat'] ?? '') === $card['metric']) ? ' is-active' : '';
+                $inner .= \html_writer::div(get_string('dash_stat_click_hint', 'local_tm_certification'),
+                    'aicc-stat-card__hint');
+                $out .= \html_writer::link($cardurl, $inner, [
+                    'class' => 'aicc-panel aicc-stat-card aicc-stat-card--clickable' . $active,
+                    'aria-label' => get_string('dash_stat_open_detail', 'local_tm_certification',
+                        get_string($card['key'], 'local_tm_certification')),
+                ]);
+            } else {
+                $out .= \html_writer::div($inner, 'aicc-panel aicc-stat-card');
+            }
+        }
+        $out .= \html_writer::end_div();
+        return $out;
+    }
+
+    /**
+     * @param array $monthly
+     * @return string
+     */
+    public static function render_r02_monthly(array $monthly): string {
+        return self::render_stat_monthly($monthly);
+    }
+
+    /**
+     * @param array $levels
+     * @return string
+     */
+    public static function render_r02_levels(array $levels): string {
+        return self::render_stat_levels($levels);
+    }
+
+    /**
+     * @param string $metric
+     * @param array $rows
+     * @param array $filter
+     * @param \moodle_url $baseurl
+     * @param array $hidden
+     * @return string
+     */
+    public static function render_r02_detail(
+        string $metric,
+        array $rows,
+        array $filter,
+        \moodle_url $baseurl,
+        array $hidden = []
+    ): string {
+        return self::render_instructor_stat_detail($metric, $rows, $filter, $baseurl, $hidden);
     }
 
     /**
@@ -1230,7 +1391,8 @@ JS;
         string $metric,
         array $rows,
         array $filter,
-        \moodle_url $baseurl
+        \moodle_url $baseurl,
+        array $hidden = []
     ): string {
         require_once(__DIR__ . '/session_manager.php');
         $titles = [
@@ -1240,7 +1402,7 @@ JS;
             'rate' => 'dash_stat_detail_rate',
         ];
         $titlekey = $titles[$metric] ?? 'dash_stat_detail_attempts';
-        $close = new \moodle_url($baseurl, dashboard_date_filter::url_params($filter, false));
+        $close = new \moodle_url($baseurl, array_merge($hidden, dashboard_date_filter::url_params($filter, false)));
 
         $out = \html_writer::start_div('tm-cert-panel aicc-panel aicc-stat-detail', [
             'id' => 'aicc-stat-detail',
@@ -1290,13 +1452,24 @@ JS;
                     'fail' => 'dash_stat_result_fail',
                     'pending' => 'dash_stat_result_pending',
                 ];
-                $rkey = $resultmap[(string)$row['result']] ?? 'dash_stat_result_pending';
+                $result = isset($row['result']) ? (string)$row['result'] : 'pending';
+                if ($metric === 'rate') {
+                    if (!empty($row['ever_passed'])) {
+                        $result = 'pass';
+                    } else if (!empty($row['has_fail'])) {
+                        $result = 'fail';
+                    } else {
+                        $result = 'pending';
+                    }
+                }
+                $rkey = $resultmap[$result] ?? 'dash_stat_result_pending';
                 $resultlabel = get_string($rkey, 'local_tm_certification');
+                $when = isset($row['starttime']) ? (int)$row['starttime'] : 0;
                 $table->data[] = [
-                    s((string)$row['fullname']),
-                    s((string)$row['sessionname']),
+                    s((string)($row['fullname'] ?? '')),
+                    s((string)($row['sessionname'] ?? '')),
                     s($levels[$row['certlevel']] ?? (string)$row['certlevel']),
-                    userdate((int)$row['starttime'], get_string('strftimedatetimeshort', 'langconfig')),
+                    $when > 0 ? userdate($when, get_string('strftimedatetimeshort', 'langconfig')) : '—',
                     s($resultlabel),
                 ];
             }
@@ -1310,7 +1483,7 @@ JS;
      * Site-wide session list for instructor / examinee dashboards (R06).
      * Visibility only — manage actions stay scoped to own sessions / enrolments.
      *
-     * @param string $view instruct|examinee
+     * @param string $view instruct|examinee|manage
      * @param int $userid
      * @param array $filter
      * @param \moodle_url $baseurl
@@ -1364,7 +1537,9 @@ JS;
         } else {
             $out .= \html_writer::start_div('tm-cert-pb');
             foreach ($sessions as $s) {
-                if ($view === 'instruct') {
+                if ($view === 'manage') {
+                    $out .= self::render_manage_session_row($s, 'manage');
+                } else if ($view === 'instruct') {
                     $out .= self::render_manage_session_row($s, 'instruct', $userid);
                 } else {
                     $sid = (int)$s->id;
@@ -1455,7 +1630,7 @@ JS;
                 'aicc-stat-bar__track'
             );
             $out .= \html_writer::div(
-                s((string)(int)$row['passed'] . '/' . (string)(int)$row['attempts']),
+                s((string)(int)$row['attempts']),
                 'aicc-stat-bar__meta'
             );
             $out .= \html_writer::end_div();
@@ -1492,8 +1667,9 @@ JS;
             $label = $names[$code] ?? (string)$code;
             $out .= \html_writer::start_tag('li');
             $out .= \html_writer::span(s($label), 'aicc-stat-levels__name');
+            $ratenum = array_key_exists('ratepassed', $row) ? (int)$row['ratepassed'] : (int)$row['passed'];
             $out .= \html_writer::span(
-                s((string)(int)$row['passed'] . '/' . (string)(int)$row['attempts']
+                s((string)$ratenum . '/' . (string)(int)$row['attempts']
                     . ' · ' . self::format_stat_rate($row['rate'])),
                 'aicc-stat-levels__value'
             );
@@ -1507,7 +1683,7 @@ JS;
     private static function render_dashboard_examinee_panels(int $userid): string {
         require_once(__DIR__ . '/dashboard_date_filter.php');
         $filter = dashboard_date_filter::from_request();
-        $baseurl = self::dashboard_landing_url();
+        $baseurl = self::dashboard_filter_url();
         // R14: date filter lives inside「所有檢定場次」 (not above certificates).
         // Parent home panel wraps this in .aicc-dash-stack for unified gap.
         return self::render_dashboard_site_sessions('examinee', $userid, $filter, $baseurl);
@@ -1524,8 +1700,20 @@ JS;
         global $USER;
         $when = userdate((int)$s->starttime, get_string('strftimedatetimeshort', 'langconfig'));
         $venue = self::format_venue($s);
-        $people = get_string('dash_session_people', 'local_tm_certification', session_manager::count_enrols((int)$s->id));
-        $subparts = array_filter([$when, $venue !== '' ? s($venue) : null, $people]);
+        require_once(__DIR__ . '/enrolment_manager.php');
+        $people = get_string('dash_session_people', 'local_tm_certification',
+            session_manager::count_enrols((int)$s->id, enrolment_manager::ENROL_APPROVED));
+        $levels = session_manager::level_options();
+        $levellabel = $levels[$s->certlevel] ?? (string)$s->certlevel;
+        $s = self::hydrate_session_instructor($s);
+        $instructorlabel = !empty($s->instructor) ? fullname($s->instructor) : '';
+        $subparts = array_filter([
+            $when,
+            s($levellabel),
+            $instructorlabel !== '' ? s($instructorlabel) : null,
+            $venue !== '' ? s($venue) : null,
+            $people,
+        ]);
         $sub = implode(' · ', $subparts) . ' · ' . self::session_status_pill($s);
 
         $ended = session_manager::is_ended($s);

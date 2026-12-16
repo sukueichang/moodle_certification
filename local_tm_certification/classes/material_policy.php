@@ -60,11 +60,16 @@ class material_policy {
      *
      * @param int[] $statuses
      */
-    public static function may_read_level(bool $accountblocked, array $statuses, bool $isinstructor): bool {
+    public static function may_read_level(
+        bool $accountblocked,
+        array $statuses,
+        bool $isinstructor,
+        bool $isexaminee = false
+    ): bool {
         if ($accountblocked) {
             return false;
         }
-        if ($isinstructor) {
+        if ($isinstructor || $isexaminee) {
             return true;
         }
         return self::any_status_grants($statuses);

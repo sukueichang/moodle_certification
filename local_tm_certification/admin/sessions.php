@@ -10,9 +10,13 @@ require_once(__DIR__ . '/../classes/permissions_manager.php');
 require_once(__DIR__ . '/../classes/session_manager.php');
 require_once(__DIR__ . '/../classes/session_delete_service.php');
 require_once(__DIR__ . '/../classes/dashboard_helper.php');
+require_once(__DIR__ . '/../classes/dashboard_date_filter.php');
+require_once(__DIR__ . '/../classes/r02_admin_stats.php');
 
+use local_tm_certification\dashboard_date_filter;
 use local_tm_certification\dashboard_helper;
 use local_tm_certification\permissions_manager;
+use local_tm_certification\r02_admin_stats;
 use local_tm_certification\session_delete_service;
 use local_tm_certification\session_manager;
 
@@ -52,8 +56,28 @@ if ($sessionid && confirm_sesskey()) {
     }
 }
 
-$sessions = session_manager::get_sessions();
+$datefilter = dashboard_date_filter::from_request();
+$sq = trim(optional_param('q', '', PARAM_TEXT));
+$slevel = optional_param('level', '', PARAM_ALPHANUMEXT);
+$sstatus = optional_param('status', '', PARAM_ALPHA);
+if ($sstatus !== 'open' && $sstatus !== 'ended') {
+    $sstatus = '';
+}
 $levels = session_manager::level_options();
+if ($slevel !== '' && !array_key_exists($slevel, $levels)) {
+    $slevel = '';
+}
+$sessionrows = r02_admin_stats::session_rows($sq, $datefilter['fromts'], $datefilter['tots'], $slevel, $sstatus);
+$sessionids = [];
+foreach ($sessionrows as $sessionrow) {
+    $sessionids[(int)$sessionrow['id']] = true;
+}
+$sessions = [];
+foreach (session_manager::get_sessions() as $session) {
+    if (isset($sessionids[(int)$session->id])) {
+        $sessions[] = $session;
+    }
+}
 
 echo $OUTPUT->header();
 echo dashboard_helper::open_shell(
@@ -62,6 +86,41 @@ echo dashboard_helper::open_shell(
     'sessions'
 );
 echo html_writer::start_div('aicc-panel');
+$sessionhidden = array_merge(
+    ['q' => $sq, 'level' => $slevel, 'status' => $sstatus],
+    dashboard_date_filter::url_params($datefilter, false)
+);
+echo dashboard_date_filter::render_form($PAGE->url, $datefilter, [
+    'q' => $sq,
+    'level' => $slevel,
+    'status' => $sstatus,
+]);
+echo html_writer::start_tag('form', ['method' => 'get', 'action' => $PAGE->url->out(false)]);
+foreach (dashboard_date_filter::url_params($datefilter, false) as $name => $value) {
+    echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => $name, 'value' => $value]);
+}
+echo html_writer::empty_tag('input', [
+    'type' => 'text',
+    'name' => 'q',
+    'value' => $sq,
+    'placeholder' => get_string('dash_admin_search_session', 'local_tm_certification'),
+    'class' => 'form-control',
+]);
+echo html_writer::select($levels, 'level', $slevel, ['' => get_string('all')], ['class' => 'custom-select']);
+echo html_writer::select([
+    'open' => get_string('session_status_open', 'local_tm_certification'),
+    'ended' => get_string('session_status_ended', 'local_tm_certification'),
+], 'status', $sstatus, ['' => get_string('all')], ['class' => 'custom-select']);
+echo html_writer::empty_tag('input', ['type' => 'submit', 'value' => get_string('search'), 'class' => 'aicc-btn aicc-btn--primary']);
+echo html_writer::link(new moodle_url('/local/tm_certification/admin/sessions.php'), get_string('dash_filter_clear', 'local_tm_certification'), ['class' => 'aicc-btn aicc-btn--ghost']);
+if ($canmanage) {
+    echo html_writer::link(
+        new moodle_url('/local/tm_certification/admin/stats_export.php', array_merge(['kind' => 'sessions'], $sessionhidden)),
+        get_string('dash_stat_export_xlsx', 'local_tm_certification'),
+        ['class' => 'aicc-btn aicc-btn--ghost']
+    );
+}
+echo html_writer::end_tag('form');
 echo html_writer::div(
     html_writer::link(
         new moodle_url('/local/tm_certification/admin/edit_session.php'),

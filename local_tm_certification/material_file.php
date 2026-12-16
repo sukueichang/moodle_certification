@@ -73,22 +73,28 @@ function local_tm_certification_visible_file_cm(int $cmid, int $userid) {
     if (!$cm || !in_array($cm->modname, ['resource', 'folder'], true)) {
         return null;
     }
+    // AICC grant already checked. Do not require Moodle enrolment visibility.
     get_fast_modinfo($cm->course, $userid, true);
     $modinfo = get_fast_modinfo($cm->course, $userid);
     try {
         $info = $modinfo->get_cm($cmid);
     } catch (\Exception $e) {
+        $info = null;
+    }
+    if (!$info) {
         return null;
     }
-    if (!$info->uservisible || empty($info->visible)) {
+    if (empty($info->visible) || !empty($info->deletioninprogress)) {
         return null;
     }
-    if (isset($info->available) && !$info->available) {
-        return null;
-    }
-    $section = $modinfo->get_section_info($info->sectionnum);
+    $sectionnum = (int)$info->sectionnum;
+    $section = $modinfo->get_section_info($sectionnum);
     if (!$section || empty($section->visible)) {
         return null;
     }
+    if (!empty($info->modname)) {
+        return $info;
+    }
+    $info->modname = $cm->modname;
     return $info;
 }

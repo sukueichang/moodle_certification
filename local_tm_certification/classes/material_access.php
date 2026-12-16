@@ -88,10 +88,14 @@ class material_access {
     }
 
     public static function may_read_level(\stdClass $user, string $level): bool {
+        require_once(__DIR__ . '/permissions_manager.php');
+        $isexaminee = !self::account_blocks($user)
+            && permissions_manager::user_can_examinee($user);
         return material_policy::may_read_level(
             self::account_blocks($user),
             self::statuses_for_level((int)$user->id, $level),
-            self::is_instructor_identity($user)
+            self::is_instructor_identity($user),
+            $isexaminee
         );
     }
 

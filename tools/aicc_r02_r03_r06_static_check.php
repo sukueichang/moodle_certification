@@ -37,10 +37,12 @@ assert_true(strpos($dash, 'canmanage = ((int)$s->instructorid === $actor)') !== 
 assert_true(strpos($session, "filters['to']") !== false, 'session_manager supports to filter');
 assert_true(strpos($zh, "dash_filter_apply") !== false && strpos($en, "dash_filter_apply") !== false, 'lang keys en+zh_tw');
 assert_true(strpos($css, 'aicc-date-filter') !== false && strpos($css, 'aicc-stat-card--clickable') !== false, 'CSS for filter + cards');
-// Admin panels must not gain date filter in this release.
+// Phase 2: Admin dashboard reuses the shared date filter and site-wide stats.
 $managepos = strpos($dash, 'function render_dashboard_manage_panels');
 $instructpos = strpos($dash, 'function render_dashboard_instruct_stats');
 $managechunk = substr($dash, $managepos, $instructpos - $managepos);
-assert_true(strpos($managechunk, 'dashboard_date_filter') === false, 'Admin manage panels unchanged re date filter');
+assert_true(strpos($managechunk, 'dashboard_date_filter') !== false, 'Admin manage panels use the shared date filter');
+assert_true(strpos($managechunk, 'r02_stats::summary(0') !== false, 'Admin shared cards use site-wide r02_stats');
+assert_true(strpos($dash, 'dash_stat_sessions_scope') !== false, 'My courses period labels remain separate');
 
 exit($fail > 0 ? 1 : 0);

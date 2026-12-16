@@ -124,9 +124,6 @@ class material_catalog {
         $modinfo = get_fast_modinfo($course, $userid);
         $out = [];
         foreach ($modinfo->get_section_info_all() as $section) {
-            if (isset($section->uservisible) && !$section->uservisible) {
-                continue;
-            }
             if (empty($section->visible)) {
                 continue;
             }
@@ -137,10 +134,7 @@ class material_catalog {
             }
             foreach ($cmids as $cmid) {
                 $cm = $modinfo->cms[$cmid] ?? null;
-                if (!$cm || !$cm->uservisible || empty($cm->visible)) {
-                    continue;
-                }
-                if (isset($cm->available) && !$cm->available) {
+                if (!$cm || empty($cm->visible) || !empty($cm->deletioninprogress)) {
                     continue;
                 }
                 if (!in_array($cm->modname, self::supported_modules(), true)) {
@@ -178,10 +172,7 @@ class material_catalog {
             if (!in_array($cm->modname, self::supported_modules(), true)) {
                 continue;
             }
-            if (!$cm->uservisible || empty($cm->visible)) {
-                continue;
-            }
-            if (isset($cm->available) && !$cm->available) {
+            if (empty($cm->visible) || !empty($cm->deletioninprogress)) {
                 continue;
             }
             $section = $modinfo->get_section_info($cm->sectionnum);
