@@ -13,6 +13,7 @@ require_once($CFG->libdir . '/adminlib.php');
 use local_tm_certification\bridge\client;
 use local_tm_certification\bridge\config;
 use local_tm_certification\bridge\handshake;
+use local_tm_certification\bridge\profile_sync;
 
 require_login();
 $context = context_system::instance();
@@ -99,5 +100,29 @@ if (!$counts) {
 }
 echo html_writer::tag('p', get_string('bridge_test_links', 'local_tm_certification',
     (int)$DB->count_records(\local_tm_certification\bridge\idlink::TABLE, ['status' => 'active'])));
+
+// Username restore state (user ids only; no usernames are printed).
+echo $OUTPUT->heading(get_string('bridge_test_username', 'local_tm_certification'), 4);
+echo html_writer::tag('p', get_string('bridge_test_username_drifted', 'local_tm_certification',
+    count(profile_sync::drifted_links())));
+$alerts = profile_sync::username_alerts();
+if (!$alerts) {
+    echo html_writer::tag('p', get_string('bridge_test_username_alerts_none', 'local_tm_certification'));
+} else {
+    echo $OUTPUT->notification(get_string('bridge_test_username_alerts', 'local_tm_certification', count($alerts)),
+        'notifyproblem');
+    $t4 = new html_table();
+    $t4->head = [get_string('bridge_test_username_userid', 'local_tm_certification'),
+        get_string('bridge_test_username_outcome', 'local_tm_certification'),
+        get_string('time')];
+    foreach ($alerts as $userid => $a) {
+        $t4->data[] = [
+            html_writer::link(new moodle_url('/user/editadvanced.php', ['id' => $userid]), (int)$userid),
+            s($a['outcome'] . ($a['reason'] !== '' ? ' (' . $a['reason'] . ')' : '')),
+            $a['time'] ? userdate($a['time']) : '-',
+        ];
+    }
+    echo html_writer::table($t4);
+}
 
 echo $OUTPUT->footer();

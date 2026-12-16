@@ -87,9 +87,70 @@ class entitlement {
         return self::has_system_instructor_role((int)$user->id);
     }
 
+    /** Active link whose current TM username differs from username_at_link (rename not yet restored). */
+    public static function username_drifted(\stdClass $user): bool {
+        $link = idlink::get_by_parent((int)$user->id);
+        if (!$link || $link->status !== idlink::STATUS_ACTIVE) {
+            return false;
+        }
+        $orig = (string)$link->username_at_link;
+        return $orig !== '' && $orig !== '-' && (string)$user->username !== $orig;
+    }
+
+    /**
+     * D18: cross-site identity is the user id pair; a temporarily changed username must never select or
+     * authenticate an identity. Auth plugins resolve the account by its CURRENT username (LDAP: directory entry;
+     * manual: mdl_user row), so while a linked username is drifted, password and link operations are refused
+     * until the reconcile restores it.
+     *
+     * @param array $data request payload (a lookup by `username` is also checked against other links)
+     * @throws bridge_exception uncertain/username_drift (temporary)
+     */
+    public static function assert_identity_stable(\stdClass $user, array $data): void {
+        global $DB;
+        if (self::username_drifted($user)) {
+            throw new bridge_exception(bridge_exception::UNCERTAIN, 'username_drift');
+        }
+        $byid = isset($data['parent_userid']) && (int)$data['parent_userid'] > 0;
+        if (!$byid && isset($data['username']) && is_string($data['username'])) {
+            $other = $DB->record_exists_select(idlink::TABLE,
+                'status = :st AND username_at_link = :u AND parent_userid <> :p',
+                ['st' => idlink::STATUS_ACTIVE, 'u' => \core_text::strtolower(trim($data['username'])),
+                    'p' => (int)$user->id]);
+            if ($other) {
+                throw new bridge_exception(bridge_exception::UNCERTAIN, 'username_drift');
+            }
+        }
+    }
+
     /** Whether username+password verification can be delegated for this user's auth plugin. */
     public static function auth_supports_password(\stdClass $user): bool {
         return !in_array((string)$user->auth, self::PASSWORDLESS_AUTH, true);
+    }
+
+    /**
+     * Whether the bridge may change this account's password (D16).
+     * LDAP is always refused: company rule is that LDAP users do not change their own passwords.
+     * LDAP plugin password settings are not inspected.
+     */
+    public static function password_change_allowed(\stdClass $user): bool {
+        return self::password_change_reason($user) === '';
+    }
+
+    /**
+     * Empty string when a password change can be attempted; otherwise a stable reason code.
+     */
+    public static function password_change_reason(\stdClass $user): string {
+        if ((string)$user->auth === 'ldap') {
+            return password_service::DETAIL_LDAP_CONTACT_MIS;
+        }
+        if (!self::auth_supports_password($user)) {
+            return password_service::DETAIL_PASSWORDLESS;
+        }
+        if (!is_enabled_auth((string)$user->auth)) {
+            return password_service::DETAIL_AUTH_DISABLED;
+        }
+        return '';
     }
 
     /**
@@ -113,6 +174,8 @@ class entitlement {
             'status' => $status,
             'auth' => (string)$user->auth,
             'password_supported' => self::auth_supports_password($user),
+            'password_change_allowed' => self::password_change_allowed($user),
+            'password_change_reason' => self::password_change_reason($user),
             'entitled' => self::is_entitled($user),
             'has_system_instructor_role' => $hasrole,
             'role_scope' => 'system',

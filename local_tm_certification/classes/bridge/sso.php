@@ -46,6 +46,11 @@ class sso {
             bridge_activity::log('sso_ticket', 'not_entitled', (int)$USER->id);
             throw new \moodle_exception('bridge_sso_not_entitled', 'local_tm_certification');
         }
+        // `sub` (user id) is the identity; `usr` must never carry a temporary rename of a linked account.
+        if (entitlement::username_drifted($user)) {
+            bridge_activity::log('sso_ticket', 'username_drift', (int)$user->id);
+            throw new \moodle_exception('bridge_sso_username_reconciling', 'local_tm_certification');
+        }
 
         $jti = signer::new_uuid();
         $ticket = signer::make_ticket(config::secret(), [

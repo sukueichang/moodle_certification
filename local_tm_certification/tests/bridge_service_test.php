@@ -12,6 +12,7 @@ namespace local_tm_certification;
 
 use local_tm_certification\bridge\bridge_exception;
 use local_tm_certification\bridge\entitlement;
+use local_tm_certification\bridge\field_lock;
 use local_tm_certification\bridge\idlink;
 use local_tm_certification\bridge\password_control;
 use local_tm_certification\bridge\password_service;
@@ -24,6 +25,7 @@ require_once(__DIR__ . '/../classes/permissions_manager.php');
 
 /**
  * @covers \local_tm_certification\bridge\entitlement
+ * @covers \local_tm_certification\bridge\field_lock
  * @covers \local_tm_certification\bridge\idlink
  * @covers \local_tm_certification\bridge\profile_sync
  * @covers \local_tm_certification\bridge\password_service
@@ -334,9 +336,277 @@ class bridge_service_test extends \advanced_testcase {
         $DB->set_field('user', 'username', 'taken.renamed', ['id' => $user->id]);
         $this->getDataGenerator()->create_user(['username' => 'taken.orig']);
 
-        $this->assertSame(0, profile_sync::reconcile_usernames());
+        $stats = [];
+        $this->assertSame(0, profile_sync::reconcile_usernames(500, $stats));
+        $this->assertSame(1, $stats['conflict']);
         $this->assertSame('revoked.renamed', $DB->get_field('user', 'username', ['id' => $revoked->id]));
         $this->assertSame('taken.renamed', $DB->get_field('user', 'username', ['id' => $user->id]));
+    }
+
+    /**
+     * D18: the original username is held by another account => that account is never overwritten, the outcome
+     * is conflict (never success), the case is logged once with the user id only and stays in the alert list
+     * until a later run can restore it.
+     */
+    public function test_username_revert_conflict_never_overwrites_other_account_and_is_tracked(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $user = $this->getDataGenerator()->create_user(['username' => 'alice.instr']);
+        $link = idlink::register($user, 761, 'sso');
+        $DB->set_field('user', 'username', 'alice.tmp', ['id' => $user->id]);
+        $taker = $this->getDataGenerator()->create_user(['username' => 'alice.instr']);
+
+        $sink = $this->redirectEvents();
+        $fresh = $DB->get_record('user', ['id' => $user->id]);
+        $this->assertSame(profile_sync::REVERT_CONFLICT, profile_sync::revert_username_outcome($link, $fresh));
+        $this->assertFalse(profile_sync::revert_username($link, $fresh), 'a conflict is never reported as success');
+        $stats = [];
+        $this->assertSame(0, profile_sync::reconcile_usernames(500, $stats));
+        $this->assertSame(1, $stats['conflict']);
+
+        $this->assertSame('alice.instr', $DB->get_field('user', 'username', ['id' => $taker->id]), 'other account untouched');
+        $this->assertSame('alice.tmp', $DB->get_field('user', 'username', ['id' => $user->id]), 'drifted name kept');
+        $alerts = profile_sync::username_alerts();
+        $this->assertArrayHasKey((int)$user->id, $alerts);
+        $this->assertSame(profile_sync::REVERT_CONFLICT, $alerts[(int)$user->id]['outcome']);
+        $this->assertArrayNotHasKey((int)$taker->id, $alerts);
+
+        $logged = array_values(array_filter($sink->get_events(), function($e) {
+            return $e instanceof \local_tm_certification\event\bridge_activity && $e->other['action'] === 'username_reverted';
+        }));
+        $this->assertCount(1, $logged, 'persistent conflict is logged once, not on every run');
+        $this->assertSame(profile_sync::REVERT_CONFLICT, $logged[0]->other['result']);
+        $this->assertEquals($user->id, $logged[0]->relateduserid);
+        $this->assertStringNotContainsString('alice', json_encode($logged[0]->other));
+        $sink->close();
+
+        // Admin frees the original username: the next run restores it and clears the alert.
+        $DB->set_field('user', 'username', 'alice.other', ['id' => $taker->id]);
+        $this->assertSame(1, profile_sync::reconcile_usernames(500, $stats));
+        $this->assertSame('alice.instr', $DB->get_field('user', 'username', ['id' => $user->id]));
+        $this->assertSame([], profile_sync::username_alerts());
+    }
+
+    public function test_username_revert_dml_failure_is_logged_and_not_success(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $user = $this->getDataGenerator()->create_user(['username' => 'deleted.holder']);
+        $link = idlink::register($user, 762, 'sso');
+        $DB->set_field('user', 'username', 'deleted.holder.tmp', ['id' => $user->id]);
+        // A deleted account still holding the name passes the non-deleted check but violates the unique index.
+        $holder = $this->getDataGenerator()->create_user(['username' => 'deleted.holder']);
+        $DB->set_field('user', 'deleted', 1, ['id' => $holder->id]);
+
+        $sink = $this->redirectEvents();
+        $outcome = profile_sync::revert_username_outcome($link, $DB->get_record('user', ['id' => $user->id]));
+        $this->assertSame(profile_sync::REVERT_FAILED, $outcome);
+        $this->assertSame('deleted.holder.tmp', $DB->get_field('user', 'username', ['id' => $user->id]));
+        $this->assertSame(profile_sync::REVERT_FAILED, profile_sync::username_alerts()[(int)$user->id]['outcome']);
+        $results = array_map(function($e) {
+            return $e->other['action'] . ':' . $e->other['result'];
+        }, $sink->get_events());
+        $this->assertContains('username_reverted:revert_failed', $results);
+        $this->assertNotContains('username_reverted:ok', $results);
+        $sink->close();
+    }
+
+    public function test_reconcile_prunes_alerts_of_users_no_longer_drifted_and_logs_errors(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $user = $this->getDataGenerator()->create_user(['username' => 'prune.me']);
+        idlink::register($user, 763, 'sso');
+        $DB->set_field('user', 'username', 'prune.tmp', ['id' => $user->id]);
+        $this->getDataGenerator()->create_user(['username' => 'prune.me']);
+        profile_sync::reconcile_usernames();
+        $this->assertArrayHasKey((int)$user->id, profile_sync::username_alerts());
+
+        // Admin resolves it by hand (link revoked): alert is pruned on the next full scan.
+        idlink::set_status((int)idlink::get_by_parent((int)$user->id)->id, idlink::STATUS_REVOKED);
+        profile_sync::reconcile_usernames();
+        $this->assertSame([], profile_sync::username_alerts());
+
+        $sink = $this->redirectEvents();
+        profile_sync::log_reconcile_error(new \RuntimeException('secret detail'), (int)$user->id);
+        $this->assertDebuggingCalled();
+        $events = $sink->get_events();
+        $this->assertCount(1, $events);
+        $this->assertSame('username_reconcile', $events[0]->other['action']);
+        $this->assertSame('error', $events[0]->other['result']);
+        $this->assertStringNotContainsString('secret detail', json_encode($events[0]->other));
+        $sink->close();
+    }
+
+    /**
+     * D18: identity is the user id. While a linked username is drifted, auth plugins would resolve the CURRENT
+     * (temporary) username, so verify / update / link are refused instead of matching a possibly wrong account.
+     */
+    public function test_password_paths_refuse_while_linked_username_is_drifted(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->setup_instructor_role();
+        $user = $this->make_instructor(['username' => 'drift.me', 'password' => 'Correct-Horse-1!']);
+        idlink::register($user, 771, 'sso');
+        $DB->set_field('user', 'username', 'drift.tmp', ['id' => $user->id]);
+        $hash = $DB->get_field('user', 'password', ['id' => $user->id]);
+
+        foreach (['verify' => ['parent_userid' => (int)$user->id, 'password' => 'Correct-Horse-1!'],
+                'update' => ['parent_userid' => (int)$user->id, 'new_password' => 'Brand-New-Passw0rd!1']] as $m => $p) {
+            try {
+                password_service::$m($p, self::OPID);
+                $this->fail($m . ' must refuse while drifted');
+            } catch (bridge_exception $e) {
+                $this->assertSame(bridge_exception::UNCERTAIN, $e->errcode, $m);
+                $this->assertSame('username_drift', $e->detail, $m);
+            }
+        }
+        $this->assertSame($hash, $DB->get_field('user', 'password', ['id' => $user->id]), 'no password write');
+
+        // Another instructor now holds the linked username: a lookup by that username must not select them.
+        $other = $this->make_instructor(['username' => 'drift.me', 'password' => 'Other-Horse-2!']);
+        try {
+            password_service::verify(['username' => 'drift.me', 'password' => 'Other-Horse-2!'], self::OPID);
+            $this->fail('lookup by a linked username held by another account must refuse');
+        } catch (bridge_exception $e) {
+            $this->assertSame('username_drift', $e->detail);
+        }
+        $this->assertTrue(entitlement::username_drifted($DB->get_record('user', ['id' => $user->id])));
+        $this->assertFalse(entitlement::username_drifted($other));
+
+        // Restored => works again by user id.
+        $DB->set_field('user', 'username', 'drift.other', ['id' => $other->id]);
+        $this->assertSame(1, profile_sync::reconcile_usernames());
+        $ok = password_service::verify(['parent_userid' => (int)$user->id, 'password' => 'Correct-Horse-1!'], self::OPID);
+        $this->assertSame((int)$user->id, $ok['parent_userid']);
+        $this->assertSame('drift.me', $ok['username']);
+    }
+
+    // ---------------------------------------------------------------- D16 directory accounts / field locks
+
+    public function test_field_lock_helper_follows_core_lock_rules_with_fake_config(): void {
+        $cfg = (object)[
+            'field_lock_firstname' => field_lock::LOCKED,
+            'field_lock_lastname' => field_lock::UNLOCKED_IF_EMPTY,
+            'field_lock_email' => field_lock::UNLOCKED,
+        ];
+        $this->assertTrue(field_lock::is_locked($cfg, 'firstname', ''));
+        $this->assertTrue(field_lock::is_locked($cfg, 'firstname', 'Ann'));
+        $this->assertFalse(field_lock::is_locked($cfg, 'lastname', ''), 'unlockedifempty: empty value is writable');
+        $this->assertTrue(field_lock::is_locked($cfg, 'lastname', 'Lee'), 'unlockedifempty: filled value is locked');
+        $this->assertFalse(field_lock::is_locked($cfg, 'email', 'a@example.com'));
+        $this->assertFalse(field_lock::is_locked($cfg, 'city', 'x'), 'no setting = unlocked');
+        $this->assertFalse(field_lock::is_locked(null, 'firstname', 'x'));
+
+        $user = (object)['auth' => 'ldap', 'firstname' => 'Ann', 'lastname' => '', 'email' => 'a@example.com'];
+        $this->assertSame(['firstname'], field_lock::locked_fields($user, $cfg));
+        $user->lastname = 'Lee';
+        $this->assertSame(['firstname', 'lastname'], field_lock::locked_fields($user, $cfg));
+
+        // Auth plugin that cannot be loaded: fail closed (directory is the authority).
+        $this->assertSame(idlink::FIELDS, field_lock::locked_fields((object)['auth' => '',
+            'firstname' => 'a', 'lastname' => 'b', 'email' => 'c@example.com']));
+        $this->assertSame(idlink::FIELDS, field_lock::locked_fields((object)['auth' => 'no_such_auth_xyz',
+            'firstname' => 'a', 'lastname' => 'b', 'email' => 'c@example.com']));
+    }
+
+    public function test_inbound_never_writes_locked_fields_and_still_syncs_unlocked(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $user = $this->getDataGenerator()->create_user(['firstname' => 'Dir', 'lastname' => 'Old', 'email' => 'dir@example.com']);
+        $link = idlink::register($user, 781, 'sso');
+        $hashfirst = $link->hash_firstname;
+        $cfg = (object)['field_lock_firstname' => 'locked', 'field_lock_email' => 'unlockedifempty'];
+
+        $res = profile_sync::apply_inbound($link, $user,
+            ['firstname' => 'Peer', 'lastname' => 'New', 'email' => 'peer@example.com'], [], [], $cfg);
+        $this->assertSame(['lastname'], $res['applied']);
+        $this->assertSame(['firstname' => 'field_locked', 'email' => 'field_locked'], $res['refused']);
+        $now = $DB->get_record('user', ['id' => $user->id]);
+        $this->assertSame('Dir', $now->firstname);
+        $this->assertSame('dir@example.com', $now->email);
+        $this->assertSame('New', $now->lastname);
+        $this->assertSame($hashfirst, $DB->get_field(idlink::TABLE, 'hash_firstname', ['id' => $link->id]),
+            'refused field is not marked synced');
+
+        // Every requested field locked => conflict, nothing written.
+        $link = idlink::get_by_parent((int)$user->id);
+        try {
+            profile_sync::apply_inbound($link, $now, ['firstname' => 'Peer'], [], [], $cfg);
+            $this->fail('locked-only request must conflict');
+        } catch (bridge_exception $e) {
+            $this->assertSame(bridge_exception::CONFLICT, $e->errcode);
+            $this->assertSame('field_locked', $e->detail);
+        }
+        // Same value as TM: harmless no-op, accepted.
+        $res = profile_sync::apply_inbound($link, $now, ['firstname' => 'Dir'], [], [], $cfg);
+        $this->assertSame([], $res['applied']);
+        $this->assertSame([], $res['refused']);
+        $this->assertSame('Dir', $DB->get_field('user', 'firstname', ['id' => $user->id]));
+    }
+
+    public function test_inbound_honours_real_auth_plugin_lock_setting(): void {
+        global $DB;
+        $this->resetAfterTest();
+        set_config('field_lock_lastname', 'locked', 'auth_manual');
+        $user = $this->getDataGenerator()->create_user(['firstname' => 'A', 'lastname' => 'Locked']);
+        $this->assertSame('manual', $user->auth);
+        $link = idlink::register($user, 791, 'sso');
+
+        $this->assertSame(['lastname'], field_lock::locked_fields($user));
+        try {
+            profile_sync::apply_inbound($link, $user, ['lastname' => 'Peer'], [], []);
+            $this->fail('auth_manual field_lock_lastname=locked must refuse');
+        } catch (bridge_exception $e) {
+            $this->assertSame('field_locked', $e->detail);
+        }
+        $res = profile_sync::apply_inbound($link, $user, ['firstname' => 'B'], [], []);
+        $this->assertSame(['firstname'], $res['applied']);
+        $this->assertSame('Locked', $DB->get_field('user', 'lastname', ['id' => $user->id]));
+    }
+
+    public function test_ldap_field_lock_config_is_read_without_ldap_server(): void {
+        $this->resetAfterTest();
+        if (!exists_auth_plugin('ldap') || field_lock::auth_config('ldap') === null) {
+            $this->markTestSkipped('auth_ldap cannot be loaded on this site.');
+        }
+        set_config('field_lock_email', 'locked', 'auth_ldap');
+        set_config('field_lock_firstname', 'unlockedifempty', 'auth_ldap');
+        $user = $this->getDataGenerator()->create_user(['auth' => 'ldap', 'firstname' => 'L', 'email' => 'l@example.com']);
+        $this->assertSame('ldap', $user->auth);
+        $this->assertSame(['firstname', 'email'], field_lock::locked_fields($user));
+    }
+
+    /**
+     * D16: LDAP instructors never change passwords through the bridge, regardless of LDAP plugin settings.
+     * Nothing is written locally and the account stays LDAP.
+     */
+    public function test_ldap_password_update_always_refused_contact_mis(): void {
+        global $DB;
+        $this->resetAfterTest();
+        if (!exists_auth_plugin('ldap') || field_lock::auth_config('ldap') === null) {
+            $this->markTestSkipped('auth_ldap cannot be loaded on this site.');
+        }
+        $this->setup_instructor_role();
+        $user = $this->make_instructor(['auth' => 'ldap', 'username' => 'dir.instr']);
+        $before = $DB->get_record('user', ['id' => $user->id]);
+        $beforestd = get_config('auth_ldap', 'stdchangepassword');
+        $beforeurl = get_config('auth_ldap', 'changepasswordurl');
+
+        try {
+            password_service::update(['username' => 'dir.instr', 'new_password' => 'Brand-New-Passw0rd!1'], self::OPID);
+            $this->fail('LDAP password update through the bridge must be refused');
+        } catch (bridge_exception $e) {
+            $this->assertSame(bridge_exception::AUTH_UNSUPPORTED_PASSWORD, $e->errcode);
+            $this->assertSame(password_service::DETAIL_LDAP_CONTACT_MIS, $e->detail);
+        }
+        $after = $DB->get_record('user', ['id' => $user->id]);
+        $this->assertSame('ldap', $after->auth, 'never converted to manual');
+        $this->assertSame($before->password, $after->password, 'no local password hash written');
+        $this->assertSame($beforestd, get_config('auth_ldap', 'stdchangepassword'), 'LDAP plugin settings untouched');
+        $this->assertSame($beforeurl, get_config('auth_ldap', 'changepasswordurl'), 'LDAP plugin settings untouched');
+
+        $desc = entitlement::describe($after);
+        $this->assertFalse($desc['password_change_allowed']);
+        $this->assertSame(password_service::DETAIL_LDAP_CONTACT_MIS, $desc['password_change_reason']);
     }
 
     private function assertDoesNotMatchRegularExpressionCompat(string $pattern, string $subject, string $msg): void {
@@ -476,6 +746,8 @@ class bridge_service_test extends \advanced_testcase {
                 $this->fail($method);
             } catch (bridge_exception $e) {
                 $this->assertSame(bridge_exception::AUTH_UNSUPPORTED_PASSWORD, $e->errcode);
+                // Stable, auth-name independent detail for the peer's natural-language message.
+                $this->assertSame(password_service::DETAIL_PASSWORDLESS, $e->detail, $method);
             }
         }
     }

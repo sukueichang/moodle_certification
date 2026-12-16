@@ -7,6 +7,8 @@
  *    is unreachable (same-field edits collapse to the newest value = last-write-wins).
  *  - Conflict / validation answers from the peer are NOT retried blindly: row becomes dead_letter.
  *  - Credentials and usernames are NEVER pushed or queued here.
+ *  - Outbound (TM -> peer) only reads TM values and never writes a TM user field, so values that the user's auth
+ *    plugin locks (directory-provided) flow out unchanged; inbound writes skip locked fields (field_lock, D16).
  *
  * @package    local_tm_certification
  */
@@ -24,6 +26,14 @@ class profile_sync {
     public const ST_PENDING = 'pending_peer';
     public const ST_UNCERTAIN = 'uncertain';
     public const ST_DEAD = 'dead_letter';
+
+    public const REVERT_NONE = 'none';
+    public const REVERT_OK = 'ok';
+    public const REVERT_CONFLICT = 'conflict';
+    public const REVERT_FAILED = 'revert_failed';
+
+    /** Plugin config holding the username alert list (JSON, user ids only). */
+    public const CFG_USERNAME_ALERTS = 'bridge_username_alerts';
 
     /** Max backoff between retries (seconds). Connectivity recovery never needs an Admin (D11). */
     public const MAX_BACKOFF = 3600;
@@ -115,27 +125,40 @@ class profile_sync {
     /**
      * Apply a peer-originated write to the TM user (all-or-nothing validation first).
      *
+     * Fields locked by the user's auth plugin (D16, e.g. LDAP-provided names) are never written: they are returned
+     * in `refused` while the unlocked fields of the same request still apply. A request whose every field is
+     * refused fails with conflict/field_locked. A locked field whose value already matches is accepted as a no-op.
+     *
      * @param array $fields field => new value
      * @param array $changedat field => unix ts at which the peer changed it (optional)
      * @param array $baseversions field => version the peer based its edit on (optional)
-     * @return array{applied:string[],versions:array<string,int>}
+     * @param object|null|false $authconfig see field_lock::locked_fields()
+     * @return array{applied:string[],refused:array<string,string>,versions:array<string,int>}
+     * @throws bridge_exception
      */
     public static function apply_inbound(\stdClass $link, \stdClass $user, array $fields, array $changedat,
-            array $baseversions): array {
+            array $baseversions, $authconfig = false): array {
         global $CFG;
 
         if (empty($fields)) {
             throw new bridge_exception(bridge_exception::VALIDATION, 'fields');
         }
+        $locked = field_lock::locked_fields($user, $authconfig);
         $now = time();
         $updates = [];
         $vers = [];
         $values = [];
+        $refused = [];
         foreach ($fields as $f => $v) {
             if (!in_array($f, idlink::FIELDS, true)) {
                 throw new bridge_exception(bridge_exception::VALIDATION, 'field');
             }
             $norm = self::validate_value($f, $v, (int)$user->id);
+
+            if (in_array($f, $locked, true) && $norm !== (string)$user->{$f}) {
+                $refused[$f] = 'field_locked';
+                continue;
+            }
 
             // D10: TM-side unsynced change wins until delivered; peer must not overwrite it.
             if (self::has_open_pending((int)$link->id, $f)) {
@@ -161,6 +184,9 @@ class profile_sync {
             $values[$f] = $norm;
             $vers[$f] = $ver;
         }
+        if (empty($values)) {
+            throw new bridge_exception(bridge_exception::CONFLICT, 'field_locked');
+        }
 
         if (!empty($updates)) {
             require_once($CFG->dirroot . '/user/lib.php');
@@ -179,7 +205,7 @@ class profile_sync {
             idlink::mark_synced($link, $f, $v, $vers[$f]);
             self::delete_rows((int)$link->id, $f);
         }
-        return ['applied' => array_keys($updates), 'versions' => idlink::versions($link)];
+        return ['applied' => array_keys($updates), 'refused' => $refused, 'versions' => idlink::versions($link)];
     }
 
     private static function delete_rows(int $linkid, string $field): void {
@@ -243,33 +269,117 @@ class profile_sync {
     /**
      * Restore username_at_link when a linked instructor's username was changed (Admin UI / CSV / self).
      *
-     * @return bool true when a revert happened
+     * @return bool true only when the username was actually restored
      */
     public static function revert_username(\stdClass $link, \stdClass $user): bool {
-        global $DB, $USER;
+        return self::revert_username_outcome($link, $user) === self::REVERT_OK;
+    }
+
+    /**
+     * Same as revert_username() with the detailed outcome.
+     *
+     * Never overwrites another account: if username_at_link is held by a different non-deleted user (same
+     * mnethostid) the drifted username stays, the outcome is `conflict` and the link is flagged in the username
+     * alert list (shown on the bridge test page) until a later run restores it.
+     *
+     * @return string REVERT_NONE|REVERT_OK|REVERT_CONFLICT|REVERT_FAILED
+     */
+    public static function revert_username_outcome(\stdClass $link, \stdClass $user): string {
+        global $DB, $USER, $CFG;
 
         $orig = (string)$link->username_at_link;
-        if ($orig === '' || $orig === '-' || (string)$user->username === $orig) {
-            return false;
+        if ($orig === '' || $orig === '-') {
+            return self::REVERT_NONE;
+        }
+        if ((string)$user->username === $orig) {
+            self::clear_username_alert((int)$user->id);
+            return self::REVERT_NONE;
+        }
+        $mnethostid = isset($user->mnethostid) ? (int)$user->mnethostid : (int)$CFG->mnet_localhost_id;
+        try {
+            $taken = $DB->record_exists_select('user', 'username = :u AND mnethostid = :m AND id <> :id AND deleted = 0',
+                ['u' => $orig, 'm' => $mnethostid, 'id' => $user->id]);
+        } catch (\dml_exception $e) {
+            self::username_revert_failed((int)$user->id, self::REVERT_FAILED, 'dml');
+            return self::REVERT_FAILED;
+        }
+        if ($taken) {
+            self::username_revert_failed((int)$user->id, self::REVERT_CONFLICT, 'username_in_use');
+            return self::REVERT_CONFLICT;
         }
         $attempted = (string)$user->username;
         try {
             $DB->set_field('user', 'username', $orig, ['id' => $user->id]);
             $DB->set_field('user', 'timemodified', time(), ['id' => $user->id]);
         } catch (\dml_exception $e) {
-            bridge_activity::log('username_reverted', 'revert_failed', (int)$user->id, '', ['reason' => 'dml']);
-            return false;
+            self::username_revert_failed((int)$user->id, self::REVERT_FAILED, 'dml');
+            return self::REVERT_FAILED;
         }
+        self::clear_username_alert((int)$user->id);
         if (!empty($USER->id) && (int)$USER->id === (int)$user->id) {
             $USER->username = $orig;
         }
-        bridge_activity::log('username_reverted', 'ok', (int)$user->id, '', [
+        bridge_activity::log('username_reverted', self::REVERT_OK, (int)$user->id, '', [
             'attempted_length' => \core_text::strlen($attempted),
         ]);
         if (!CLI_SCRIPT && !(defined('AJAX_SCRIPT') && AJAX_SCRIPT)) {
             \core\notification::warning(get_string('bridge_username_locked', 'local_tm_certification'));
         }
-        return true;
+        return self::REVERT_OK;
+    }
+
+    /**
+     * Record a failed revert. The audit event is written when the state is new or its reason changed, so a
+     * persistent conflict does not add one log row per cron minute; the alert list keeps it visible meanwhile.
+     */
+    private static function username_revert_failed(int $userid, string $outcome, string $reason): void {
+        $alerts = self::username_alerts();
+        $isnew = !isset($alerts[$userid]) || $alerts[$userid]['outcome'] !== $outcome;
+        if ($isnew) {
+            $alerts[$userid] = ['outcome' => $outcome, 'reason' => $reason, 'time' => time()];
+            self::save_username_alerts($alerts);
+            bridge_activity::log('username_reverted', $outcome, $userid, '', ['reason' => $reason]);
+        }
+        if (!CLI_SCRIPT && !(defined('AJAX_SCRIPT') && AJAX_SCRIPT)) {
+            $key = $outcome === self::REVERT_CONFLICT ? 'bridge_username_revert_conflict' : 'bridge_username_revert_failed';
+            \core\notification::error(get_string($key, 'local_tm_certification'));
+        }
+    }
+
+    /**
+     * Linked instructors whose username could not be restored (userid => outcome, reason, time). Ids only.
+     *
+     * @return array<int,array{outcome:string,reason:string,time:int}>
+     */
+    public static function username_alerts(): array {
+        $raw = get_config('local_tm_certification', self::CFG_USERNAME_ALERTS);
+        $data = is_string($raw) && $raw !== '' ? json_decode($raw, true) : [];
+        if (!is_array($data)) {
+            return [];
+        }
+        $out = [];
+        foreach ($data as $userid => $row) {
+            if ((int)$userid > 0 && is_array($row) && isset($row['outcome'])) {
+                $out[(int)$userid] = [
+                    'outcome' => (string)$row['outcome'],
+                    'reason' => (string)($row['reason'] ?? ''),
+                    'time' => (int)($row['time'] ?? 0),
+                ];
+            }
+        }
+        return $out;
+    }
+
+    public static function clear_username_alert(int $userid): void {
+        $alerts = self::username_alerts();
+        if (isset($alerts[$userid])) {
+            unset($alerts[$userid]);
+            self::save_username_alerts($alerts);
+        }
+    }
+
+    private static function save_username_alerts(array $alerts): void {
+        set_config(self::CFG_USERNAME_ALERTS, $alerts ? json_encode($alerts) : '', 'local_tm_certification');
     }
 
     /**
@@ -478,32 +588,73 @@ class profile_sync {
      * restore username_at_link for every active link. Runs regardless of the bridge switch (username is the key
      * the peer uses for credential verification). Bounded, single indexed join. Called every minute by
      * task\reconcile_bridge_usernames (residual window) and again by the 5-minute pending task as a fallback.
+     * Only real restores are counted as fixed; conflicts and failures are counted separately in $stats.
      *
+     * @param array|null $stats out: fixed, conflict, failed, error
      * @return int number of usernames restored
      */
-    public static function reconcile_usernames(int $limit = 500): int {
+    public static function reconcile_usernames(int $limit = 500, ?array &$stats = null): int {
         global $DB;
 
-        $sql = "SELECT l.id, l.parent_userid, l.username_at_link, u.username
-                  FROM {" . idlink::TABLE . "} l
-                  JOIN {user} u ON u.id = l.parent_userid
-                 WHERE l.status = :st AND l.username_at_link <> :dash AND u.username <> l.username_at_link";
-        $rows = $DB->get_records_sql($sql, ['st' => idlink::STATUS_ACTIVE, 'dash' => '-'], 0, $limit);
-        $fixed = 0;
+        $stats = ['fixed' => 0, 'conflict' => 0, 'failed' => 0, 'error' => 0];
+        $rows = self::drifted_links($limit);
         foreach ($rows as $row) {
             try {
                 $user = $DB->get_record('user', ['id' => $row->parent_userid]);
                 $link = $DB->get_record(idlink::TABLE, ['id' => $row->id]);
-                if ($user && $link && self::revert_username($link, $user)) {
-                    $fixed++;
+                if (!$user || !$link) {
+                    continue;
+                }
+                $outcome = self::revert_username_outcome($link, $user);
+                if ($outcome === self::REVERT_OK) {
+                    $stats['fixed']++;
+                } else if ($outcome === self::REVERT_CONFLICT) {
+                    $stats['conflict']++;
+                } else if ($outcome === self::REVERT_FAILED) {
+                    $stats['failed']++;
                 }
             } catch (\Throwable $e) {
-                $msg = 'local_tm_certification bridge username reconcile failed: ' . get_class($e);
-                error_log($msg);
-                debugging($msg, DEBUG_DEVELOPER);
+                $stats['error']++;
+                self::log_reconcile_error($e, (int)$row->parent_userid);
             }
         }
-        return $fixed;
+        if (count($rows) < $limit) {
+            // Full scan: alerts for users that are no longer drifted (fixed by an Admin, unlinked...) are stale.
+            $drifted = [];
+            foreach ($rows as $row) {
+                $drifted[(int)$row->parent_userid] = true;
+            }
+            foreach (array_keys(self::username_alerts()) as $userid) {
+                if (!isset($drifted[$userid])) {
+                    self::clear_username_alert($userid);
+                }
+            }
+        }
+        return $stats['fixed'];
+    }
+
+    /**
+     * Active links whose TM username differs from username_at_link (first column unique: link id).
+     *
+     * @return \stdClass[] id, parent_userid, username_at_link, username
+     */
+    public static function drifted_links(int $limit = 500): array {
+        global $DB;
+        $sql = "SELECT l.id, l.parent_userid, l.username_at_link, u.username
+                  FROM {" . idlink::TABLE . "} l
+                  JOIN {user} u ON u.id = l.parent_userid
+                 WHERE l.status = :st AND l.username_at_link <> :dash AND u.username <> l.username_at_link";
+        return $DB->get_records_sql($sql, ['st' => idlink::STATUS_ACTIVE, 'dash' => '-'], 0, $limit);
+    }
+
+    /**
+     * Class name only: exception messages may carry personal data.
+     */
+    public static function log_reconcile_error(\Throwable $e, int $userid = 0): void {
+        $msg = 'local_tm_certification bridge username reconcile failed: ' . get_class($e);
+        error_log($msg);
+        debugging($msg, DEBUG_DEVELOPER);
+        bridge_activity::log('username_reconcile', 'error', $userid, '', ['exception' => get_class($e)]);
     }
 
     /** Delete expired nonce / opid cache rows. */

@@ -26,7 +26,12 @@ class process_bridge_pending extends \core\task\scheduled_task {
             return;
         }
         try {
-            $reverted = profile_sync::reconcile_usernames();
+            try {
+                $reverted = profile_sync::reconcile_usernames();
+            } catch (\Throwable $e) {
+                profile_sync::log_reconcile_error($e);
+                $reverted = 0;
+            }
             $purged = profile_sync::purge_opid_cache();
             $stats = profile_sync::flush(240);
             $queued = profile_sync::drift_scan(50);

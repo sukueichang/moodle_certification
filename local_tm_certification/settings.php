@@ -244,6 +244,11 @@ if ($hassiteconfig) {
             get_string('setting_bridge_username_residual_desc', 'local_tm_certification',
                 \local_tm_certification\task\reconcile_bridge_usernames::RESIDUAL_WINDOW_MINUTES)
         ));
+        $bridgepage->add(new admin_setting_description(
+            'local_tm_certification_bridge_directory_accounts',
+            get_string('setting_bridge_directory_accounts', 'local_tm_certification'),
+            get_string('setting_bridge_directory_accounts_desc', 'local_tm_certification')
+        ));
     }
     $settingpages['bridge'] = $bridgepage;
 

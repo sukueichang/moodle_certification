@@ -1,4 +1,4 @@
-# Instructor bridge — TM Online Training wire protocol (v1, as implemented in 0.13.0)
+# Instructor bridge — TM Online Training wire protocol (v1, as implemented in 0.13.0; D16/D18 additions 0.13.2)
 
 Implements `docs/p1-instructor-integration/API_CONTRACT.md` on the Site A line. AICC must implement the mirror side
 with the **same** signing rules.
@@ -78,6 +78,24 @@ exists; `profile_sync::assert_shared_field()` rejects any field outside `idlink:
   audit; PHPUnit `bridge_service_test` runs it and proves it detects each violation.
 * `password/*` always resolves the user's own auth plugin; SSO-style auth (`saml2, shibboleth, cas, oauth2, mnet, lti,
   nologin, none, webservice`) or `can_change_password()==false` → `auth_unsupported_password`.
+* Stable `detail` values of `auth_unsupported_password` (0.13.2, independent of the auth plugin name):
+  `passwordless_auth` (SSO-style auth), `auth_disabled` (update only), `directory_password_readonly`
+  (`can_change_password()==false`, e.g. LDAP without "Use standard page for changing password"),
+  `directory_password_change_url` (auth has a `change_password_url()`: changes go through the company page, exactly
+  like core `login/change_password.php`; TM never writes the directory password in that case).
+
+## Directory accounts / field locks (D16, 0.13.2)
+
+* LDAP instructors stay `auth=ldap`: verify/update only through the auth plugin; never converted to manual; no local
+  hash written. SAML2 is **not** supported by the bridge (answers `passwordless_auth`); no global auth change.
+* `profile/update` (AICC → TM) never writes a field that the user's auth plugin locks — `field_lock_<field>` =
+  `locked`, or `unlockedifempty` with a non-empty TM value (same rule as core `user/edit_form.php`), helper
+  `bridge\field_lock`. An auth plugin that cannot be loaded counts as all fields locked (fail closed).
+  * every requested field locked (and different from TM) → `conflict` / `field_locked` (single-field pushes);
+  * mixed request → unlocked fields apply; `{"ok":true,..., "refused":{"<field>":"field_locked"}}`; refused fields
+    are not marked synced. A locked field whose value already equals TM is accepted as a no-op.
+* `profile/get` and `link/register` payloads add `locked_fields` (array) so AICC can show those fields read-only.
+* TM → AICC pushes only read TM values; nothing on the outbound path writes a TM user field.
 
 ## Username control (post-write, not a pre-write block)
 
@@ -85,9 +103,21 @@ exists; `profile_sync::assert_shared_field()` rejects any field outside `idlink:
 `reconcile_usernames()` does the same for renames that fire no event (CSV rename-only, direct DB). The dedicated task
 `reconcile_bridge_usernames` runs **every minute** (lock `username_reconcile`, no peer calls, independent of the
 bridge switch); `process_bridge_pending` keeps calling it every 5 minutes as a fallback. Residual window for CSV
-rename-only: **≤ 1 minute** when cron runs every minute (`reconcile_bridge_usernames::RESIDUAL_WINDOW_MINUTES`).
-If the original username has been taken by another account meanwhile, the revert fails safely and is logged
-(`username_reverted` / `revert_failed`). Admin guidance is shown on the bridge settings page.
+rename-only: **about 1 minute** when cron runs every minute (`reconcile_bridge_usernames::RESIDUAL_WINDOW_MINUTES`).
+This is **not an absolute SLA**: cron every minute is a production precondition and a stopped/late cron extends it.
+A thrown reconcile is logged (`username_reconcile` / `error`) and not rethrown (no cron fail-delay backoff).
+
+D18 (0.13.2):
+
+* Before a revert, if `username_at_link` is held by another non-deleted user (same `mnethostid`) that account is
+  **never overwritten**: the drifted username stays, outcome `username_reverted` / `conflict` (user id only).
+  A DML failure gives `revert_failed`. Neither is ever reported as success. The case is kept in plugin config
+  `bridge_username_alerts` (user ids) and listed on the bridge connection test page until a run restores it;
+  the audit event is written once per new state (not every minute).
+* Identity is the id pair. While a linked username is drifted, `password/verify`, `password/update` and
+  `link/register` answer `uncertain` / `username_drift` (auth plugins resolve the account by its *current* username,
+  e.g. an LDAP entry), and a lookup by `username` that equals another active link's `username_at_link` is refused the
+  same way. `sso/ticket` refuses (temporary message) so `usr` never carries a temporary name.
 
 ## Role asymmetry
 

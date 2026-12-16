@@ -282,6 +282,7 @@ class server {
             'versions' => $link ? idlink::versions($link) : array_fill_keys(idlink::FIELDS, 0),
             'link_status' => $link ? $link->status : null,
             'aicc_userid' => $link ? (int)$link->aicc_userid : null,
+            'locked_fields' => field_lock::locked_fields($user),
         ];
     }
 
@@ -306,11 +307,26 @@ class server {
         try {
             $res = profile_sync::apply_inbound($link, $user, $data['fields'], $changedat, $base);
         } catch (bridge_exception $e) {
-            bridge_activity::log('profile_update', $e->errcode, $parentid, $opid, ['detail' => $e->detail]);
+            $extra = ['detail' => $e->detail];
+            if ($e->detail === 'field_locked') {
+                // Every key was checked against idlink::FIELDS before a field could be refused.
+                $extra['fields'] = implode(',', array_keys($data['fields']));
+                $extra['auth'] = (string)$user->auth;
+            }
+            bridge_activity::log('profile_update', $e->errcode, $parentid, $opid, $extra);
             throw $e;
         }
-        bridge_activity::log('profile_update', 'ok', $parentid, $opid, ['applied' => implode(',', $res['applied'])]);
-        return ['parent_userid' => $parentid, 'applied' => $res['applied'], 'versions' => $res['versions']];
+        $extra = ['applied' => implode(',', $res['applied'])];
+        if ($res['refused']) {
+            $extra['refused'] = implode(',', array_keys($res['refused']));
+            $extra['auth'] = (string)$user->auth;
+        }
+        bridge_activity::log('profile_update', 'ok', $parentid, $opid, $extra);
+        $out = ['parent_userid' => $parentid, 'applied' => $res['applied'], 'versions' => $res['versions']];
+        if ($res['refused']) {
+            $out['refused'] = $res['refused'];
+        }
+        return $out;
     }
 
     /**
@@ -323,6 +339,12 @@ class server {
         if (!$user || !entitlement::is_entitled($user)) {
             bridge_activity::log('link_register', bridge_exception::AUTH_FAIL, $user ? (int)$user->id : 0, $opid);
             throw new bridge_exception(bridge_exception::AUTH_FAIL, 'not_entitled');
+        }
+        try {
+            entitlement::assert_identity_stable($user, $data);
+        } catch (bridge_exception $e) {
+            bridge_activity::log('link_register', $e->errcode, (int)$user->id, $opid, ['detail' => $e->detail]);
+            throw $e;
         }
         if (isset($data['username']) && is_string($data['username'])
                 && \core_text::strtolower(trim($data['username'])) !== (string)$user->username) {

@@ -17,7 +17,10 @@ defined('MOODLE_INTERNAL') || die();
 
 class reconcile_bridge_usernames extends \core\task\scheduled_task {
 
-    /** Worst-case minutes a CSV rename stays visible, assuming cron runs every minute (must match db/tasks.php). */
+    /**
+     * Expected minutes a CSV rename stays visible when cron runs every minute (must match db/tasks.php).
+     * Not an absolute SLA: a stopped, late or overloaded cron extends the window.
+     */
     public const RESIDUAL_WINDOW_MINUTES = 1;
 
     public function get_name(): string {
@@ -32,10 +35,16 @@ class reconcile_bridge_usernames extends \core\task\scheduled_task {
             return;
         }
         try {
-            $reverted = profile_sync::reconcile_usernames();
-            if ($reverted > 0) {
-                mtrace('local_tm_certification bridge username reconcile: usernames_reverted=' . $reverted);
+            $stats = [];
+            $reverted = profile_sync::reconcile_usernames(500, $stats);
+            if ($reverted > 0 || $stats['conflict'] > 0 || $stats['failed'] > 0 || $stats['error'] > 0) {
+                mtrace('local_tm_certification bridge username reconcile: usernames_reverted=' . $reverted
+                    . ' conflict=' . $stats['conflict'] . ' failed=' . $stats['failed'] . ' error=' . $stats['error']);
             }
+        } catch (\Throwable $e) {
+            // Not rethrown: a failed run puts the task into cron fail-delay backoff, which would widen the window.
+            profile_sync::log_reconcile_error($e);
+            mtrace('local_tm_certification bridge username reconcile failed: ' . get_class($e));
         } finally {
             $lock->release();
         }
