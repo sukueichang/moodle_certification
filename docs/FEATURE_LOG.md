@@ -9,6 +9,7 @@
 - **平行線：** TM `feature/instructor-bridge-tm`；AICC `feature/instructor-bridge-aicc`；auth `feature/auth-tm-instructor`；docs／執行期測試。
 - **硬性禁止：** 密碼進 S3；Username 任意變更；AICC 本機備援密；改 Core／Theme；改公司 LDAP／SAML 政策。
 - **LDAP／SAML2 範圍（2026-12-16，T3）：** 新增 `docs/p1-instructor-integration/LDAP_SAML2_SCOPE.md`。TM 系統講師 75＝manual 50／email 19／ldap 6／saml2 0。建議分層：manual＋email 完整橋接；ldap 納入登入＋SSO、改密／忘記密碼條件式（TM `can_change_password()`＋目錄政策，可明確拒絕）；saml2 N/A；角色不對稱 170／237／297 待 Owner 決策。LDAP 執行期待 P7 實測（碼證層級）。
+- **Round-2 執行期測試（2026-12-16，Workstream D）：** TM `611fded`／AICC `b3ecac3`／auth `0eb105e` → 矩陣 PASS 110／FAIL 1／BLOCKED 0／N/A 1（LDAP）；依序升級 0.12.12／0.26.9 → 0.13.1／0.27.2／0.1.2 雙站 smoke 全 PASS；PHPUnit 64 PASS／1 FAIL（TM saml2 測試夾具依賴環境）／1 skip（Windows MAX_PATH 以 QA 一次性 Core shim 取得、已還原）。FAIL＝F-P6D-1 AICC 自訂登入頁 errorcode 對應錯置（0.21.0 既有）。見 `P6_ROUND2_TEST_RESULTS.md`。
 - **上一輪（Round-1）：** P4／P5 PASS；P6 包 TM `0.13.0`／AICC `0.27.1-AICC`／auth `0.1.1-AICC`；**NOT READY**（殘留 R1 CSV／R2 PHPUnit／R3 LDAP／R4 掛站改密等）。詳 `P6_DELIVERY.md`。
 
 ### 2026-12-15 — TM Online Training × AICC 講師帳號整合（P1）**【已結案・設計／盤點・已移交開發】**

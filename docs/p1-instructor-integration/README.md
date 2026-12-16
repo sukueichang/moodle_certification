@@ -27,6 +27,7 @@
 | [LDAP_SAML2_SCOPE.md](LDAP_SAML2_SCOPE.md) | LDAP／SAML2 講師帳密驗收範圍（T3）：auth 分布＋分層建議 |
 | [P4_INTEGRATION_TEST_RESULTS.md](P4_INTEGRATION_TEST_RESULTS.md) | P4 隔離雙站 QA 結果 |
 | [P6_DELIVERY.md](P6_DELIVERY.md) | P6 打包交付：zip SHA-256／commit／安裝順序／P7 驗收 SOP／殘留（**NOT READY FOR PROD**） |
+| [P6_ROUND2_TEST_RESULTS.md](P6_ROUND2_TEST_RESULTS.md) | P6 Round-2 執行期殘留測試：矩陣 1～10＋依序升級＋PHPUnit（PASS 110／FAIL 1／N/A 1） |
 
 **工具：** `tools/instructor_bridge_inventory/` — `site_inventory.php`（Stage-1）；`stage2_site_probe.php`／`generate_stage2_paste.php`（Stage-2；產製可貼上指令，金鑰不進 Git）
 
