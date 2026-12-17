@@ -63,11 +63,12 @@ $sstatus = optional_param('status', '', PARAM_ALPHA);
 if ($sstatus !== 'open' && $sstatus !== 'ended') {
     $sstatus = '';
 }
+$statscope = optional_param('stats', 0, PARAM_INT) ? 1 : 0;
 $levels = session_manager::level_options();
 if ($slevel !== '' && !array_key_exists($slevel, $levels)) {
     $slevel = '';
 }
-$sessionrows = r02_admin_stats::session_rows($sq, $datefilter['fromts'], $datefilter['tots'], $slevel, $sstatus);
+$sessionrows = r02_admin_stats::session_rows($sq, $datefilter['fromts'], $datefilter['tots'], $slevel, $sstatus, (bool)$statscope);
 $sessionids = [];
 foreach ($sessionrows as $sessionrow) {
     $sessionids[(int)$sessionrow['id']] = true;
@@ -87,17 +88,21 @@ echo dashboard_helper::open_shell(
 );
 echo html_writer::start_div('aicc-panel');
 $sessionhidden = array_merge(
-    ['q' => $sq, 'level' => $slevel, 'status' => $sstatus],
+    ['q' => $sq, 'level' => $slevel, 'status' => $sstatus, 'stats' => $statscope],
     dashboard_date_filter::url_params($datefilter, false)
 );
 echo dashboard_date_filter::render_form($PAGE->url, $datefilter, [
     'q' => $sq,
     'level' => $slevel,
     'status' => $sstatus,
+    'stats' => $statscope,
 ]);
 echo html_writer::start_tag('form', ['method' => 'get', 'action' => $PAGE->url->out(false)]);
 foreach (dashboard_date_filter::url_params($datefilter, false) as $name => $value) {
     echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => $name, 'value' => $value]);
+}
+if ($statscope) {
+    echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'stats', 'value' => 1]);
 }
 echo html_writer::empty_tag('input', [
     'type' => 'text',

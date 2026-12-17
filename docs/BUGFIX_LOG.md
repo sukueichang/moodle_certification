@@ -45,10 +45,41 @@
 - [ ] Admin 考場卡片、明細與 Excel 必須用同一實體考場口径。相同非空考場代碼合併；空白代碼不依名稱合併
 - [ ] Dashboard 輸出考場縣市等使用者資料必須跳脫。管理統計、具名明細與共用 Excel 只給 `user_can_manage()`
 - [ ] Admin Dashboard 卡片樣式不得只掛在 `body.aicc-plugin-page`。Admin 保留原生 chrome，統計卡仍須套用 `.aicc-shell` 卡片規則，且選擇器權重須高過 Boost `#region-main a`
+- [ ] 累計學生／講師／考場在非「全部」期間必須是截至期間結束日的累計，不得改成期間新增。日期不明資料不得虛構日期，也不得納入有結束日的累計。明細與 Excel 必須與卡片母體一致
+- [ ] Admin Dashboard 資格管理只顯示即將到期與已到期。不得再放「資格正常」統計卡，也不得留空白占位。底層資格正常判定、講師管理搜尋、明細與 Excel 必須保留。只有即將到期卡顯示「講師資格將於90天內到期」。資格狀態不受 Dashboard 時間篩選影響
+- [ ] 講師資格只有一個統一有效期限，以最高已取得等級的效期月數計算。取得更高等級時，起算日只能來自本次輸入的取得日或展延日。禁止用存檔當天或缺少日期的歷史資料虛構取得日
+- [ ] 檢定場次計入期間內未指派以外的全部有效場次；應考人次、通過人次、通過率仍只計已結束場次。檢定場次必須等於未結束場次加已結束場次
+- [ ] AICC 專注模式只能改 Admin 呈現，預設關閉，偏好只屬於該使用者。禁止因此把 Admin 當講師或學員導向。切換必須驗證 sesskey。`/admin/` 原生管理流程不得被專注模式擋住
+- [ ] 隱藏 Moodle `#nav-drawer` 後，必須同時清掉 Boost `body.drawer-open-left` 留下的 `margin-left`。只隱藏抽屜會留下空白占位，AICC Panel 不會貼齊左側
+- [ ] Classic 主題沒有 `#nav-drawer`。AICC chrome 必須同時隱藏 `.columnleft`／`.columnright`，並清掉 Classic 主欄的 `flex-basis` 與 `max-width`。只隱藏 Boost 抽屜不能代表 Classic 實機
+- [ ] AICC 左側 Panel 寬度必須共用 `--aicc-nav-w` 與 `box-sizing: border-box`，禁止各頁寫死寬度。首頁 critical CSS 不得再覆寫 `--aicc-nav-w`
 - [ ] 講師場次列表刪除按鈕必須共用 `session_delete_service` 既有封鎖判定；無法確認時隱藏。隱藏按鈕不可取代後端拒絕
 - [ ] `get_block_codes()` 不得用 request cache 供應刪除路徑。列表可批次預載，但鎖定後的即時重查必須重新計算，否則會漏掉確認與鎖定之間新寫入的成績／證書封鎖
 
 ## 2026-12-17
+
+### [BUG-20261217-AICC-R09B] Classic 專注模式仍留下原生左側區塊欄
+- **現象** Owner 再次回報專注模式左側 Panel 還在。本機 Boost 上 `#nav-drawer` 已隱藏且 AICC Panel 貼齊左側，不能解釋這次回報。
+- **根因** Moodle 3.10 Classic 主題沒有 `#nav-drawer`。原生導覽與網站管理放在 `.columnleft`。既有隱藏規則只處理 Boost 抽屜，Classic 左側區塊欄仍顯示，並把 AICC Panel 推到右側。Classic 主欄還用 `flex: 0 0 80%`／`60%` 占位。先前本機驗收只跑 Boost。
+- **修復（0.29.9-AICC）** 只在 `body.aicc-plugin-page` 隱藏 Classic 左右區塊欄與 `[data-region="blocks-column"]`，並把主欄 `flex` 改為可填滿剩餘寬度。不改 Theme。恢復 Moodle 管理模式與原生 `/admin/` 不加這組規則。
+- **不做** 不改 R10 已回報一致的 Panel 寬度，不改 Core／Theme，不操作 VM／正式站。
+- **Owner 結案（2026-12-17）** 「這版ok了, 請收版」。正式收版 `0.29.9-AICC`。
+- **預防** 見強制檢查清單。Classic 左側區塊欄必須與 Boost 抽屜分開驗證。
+
+### [BUG-20261217-AICC-R09] Admin 專注模式留下原生抽屜占位
+- **現象** 專注模式已開啟，恢復入口出現，但 Moodle 原生左側管理區仍占位，AICC Panel 與主內容被向右推移。
+- **根因** 學員、講師與 Admin 專注模式都走 `app_frame::uses_aicc_chrome()`，並在 shell 頁加上 `body.aicc-plugin-page`。`aicc_app_frame.css` 會把 `#nav-drawer` 設成 `display:none`。Boost `columns2.php` 在 `drawer-open-nav=true` 時仍加上 `body.drawer-open-left`，編譯後 CSS 在寬度至少 768px 時保留 `margin-left:285px`。抽屜隱藏後，這段 body margin 沒有被清掉，所以畫面留下空白占位。先前 harness 沒有 Moodle 抽屜與這段 body margin，不能代表實機。
+- **修復（0.29.8-AICC）** 只在 `body.aicc-plugin-page` 清掉左右 margin／padding，包含 `drawer-open-left` 與 `drawer-open-right`。原生 `/admin/` 不在 `is_shell_page()` 範圍，不加 `aicc-plugin-page`，原生管理 Panel 維持。`is_sensitive()` 只用於課程導向，不是 chrome 隱藏開關。恢復 Moodle 管理模式後不再載入這組隱藏規則。外框 CSS 改用 cache-bust URL。
+- **不做** 不改按鈕文案狀態以外的權限，不改 Moodle Core／Theme，不把 Admin 導成講師或學員。
+- **預防** 見強制檢查清單。隱藏原生抽屜後必須同時清掉 Boost 留下的 body margin。
+
+### [BUG-20261217-AICC-R10] 檢定儀表板左側 Panel 寬度與其他頁不一致
+- **現象** Owner 實機截圖顯示講師檢定儀表板左側 Panel 約 213px，合格考場約 242px。先前 1px `border-box` 修正不是這次主因。
+- **調查** 儀表板使用 `render_home_panel()` 與 `aicc-shell--home`，其他頁使用 `open_shell()`。兩邊都輸出同一個 `.aicc-shell__nav`，寬度來源是 `--aicc-nav-w`。首頁 critical CSS 曾寫死 `--aicc-nav-w:248px`，會讓儀表板忽略外觀設定；合格考場與教材中心則吃 appearance token。本機外觀寬度是預設 248，因此這項覆寫在本機不會造成 29px 差。
+- **本機結果** Moodle 3.10.4、Boost、1440px、抽屜偏好開啟。講師、學員、Admin 專注模式的儀表板、合格考場、教材中心，Panel 寬度都是 248px，主內容起點都是 248。Owner 的 213／242 差距在本機沒有重現，當時維持 NOT VERIFIED。沒有再加一組覆寫寬度的 CSS。
+- **修復範圍** 首頁 critical CSS 不再覆寫 `--aicc-nav-w`，儀表板與其他頁共用同一個外觀 token。
+- **Owner 確認（2026-12-17）** 講師檢定儀表板與合格考場的 Panel 寬度一致了。其後「這版ok了, 請收版」。正式收版 `0.29.9-AICC`。本機當時未重現的 213／242 差距不改寫成本機量測 PASS。
+- **預防** 見強制檢查清單。禁止用簡化 harness 的 248px 結果代替實機量測。
 
 ### [ENH-20261217-AICC-MONTHFOLD] 檢定應考人次展開／收合（0.29.4-AICC）
 - **需求** Admin、講師檢定儀表板、我的開課共用圖表超過 5 筆時預設收合，可展開全部。

@@ -61,10 +61,26 @@ if (data_submitted() && confirm_sesskey() && !optional_param('save_validity', 0,
     if ($certifiedat === false || $renewedat === false) {
         throw new moodle_exception('error_instructor_cert_date_invalid', 'local_tm_certification');
     }
+    $beforelevels = catalog_manager::get_user_instructor_levels($userid);
     foreach ($levels as $lv => $label) {
         $active = in_array($lv, $selected, true);
         catalog_manager::set_instructor_qualification($userid, $lv, $active);
     }
+    $afterlevels = catalog_manager::get_user_instructor_levels($userid);
+    $obtainedday = 0;
+    if (!empty($certifiedat)) {
+        $obtainedday = max($obtainedday, (int)$certifiedat);
+    }
+    if (!empty($renewedat)) {
+        $obtainedday = max($obtainedday, (int)$renewedat);
+    }
+    $renewedat = catalog_manager::promotion_renewedat(
+        $beforelevels,
+        $afterlevels,
+        $certifiedat,
+        $renewedat,
+        $obtainedday
+    );
     catalog_manager::save_instructor_cert_profile($userid, $certifiedat, $renewedat);
     // Open all mapped level courses + instructor zone while instruct identity holds.
     course_access_helper::sync_instructor_access($userid);
@@ -88,8 +104,9 @@ if ($iactivity !== 'active' && $iactivity !== 'inactive') {
     $iactivity = '';
 }
 $ionlynew = optional_param('new', 0, PARAM_INT) ? 1 : 0;
+$iasof = optional_param('asof', 0, PARAM_INT) ? 1 : 0;
 $matched = [];
-foreach (r02_admin_stats::instructor_rows($iq, $datefilter['fromts'], $datefilter['tots'], $ilevel, $iqual, $iactivity, (bool)$ionlynew) as $row) {
+foreach (r02_admin_stats::instructor_rows($iq, $datefilter['fromts'], $datefilter['tots'], $ilevel, $iqual, $iactivity, (bool)$ionlynew, (bool)$iasof) as $row) {
     $matched[(int)$row['userid']] = $row;
 }
 $matrix = catalog_manager::instructor_level_matrix();
@@ -184,7 +201,7 @@ echo html_writer::empty_tag('br');
 echo html_writer::empty_tag('br');
 
 $hidden = array_merge(
-    ['q' => $iq, 'level' => $ilevel, 'qual' => $iqual, 'activity' => $iactivity, 'new' => $ionlynew],
+    ['q' => $iq, 'level' => $ilevel, 'qual' => $iqual, 'activity' => $iactivity, 'new' => $ionlynew, 'asof' => $iasof],
     dashboard_date_filter::url_params($datefilter, false)
 );
 echo dashboard_date_filter::render_form($PAGE->url, $datefilter, [
@@ -193,10 +210,17 @@ echo dashboard_date_filter::render_form($PAGE->url, $datefilter, [
     'qual' => $iqual,
     'activity' => $iactivity,
     'new' => $ionlynew,
+    'asof' => $iasof,
 ]);
+if ($iasof && $datefilter['tots'] !== null) {
+    echo html_writer::div(get_string('dash_admin_asof_limit', 'local_tm_certification'), 'text-muted');
+}
 echo html_writer::start_tag('form', ['method' => 'get', 'action' => $PAGE->url->out(false)]);
 foreach (dashboard_date_filter::url_params($datefilter, false) as $name => $value) {
     echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => $name, 'value' => $value]);
+}
+if ($iasof) {
+    echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'asof', 'value' => 1]);
 }
 echo html_writer::empty_tag('input', [
     'type' => 'text',
@@ -262,6 +286,16 @@ foreach ($users as $u) {
     echo html_writer::div(
         get_string('dash_admin_qual', 'local_tm_certification') . '：'
         . get_string('dash_admin_qual_' . $stat['qual'], 'local_tm_certification')
+        . ' · '
+        . get_string('cert_renewal_deadline_label', 'local_tm_certification')
+        . catalog_manager::format_renewal_deadline_label([
+            'status' => ($stat['qual'] === 'expired')
+                ? catalog_manager::INSTR_STATUS_EXPIRED
+                : (($stat['qual'] === 'pending')
+                    ? catalog_manager::INSTR_STATUS_PENDING
+                    : catalog_manager::INSTR_STATUS_VALID),
+            'expiresat' => (int)$stat['expiresat'],
+        ])
         . ' · '
         . (!empty($stat['active'])
             ? get_string('dash_admin_active', 'local_tm_certification')

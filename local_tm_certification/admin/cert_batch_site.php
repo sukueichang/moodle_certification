@@ -39,7 +39,6 @@ $action = optional_param('action', '', PARAM_ALPHA);
 $q = trim(optional_param('q', '', PARAM_RAW_TRIMMED));
 $showsummary = optional_param('summary', 0, PARAM_INT);
 
-$dashurl = dashboard_helper::dashboard_landing_url();
 $baseurl = new moodle_url('/local/tm_certification/admin/cert_batch_site.php');
 
 $cart_key = static function(int $userid, string $level): string {
@@ -241,23 +240,6 @@ echo dashboard_helper::open_shell(
     '',
     'cert_batch'
 );
-
-echo html_writer::start_div('aicc-panel');
-echo html_writer::start_div('tm-cert-facts');
-echo dashboard_helper::render_pill([
-    'label' => get_string('cert_batch_mode_search', 'local_tm_certification'),
-    'mod' => '',
-]);
-echo dashboard_helper::render_pill([
-    'label' => get_string('cert_batch_by_level', 'local_tm_certification'),
-    'mod' => '',
-]);
-echo html_writer::end_div();
-echo html_writer::start_div('aicc-page-actions');
-echo html_writer::link($dashurl, get_string('roster_back', 'local_tm_certification'),
-    ['class' => 'aicc-btn aicc-btn--ghost']);
-echo html_writer::end_div();
-echo html_writer::end_div();
 
 if (!certificate_helper::is_customcert_installed()) {
     echo dashboard_helper::render_alert(get_string('cert_download_customcert_missing', 'local_tm_certification'), 'error');

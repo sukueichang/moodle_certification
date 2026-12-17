@@ -593,13 +593,118 @@ class catalog_manager {
     }
 
     /**
-     * Validity for one authorised level (date + per-level months; optional teaching extend).
+     * Rank used to choose the highest obtained instructor level.
      *
+     * @param string $level
+     * @return int
+     */
+    public static function instructor_level_rank($level) {
+        $ranks = [
+            'basic' => 1,
+            'intermediate' => 2,
+            'advanced' => 3,
+        ];
+        $level = (string)$level;
+        return isset($ranks[$level]) ? $ranks[$level] : 0;
+    }
+
+    /**
+     * Highest level among authorised level codes. Empty when none.
+     *
+     * @param array $levels
+     * @return string
+     */
+    public static function highest_instructor_level(array $levels) {
+        $best = '';
+        $bestrank = 0;
+        foreach ($levels as $level) {
+            $rank = self::instructor_level_rank($level);
+            if ($rank > $bestrank) {
+                $bestrank = $rank;
+                $best = (string)$level;
+            }
+        }
+        return $best;
+    }
+
+    /**
+     * Exclusive expiry instant: anchor plus whole months. Valid while now is earlier.
+     *
+     * @param int $anchor
+     * @param int $months
+     * @return int
+     */
+    public static function instructor_expiry_timestamp($anchor, $months) {
+        $anchor = (int)$anchor;
+        $months = (int)$months;
+        if ($anchor <= 0 || $months <= 0) {
+            return 0;
+        }
+        return (int)strtotime('+' . $months . ' months', $anchor);
+    }
+
+    /**
+     * Shared qualification status for one exclusive expiry instant.
+     *
+     * @param int $expiresat
+     * @param int $now
+     * @return string
+     */
+    public static function instructor_status_for_expiry($expiresat, $now) {
+        $expiresat = (int)$expiresat;
+        if ($expiresat <= 0) {
+            return self::INSTR_STATUS_PENDING;
+        }
+        return ((int)$now < $expiresat) ? self::INSTR_STATUS_VALID : self::INSTR_STATUS_EXPIRED;
+    }
+
+    /**
+     * Keep the renewal date Admin submitted.
+     * A higher-level grant uses the obtained or renewal date entered on that save.
+     * The save day is not an obtained date. Missing dates stay empty and are not invented.
+     *
+     * @param array $beforelevels
+     * @param array $afterlevels
+     * @param int|null $certifiedat
+     * @param int|null $renewedat
+     * @param int $obtainedday Later date Admin entered, or 0 when none was entered.
+     * @return int|null
+     */
+    public static function promotion_renewedat(array $beforelevels, array $afterlevels, $certifiedat, $renewedat, $obtainedday) {
+        $renewedat = ($renewedat === null || $renewedat === '') ? null : (int)$renewedat;
+        $beforerank = self::instructor_level_rank(self::highest_instructor_level($beforelevels));
+        $afterrank = self::instructor_level_rank(self::highest_instructor_level($afterlevels));
+        if ($afterrank <= $beforerank) {
+            return $renewedat;
+        }
+        if ($beforerank <= 0) {
+            return $renewedat;
+        }
+        $obtainedday = (int)$obtainedday;
+        $certified = !empty($certifiedat) ? (int)$certifiedat : 0;
+        $renewed = ($renewedat !== null) ? (int)$renewedat : 0;
+        if ($obtainedday <= 0 || ($obtainedday !== $certified && $obtainedday !== $renewed)) {
+            return $renewedat;
+        }
+        if ($certified >= $obtainedday || $renewed >= $obtainedday) {
+            return $renewedat;
+        }
+        return $obtainedday;
+    }
+
+    /**
+     * Unified qualification for one instructor.
+     * Highest authorised level supplies the month count. All authorised levels share the result.
+     *
+     * @param int $userid
+     * @param int|null $now
      * @return array{status:string,anchor:?int,expiresat:?int,months:int,level:string,lasttaught:?int,extendbyteaching:bool}
      */
-    public static function get_instructor_level_status(int $userid, string $level, ?int $now = null): array {
+    public static function get_instructor_unified_status(int $userid, ?int $now = null): array {
         $now = $now ?? time();
-        $months = self::instructor_validity_months($level);
+        $levels = self::get_user_instructor_levels($userid);
+        $highest = self::highest_instructor_level($levels);
+        $months = $highest !== '' ? self::instructor_validity_months($highest) : 0;
         $lasttaught = self::get_instructor_last_taught_at($userid);
         $extend = self::instructor_extend_by_teaching();
         $out = [
@@ -607,25 +712,39 @@ class catalog_manager {
             'anchor' => null,
             'expiresat' => null,
             'months' => $months,
-            'level' => $level,
+            'level' => $highest,
             'lasttaught' => $lasttaught > 0 ? $lasttaught : null,
             'extendbyteaching' => $extend,
         ];
-
-        if (!self::instructor_qualified_for_level($userid, $level)) {
+        if ($highest === '') {
             return $out;
         }
-
         $anchor = self::get_instructor_cert_anchor($userid);
         if ($anchor <= 0) {
             return $out;
         }
-
-        $expiresat = (int)strtotime('+' . $months . ' months', $anchor);
+        $expiresat = self::instructor_expiry_timestamp($anchor, $months);
         $out['anchor'] = $anchor;
-        $out['expiresat'] = $expiresat;
-        $out['status'] = ($now < $expiresat) ? self::INSTR_STATUS_VALID : self::INSTR_STATUS_EXPIRED;
+        $out['expiresat'] = $expiresat > 0 ? $expiresat : null;
+        $out['status'] = self::instructor_status_for_expiry($expiresat, $now);
         return $out;
+    }
+
+    /**
+     * Validity for one authorised level.
+     * Unauthorised levels stay pending. Authorised levels share the unified expiry.
+     *
+     * @return array{status:string,anchor:?int,expiresat:?int,months:int,level:string,lasttaught:?int,extendbyteaching:bool}
+     */
+    public static function get_instructor_level_status(int $userid, string $level, ?int $now = null): array {
+        $unified = self::get_instructor_unified_status($userid, $now);
+        $unified['level'] = $level;
+        if (!self::instructor_qualified_for_level($userid, $level)) {
+            $unified['status'] = self::INSTR_STATUS_PENDING;
+            $unified['anchor'] = null;
+            $unified['expiresat'] = null;
+        }
+        return $unified;
     }
 
     /**
@@ -657,53 +776,17 @@ class catalog_manager {
     }
 
     /**
-     * Aggregate status for display (any valid → valid; else any pending → pending; else expired).
+     * Aggregate status for display. Authorised levels share one unified expiry.
      *
      * @return array{status:string,anchor:?int,expiresat:?int,levels:array}
      */
     public static function get_instructor_certificate_status(int $userid, ?int $now = null): array {
+        $unified = self::get_instructor_unified_status($userid, $now);
         $levels = self::get_instructor_levels_status($userid, $now);
-        if (empty($levels)) {
-            return ['status' => self::INSTR_STATUS_PENDING, 'anchor' => null, 'expiresat' => null, 'levels' => []];
-        }
-
-        $hasvalid = false;
-        $haspending = false;
-        $hasexpired = false;
-        $anchor = null;
-        $expiresat = null;
-        foreach ($levels as $st) {
-            if ($st['status'] === self::INSTR_STATUS_VALID) {
-                $hasvalid = true;
-            } else if ($st['status'] === self::INSTR_STATUS_PENDING) {
-                $haspending = true;
-            } else if ($st['status'] === self::INSTR_STATUS_EXPIRED) {
-                $hasexpired = true;
-            }
-            if (!empty($st['anchor'])) {
-                $anchor = (int)$st['anchor'];
-            }
-            if (!empty($st['expiresat']) && ($expiresat === null || (int)$st['expiresat'] < $expiresat)) {
-                $expiresat = (int)$st['expiresat'];
-            }
-        }
-
-        if ($hasvalid) {
-            $status = self::INSTR_STATUS_VALID;
-        } else if ($haspending && !$hasexpired) {
-            $status = self::INSTR_STATUS_PENDING;
-        } else if ($hasexpired && !$haspending) {
-            $status = self::INSTR_STATUS_EXPIRED;
-        } else if ($hasexpired) {
-            $status = self::INSTR_STATUS_EXPIRED;
-        } else {
-            $status = self::INSTR_STATUS_PENDING;
-        }
-
         return [
-            'status' => $status,
-            'anchor' => $anchor,
-            'expiresat' => $expiresat,
+            'status' => $unified['status'],
+            'anchor' => $unified['anchor'],
+            'expiresat' => $unified['expiresat'],
             'levels' => $levels,
         ];
     }
