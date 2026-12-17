@@ -138,6 +138,30 @@ r02_check('C6-RATE', $s['attempts'] === 2 && $s['passed'] === 1 && $s['rate'] !=
     '2025 period passes=1 but ever-pass rate=2/2');
 r02_check('C6-CAP', $s['rate'] <= 1.0, 'rate never exceeds 100%');
 
+// Period cards: month window, retake, empty window, zero pass.
+$c7 = r02_cohort::reduce([
+    r02_event(16, 'basic', '2026-01-10', true),
+    r02_event(16, 'basic', '2026-12-05', true),
+    r02_event(17, 'basic', '2026-12-08', false),
+    r02_event(18, 'intermediate', '2026-12-09', false),
+]);
+$all = r02_cohort::summarize($c7, null, null);
+r02_check('C7-ALL', $all['attempts'] === 3 && $all['passed'] === 1, 'all unique attempts=3 pass=1');
+$decfrom = strtotime('2026-12-01 00:00:00');
+$decto = strtotime('2026-12-31 23:59:59');
+$dec = r02_cohort::summarize($c7, $decfrom, $decto);
+r02_check('C7-MONTH', $dec['attempts'] === 2 && $dec['passed'] === 0, 'December first attempts=2, first passes=0');
+r02_check('C7-MONTH-RATE', $dec['rate'] !== null && abs($dec['rate'] - 0) < 0.0001, 'December zero-pass rate is 0');
+r02_check('C7-MONTH-LEVEL', isset($dec['levels']['basic'])
+        && (int)$dec['levels']['basic']['attempts'] === 1
+        && (int)$dec['levels']['basic']['ratepassed'] === 0,
+    'December basic first-attempt pool excludes January first attempt');
+$empty = r02_cohort::summarize($c7, strtotime('2026-11-01 00:00:00'), strtotime('2026-11-30 23:59:59'));
+r02_check('C7-EMPTY', $empty['attempts'] === 0 && $empty['passed'] === 0 && $empty['rate'] === null,
+    'empty month has zero attempts and null rate');
+$year = r02_cohort::summarize($c7, strtotime('2026-01-01 00:00:00'), strtotime('2026-12-31 23:59:59'));
+r02_check('C7-YEAR', $year['attempts'] === 3 && $year['passed'] === 1, 'year keeps first-attempt month, retake does not add');
+
 foreach ($results as $row) {
     echo $row['result'] . "\t" . $row['id'] . "\t" . $row['detail'] . PHP_EOL;
 }

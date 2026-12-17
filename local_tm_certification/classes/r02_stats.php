@@ -26,6 +26,7 @@ class r02_stats {
      * @param int $instructorid 0 = site-wide
      * @param int|null $fromts
      * @param int|null $tots
+     * @param bool $periodcards When true, session/attempt/pass cards follow the date window.
      * @return array
      */
     public static function summary(int $instructorid, $fromts = null, $tots = null, $periodcards = false) {

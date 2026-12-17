@@ -1118,7 +1118,7 @@ JS;
         $filter = dashboard_date_filter::from_request();
         $baseurl = self::dashboard_filter_url();
         $canmanage = permissions_manager::user_can_manage();
-        $stats = r02_stats::summary(0, $filter['fromts'], $filter['tots']);
+        $stats = r02_stats::summary(0, $filter['fromts'], $filter['tots'], true);
 
         $out = \html_writer::start_div('aicc-dash-stack');
         $out .= dashboard_date_filter::render_form($baseurl, $filter);
@@ -1135,7 +1135,7 @@ JS;
             );
         }
         if ($canmanage && ($filter['stat'] ?? '') !== '') {
-            $detail = r02_stats::details(0, $filter['stat'], $filter['fromts'], $filter['tots'], true);
+            $detail = r02_stats::details(0, $filter['stat'], $filter['fromts'], $filter['tots'], false);
             $out .= self::render_r02_detail($filter['stat'], $detail['rows'], $filter, $baseurl, []);
         }
         if ((int)$stats['sessions'] === 0 && (int)$stats['attempts'] === 0) {
@@ -1261,7 +1261,7 @@ JS;
         $filter['stat'] = '';
         $baseurl = self::dashboard_filter_url();
         $out = dashboard_date_filter::render_form($baseurl, $filter);
-        $stats = r02_stats::summary(0, $filter['fromts'], $filter['tots']);
+        $stats = r02_stats::summary(0, $filter['fromts'], $filter['tots'], true);
         $out .= self::render_r02_stat_cards($stats, $filter, $baseurl, false, []);
         if ((int)$stats['sessions'] === 0 && (int)$stats['attempts'] === 0) {
             $out .= self::render_empty_state(get_string('dash_stat_empty', 'local_tm_certification'));
@@ -1298,11 +1298,14 @@ JS;
         $sessionkey = 'dash_stat_sessions';
         $attemptkey = 'dash_stat_attempts';
         $passedkey = 'dash_stat_passed';
-        if ($periodlabels) {
+        // Period views must not keep the all-history "cumulative" wording.
+        if ($periodlabels || !$periodall) {
             $sessionkey = 'dash_stat_sessions_scope';
             $attemptkey = 'dash_stat_attempts_scope';
             $passedkey = 'dash_stat_passed_scope';
-            $ratekey = 'dash_stat_rate_scope';
+            if ($periodlabels) {
+                $ratekey = 'dash_stat_rate_scope';
+            }
         }
         $cards = [
             ['metric' => 'sessions', 'key' => $sessionkey, 'icon' => 'sessions',

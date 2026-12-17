@@ -2,7 +2,16 @@
 
 ## 進行中
 
-目前沒有進行中的 R02 開發項。
+### 2026-12-17 — Dashboard 共用統計卡跟隨時間篩選（方案乙）**【進行中】**
+
+- **授權：** Owner 確認方案乙，正式授權修正。不 Merge、不操作 VM／正式站。
+- **基準：** `origin/aicc/main`＠`690d369`／`0.29.1-AICC`。功能分支 `feature/aicc-dashboard-period-filter`。不在 P1 文件分支開發。
+- **範圍：** 講師全站與 Admin 共用四張卡、明細、Excel 改走既有 `r02_stats::summary(..., true)` 期間統計；期間卡名稱不用「累積」。我的開課維持個人期間卡，並修正下方搜尋送出後期間被清掉。首次應考、等級去重、跨年通過歸戶、期間通過率公式不改。
+- **不做：** Admin 額外管理卡的資格／累計口径先提案，等 Owner 確認後再改。見 `docs/aicc/ADMIN_DASHBOARD_PERIOD_CARDS_PROPOSAL.md`。
+- **版本：** `0.29.2-AICC`（`2026121701`）。
+- **本機測試：** 日期邊界、cohort、靜態檢查 FAIL=0。Moodle 實機畫面 NOT VERIFIED。
+- **安裝包：** `dist/aicc/local_tm_certification_AICC_v0.29.2_20261217.zip`，4,131,389 bytes，SHA-256 `E311DB2FCD53A42E69BF2547AE7707D9C2294FE655A36D590F83ADCFE6425E2C`，0 筆反斜線。ZIP 不進 Git。
+- **等待：** Owner 實機驗收。未 Merge、未部署。
 
 ## 已結案（AICC Dashboard R02）
 
