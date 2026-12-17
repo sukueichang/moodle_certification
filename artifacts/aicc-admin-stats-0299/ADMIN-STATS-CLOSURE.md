@@ -22,3 +22,13 @@ Owner 於 2026-12-17 回覆「這版ok了, 請收版」。正式版本 `0.29.9-A
 ## 隔離
 
 只合併 `aicc/main`。不合併 `master`、`site-a/main` 或 `auth/main`。不操作 VM、正式站、正式資料庫。來源分支不刪除。
+
+## Git 收版
+
+- Branch：`feature/aicc-dashboard-admin-stats`
+- 產品 commit：`94673c732c5cd4eb9d6cbf145f5b58f84a112ef8`
+- PR：[#19](https://github.com/sukueichang/moodle_certification/pull/19)，已合併至 `aicc/main`
+- 合併 commit：`5d979fbe2d91548e89bcbc901dc5621030c2aacf`
+- 正式 Tag：`aicc-v0.29.9`，Annotated Tag，指向 `5d979fbe2d91548e89bcbc901dc5621030c2aacf`
+- Tag object：`24c004a6b64a7d4dfc8c2eb956312d9bd8c564be`
+- 來源分支未刪除
