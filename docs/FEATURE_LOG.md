@@ -19,7 +19,7 @@
 - **不得改寫為通過的項目：** 先前各版紀錄的 PHP 7.2.24、其他 viewport、zh_cn、完整權限矩陣，以及未由 Owner 本次確認擴大的項目，維持 NOT VERIFIED。本機 harness 結果不改寫成正式站 PASS。
 - **安裝包：** `dist/aicc/local_tm_certification_AICC_v0.29.9_20261217.zip`，4,141,299 bytes，SHA-256 `CCB24856E85D6EDC2AF296CB0870D0DE9D9B45BE0C748A30D554A0AF048E3DF4`。結案不重包。ZIP 與工作區外掛 196/196 位元組一致。zip 內含 `\` 的路徑 0。
 - **文件：** `docs/aicc/RELEASE_0.29.5.md`～`RELEASE_0.29.9.md`、`docs/aicc/UIUX_REVIEW_0.29.5.md`、`UIUX_REVIEW_0.29.8.md`、`UIUX_REVIEW_0.29.9.md`、`artifacts/aicc-admin-stats-0299/ADMIN-STATS-CLOSURE.md`。
-- **收版：** 合併目標僅 `aicc/main`。來源分支不刪除。不合併 `master`、`site-a/main` 或 `auth/main`。不操作 VM、正式站、正式資料庫。
+- **收版：** PR [#19](https://github.com/sukueichang/moodle_certification/pull/19) 已合併至 `aicc/main`。合併 commit `5d979fbe2d91548e89bcbc901dc5621030c2aacf`。Annotated Tag `aicc-v0.29.9` 指向同一合併 commit。產品 commit `94673c732c5cd4eb9d6cbf145f5b58f84a112ef8`。只合併 `aicc/main`。來源分支未刪除。不合併 `master`、`site-a/main` 或 `auth/main`。不操作 VM、正式站、正式資料庫。
 
 ### 2026-12-17 — 0.29.8-AICC 修正 R09 專注模式與 R10 Panel 寬度**【已結案・併入 0.29.9】**
 

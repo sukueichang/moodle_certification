@@ -80,4 +80,11 @@ Boost，Admin 專注模式，這次 CSS 變更後再量一次：
 
 ## 收版
 
-狀態：已結案。Owner 於 2026-12-17 回覆「這版ok了, 請收版」。合併目標僅 `aicc/main`。來源分支不刪除。合併 commit 與 Tag `aicc-v0.29.9` 於合併後另記。
+狀態：已結案。Owner 於 2026-12-17 回覆「這版ok了, 請收版」。
+
+- 產品 commit：`94673c732c5cd4eb9d6cbf145f5b58f84a112ef8`
+- PR：[#19](https://github.com/sukueichang/moodle_certification/pull/19)，已合併至 `aicc/main`
+- 合併 commit：`5d979fbe2d91548e89bcbc901dc5621030c2aacf`
+- 正式 Tag：`aicc-v0.29.9`，Annotated Tag，指向同一合併 commit
+- Tag object：`24c004a6b64a7d4dfc8c2eb956312d9bd8c564be`
+- 來源分支未刪除
