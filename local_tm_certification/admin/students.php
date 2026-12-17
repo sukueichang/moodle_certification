@@ -32,9 +32,10 @@ dashboard_helper::prepare_shell_page();
 $filter = dashboard_date_filter::from_request();
 $q = trim(optional_param('q', '', PARAM_TEXT));
 $onlynew = optional_param('new', 0, PARAM_INT) ? 1 : 0;
-$rows = r02_admin_stats::student_rows($q, $filter['fromts'], $filter['tots'], (bool)$onlynew);
+$asof = $onlynew ? 0 : (optional_param('asof', 1, PARAM_INT) ? 1 : 0);
+$rows = r02_admin_stats::student_rows($q, $filter['fromts'], $filter['tots'], (bool)$onlynew, (bool)$asof);
 
-$exportparams = array_merge(['kind' => 'students', 'q' => $q, 'new' => $onlynew], dashboard_date_filter::url_params($filter, false));
+$exportparams = array_merge(['kind' => 'students', 'q' => $q, 'new' => $onlynew, 'asof' => $asof], dashboard_date_filter::url_params($filter, false));
 $exporturl = new moodle_url('/local/tm_certification/admin/stats_export.php', $exportparams);
 $clearurl = new moodle_url('/local/tm_certification/admin/students.php');
 
@@ -45,7 +46,10 @@ echo dashboard_helper::open_shell(
     'students'
 );
 echo html_writer::start_div('aicc-panel');
-echo dashboard_date_filter::render_form($PAGE->url, $filter, ['q' => $q, 'new' => $onlynew]);
+echo dashboard_date_filter::render_form($PAGE->url, $filter, ['q' => $q, 'new' => $onlynew, 'asof' => $asof]);
+if ($asof && $filter['tots'] !== null) {
+    echo html_writer::div(get_string('dash_admin_asof_limit', 'local_tm_certification'), 'text-muted');
+}
 
 echo html_writer::start_tag('form', ['method' => 'get', 'action' => $PAGE->url->out(false), 'class' => 'aicc-filter-row']);
 foreach (dashboard_date_filter::url_params($filter, false) as $name => $value) {

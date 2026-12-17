@@ -1,6 +1,15 @@
-/* Learner and instructor frame. Scoped to body.aicc-app-page so Admin chrome stays. */
+/* Learner, instructor, and Admin focus-mode frame. Hide rules require body.aicc-plugin-page. */
 body.aicc-plugin-page {
   background: #e4eaee;
+}
+/* Boost keeps body.drawer-open-left margin-left:285px even after #nav-drawer is hidden. */
+body.aicc-plugin-page,
+body.aicc-plugin-page.drawer-open-left,
+body.aicc-plugin-page.drawer-open-right {
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
 }
 body.aicc-plugin-page .navbar,
 body.aicc-plugin-page #page-header,
@@ -29,6 +38,21 @@ body.aicc-plugin-page #region-main {
   border: 0 !important;
   box-shadow: none !important;
   background: transparent !important;
+}
+/* Classic has no #nav-drawer. Native navigation and administration stay in .columnleft. */
+body.aicc-plugin-page .columnleft,
+body.aicc-plugin-page .columnright,
+body.aicc-plugin-page .blockcolumn,
+body.aicc-plugin-page [data-region="blocks-column"] {
+  display: none !important;
+}
+/* Classic keeps the main column at 80% or 60% with flex-basis even after the side columns are hidden. */
+body.aicc-plugin-page #page-content > #region-main-box,
+body.aicc-plugin-page #page-content > .region-main {
+  flex: 1 1 auto !important;
+  max-width: none !important;
+  width: 100% !important;
+  padding: 0 !important;
 }
 body.aicc-plugin-page .aicc-shell {
   min-height: 100vh;

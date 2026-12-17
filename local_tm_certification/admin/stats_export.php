@@ -11,11 +11,13 @@ require_once(__DIR__ . '/../classes/dashboard_date_filter.php');
 require_once(__DIR__ . '/../classes/r02_admin_stats.php');
 require_once(__DIR__ . '/../classes/r02_stats.php');
 require_once(__DIR__ . '/../classes/session_manager.php');
+require_once(__DIR__ . '/../classes/catalog_manager.php');
 
 use local_tm_certification\dashboard_date_filter;
 use local_tm_certification\permissions_manager;
 use local_tm_certification\r02_admin_stats;
 use local_tm_certification\r02_stats;
+use local_tm_certification\catalog_manager;
 use local_tm_certification\session_manager;
 
 require_login();
@@ -82,7 +84,8 @@ if ($kind === 'shared') {
 
 if ($kind === 'students') {
     $onlynew = optional_param('new', 0, PARAM_INT) ? true : false;
-    $rows = r02_admin_stats::student_rows($q, $filter['fromts'], $filter['tots'], $onlynew);
+    $asof = $onlynew ? false : (optional_param('asof', 1, PARAM_INT) ? true : false);
+    $rows = r02_admin_stats::student_rows($q, $filter['fromts'], $filter['tots'], $onlynew, $asof);
     $out = [];
     foreach ($rows as $row) {
         $out[] = [
@@ -113,7 +116,8 @@ if ($kind === 'instructors') {
     $qual = optional_param('qual', '', PARAM_ALPHA);
     $activity = optional_param('activity', '', PARAM_ALPHA);
     $onlynew = optional_param('new', 0, PARAM_INT) ? true : false;
-    $rows = r02_admin_stats::instructor_rows($q, $filter['fromts'], $filter['tots'], $level, $qual, $activity, $onlynew);
+    $asof = optional_param('asof', 0, PARAM_INT) ? true : false;
+    $rows = r02_admin_stats::instructor_rows($q, $filter['fromts'], $filter['tots'], $level, $qual, $activity, $onlynew, $asof);
     $out = [];
     foreach ($rows as $row) {
         $rate = ($row['rate'] === null)
@@ -124,6 +128,14 @@ if ($kind === 'instructors') {
             $row['email'],
             $row['levels'],
             get_string('dash_admin_qual_' . $row['qual'], 'local_tm_certification'),
+            catalog_manager::format_renewal_deadline_label([
+                'status' => ($row['qual'] === 'expired')
+                    ? catalog_manager::INSTR_STATUS_EXPIRED
+                    : (($row['qual'] === 'pending')
+                        ? catalog_manager::INSTR_STATUS_PENDING
+                        : catalog_manager::INSTR_STATUS_VALID),
+                'expiresat' => (int)$row['expiresat'],
+            ]),
             !empty($row['active'])
                 ? get_string('dash_admin_active', 'local_tm_certification')
                 : (!empty($row['in_pool'])
@@ -143,6 +155,7 @@ if ($kind === 'instructors') {
             get_string('email'),
             get_string('session_level', 'local_tm_certification'),
             get_string('dash_admin_qual', 'local_tm_certification'),
+            get_string('cert_renewal_deadline_label', 'local_tm_certification'),
             get_string('dash_admin_activity', 'local_tm_certification'),
             get_string('dash_stat_sessions_scope', 'local_tm_certification'),
             get_string('dash_stat_attempts_scope', 'local_tm_certification'),
@@ -159,7 +172,8 @@ if ($kind === 'venues') {
     $activity = optional_param('activity', '', PARAM_ALPHA);
     $enabled = optional_param('enabled', '', PARAM_ALPHA);
     $onlynew = optional_param('new', 0, PARAM_INT) ? true : false;
-    $rows = r02_admin_stats::venue_rows($q, $filter['fromts'], $filter['tots'], $city, $activity, $enabled, $onlynew);
+    $asof = optional_param('asof', 0, PARAM_INT) ? true : false;
+    $rows = r02_admin_stats::venue_rows($q, $filter['fromts'], $filter['tots'], $city, $activity, $enabled, $onlynew, $asof);
     $out = [];
     foreach ($rows as $row) {
         $out[] = [
@@ -200,7 +214,8 @@ $status = optional_param('status', '', PARAM_ALPHA);
 if ($status !== 'open' && $status !== 'ended') {
     $status = '';
 }
-$rows = r02_admin_stats::session_rows($q, $filter['fromts'], $filter['tots'], $level, $status);
+$statscope = optional_param('stats', 0, PARAM_INT) ? true : false;
+$rows = r02_admin_stats::session_rows($q, $filter['fromts'], $filter['tots'], $level, $status, $statscope);
 $out = [];
 foreach ($rows as $row) {
     $out[] = [

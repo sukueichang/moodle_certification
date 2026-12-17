@@ -70,11 +70,33 @@ function local_tm_certification_before_standard_html_head(): string {
 
 /**
  * Learner/instructor course-home redirect and full-frame body class.
- * Admin views, quiz, attendance, AJAX, web services, and file scripts are not redirected.
+ * Admin views stay on native chrome unless that Admin enabled AICC focus mode.
+ * Focus mode does not redirect Admin or change roles. Native /admin/ pages stay reachable.
  */
 function local_tm_certification_before_http_headers() {
     require_once(__DIR__ . '/classes/app_frame.php');
     \local_tm_certification\app_frame::before_headers();
+    // Boost prints <title> before standard_head_html and before body injection.
+    // Rewrite the home tab title here, while $PAGE->title can still change the header.
+    if (!isloggedin() || isguestuser() || empty($GLOBALS['PAGE'])) {
+        return;
+    }
+    require_once(__DIR__ . '/classes/permissions_manager.php');
+    require_once(__DIR__ . '/classes/dashboard_helper.php');
+    require_once(__DIR__ . '/classes/request_path.php');
+    if (!\local_tm_certification\permissions_manager::user_can_view_plugin()) {
+        return;
+    }
+    $page = $GLOBALS['PAGE'];
+    $layout = (string)($page->pagelayout ?? '');
+    $pagetype = (string)($page->pagetype ?? '');
+    $path = \local_tm_certification\request_path::current();
+    $onaicc = (strpos($path, '/local/tm_certification/') !== false);
+    $onhome = ($layout === 'frontpage' || $pagetype === 'site-index'
+        || $layout === 'mydashboard' || $pagetype === 'my-index');
+    if ($onaicc || $onhome) {
+        \local_tm_certification\dashboard_helper::apply_aicc_document_title();
+    }
 }
 
 /**
@@ -280,7 +302,7 @@ function local_tm_certification_before_standard_top_of_body_html(): string {
  */
 function local_tm_certification_aicc_shell_critical_css(): string {
     return <<<'CSS'
-.aicc-home-wrap,.aicc-shell{--aicc-blue:#005f7e;--aicc-blue-mid:#0a7a9c;--aicc-green:#74b42a;--aicc-frame:#0b1c24;--aicc-work:#e4eaee;--aicc-work-card:#f5f8fa;--aicc-ink:#102028;--aicc-muted:#4f646e;--aicc-line:#c2d0d7;--aicc-font:"Noto Sans TC","Segoe UI",sans-serif;--aicc-font-en:Geist,"Noto Sans TC","Segoe UI",sans-serif;--aicc-nav-w:248px;--aicc-nav-w-collapsed:76px;--aicc-motion:280ms;--aicc-ease:cubic-bezier(.22,1,.36,1)}
+.aicc-home-wrap,.aicc-shell{--aicc-blue:#005f7e;--aicc-blue-mid:#0a7a9c;--aicc-green:#74b42a;--aicc-frame:#0b1c24;--aicc-work:#e4eaee;--aicc-work-card:#f5f8fa;--aicc-ink:#102028;--aicc-muted:#4f646e;--aicc-line:#c2d0d7;--aicc-font:"Noto Sans TC","Segoe UI",sans-serif;--aicc-font-en:Geist,"Noto Sans TC","Segoe UI",sans-serif;--aicc-nav-w-collapsed:76px;--aicc-motion:280ms;--aicc-ease:cubic-bezier(.22,1,.36,1)}
 .aicc-home-wrap{margin:0 0 1.25rem}
 .aicc-shell{display:flex!important;align-items:stretch;min-height:74vh;margin:0 0 1.5rem;border:1px solid #1a3340;border-radius:12px;overflow:hidden;background:var(--aicc-work);box-shadow:0 12px 32px rgba(8,24,32,.2);color:var(--aicc-ink);font-family:var(--aicc-font)}
 .aicc-shell__nav{width:var(--aicc-nav-w);flex:0 0 var(--aicc-nav-w);transition:width var(--aicc-motion,280ms) var(--aicc-ease),flex-basis var(--aicc-motion,280ms) var(--aicc-ease);background:radial-gradient(120% 60% at 0% 0%,rgba(0,95,126,.35),transparent 55%),var(--aicc-frame);color:#d7e6ec;display:flex;flex-direction:column;border-right:1px solid #1e3a46;overflow:hidden}

@@ -79,7 +79,7 @@ $context = context_system::instance();
 $PAGE->set_context($context);
 $PAGE->set_url(login_page_manager::login_url());
 $PAGE->set_pagelayout('embedded');
-$PAGE->set_title(get_string('aicc_login_page_title', 'local_tm_certification'));
+$PAGE->set_title(get_string('aicc_site_title', 'local_tm_certification'));
 
 $settings = appearance_manager::get_settings();
 
@@ -205,7 +205,7 @@ $cssfiles = [
 
 $lang = current_language();
 $dir = right_to_left() ? 'rtl' : 'ltr';
-$title = get_string('aicc_login_page_title', 'local_tm_certification');
+$title = get_string('aicc_site_title', 'local_tm_certification');
 $boot = 'window.AICC_LOGIN = ' . json_encode([
     'statusUrl' => $apistatusurl,
     'queryEnabled' => $showqueryentry,

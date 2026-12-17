@@ -1,0 +1,102 @@
+{
+  "release": "0.29.9-AICC",
+  "build": 2026121708,
+  "environment": "local Moodle 3.10.4 at http://127.0.0.1:8080, not VM or production",
+  "viewport": "1440x900, devicePixelRatio 1",
+  "owner_site": "NOT VERIFIED",
+  "classic_before_fix": {
+    "theme": "classic",
+    "admin_focus_dashboard": {
+      "viewport": 1440,
+      "columnleft": {"display": "block", "left": 0, "width": 288},
+      "columnright": {"display": "block", "left": 1152, "width": 288},
+      "aicc_nav": {"left": 288, "width": 248},
+      "main": {"left": 536, "width": 616},
+      "region_main_box": {"left": 288, "width": 864, "flex": "0 0 60%"}
+    },
+    "admin_focus_venues": {
+      "viewport": 1430,
+      "columnleft": {"display": "block", "left": 0, "width": 286},
+      "aicc_nav": {"left": 286, "width": 248},
+      "main": {"left": 534, "width": 896},
+      "region_main_box": {"left": 286, "width": 1144, "flex": "0 0 80%"}
+    }
+  },
+  "classic_after_fix": {
+    "admin_focus_dashboard": {
+      "viewport": 1440,
+      "columnleft": {"display": "none", "width": 0},
+      "columnright": {"display": "none", "width": 0},
+      "aicc_nav": {"left": 0, "width": 248},
+      "main": {"left": 248, "width": 1192},
+      "region_main_box": {"left": 0, "width": 1440, "flex": "1 1 auto"}
+    },
+    "admin_focus_venues": {
+      "viewport": 1430,
+      "columnleft": {"display": "none", "width": 0},
+      "aicc_nav": {"left": 0, "width": 248},
+      "main": {"left": 248, "width": 1182},
+      "region_main_box": {"left": 0, "width": 1430}
+    },
+    "admin_focus_materials": {
+      "viewport": 1430,
+      "columnleft": {"display": "none", "width": 0},
+      "aicc_nav": {"left": 0, "width": 248},
+      "main": {"left": 248, "width": 1182}
+    },
+    "restore_admin_dashboard": {
+      "plugin_page": false,
+      "frame_css": false,
+      "navbar": {"display": "flex", "width": 1430},
+      "columnleft": {"display": "block", "left": 0, "width": 286},
+      "aicc_nav": {"left": 287, "width": 248}
+    },
+    "admin_search_focus_still_on": {
+      "plugin_page": false,
+      "shell": false,
+      "navbar": {"display": "flex", "width": 1430},
+      "columnleft": {"display": "block", "left": 0, "width": 286}
+    },
+    "instructor_dashboard": {
+      "viewport": 1440,
+      "columnleft": {"display": "none", "width": 0},
+      "aicc_nav": {"left": 0, "width": 248},
+      "main": {"left": 248, "width": 1192}
+    },
+    "instructor_venues": {
+      "viewport": 1430,
+      "columnleft": {"display": "none", "width": 0},
+      "aicc_nav": {"left": 0, "width": 248},
+      "main": {"left": 248, "width": 1182}
+    },
+    "student_dashboard": {
+      "viewport": 1440,
+      "columnleft": {"display": "none", "width": 0},
+      "aicc_nav": {"left": 0, "width": 248},
+      "main": {"left": 248, "width": 1192}
+    },
+    "student_venues": {
+      "viewport": 1430,
+      "columnleft": {"display": "none", "width": 0},
+      "aicc_nav": {"left": 0, "width": 248},
+      "main": {"left": 248, "width": 1182}
+    }
+  },
+  "boost_after_fix": {
+    "admin_focus_dashboard": {
+      "viewport": 1440,
+      "body_margin_left": "0px",
+      "nav_drawer": {"display": "none", "width": 0},
+      "blocks_column": {"display": "none", "width": 0},
+      "aicc_nav": {"left": 0, "width": 248},
+      "main": {"left": 248, "width": 1192}
+    },
+    "admin_focus_venues": {
+      "viewport": 1430,
+      "body_margin_left": "0px",
+      "nav_drawer": {"display": "none", "width": 0},
+      "aicc_nav": {"left": 0, "width": 248},
+      "main": {"left": 248, "width": 1182}
+    }
+  }
+}

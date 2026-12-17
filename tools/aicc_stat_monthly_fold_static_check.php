@@ -29,8 +29,8 @@ $en = file_get_contents($plugin . '/lang/en/local_tm_certification.php');
 $cn = file_get_contents($plugin . '/lang/zh_cn/local_tm_certification.php');
 $mycourses = file_get_contents($plugin . '/my_courses.php');
 
-fold_static_assert(strpos($version, '0.29.4-AICC') !== false, 'release is 0.29.4-AICC');
-fold_static_assert(strpos($version, '2026121703') !== false, 'plugin version is 2026121703');
+fold_static_assert(strpos($version, '0.29.9-AICC') !== false, 'release is 0.29.9-AICC');
+fold_static_assert(strpos($version, '2026121708') !== false, 'plugin version is 2026121708');
 fold_static_assert(strpos($dash, 'function render_stat_monthly') !== false, 'shared monthly renderer exists');
 fold_static_assert(strpos($dash, '$preview = 5') !== false, 'preview limit is 5');
 fold_static_assert(strpos($dash, 'render_r02_monthly') !== false, 'My courses still uses the shared monthly renderer');

@@ -31,8 +31,8 @@ $zh = file_get_contents($plugin . '/lang/zh_tw/local_tm_certification.php');
 $en = file_get_contents($plugin . '/lang/en/local_tm_certification.php');
 $cn = file_get_contents($plugin . '/lang/zh_cn/local_tm_certification.php');
 
-period_assert(strpos($version, "0.29.4-AICC") !== false, 'release is 0.29.4-AICC');
-period_assert(strpos($version, '2026121703') !== false, 'plugin version is 2026121703');
+period_assert(strpos($version, "0.29.9-AICC") !== false, 'release is 0.29.9-AICC');
+period_assert(strpos($version, '2026121708') !== false, 'plugin version is 2026121708');
 
 period_assert(substr_count($dash, "summary(0, \$filter['fromts'], \$filter['tots'], true)") === 2,
     'instructor home and Admin both request site-wide period cards');

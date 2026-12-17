@@ -57,11 +57,21 @@ body.aicc-dash-page .aicc-shell,
   min-height: 0;
 }
 
+.aicc-stat-card__note {
+  margin-top: 6px;
+  color: var(--aicc-muted);
+  font-size: 0.78rem;
+  line-height: 1.35;
+  font-weight: 400;
+}
+
 .aicc-shell__nav {
   position: relative;
   z-index: 2; /* stay above .aicc-shell__main if Theme/layout overlaps */
+  box-sizing: border-box;
   width: var(--aicc-nav-w);
   flex: 0 0 var(--aicc-nav-w);
+  flex-shrink: 0;
   max-width: var(--aicc-nav-w);
   transition: width var(--aicc-motion, 280ms) var(--aicc-ease), flex-basis var(--aicc-motion, 280ms) var(--aicc-ease), max-width var(--aicc-motion, 280ms) var(--aicc-ease);
   background:

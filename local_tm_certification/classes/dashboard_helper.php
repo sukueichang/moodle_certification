@@ -48,6 +48,25 @@ class dashboard_helper {
     }
 
     /**
+     * Replace a Moodle sitename or TM Online Training page title with the AICC site identity.
+     * Moodle may still append the configured site short name. This does not change sitename.
+     */
+    public static function apply_aicc_document_title(): void {
+        global $PAGE, $SITE;
+        if (empty($PAGE)) {
+            return;
+        }
+        $site = get_string('aicc_site_title', 'local_tm_certification');
+        $current = trim((string)$PAGE->title);
+        $fullname = !empty($SITE->fullname) ? format_string($SITE->fullname) : '';
+        $shortname = !empty($SITE->shortname) ? format_string($SITE->shortname) : '';
+        if ($current === '' || $current === $fullname || $current === $shortname
+                || stripos($current, 'TM Online Training') !== false) {
+            $PAGE->set_title($site);
+        }
+    }
+
+    /**
      * Human-readable role label for the active dashboard view.
      */
     public static function role_label_for_view(string $view): string {
@@ -481,6 +500,17 @@ JS;
                 'mod' => 'logout',
             ],
         ];
+        require_once(__DIR__ . '/focus_mode.php');
+        if (focus_mode::can_toggle()) {
+            global $PAGE;
+            $return = (!empty($PAGE) && !empty($PAGE->url)) ? $PAGE->url->out_as_local_url(false) : '/';
+            array_splice($items, -1, 0, [[
+                'url' => focus_mode::toggle_url(!focus_mode::enabled(), $return),
+                'label' => focus_mode::enabled()
+                    ? get_string('aicc_focus_mode_on', 'local_tm_certification')
+                    : get_string('aicc_focus_mode_off', 'local_tm_certification'),
+            ]]);
+        }
 
         $out = \html_writer::start_div('aicc-user-menu');
         $out .= \html_writer::start_tag('button', [
@@ -522,6 +552,7 @@ JS;
     public static function prepare_shell_page(): void {
         global $PAGE;
         $PAGE->add_body_class('aicc-dash-page');
+        self::apply_aicc_document_title();
         $PAGE->requires->css(self::asset_url('/local/tm_certification/styles_dashboard.css'));
         $PAGE->requires->css(self::asset_url('/local/tm_certification/styles/student_pages.css'));
         $PAGE->requires->css(self::asset_url('/local/tm_certification/styles/ops_pages.css'));
@@ -683,6 +714,16 @@ JS;
         $out .= \html_writer::end_div();
         $out .= \html_writer::start_div('aicc-shell__top-meta');
         $out .= \html_writer::span(s($rolelabel), 'aicc-shell__role');
+        require_once(__DIR__ . '/focus_mode.php');
+        if (focus_mode::enabled()) {
+            global $PAGE;
+            $return = (!empty($PAGE) && !empty($PAGE->url)) ? $PAGE->url->out_as_local_url(false) : '/';
+            $out .= \html_writer::link(
+                focus_mode::toggle_url(false, $return),
+                get_string('aicc_focus_restore', 'local_tm_certification'),
+                ['class' => 'aicc-btn aicc-btn--ghost aicc-focus-restore']
+            );
+        }
         $out .= self::shell_user_menu($USER, 'aicc-user-menu-shell');
         $out .= \html_writer::end_div();
         $out .= \html_writer::end_tag('header');
@@ -823,7 +864,6 @@ JS;
             $levelopts = session_manager::level_options();
             $active = catalog_manager::get_user_instructor_levels((int)$user->id);
             $badges = [];
-            $levelstatuses = catalog_manager::get_instructor_levels_status((int)$user->id);
             foreach ($active as $lv) {
                 $badges[] = [
                     'label' => $levelopts[$lv] ?? $lv,
@@ -837,29 +877,14 @@ JS;
                 ];
             }
 
-            $anyexpired = false;
-            $anyvalid = false;
-            $earliest = null;
-            foreach ($levelstatuses as $st) {
-                $status = $st['status'] ?? '';
-                if ($status === catalog_manager::INSTR_STATUS_EXPIRED) {
-                    $anyexpired = true;
-                }
-                if ($status === catalog_manager::INSTR_STATUS_VALID) {
-                    $anyvalid = true;
-                    if (!empty($st['expiresat'])) {
-                        if ($earliest === null || (int)$st['expiresat'] < $earliest) {
-                            $earliest = (int)$st['expiresat'];
-                        }
-                    }
-                }
-            }
-            if ($anyexpired) {
+            $unified = catalog_manager::get_instructor_certificate_status((int)$user->id);
+            $unifiedstatus = (string)($unified['status'] ?? catalog_manager::INSTR_STATUS_PENDING);
+            if ($unifiedstatus === catalog_manager::INSTR_STATUS_EXPIRED) {
                 $badges[] = [
                     'label' => get_string('dash_badge_status_expired', 'local_tm_certification'),
                     'mod' => 'bad',
                 ];
-            } else if ($anyvalid) {
+            } else if ($unifiedstatus === catalog_manager::INSTR_STATUS_VALID) {
                 $badges[] = [
                     'label' => get_string('dash_badge_status_valid', 'local_tm_certification'),
                     'mod' => 'ok',
@@ -873,14 +898,14 @@ JS;
 
             $meta = '';
             $urgent = false;
-            if ($anyexpired) {
+            if ($unifiedstatus === catalog_manager::INSTR_STATUS_EXPIRED) {
                 $meta = get_string('cert_renewal_deadline_label', 'local_tm_certification')
                     . get_string('cert_renewal_deadline_urgent', 'local_tm_certification');
                 $urgent = true;
-            } else if ($earliest) {
+            } else if (!empty($unified['expiresat'])) {
                 $meta = get_string('cert_renewal_deadline_label', 'local_tm_certification')
                     . get_string('cert_renewal_deadline_until', 'local_tm_certification',
-                        userdate($earliest, get_string('strftimedate', 'langconfig')));
+                        userdate((int)$unified['expiresat'], get_string('strftimedate', 'langconfig')));
             }
 
             return [
@@ -956,6 +981,7 @@ JS;
         require_once(__DIR__ . '/assessment_manager.php');
         require_once(__DIR__ . '/appearance_manager.php');
         require_once(__DIR__ . '/permissions_manager.php');
+        self::apply_aicc_document_title();
 
         if ($view === 'instruct') {
             require_once(__DIR__ . '/course_access_helper.php');
@@ -1024,6 +1050,16 @@ JS;
         $out .= \html_writer::end_div();
         $out .= \html_writer::start_div('aicc-shell__top-meta');
         $out .= \html_writer::span(s($rolelabel), 'aicc-shell__role');
+        require_once(__DIR__ . '/focus_mode.php');
+        if (focus_mode::enabled()) {
+            global $PAGE;
+            $return = (!empty($PAGE) && !empty($PAGE->url)) ? $PAGE->url->out_as_local_url(false) : '/';
+            $out .= \html_writer::link(
+                focus_mode::toggle_url(false, $return),
+                get_string('aicc_focus_restore', 'local_tm_certification'),
+                ['class' => 'aicc-btn aicc-btn--ghost aicc-focus-restore']
+            );
+        }
         $out .= self::shell_user_menu($USER, 'aicc-user-menu-home');
         // Level / candidate id / deadline — once in header only (not repeated in work body).
         if (!empty($cover['badges'])) {
@@ -1174,29 +1210,26 @@ JS;
     private static function render_admin_stat_cards(array $admin, array $filter): string {
         $period = dashboard_date_filter::url_params($filter, false);
         $cards = [
-            ['dash_admin_students_total', (string)(int)$admin['students'], '/local/tm_certification/admin/students.php', []],
+            ['dash_admin_students_total', (string)(int)$admin['students'], '/local/tm_certification/admin/students.php', ['asof' => 1]],
             ['dash_admin_students_new', (string)(int)$admin['students_new'], '/local/tm_certification/admin/students.php', ['new' => 1]],
-            ['dash_admin_instructors', (string)(int)$admin['instructors'], '/local/tm_certification/admin/instructors.php', []],
+            ['dash_admin_instructors', (string)(int)$admin['instructors'], '/local/tm_certification/admin/instructors.php', ['asof' => 1]],
             ['dash_admin_instructors_new', (string)(int)$admin['instructors_new'], '/local/tm_certification/admin/instructors.php', ['new' => 1]],
-            ['dash_admin_instructors_valid', (string)(int)$admin['instructors_valid'], '/local/tm_certification/admin/instructors.php', ['qual' => 'valid']],
             ['dash_admin_instructors_expiring', (string)(int)$admin['instructors_expiring'], '/local/tm_certification/admin/instructors.php', ['qual' => 'expiring']],
             ['dash_admin_instructors_expired', (string)(int)$admin['instructors_expired'], '/local/tm_certification/admin/instructors.php', ['qual' => 'expired']],
             ['dash_admin_instructors_active', (string)(int)$admin['instructors_active'], '/local/tm_certification/admin/instructors.php', ['activity' => 'active']],
             ['dash_admin_instructors_inactive', (string)(int)$admin['instructors_inactive'], '/local/tm_certification/admin/instructors.php', ['activity' => 'inactive']],
-            ['dash_admin_venues', (string)(int)$admin['venues'], '/local/tm_certification/admin/venues.php', []],
+            ['dash_admin_venues', (string)(int)$admin['venues'], '/local/tm_certification/admin/venues.php', ['asof' => 1]],
             ['dash_admin_venues_new', (string)(int)$admin['venues_new'], '/local/tm_certification/admin/venues.php', ['new' => 1]],
             ['dash_admin_venues_active', (string)(int)$admin['venues_active'], '/local/tm_certification/admin/venues.php', ['activity' => 'active']],
             ['dash_admin_venues_inactive', (string)(int)$admin['venues_inactive'], '/local/tm_certification/admin/venues.php', ['activity' => 'inactive']],
-            ['dash_admin_sessions_new', (string)(int)$admin['sessions_new'], '/local/tm_certification/admin/sessions.php', []],
-            ['dash_admin_sessions_open', (string)(int)$admin['sessions_open'], '/local/tm_certification/admin/sessions.php', ['status' => 'open']],
-            ['dash_admin_sessions_ended', (string)(int)$admin['sessions_ended'], '/local/tm_certification/admin/sessions.php', ['status' => 'ended']],
+            ['dash_admin_sessions_open', (string)(int)$admin['sessions_open'], '/local/tm_certification/admin/sessions.php', ['status' => 'open', 'stats' => 1]],
+            ['dash_admin_sessions_ended', (string)(int)$admin['sessions_ended'], '/local/tm_certification/admin/sessions.php', ['status' => 'ended', 'stats' => 1]],
         ];
         $iconfor = [
             'dash_admin_students_total' => 'default',
             'dash_admin_students_new' => 'default',
             'dash_admin_instructors' => 'instructors',
             'dash_admin_instructors_new' => 'instructors',
-            'dash_admin_instructors_valid' => 'instructors',
             'dash_admin_instructors_expiring' => 'instructors',
             'dash_admin_instructors_expired' => 'instructors',
             'dash_admin_instructors_active' => 'instructors',
@@ -1205,12 +1238,15 @@ JS;
             'dash_admin_venues_new' => 'venue',
             'dash_admin_venues_active' => 'venue',
             'dash_admin_venues_inactive' => 'venue',
-            'dash_admin_sessions_new' => 'sessions',
             'dash_admin_sessions_open' => 'sessions',
             'dash_admin_sessions_ended' => 'sessions',
         ];
         $out = \html_writer::tag('h3', get_string('dash_admin_heading', 'local_tm_certification'), ['class' => 'aicc-panel__title']);
-        $out .= \html_writer::div(get_string('dash_admin_expiring_note', 'local_tm_certification'), 'text-muted');
+        if (($filter['tots'] ?? null) !== null
+                && ((int)($admin['students_unknown'] ?? 0) + (int)($admin['instructors_unknown'] ?? 0)
+                    + (int)($admin['venues_unknown'] ?? 0)) > 0) {
+            $out .= \html_writer::div(get_string('dash_admin_asof_limit', 'local_tm_certification'), 'text-muted');
+        }
         $out .= \html_writer::start_div('aicc-stat-grid');
         foreach ($cards as $card) {
             $params = array_merge($period, $card[3]);
@@ -1218,6 +1254,12 @@ JS;
             $inner = \html_writer::div(self::shell_nav_icon_svg($icon), 'aicc-stat-card__icon')
                 . \html_writer::div(get_string($card[0], 'local_tm_certification'), 'aicc-stat-card__label')
                 . \html_writer::div(self::render_stat_number((string)$card[1]), 'aicc-stat-card__value');
+            if ($card[0] === 'dash_admin_instructors_expiring') {
+                $inner .= \html_writer::div(
+                    get_string('dash_admin_expiring_card_note', 'local_tm_certification'),
+                    'aicc-stat-card__note'
+                );
+            }
             $out .= \html_writer::link(new \moodle_url($card[2], $params), $inner, [
                 'class' => 'aicc-panel aicc-stat-card aicc-stat-card--clickable',
             ]);

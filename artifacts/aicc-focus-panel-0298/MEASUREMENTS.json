@@ -1,0 +1,83 @@
+{
+  "environment": {
+    "moodle": "3.10.4",
+    "php": "7.2.34",
+    "theme": "boost",
+    "url": "http://127.0.0.1:8080",
+    "viewport": "1440x900",
+    "devicePixelRatio": 1,
+    "plugin": "0.29.8-AICC",
+    "version": 2026121707
+  },
+  "beforeFix": {
+    "condition": "0.29.7 files, drawer-open-nav true, Admin focus on",
+    "adminFocusVenues": {
+      "bodyClassIncludes": ["aicc-plugin-page", "drawer-open-left"],
+      "drawerDisplay": "none",
+      "drawerWidth": 0,
+      "bodyMarginLeft": "285px",
+      "navLeft": 285,
+      "navWidth": 248,
+      "screenshot": "r09-before-admin-focus-venues.png"
+    }
+  },
+  "afterFix": {
+    "adminFocusVenues": {
+      "bodyMarginLeft": "0px",
+      "drawerDisplay": "none",
+      "navLeft": 0,
+      "navWidth": 248,
+      "mainLeft": 248,
+      "navVar": "248px",
+      "screenshot": "r09-after-admin-focus-venues.png"
+    },
+    "adminFocusDashboard": {
+      "url": "/my/",
+      "bodyMarginLeft": "0px",
+      "navLeft": 0,
+      "navWidth": 248,
+      "mainLeft": 248,
+      "shell": "aicc-shell--home",
+      "criticalCss": true,
+      "screenshot": "r10-admin-focus-dashboard.png"
+    },
+    "adminRestore": {
+      "url": "/my/",
+      "pluginPage": false,
+      "drawerDisplay": "block",
+      "drawerWidth": 285,
+      "bodyMarginLeft": "285px",
+      "navLeft": 301,
+      "navWidth": 248,
+      "siteAdministrationVisible": true,
+      "screenshot": "r09-after-restore-admin-dashboard.png"
+    },
+    "adminSearchWithFocusOn": {
+      "url": "/admin/search.php",
+      "pluginPage": false,
+      "drawerDisplay": "block",
+      "drawerWidth": 285,
+      "bodyMarginLeft": "285px",
+      "navbar": "flex"
+    },
+    "instructorEn": {
+      "dashboard": {"navWidth": 248, "navLeft": 0, "mainLeft": 248, "bodyMarginLeft": "0px"},
+      "venues": {"navWidth": 248, "navLeft": 0, "mainLeft": 248, "bodyMarginLeft": "0px"},
+      "materials": {"navWidth": 248, "navLeft": 0, "mainLeft": 248, "bodyMarginLeft": "0px"}
+    },
+    "instructorZhTw": {
+      "dashboard": {"navWidth": 248, "navLeft": 0, "mainLeft": 248, "screenshotMedianPanelPx": 248},
+      "venues": {"navWidth": 248, "navLeft": 0, "mainLeft": 248, "screenshotMedianPanelPx": 248},
+      "materials": {"navWidth": 248, "navLeft": 0, "mainLeft": 248}
+    },
+    "studentDrawerOpen": {
+      "dashboard": {"navWidth": 248, "navLeft": 0, "mainLeft": 248, "bodyMarginLeft": "0px", "role": "Examinee"},
+      "venues": {"navWidth": 248, "navLeft": 0, "mainLeft": 248, "bodyMarginLeft": "0px", "role": "Examinee"}
+    }
+  },
+  "ownerLiveGap": {
+    "reported": "instructor dashboard about 213px, venues about 242px",
+    "reproducedLocally": false,
+    "status": "NOT VERIFIED"
+  }
+}

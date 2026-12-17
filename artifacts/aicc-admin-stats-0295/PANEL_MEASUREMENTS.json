@@ -1,0 +1,42 @@
+{
+  "browser": "Cursor IDE browser",
+  "zoom": 1,
+  "desktopViewport": "1440x900",
+  "mobileViewport": "390x844",
+  "before": {
+    "css": "origin/aicc/main styles",
+    "rows": [
+      {"page": "admin-home", "computedWidth": "248px", "boxWidth": 249, "boxLeft": 121, "mainLeft": 370},
+      {"page": "instruct-home", "computedWidth": "248px", "boxWidth": 249, "boxLeft": 0, "mainLeft": 249},
+      {"page": "examinee-home", "computedWidth": "248px", "boxWidth": 249, "boxLeft": 0, "mainLeft": 249},
+      {"page": "venues", "computedWidth": "248px", "boxWidth": 249, "boxLeft": 0, "mainLeft": 249},
+      {"page": "materials", "computedWidth": "248px", "boxWidth": 249, "boxLeft": 0, "mainLeft": 249},
+      {"page": "mycourses", "computedWidth": "248px", "boxWidth": 249, "boxLeft": 0, "mainLeft": 249},
+      {"page": "certs", "computedWidth": "248px", "boxWidth": 249, "boxLeft": 0, "mainLeft": 249},
+      {"page": "certdownload", "computedWidth": "248px", "boxWidth": 249, "boxLeft": 0, "mainLeft": 249},
+      {"page": "focus-admin", "computedWidth": "248px", "boxWidth": 249, "boxLeft": 0, "mainLeft": 249}
+    ]
+  },
+  "after": {
+    "css": "working tree styles_dashboard.css with border-box and flex-shrink 0",
+    "rows": [
+      {"page": "admin-home", "computedWidth": "248px", "boxWidth": 248, "boxLeft": 121, "mainLeft": 369},
+      {"page": "instruct-home", "computedWidth": "248px", "boxWidth": 248, "boxLeft": 0, "mainLeft": 248},
+      {"page": "examinee-home", "computedWidth": "248px", "boxWidth": 248, "boxLeft": 0, "mainLeft": 248},
+      {"page": "venues", "computedWidth": "248px", "boxWidth": 248, "boxLeft": 0, "mainLeft": 248},
+      {"page": "materials", "computedWidth": "248px", "boxWidth": 248, "boxLeft": 0, "mainLeft": 248},
+      {"page": "mycourses", "computedWidth": "248px", "boxWidth": 248, "boxLeft": 0, "mainLeft": 248},
+      {"page": "certs", "computedWidth": "248px", "boxWidth": 248, "boxLeft": 0, "mainLeft": 248},
+      {"page": "certdownload", "computedWidth": "248px", "boxWidth": 248, "boxLeft": 0, "mainLeft": 248},
+      {"page": "focus-admin", "computedWidth": "248px", "boxWidth": 248, "boxLeft": 0, "mainLeft": 248}
+    ]
+  },
+  "collapsedVenuesAfter": {"computedWidth": "76px", "boxWidth": 76, "mainLeft": 76},
+  "mobileVenuesAfterOpen": {"computedWidth": "280px", "boxWidth": 280, "boxLeft": 0},
+  "notes": [
+    "Before change, computed width was already 248px on every harness page. Bounding box was 249px because the 1px right border sat outside content-box.",
+    "After change, bounding box is 248px and learner/focus content starts at 248.",
+    "Admin home with native chrome simulation still starts content at 369 because #region-main is inset. Focus mode uses the learner full-frame shell, so its content start matches other AICC pages.",
+    "Live Moodle pages were not measured."
+  ]
+}

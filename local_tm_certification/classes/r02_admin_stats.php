@@ -27,7 +27,7 @@ class r02_admin_stats {
 
     /**
      * Existing qualification UI has valid / expired / pending only.
-     * "Expiring" is a valid qualification whose earliest expiry is within this window.
+     * "Expiring" is a valid unified qualification whose expiry is within this window.
      */
     const EXPIRING_DAYS = 90;
 
@@ -37,13 +37,16 @@ class r02_admin_stats {
      * @return array
      */
     public static function summary($fromts = null, $tots = null) {
-        $students = self::student_rows('', $fromts, $tots, false);
-        $instructors = self::instructor_rows('', $fromts, $tots, '', '', '');
-        $venues = self::venue_rows('', $fromts, $tots, '', '', '');
-        $sessions = self::session_rows('', $fromts, $tots, '', '');
+        $studentall = self::student_rows('', $fromts, $tots, false);
+        $instructorall = self::instructor_rows('', $fromts, $tots, '', '', '');
+        $venueall = self::venue_rows('', $fromts, $tots, '', '', '');
+        $students = self::asof_rows($studentall, $tots);
+        $instructorsasof = self::asof_rows($instructorall, $tots);
+        $venues = self::asof_rows($venueall, $tots);
+        $sessions = self::session_rows('', $fromts, $tots, '', '', true);
 
         $newstudents = 0;
-        foreach ($students as $row) {
+        foreach ($studentall as $row) {
             if (!empty($row['new_in_period'])) {
                 $newstudents++;
             }
@@ -54,15 +57,16 @@ class r02_admin_stats {
         $expired = 0;
         $activeinst = 0;
         $inactiveinst = 0;
-        foreach ($instructors as $row) {
+        foreach ($instructorall as $row) {
             if (!empty($row['new_in_period'])) {
                 $newinstructors++;
             }
+            // Qualification cards stay current-state and ignore the date window.
+            // The three statuses are mutually exclusive.
             if ($row['qual'] === 'valid') {
                 $valid++;
             } else if ($row['qual'] === 'expiring') {
                 $expiring++;
-                $valid++;
             } else if ($row['qual'] === 'expired') {
                 $expired++;
             }
@@ -79,10 +83,12 @@ class r02_admin_stats {
         $activevenues = 0;
         $inactivevenues = 0;
         $newvenues = 0;
-        foreach ($venues as $row) {
+        foreach ($venueall as $row) {
             if (!empty($row['new_in_period'])) {
                 $newvenues++;
             }
+        }
+        foreach ($venues as $row) {
             $city = (string)$row['city'];
             if ($city === '') {
                 $city = get_string('dash_admin_city_unknown', 'local_tm_certification');
@@ -123,8 +129,10 @@ class r02_admin_stats {
         return [
             'students' => count($students),
             'students_new' => $newstudents,
-            'instructors' => count($instructors),
+            'students_unknown' => self::unknown_date_count($studentall),
+            'instructors' => count($instructorsasof),
             'instructors_new' => $newinstructors,
+            'instructors_unknown' => self::unknown_date_count($instructorall),
             'instructors_valid' => $valid,
             'instructors_expiring' => $expiring,
             'instructors_expired' => $expired,
@@ -132,10 +140,11 @@ class r02_admin_stats {
             'instructors_inactive' => $inactiveinst,
             'venues' => count($venues),
             'venues_new' => $newvenues,
+            'venues_unknown' => self::unknown_date_count($venueall),
             'venues_active' => $activevenues,
             'venues_inactive' => $inactivevenues,
             'cities' => $cities,
-            'sessions_new' => count($sessions),
+            'sessions_total' => count($sessions),
             'sessions_by_level' => $bylevel,
             'sessions_open' => $open,
             'sessions_ended' => $ended,
@@ -149,7 +158,7 @@ class r02_admin_stats {
      * @param bool $onlynew
      * @return array
      */
-    public static function student_rows($q, $fromts, $tots, $onlynew) {
+    public static function student_rows($q, $fromts, $tots, $onlynew, $asof = false) {
         $q = self::normalize_query($q);
         $seen = self::migrated_ids('user');
         $first = [];
@@ -184,6 +193,9 @@ class r02_admin_stats {
             if ($onlynew && !$new) {
                 continue;
             }
+            if ($asof && !self::in_pool($ts, $tots)) {
+                continue;
+            }
             $rows[] = [
                 'userid' => (int)$userid,
                 'fullname' => $fullname,
@@ -214,7 +226,7 @@ class r02_admin_stats {
      * @param string $activity active|inactive|''
      * @return array
      */
-    public static function instructor_rows($q, $fromts, $tots, $level, $qual, $activity, $onlynew = false) {
+    public static function instructor_rows($q, $fromts, $tots, $level, $qual, $activity, $onlynew = false, $asof = false) {
         $q = self::normalize_query($q);
         $users = catalog_manager::get_instructor_users_from_mapping(0);
         $migrated = self::migrated_ids('user');
@@ -231,11 +243,7 @@ class r02_admin_stats {
                 continue;
             }
             $qualinfo = self::instructor_qual($userid);
-            if ($qual === 'valid') {
-                if ($qualinfo['qual'] !== 'valid' && $qualinfo['qual'] !== 'expiring') {
-                    continue;
-                }
-            } else if ($qual !== '' && $qualinfo['qual'] !== $qual) {
+            if ($qual !== '' && $qualinfo['qual'] !== $qual) {
                 continue;
             }
             $first = self::instructor_first_ts($userid, isset($migrated[$userid]));
@@ -249,6 +257,9 @@ class r02_admin_stats {
             }
             $new = ($first > 0 && r02_cohort::in_window($first, $fromts, $tots));
             if ($onlynew && !$new) {
+                continue;
+            }
+            if ($asof && !self::in_pool($first, $tots)) {
                 continue;
             }
             $personal = r02_stats::summary($userid, $fromts, $tots, true);
@@ -287,7 +298,7 @@ class r02_admin_stats {
      * @param string $enabled yes|no|''
      * @return array
      */
-    public static function venue_rows($q, $fromts, $tots, $city, $activity, $enabled, $onlynew = false) {
+    public static function venue_rows($q, $fromts, $tots, $city, $activity, $enabled, $onlynew = false, $asof = false) {
         $q = self::normalize_query($q);
         $city = trim((string)$city);
         $physical = self::physical_venues();
@@ -319,6 +330,9 @@ class r02_admin_stats {
             $first = (int)$venue['first_ts'];
             $new = ($first > 0 && r02_cohort::in_window($first, $fromts, $tots));
             if ($onlynew && !$new) {
+                continue;
+            }
+            if ($asof && !self::in_pool($first, $tots)) {
                 continue;
             }
             $rows[] = [
@@ -354,9 +368,10 @@ class r02_admin_stats {
      * @param int|null $tots
      * @param string $level
      * @param string $status open|ended|''
+     * @param bool $assignedonly True for dashboard cards. False keeps unassigned sessions on the management list.
      * @return array
      */
-    public static function session_rows($q, $fromts, $tots, $level, $status) {
+    public static function session_rows($q, $fromts, $tots, $level, $status, $assignedonly = true) {
         $q = self::normalize_query($q);
         $filters = [];
         if ($fromts !== null) {
@@ -369,6 +384,10 @@ class r02_admin_stats {
         $levels = session_manager::level_options();
         $rows = [];
         foreach ($sessions as $session) {
+            // Dashboard cards exclude unassigned sessions. The management list can still show them.
+            if ($assignedonly && (int)$session->instructorid === 0) {
+                continue;
+            }
             $ended = session_manager::is_ended($session);
             if ($status === 'open' && $ended) {
                 continue;
@@ -451,19 +470,36 @@ class r02_admin_stats {
      */
     public static function instructor_qual(int $userid) {
         $status = catalog_manager::get_instructor_certificate_status($userid);
-        $raw = (string)$status['status'];
         $expiresat = !empty($status['expiresat']) ? (int)$status['expiresat'] : 0;
-        if ($raw === catalog_manager::INSTR_STATUS_VALID) {
-            $limit = time() + (self::EXPIRING_DAYS * DAYSECS);
+        return [
+            'qual' => self::classify_qual((string)$status['status'], $expiresat, time()),
+            'expiresat' => $expiresat,
+        ];
+    }
+
+    /**
+     * Exclusive dashboard class for an aggregate qualification.
+     * Does not change teaching eligibility or expiry dates.
+     *
+     * @param string $raw valid|expired|pending
+     * @param int $expiresat
+     * @param int $now
+     * @return string valid|expiring|expired|pending
+     */
+    public static function classify_qual($raw, $expiresat, $now) {
+        $expiresat = (int)$expiresat;
+        $now = (int)$now;
+        if ((string)$raw === 'valid') {
+            $limit = $now + (self::EXPIRING_DAYS * 86400);
             if ($expiresat > 0 && $expiresat <= $limit) {
-                return ['qual' => 'expiring', 'expiresat' => $expiresat];
+                return 'expiring';
             }
-            return ['qual' => 'valid', 'expiresat' => $expiresat];
+            return 'valid';
         }
-        if ($raw === catalog_manager::INSTR_STATUS_EXPIRED) {
-            return ['qual' => 'expired', 'expiresat' => $expiresat];
+        if ((string)$raw === 'expired') {
+            return 'expired';
         }
-        return ['qual' => 'pending', 'expiresat' => $expiresat];
+        return 'pending';
     }
 
     /**
@@ -480,6 +516,39 @@ class r02_admin_stats {
             return false;
         }
         return $first <= (int)$tots;
+    }
+
+    /**
+     * Cumulative-as-of rows. Unknown first dates stay in the all-history total
+     * and are excluded from a bounded period because no creation date is invented.
+     *
+     * @param array $rows
+     * @param int|null $tots
+     * @return array
+     */
+    public static function asof_rows(array $rows, $tots) {
+        $out = [];
+        foreach ($rows as $row) {
+            $first = isset($row['first_ts']) ? (int)$row['first_ts'] : 0;
+            if (self::in_pool($first, $tots)) {
+                $out[] = $row;
+            }
+        }
+        return $out;
+    }
+
+    /**
+     * @param array $rows
+     * @return int
+     */
+    public static function unknown_date_count(array $rows) {
+        $n = 0;
+        foreach ($rows as $row) {
+            if (!isset($row['first_ts']) || (int)$row['first_ts'] <= 0) {
+                $n++;
+            }
+        }
+        return $n;
     }
 
     /**

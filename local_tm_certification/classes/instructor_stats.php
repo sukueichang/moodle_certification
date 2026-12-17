@@ -244,6 +244,45 @@ class instructor_stats {
     }
 
     /**
+     * Eligible sessions for the 檢定場次 card.
+     * Includes not-started, in-progress, and ended sessions with an assigned instructor.
+     * Attempt and pass counts still use ended_sessions_scope().
+     *
+     * @param int $instructorid 0 = all instructors
+     * @return array<int,\stdClass>
+     */
+    public static function sessions_scope(int $instructorid = 0): array {
+        global $DB;
+        if ($instructorid < 0 || !self::table_exists('local_tm_cert_sessions')) {
+            return [];
+        }
+        $where = 'instructorid <> 0';
+        $params = [];
+        if ($instructorid > 0) {
+            $where .= ' AND instructorid = :userid';
+            $params['userid'] = $instructorid;
+        }
+        $rows = $DB->get_records_select(
+            'local_tm_cert_sessions',
+            $where,
+            $params,
+            'starttime ASC, id ASC',
+            'id, name, certlevel, starttime, endtime, attendancecmid, attendancesessid, instructorid, status, venue, venueid'
+        );
+        $out = [];
+        foreach ($rows as $row) {
+            if ((int)$row->instructorid === 0) {
+                continue;
+            }
+            if ($instructorid > 0 && (int)$row->instructorid !== $instructorid) {
+                continue;
+            }
+            $out[(int)$row->id] = session_manager::sync_auto_end($row);
+        }
+        return $out;
+    }
+
+    /**
      * Raw rows behind one summary card. Same scope and date filter as summary().
      *
      * @param int $userid

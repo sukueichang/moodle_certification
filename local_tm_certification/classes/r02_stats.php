@@ -34,7 +34,8 @@ class r02_stats {
         $cohorts = r02_cohort::reduce($events);
         $period = r02_cohort::summarize($cohorts, $fromts, $tots);
         $all = r02_cohort::summarize($cohorts, null, null);
-        $sessions = instructor_stats::ended_sessions_scope($instructorid);
+        // Session card counts every eligible session in scope. Attempts stay on ended sessions.
+        $sessions = instructor_stats::sessions_scope($instructorid);
 
         $levels = [];
         foreach (session_manager::level_options() as $code => $label) {

@@ -2,7 +2,8 @@
 /**
  * Learner/instructor frame: course-home redirect, body class, activity bar.
  *
- * Admin and manager views are left on the existing Moodle chrome.
+ * Admin and manager views stay on Moodle chrome unless that user enabled AICC focus mode.
+ * Focus mode changes presentation only. It does not redirect Admin or change roles.
  * Quiz, attendance, AJAX, web services, login, and file scripts are not redirected.
  *
  * @package    local_tm_certification
@@ -24,6 +25,19 @@ class app_frame {
         }
         $view = permissions_manager::resolve_dashboard_view();
         return $view === 'instruct' || $view === 'examinee';
+    }
+
+    /**
+     * Learner chrome, or Admin focus mode. Focus mode does not redirect or change roles.
+     *
+     * @return bool
+     */
+    public static function uses_aicc_chrome(): bool {
+        if (self::is_learner_audience()) {
+            return true;
+        }
+        require_once(__DIR__ . '/focus_mode.php');
+        return focus_mode::enabled();
     }
 
     public static function script_path(): string {
@@ -67,21 +81,25 @@ class app_frame {
         if (defined('WS_SERVER') && WS_SERVER) {
             return;
         }
-        if (!self::is_learner_audience()) {
+        if (!self::uses_aicc_chrome()) {
             return;
         }
         self::mark_body();
         if (!empty($PAGE)) {
             // Body class is enough for CSS. Redirect only for course entry points.
         }
-        self::maybe_redirect();
+        // Focus mode must not send Admin through learner course redirects.
+        if (self::is_learner_audience()) {
+            self::maybe_redirect();
+        }
     }
 
     public static function head_markup(): string {
-        if (!self::is_learner_audience()) {
+        if (!self::uses_aicc_chrome()) {
             return '';
         }
-        $href = (new \moodle_url('/local/tm_certification/styles/aicc_app_frame.css'))->out(false);
+        require_once(__DIR__ . '/dashboard_helper.php');
+        $href = dashboard_helper::asset_url('/local/tm_certification/styles/aicc_app_frame.css')->out(false);
         return \html_writer::empty_tag('link', [
             'rel' => 'stylesheet',
             'type' => 'text/css',
@@ -91,7 +109,7 @@ class app_frame {
 
     public static function native_activity_bar(): string {
         global $PAGE;
-        if (!self::is_learner_audience() || empty($PAGE)) {
+        if (!self::uses_aicc_chrome() || empty($PAGE)) {
             return '';
         }
         require_once(__DIR__ . '/request_path.php');
@@ -110,6 +128,15 @@ class app_frame {
             get_string('aicc_activity_bar', 'local_tm_certification'),
             'aicc-activity-bar__label'
         );
+        require_once(__DIR__ . '/focus_mode.php');
+        if (focus_mode::enabled()) {
+            $return = (!empty($PAGE->url)) ? $PAGE->url->out_as_local_url(false) : '/';
+            $html .= \html_writer::link(
+                focus_mode::toggle_url(false, $return),
+                get_string('aicc_focus_restore', 'local_tm_certification'),
+                ['class' => 'aicc-activity-bar__back']
+            );
+        }
         $html .= \html_writer::end_div();
         return $html;
     }

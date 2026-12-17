@@ -206,7 +206,8 @@ if ($venabled !== 'yes' && $venabled !== 'no') {
     $venabled = '';
 }
 $vonlynew = optional_param('new', 0, PARAM_INT) ? 1 : 0;
-$physicalvenues = r02_admin_stats::venue_rows($vq, $datefilter['fromts'], $datefilter['tots'], $vcity, $vactivity, $venabled, (bool)$vonlynew);
+$vasof = optional_param('asof', 0, PARAM_INT) ? 1 : 0;
+$physicalvenues = r02_admin_stats::venue_rows($vq, $datefilter['fromts'], $datefilter['tots'], $vcity, $vactivity, $venabled, (bool)$vonlynew, (bool)$vasof);
 
 $PAGE->requires->css(new moodle_url('/local/tm_certification/thirdparty/maplibre/maplibre-gl.css'));
 $PAGE->requires->css(new moodle_url('/local/tm_certification/styles/venue_map.css'));
@@ -438,7 +439,7 @@ echo html_writer::end_div();
 echo html_writer::start_div('aicc-panel');
 echo html_writer::tag('h3', get_string('nav_venues', 'local_tm_certification'), ['class' => 'aicc-panel__title']);
 $venuehidden = array_merge(
-    ['q' => $vq, 'city' => $vcity, 'activity' => $vactivity, 'enabled' => $venabled, 'new' => $vonlynew],
+    ['q' => $vq, 'city' => $vcity, 'activity' => $vactivity, 'enabled' => $venabled, 'new' => $vonlynew, 'asof' => $vasof],
     dashboard_date_filter::url_params($datefilter, false)
 );
 echo dashboard_date_filter::render_form($PAGE->url, $datefilter, [
@@ -447,10 +448,17 @@ echo dashboard_date_filter::render_form($PAGE->url, $datefilter, [
     'activity' => $vactivity,
     'enabled' => $venabled,
     'new' => $vonlynew,
+    'asof' => $vasof,
 ]);
+if ($vasof && $datefilter['tots'] !== null) {
+    echo html_writer::div(get_string('dash_admin_asof_limit', 'local_tm_certification'), 'text-muted');
+}
 echo html_writer::start_tag('form', ['method' => 'get', 'action' => $PAGE->url->out(false)]);
 foreach (dashboard_date_filter::url_params($datefilter, false) as $name => $value) {
     echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => $name, 'value' => $value]);
+}
+if ($vasof) {
+    echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'asof', 'value' => 1]);
 }
 echo html_writer::empty_tag('input', [
     'type' => 'text',
@@ -489,7 +497,11 @@ echo html_writer::tag('label', get_string('dash_admin_new_only', 'local_tm_certi
 ]);
 echo html_writer::end_div();
 echo html_writer::empty_tag('input', ['type' => 'submit', 'value' => get_string('search'), 'class' => 'aicc-btn aicc-btn--primary']);
-echo html_writer::link(new moodle_url('/local/tm_certification/admin/venues.php'), get_string('dash_filter_clear', 'local_tm_certification'), ['class' => 'aicc-btn aicc-btn--ghost']);
+$venueclear = new moodle_url('/local/tm_certification/admin/venues.php');
+if ($vasof) {
+    $venueclear->param('asof', 1);
+}
+echo html_writer::link($venueclear, get_string('dash_filter_clear', 'local_tm_certification'), ['class' => 'aicc-btn aicc-btn--ghost']);
 echo html_writer::link(
     new moodle_url('/local/tm_certification/admin/stats_export.php', array_merge(['kind' => 'venues'], $venuehidden)),
     get_string('dash_stat_export_xlsx', 'local_tm_certification'),
