@@ -1,7 +1,7 @@
 # AICC Dashboard 期間篩選／0.29.4 結案紀錄
 
 日期：2026-12-17  
-狀態：Owner 已授權收版結案。合併與 Tag 完成後補記 SHA。
+狀態：已結案。Owner 實機驗收通過，已合併 `aicc/main` 並建立正式 Tag。
 
 ## Owner 結論
 
@@ -63,8 +63,13 @@
 - Worktree：`C:\Users\waylon.su\Desktop\tm_course_registration\aicc-period-filter`
 - 收版前遠端 `aicc/main`：`690d36975bee21bae4bcf3f696c24a7bb497deb5`／`0.29.1-AICC`
 - 遠端 `aicc/main` 無平行新版本，無版本衝突
-- PR、合併 commit、Tag：合併後補記
-- 來源分支不刪除
+- 產品 commit：`3b3a37acb08601f91143a064b48d5aca06e33470`
+- PR：[#17](https://github.com/sukueichang/moodle_certification/pull/17)，已合併至 `aicc/main`
+- 合併 commit：`3effdfccfe0731bfbb02e3d9fccb3b7c629b0223`
+- 正式 Tag：`aicc-v0.29.4`，Annotated Tag，指向 `3effdfccfe0731bfbb02e3d9fccb3b7c629b0223`
+- Tag object：`ce2ab7d9971bd201834f58e06858886ecc3e7641`
+- 合併後 `aicc/main` 外掛與已驗收 ZIP：194/194 位元組一致
+- 來源分支未刪除
 
 ## 後續待辦
 

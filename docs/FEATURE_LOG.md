@@ -33,7 +33,7 @@
 - **安裝包：** `dist/aicc/local_tm_certification_AICC_v0.29.4_20261217.zip`，4,135,761 bytes，SHA-256 `E2263E61CCACC765492D7FDC3248D3F05100F5EBC01C87B0B0ACEE665E47C00F`。結案不重包。ZIP 與工作區外掛 194/194 位元組一致。
 - **不做：** 不改統計公式、資料庫、Core／Theme；不操作 VM／正式站；不合併其他產品線；不刪除來源分支。
 - **文件：** `docs/aicc/RELEASE_0.29.4.md`、`docs/aicc/UIUX_REVIEW_0.29.4.md`、`artifacts/aicc-period-filter-0294/PERIOD-FILTER-CLOSURE.md`。
-- **收版：** PR、合併 commit、Tag 於合併後補記。只合併 `aicc/main`。
+- **收版：** PR [#17](https://github.com/sukueichang/moodle_certification/pull/17) 已合併至 `aicc/main`。合併 commit `3effdfccfe0731bfbb02e3d9fccb3b7c629b0223`。Annotated Tag `aicc-v0.29.4` 指向同一合併 commit。產品 commit `3b3a37acb08601f91143a064b48d5aca06e33470`。只合併 `aicc/main`。來源分支未刪除。
 
 ### 2026-12-17 — Dashboard 共用統計卡跟隨時間篩選（0.29.2-AICC）**【已結案・併入 0.29.4】**
 
