@@ -37,12 +37,46 @@
 - [ ] 自訂登入頁 `errorcode` URL 參數必須照 Moodle 3.10 `login/index.php`：1 cookies／2 invalidusername／3 invalidlogin／4 sessionerroruser；`AUTH_LOGIN_*` 是另一套數值，不可混用（見 F-P6D-1）
 - [ ] 注入到 `/` 與 `/my/` 的 Dashboard GET 篩選不得寫死 `dashboard_landing_url()`（`/`）。登入預設 myhome 時 Moodle 會把 `/?aicc_period=…` 轉成 `/my/` 並丟掉 query（見 BUG-20261216-AICC-R02-01）
 - [ ] 各等級成果列的分子必須與該列通過率同一口径（期間首次應考母體中曾經通過）。禁止用「期間首次通過人次／期間檢定人次」當分子卻顯示 ever-pass 通過率（見 BUG-20261216-AICC-R02-02）
-- [ ] 我的開課四張統計卡、明細與 Excel 必須跟隨目前時間篩選。講師全站 Dashboard 仍維持累積卡不隨期間變（見 BUG-20261216-AICC-R02-12）
+- [ ] 我的開課四張統計卡、明細與 Excel 必須跟隨目前時間篩選（見 BUG-20261216-AICC-R02-12）
+- [ ] 講師全站 Dashboard 與 Admin 共用四張卡、明細與 Excel 必須跟隨目前時間篩選；「全部」才顯示全歷史。期間統計卡不得再用「累積」字樣（見 BUG-20261217-AICC-PERIOD-01）
+- [ ] 我的開課下方搜尋表單必須保留目前 `aicc_period`／`aicc_ym`／`aicc_year`／`aicc_from`／`aicc_to`（見 BUG-20261217-AICC-PERIOD-02）
+- [ ] 「特定年度」必須走共用 `dashboard_date_filter`；年度選項依全站歷史檢定資料動態產生，禁止寫死年份。參數為 `aicc_year`，區間為該年 1 月 1 日至 12 月 31 日。
+- [ ] 「檢定應考人次」超過 5 筆必須走共用展開／收合；展開不得重算長條比例，也不得重播前 5 筆長條動畫。首頁注入須載入 cache-bust 的 fold JS。手機按鈕高度規則必須高過 `.aicc-shell` 按鈕選擇器。收合後若圖表已離開可視範圍，須把圖表與操作按鈕捲回畫面。
 - [ ] Admin 考場卡片、明細與 Excel 必須用同一實體考場口径。相同非空考場代碼合併；空白代碼不依名稱合併
 - [ ] Dashboard 輸出考場縣市等使用者資料必須跳脫。管理統計、具名明細與共用 Excel 只給 `user_can_manage()`
 - [ ] Admin Dashboard 卡片樣式不得只掛在 `body.aicc-plugin-page`。Admin 保留原生 chrome，統計卡仍須套用 `.aicc-shell` 卡片規則，且選擇器權重須高過 Boost `#region-main a`
 - [ ] 講師場次列表刪除按鈕必須共用 `session_delete_service` 既有封鎖判定；無法確認時隱藏。隱藏按鈕不可取代後端拒絕
 - [ ] `get_block_codes()` 不得用 request cache 供應刪除路徑。列表可批次預載，但鎖定後的即時重查必須重新計算，否則會漏掉確認與鎖定之間新寫入的成績／證書封鎖
+
+## 2026-12-17
+
+### [ENH-20261217-AICC-MONTHFOLD] 檢定應考人次展開／收合（0.29.4-AICC）
+- **需求** Admin、講師檢定儀表板、我的開課共用圖表超過 5 筆時預設收合，可展開全部。
+- **做法** 共用 `render_stat_monthly()`、`stat_monthly_fold.js`、`styles_dashboard.css`。長條寬度仍用完整序列最大值。高度動畫用量測 `max-height`。
+- **審查修正** 手機 40px 點擊區被 shell 選擇器蓋掉；收合後若圖表已離開畫面，改捲回整張圖表與按鈕。
+- **Owner 結案（2026-12-17）** 實機確認展開／收合及 UX 動畫流暢。正式收版 `0.29.4-AICC`。
+- **預防** 見強制檢查清單。
+
+### [ENH-20261217-AICC-YEARPICK] 時間篩選新增特定年度（0.29.3-AICC）
+- **需求** 七種模式含「特定年度」；圖表標題改為「檢定應考人次」。
+- **做法** 共用 `dashboard_date_filter` 新增 `yearpick`／`aicc_year`。年度選項由場次、證書與完成測驗的最早紀錄至目前年動態產生，最新年在上。區間為該年 1 月 1 日至 12 月 31 日。Admin、講師檢定儀表板、我的開課、管理列表搜尋與 Excel 沿用既有 `from_request()`／`url_params()`。
+- **不做** 不改首次應考、等級去重、通過率公式、角色權限，也不改 Admin 額外管理卡口径。
+- **結案** 併入 `0.29.4-AICC` 正式收版。0.29.3 當時 Moodle 實機畫面維持 NOT VERIFIED。
+- **預防** 見強制檢查清單。
+
+### [BUG-20261217-AICC-PERIOD-01] 全站共用統計卡未跟隨時間篩選
+- **現象** 講師檢定儀表板與 Admin Dashboard 切換「本月」後，每月應考人次、各等級成果與場次清單會變，前三張共用卡仍顯示全歷史場次／人次／通過人次；通過率會變。
+- **根因** `r02_stats::summary()` 已能算期間卡，但講師全站與 Admin 呼叫時未開 `$periodcards`。明細與 Admin 共用 Excel 也對人次／通過忽略期間。
+- **修復（0.29.2-AICC）** 兩頁改呼叫 `summary(0, from, to, true)`；Admin 明細改 `details(..., false)`；共用 Excel 帶目前期間。期間卡改用「檢定場次／檢定人次／通過人次」，「全部」仍用累積名稱。不改首次應考、等級去重、跨年通過歸戶與期間通過率公式。
+- **結案** 併入 `0.29.4-AICC` 正式收版。0.29.2 當時 Moodle 實機畫面維持 NOT VERIFIED。
+- **預防** 見強制檢查清單。全站共用卡、明細、Excel 必須同一期間口径。
+
+### [BUG-20261217-AICC-PERIOD-02] 我的開課搜尋送出後時間篩選被清除
+- **現象** 我的開課已選本年／本月後，送出下方搜尋／狀態／等級／年度，期間回到「全部」。
+- **根因** 清單篩選 GET 表單只送 `q`／`status`／`level`／`year`，沒有帶目前日期篩選參數。
+- **修復（0.29.2-AICC）** 搜尋表單補上目前 `dashboard_date_filter::url_params()`。個人統計范围與權限不變。
+- **結案** 併入 `0.29.4-AICC` 正式收版。
+- **預防** 見強制檢查清單。
 
 ## 2026-12-16
 

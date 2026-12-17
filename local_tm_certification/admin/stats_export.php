@@ -37,8 +37,8 @@ $q = trim(optional_param('q', '', PARAM_TEXT));
 $stamp = userdate(time(), '%Y%m%d');
 
 if ($kind === 'shared') {
-    // Admin shared cards stay cumulative. The workbook matches that attempt cohort.
-    $rows = r02_stats::export_rows(0, null, null);
+    // Shared cards follow the current date filter. The workbook matches that attempt cohort.
+    $rows = r02_stats::export_rows(0, $filter['fromts'], $filter['tots']);
     $levels = session_manager::level_options();
     $out = [];
     foreach ($rows as $row) {

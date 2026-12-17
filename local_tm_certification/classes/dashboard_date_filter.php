@@ -2,7 +2,8 @@
 /**
  * Shared Dashboard date-range filter (instructor / examinee).
  *
- * Presets (aicc_period): all | year | month | week | monthpick | custom
+ * Presets (aicc_period): all | year | month | week | yearpick | monthpick | custom
+ * yearpick uses aicc_year = YYYY.
  * monthpick uses aicc_ym = YYYY-MM.
  * custom uses aicc_from / aicc_to as YYYY-MM-DD (site timezone).
  *
@@ -21,6 +22,7 @@ class dashboard_date_filter {
 
     const PARAM_PERIOD = 'aicc_period';
     const PARAM_YM = 'aicc_ym';
+    const PARAM_YEAR = 'aicc_year';
     const PARAM_FROM = 'aicc_from';
     const PARAM_TO = 'aicc_to';
     const PARAM_STAT = 'aicc_stat';
@@ -29,6 +31,7 @@ class dashboard_date_filter {
     const PERIOD_YEAR = 'year';
     const PERIOD_MONTH = 'month';
     const PERIOD_WEEK = 'week';
+    const PERIOD_YEARPICK = 'yearpick';
     const PERIOD_MONTHPICK = 'monthpick';
     const PERIOD_CUSTOM = 'custom';
 
@@ -38,6 +41,7 @@ class dashboard_date_filter {
         self::PERIOD_YEAR,
         self::PERIOD_MONTH,
         self::PERIOD_WEEK,
+        self::PERIOD_YEARPICK,
         self::PERIOD_MONTHPICK,
         self::PERIOD_CUSTOM,
     ];
@@ -48,11 +52,12 @@ class dashboard_date_filter {
     /**
      * Read and normalise the current request filter.
      *
-     * @return array{period:string,ym:string,from:string,to:string,fromts:?int,tots:?int,stat:string}
+     * @return array{period:string,ym:string,year:string,from:string,to:string,fromts:?int,tots:?int,stat:string}
      */
     public static function from_request(): array {
         $period = optional_param(self::PARAM_PERIOD, '', PARAM_ALPHANUMEXT);
         $ym = self::normalize_ym(optional_param(self::PARAM_YM, '', PARAM_RAW_TRIMMED));
+        $year = self::normalize_year(optional_param(self::PARAM_YEAR, '', PARAM_RAW_TRIMMED));
         $from = self::normalize_date(optional_param(self::PARAM_FROM, '', PARAM_RAW_TRIMMED));
         $to = self::normalize_date(optional_param(self::PARAM_TO, '', PARAM_RAW_TRIMMED));
         $stat = optional_param(self::PARAM_STAT, '', PARAM_ALPHANUMEXT);
@@ -68,10 +73,11 @@ class dashboard_date_filter {
             $period = self::PERIOD_ALL;
         }
 
-        $range = self::range_for_period($period, $ym, $from, $to);
+        $range = self::range_for_period($period, $ym, $from, $to, $year);
         return [
             'period' => $period,
             'ym' => $range['ym'],
+            'year' => $range['year'],
             'from' => $range['from'],
             'to' => $range['to'],
             'fromts' => self::start_ts($range['from']),
@@ -87,9 +93,10 @@ class dashboard_date_filter {
      * @param string $ym
      * @param string $from
      * @param string $to
-     * @return array{from:string,to:string,ym:string}
+     * @param string $year
+     * @return array{from:string,to:string,ym:string,year:string}
      */
-    public static function range_for_period(string $period, string $ym = '', string $from = '', string $to = ''): array {
+    public static function range_for_period(string $period, string $ym = '', string $from = '', string $to = '', string $year = ''): array {
         $tz = \core_date::get_server_timezone_object();
         $now = new \DateTimeImmutable('now', $tz);
 
@@ -100,6 +107,7 @@ class dashboard_date_filter {
                     'from' => sprintf('%04d-01-01', $y),
                     'to' => sprintf('%04d-12-31', $y),
                     'ym' => '',
+                    'year' => '',
                 ];
             case self::PERIOD_MONTH:
                 $start = $now->modify('first day of this month')->setTime(0, 0, 0);
@@ -108,6 +116,7 @@ class dashboard_date_filter {
                     'from' => $start->format('Y-m-d'),
                     'to' => $end->format('Y-m-d'),
                     'ym' => '',
+                    'year' => '',
                 ];
             case self::PERIOD_WEEK:
                 $dow = (int)$now->format('N'); // 1=Mon … 7=Sun
@@ -117,6 +126,15 @@ class dashboard_date_filter {
                     'from' => $monday->format('Y-m-d'),
                     'to' => $sunday->format('Y-m-d'),
                     'ym' => '',
+                    'year' => '',
+                ];
+            case self::PERIOD_YEARPICK:
+                $year = self::clamp_year($year);
+                return [
+                    'from' => sprintf('%04d-01-01', (int)$year),
+                    'to' => sprintf('%04d-12-31', (int)$year),
+                    'ym' => '',
+                    'year' => $year,
                 ];
             case self::PERIOD_MONTHPICK:
                 if ($ym === '') {
@@ -131,6 +149,7 @@ class dashboard_date_filter {
                     'from' => $start->format('Y-m-d'),
                     'to' => $end->format('Y-m-d'),
                     'ym' => $ym,
+                    'year' => '',
                 ];
             case self::PERIOD_CUSTOM:
                 $from = self::normalize_date($from);
@@ -144,6 +163,7 @@ class dashboard_date_filter {
                     'from' => $from,
                     'to' => $to,
                     'ym' => '',
+                    'year' => '',
                 ];
             case self::PERIOD_ALL:
             default:
@@ -151,6 +171,7 @@ class dashboard_date_filter {
                     'from' => '',
                     'to' => '',
                     'ym' => '',
+                    'year' => '',
                 ];
         }
     }
@@ -190,6 +211,128 @@ class dashboard_date_filter {
             return '';
         }
         return sprintf('%04d-%02d', $y, $m);
+    }
+
+    /**
+     * @param string $year
+     * @return string YYYY or ''
+     */
+    public static function normalize_year($year): string {
+        $year = trim((string)$year);
+        if ($year === '' || !preg_match('/^\d{4}$/', $year)) {
+            return '';
+        }
+        $y = (int)$year;
+        if ($y < 1970 || $y > 2100) {
+            return '';
+        }
+        return sprintf('%04d', $y);
+    }
+
+    /**
+     * Years from the earliest site-wide certification record through the current year.
+     * Newest year first. Never hard-codes a start year.
+     *
+     * @return string[]
+     */
+    public static function available_years(): array {
+        $tz = \core_date::get_server_timezone_object();
+        $current = (int)(new \DateTimeImmutable('now', $tz))->format('Y');
+        $earliest = $current;
+        $mints = self::earliest_history_ts();
+        if ($mints > 0) {
+            $hist = (int)(new \DateTimeImmutable('@' . $mints))->setTimezone($tz)->format('Y');
+            if ($hist > 0 && $hist < $earliest) {
+                $earliest = $hist;
+            }
+        }
+        if ($earliest < 1970) {
+            $earliest = 1970;
+        }
+        return self::years_between($earliest, $current);
+    }
+
+    /**
+     * @param int $earliest
+     * @param int $current
+     * @return string[]
+     */
+    public static function years_between($earliest, $current): array {
+        $earliest = (int)$earliest;
+        $current = (int)$current;
+        if ($current < 1970) {
+            $current = 1970;
+        }
+        if ($earliest < 1970) {
+            $earliest = 1970;
+        }
+        if ($earliest > $current) {
+            $earliest = $current;
+        }
+        $years = [];
+        for ($y = $current; $y >= $earliest; $y--) {
+            $years[] = sprintf('%04d', $y);
+        }
+        return $years;
+    }
+
+    /**
+     * Keep a selected year inside the dynamic option list.
+     *
+     * @param string $year
+     * @return string
+     */
+    public static function clamp_year($year): string {
+        $years = self::available_years();
+        $year = self::normalize_year($year);
+        if ($year !== '' && in_array($year, $years, true)) {
+            return $year;
+        }
+        return $years[0];
+    }
+
+    /**
+     * Earliest unix timestamp among site-wide certification history sources.
+     *
+     * @return int
+     */
+    public static function earliest_history_ts(): int {
+        global $DB;
+        if (empty($DB) || !is_object($DB)) {
+            return 0;
+        }
+        $candidates = [];
+        $manager = $DB->get_manager();
+        if ($manager->table_exists('local_tm_cert_sessions')) {
+            $min = $DB->get_field_sql(
+                "SELECT MIN(starttime) FROM {local_tm_cert_sessions} WHERE starttime > 0"
+            );
+            if ($min !== false && $min !== null && (int)$min > 0) {
+                $candidates[] = (int)$min;
+            }
+        }
+        if ($manager->table_exists('customcert_issues')) {
+            $min = $DB->get_field_sql(
+                "SELECT MIN(timecreated) FROM {customcert_issues} WHERE timecreated > 0"
+            );
+            if ($min !== false && $min !== null && (int)$min > 0) {
+                $candidates[] = (int)$min;
+            }
+        }
+        if ($manager->table_exists('quiz_attempts')) {
+            $min = $DB->get_field_sql(
+                "SELECT MIN(timefinish) FROM {quiz_attempts}
+                  WHERE state = :finished AND preview = 0 AND timefinish > 0",
+                ['finished' => 'finished']
+            );
+            if ($min !== false && $min !== null && (int)$min > 0) {
+                $candidates[] = (int)$min;
+            }
+        }
+        if (empty($candidates)) {
+            return 0;
+        }
+        return min($candidates);
     }
 
     /**
@@ -254,6 +397,9 @@ class dashboard_date_filter {
         if ($period !== self::PERIOD_ALL) {
             $params[self::PARAM_PERIOD] = $period;
         }
+        if ($period === self::PERIOD_YEARPICK && !empty($filter['year'])) {
+            $params[self::PARAM_YEAR] = $filter['year'];
+        }
         if ($period === self::PERIOD_MONTHPICK && !empty($filter['ym'])) {
             $params[self::PARAM_YM] = $filter['ym'];
         }
@@ -286,6 +432,7 @@ class dashboard_date_filter {
             self::PERIOD_YEAR => 'dash_filter_period_year',
             self::PERIOD_MONTH => 'dash_filter_period_month',
             self::PERIOD_WEEK => 'dash_filter_period_week',
+            self::PERIOD_YEARPICK => 'dash_filter_period_yearpick',
             self::PERIOD_MONTHPICK => 'dash_filter_period_monthpick',
             self::PERIOD_CUSTOM => 'dash_filter_period_custom',
         ];
@@ -299,12 +446,15 @@ class dashboard_date_filter {
         $out .= \html_writer::start_div('aicc-date-filter__presets', ['role' => 'group']);
         foreach ($presets as $key => $strkey) {
             $purl = new \moodle_url($actionurl);
-            $purl->remove_params([self::PARAM_PERIOD, self::PARAM_YM, self::PARAM_FROM, self::PARAM_TO, self::PARAM_STAT]);
+            $purl->remove_params([self::PARAM_PERIOD, self::PARAM_YM, self::PARAM_YEAR, self::PARAM_FROM, self::PARAM_TO, self::PARAM_STAT]);
             foreach ($hidden as $hk => $hv) {
                 $purl->param($hk, $hv);
             }
             if ($key === self::PERIOD_ALL) {
                 // No period params.
+            } else if ($key === self::PERIOD_YEARPICK) {
+                $year = !empty($filter['year']) ? $filter['year'] : self::clamp_year('');
+                $purl->params([self::PARAM_PERIOD => $key, self::PARAM_YEAR => $year]);
             } else if ($key === self::PERIOD_MONTHPICK) {
                 $ym = !empty($filter['ym']) ? $filter['ym'] : (new \DateTimeImmutable('now', \core_date::get_server_timezone_object()))->format('Y-m');
                 $purl->params([self::PARAM_PERIOD => $key, self::PARAM_YM => $ym]);
@@ -328,14 +478,14 @@ class dashboard_date_filter {
         }
         $out .= \html_writer::end_div();
 
-        if ($period === self::PERIOD_MONTHPICK || $period === self::PERIOD_CUSTOM) {
+        if ($period === self::PERIOD_YEARPICK || $period === self::PERIOD_MONTHPICK || $period === self::PERIOD_CUSTOM) {
             $out .= \html_writer::start_tag('form', [
                 'method' => 'get',
                 'action' => $actionurl->out_omit_querystring(),
                 'class' => 'aicc-date-filter__form',
             ]);
             foreach ($actionurl->params() as $key => $value) {
-                if (in_array($key, [self::PARAM_PERIOD, self::PARAM_YM, self::PARAM_FROM, self::PARAM_TO, self::PARAM_STAT], true)) {
+                if (in_array($key, [self::PARAM_PERIOD, self::PARAM_YM, self::PARAM_YEAR, self::PARAM_FROM, self::PARAM_TO, self::PARAM_STAT], true)) {
                     continue;
                 }
                 if (array_key_exists($key, $hidden)) {
@@ -361,7 +511,27 @@ class dashboard_date_filter {
             ]);
 
             $out .= \html_writer::start_div('aicc-date-filter__fields');
-            if ($period === self::PERIOD_MONTHPICK) {
+            if ($period === self::PERIOD_YEARPICK) {
+                $year = !empty($filter['year']) ? $filter['year'] : self::clamp_year('');
+                $out .= \html_writer::start_div('aicc-date-filter__field');
+                $out .= \html_writer::tag('label', get_string('dash_filter_year', 'local_tm_certification'), [
+                    'for' => 'aicc-filter-yearpick',
+                    'class' => 'aicc-date-filter__label',
+                ]);
+                $yearopts = '';
+                foreach (self::available_years() as $optionyear) {
+                    $yearopts .= \html_writer::tag('option', $optionyear, [
+                        'value' => $optionyear,
+                        'selected' => ($optionyear === $year) ? 'selected' : null,
+                    ]);
+                }
+                $out .= \html_writer::tag('select', $yearopts, [
+                    'id' => 'aicc-filter-yearpick',
+                    'name' => self::PARAM_YEAR,
+                    'class' => 'aicc-date-filter__select',
+                ]);
+                $out .= \html_writer::end_div();
+            } else if ($period === self::PERIOD_MONTHPICK) {
                 $ym = !empty($filter['ym']) ? $filter['ym'] : (new \DateTimeImmutable('now', \core_date::get_server_timezone_object()))->format('Y-m');
                 $yparts = explode('-', $ym);
                 $cury = (int)$yparts[0];

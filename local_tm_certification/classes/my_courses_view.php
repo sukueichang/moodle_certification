@@ -467,6 +467,16 @@ class my_courses_view {
             (int)$state['year']
         );
 
+        require_once(__DIR__ . '/dashboard_date_filter.php');
+        $datefilter = dashboard_date_filter::from_request();
+        foreach (dashboard_date_filter::url_params($datefilter, true) as $name => $value) {
+            $html .= \html_writer::empty_tag('input', array(
+                'type' => 'hidden',
+                'name' => $name,
+                'value' => (string)$value,
+            ));
+        }
+
         $html .= \html_writer::start_div('aicc-my-courses__field aicc-my-courses__field--submit');
         $html .= \html_writer::tag('button', get_string('search'), array(
             'type' => 'submit',

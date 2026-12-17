@@ -28,6 +28,9 @@ $css = file_get_contents($root . '/styles_dashboard.css');
 
 assert_true(strpos($filter, 'class dashboard_date_filter') !== false, 'date filter helper exists');
 assert_true(strpos($filter, 'PARAM_FROM') !== false && strpos($filter, 'render_form') !== false, 'shared form API');
+assert_true(strpos($filter, "PERIOD_YEARPICK = 'yearpick'") !== false, 'shared filter supports specific year');
+assert_true(strpos($filter, 'PARAM_YEAR') !== false && strpos($filter, 'available_years()') !== false,
+    'specific year stays in the shared filter and uses dynamic years');
 assert_true(strpos($stats, '$fromts = null, $tots = null') !== false, 'summary accepts date range');
 assert_true(strpos($stats, 'function details(') !== false, 'details() raw data API');
 assert_true(strpos($dash, 'aicc-stat-card--clickable') !== false, 'clickable stat cards');
@@ -43,6 +46,13 @@ $instructpos = strpos($dash, 'function render_dashboard_instruct_stats');
 $managechunk = substr($dash, $managepos, $instructpos - $managepos);
 assert_true(strpos($managechunk, 'dashboard_date_filter') !== false, 'Admin manage panels use the shared date filter');
 assert_true(strpos($managechunk, 'r02_stats::summary(0') !== false, 'Admin shared cards use site-wide r02_stats');
-assert_true(strpos($dash, 'dash_stat_sessions_scope') !== false, 'My courses period labels remain separate');
+assert_true(strpos($managechunk, "summary(0, \$filter['fromts'], \$filter['tots'], true)") !== false,
+    'Admin shared cards request period stats');
+assert_true(strpos($managechunk, "details(0, \$filter['stat'], \$filter['fromts'], \$filter['tots'], false)") !== false,
+    'Admin shared details follow the selected period');
+assert_true(strpos($dash, 'dash_stat_sessions_scope') !== false, 'Period card labels remain available');
+$instructchunk = substr($dash, $instructpos, 900);
+assert_true(strpos($instructchunk, "summary(0, \$filter['fromts'], \$filter['tots'], true)") !== false,
+    'Instructor home shared cards request period stats');
 
 exit($fail > 0 ? 1 : 0);

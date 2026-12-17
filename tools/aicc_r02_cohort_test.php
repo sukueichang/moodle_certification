@@ -138,6 +138,53 @@ r02_check('C6-RATE', $s['attempts'] === 2 && $s['passed'] === 1 && $s['rate'] !=
     '2025 period passes=1 but ever-pass rate=2/2');
 r02_check('C6-CAP', $s['rate'] <= 1.0, 'rate never exceeds 100%');
 
+// Period cards: month window, retake, empty window, zero pass.
+$c7 = r02_cohort::reduce([
+    r02_event(16, 'basic', '2026-01-10', true),
+    r02_event(16, 'basic', '2026-12-05', true),
+    r02_event(17, 'basic', '2026-12-08', false),
+    r02_event(18, 'intermediate', '2026-12-09', false),
+]);
+$all = r02_cohort::summarize($c7, null, null);
+r02_check('C7-ALL', $all['attempts'] === 3 && $all['passed'] === 1, 'all unique attempts=3 pass=1');
+$decfrom = strtotime('2026-12-01 00:00:00');
+$decto = strtotime('2026-12-31 23:59:59');
+$dec = r02_cohort::summarize($c7, $decfrom, $decto);
+r02_check('C7-MONTH', $dec['attempts'] === 2 && $dec['passed'] === 0, 'December first attempts=2, first passes=0');
+r02_check('C7-MONTH-RATE', $dec['rate'] !== null && abs($dec['rate'] - 0) < 0.0001, 'December zero-pass rate is 0');
+r02_check('C7-MONTH-LEVEL', isset($dec['levels']['basic'])
+        && (int)$dec['levels']['basic']['attempts'] === 1
+        && (int)$dec['levels']['basic']['ratepassed'] === 0,
+    'December basic first-attempt pool excludes January first attempt');
+$empty = r02_cohort::summarize($c7, strtotime('2026-11-01 00:00:00'), strtotime('2026-11-30 23:59:59'));
+r02_check('C7-EMPTY', $empty['attempts'] === 0 && $empty['passed'] === 0 && $empty['rate'] === null,
+    'empty month has zero attempts and null rate');
+$year = r02_cohort::summarize($c7, strtotime('2026-01-01 00:00:00'), strtotime('2026-12-31 23:59:59'));
+r02_check('C7-YEAR', $year['attempts'] === 3 && $year['passed'] === 1, 'year keeps first-attempt month, retake does not add');
+
+// Specific-year windows: empty year, past-year isolation, cross-year pass stays on first-attempt year.
+list($f, $t) = r02_year_bounds(2024);
+$emptyyear = r02_cohort::summarize($c7, $f, $t);
+r02_check('Y-EMPTY', $emptyyear['attempts'] === 0 && $emptyyear['passed'] === 0 && $emptyyear['rate'] === null,
+    'year with no data stays empty');
+list($f, $t) = r02_year_bounds(2026);
+$only2026 = r02_cohort::summarize($c7, $f, $t);
+list($f, $t) = r02_year_bounds(2025);
+$otheryear = r02_cohort::summarize($c7, $f, $t);
+r02_check('Y-PAST-ISO', $only2026['attempts'] === 3 && $otheryear['attempts'] === 0,
+    'a selected year does not mix in another year');
+list($f, $t) = r02_year_bounds(2027);
+$cross = r02_cohort::summarize($c2, $f, $t);
+list($f, $t) = r02_year_bounds(2025);
+$firstyear = r02_cohort::summarize($c2, $f, $t);
+r02_check('Y-CROSS', $firstyear['attempts'] === 1 && $firstyear['passed'] === 0 && $cross['attempts'] === 0,
+    'cross-year pass stays on the first-attempt year and does not create a later-year attempt');
+$customfrom = strtotime('2026-01-01 00:00:00');
+$customto = strtotime('2026-12-31 23:59:59');
+$customyear = r02_cohort::summarize($c7, $customfrom, $customto);
+r02_check('Y-CUSTOM', $customyear['attempts'] === $year['attempts'] && $customyear['passed'] === $year['passed'],
+    'calendar-year window matches the same custom from/to window');
+
 foreach ($results as $row) {
     echo $row['result'] . "\t" . $row['id'] . "\t" . $row['detail'] . PHP_EOL;
 }

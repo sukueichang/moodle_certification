@@ -202,15 +202,20 @@ function local_tm_certification_before_standard_top_of_body_html(): string {
     // Toggle bootstrap is already inlined inside render_home_panel(); external JS
     // is cache-busted. Refresh after DOM move so localStorage state applies.
     $jsurl = \local_tm_certification\dashboard_helper::shell_js_url()->out(false);
+    $foldjsurl = \local_tm_certification\dashboard_helper::monthly_fold_js_url()->out(false);
     // Moodle 3.10 html_writer::script($code, $url): second argument is the script URL,
     // not an attributes array. Passing ['src' => $url] makes html_writer::attribute()
     // call s() on that array → weblib htmlspecialchars() warning (BUG-001).
     $out .= html_writer::script('', $jsurl);
+    $out .= html_writer::script('', $foldjsurl);
     $out .= html_writer::script("
         (function() {
             function refreshShell() {
                 if (window.AICC_DASH_SHELL && typeof window.AICC_DASH_SHELL.refresh === 'function') {
                     window.AICC_DASH_SHELL.refresh();
+                }
+                if (window.AICC_STAT_MONTHLY && typeof window.AICC_STAT_MONTHLY.refresh === 'function') {
+                    window.AICC_STAT_MONTHLY.refresh();
                 }
             }
             function isLearnerHome() {
