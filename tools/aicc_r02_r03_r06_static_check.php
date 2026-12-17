@@ -28,6 +28,9 @@ $css = file_get_contents($root . '/styles_dashboard.css');
 
 assert_true(strpos($filter, 'class dashboard_date_filter') !== false, 'date filter helper exists');
 assert_true(strpos($filter, 'PARAM_FROM') !== false && strpos($filter, 'render_form') !== false, 'shared form API');
+assert_true(strpos($filter, "PERIOD_YEARPICK = 'yearpick'") !== false, 'shared filter supports specific year');
+assert_true(strpos($filter, 'PARAM_YEAR') !== false && strpos($filter, 'available_years()') !== false,
+    'specific year stays in the shared filter and uses dynamic years');
 assert_true(strpos($stats, '$fromts = null, $tots = null') !== false, 'summary accepts date range');
 assert_true(strpos($stats, 'function details(') !== false, 'details() raw data API');
 assert_true(strpos($dash, 'aicc-stat-card--clickable') !== false, 'clickable stat cards');

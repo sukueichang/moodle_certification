@@ -2,16 +2,53 @@
 
 ## 進行中
 
-### 2026-12-17 — Dashboard 共用統計卡跟隨時間篩選（方案乙）**【進行中】**
+目前沒有進行中的本系列開發。Admin 額外管理卡 R03～R06 仍待 Owner 確認，見下方後續待辦。
 
-- **授權：** Owner 確認方案乙，正式授權修正。不 Merge、不操作 VM／正式站。
-- **基準：** `origin/aicc/main`＠`690d369`／`0.29.1-AICC`。功能分支 `feature/aicc-dashboard-period-filter`。不在 P1 文件分支開發。
-- **範圍：** 講師全站與 Admin 共用四張卡、明細、Excel 改走既有 `r02_stats::summary(..., true)` 期間統計；期間卡名稱不用「累積」。我的開課維持個人期間卡，並修正下方搜尋送出後期間被清掉。首次應考、等級去重、跨年通過歸戶、期間通過率公式不改。
-- **不做：** Admin 額外管理卡的資格／累計口径先提案，等 Owner 確認後再改。見 `docs/aicc/ADMIN_DASHBOARD_PERIOD_CARDS_PROPOSAL.md`。
-- **版本：** `0.29.2-AICC`（`2026121701`）。
-- **本機測試：** 日期邊界、cohort、靜態檢查 FAIL=0。Moodle 實機畫面 NOT VERIFIED。
-- **安裝包：** `dist/aicc/local_tm_certification_AICC_v0.29.2_20261217.zip`，4,131,389 bytes，SHA-256 `E311DB2FCD53A42E69BF2547AE7707D9C2294FE655A36D590F83ADCFE6425E2C`，0 筆反斜線。ZIP 不進 Git。
-- **等待：** Owner 實機驗收。未 Merge、未部署。
+## 後續待辦（不納入 0.29.4 結案）
+
+### Admin 額外管理卡片規格**【待 Owner 確認】**
+
+以下規格尚未經 Owner 最終確認，維持現行計算，不得自行開發：
+
+- **R03：** 累計學生／講師／考場統計定義。
+- **R04：** 各縣市考場數時間篩選定義。
+- **R05：** 講師資格狀態與時間篩選關係。
+- **R06：** 期間新增場次文案調整。
+
+提案見 `docs/aicc/ADMIN_DASHBOARD_PERIOD_CARDS_PROPOSAL.md`。
+
+## 已結案（AICC Dashboard 期間篩選 0.29.2～0.29.4）
+
+### 2026-12-17 — 0.29.4-AICC 期間篩選系列**【已結案】**
+
+- **Owner 結論（2026-12-17）：** 已完成 `0.29.4-AICC` 實機操作驗收，確認展開／收合功能及 UX 動畫流暢，正式授權收版結案。
+- **正式版本：** `0.29.4-AICC`（`2026121703`）。
+- **範圍：**
+  - `0.29.2`：統一講師與 Admin Dashboard 時間篩選、統計卡片、明細及 Excel 匯出邏輯。
+  - `0.29.3`：新增特定年度篩選，圖表標題統一為「檢定應考人次」。
+  - `0.29.4`：圖表預設顯示前 5 筆，新增顯示更多／收合及 UX 微互動。
+- **Owner 實際確認：** 展開／收合功能及 UX 動畫流暢。
+- **本機測試通過：** 日期邊界、cohort、期間卡靜態檢查、fold markup／靜態檢查、本機瀏覽器 harness UI/UX 審查。結案前複跑仍為 FAIL=0／PASS。
+- **不得改寫為通過的項目：** 0.29.2／0.29.3 當時紀錄的 Moodle 實機畫面 NOT VERIFIED，不因本次系列結案改寫成測試 PASS。0.29.4 本機 harness 未覆蓋的真實 iOS／Android、跨瀏覽器矩陣、連續 60fps 錄影維持 NOT VERIFIED。Owner 本次確認範圍限於展開／收合與 UX 動畫，不擴大成其他未列項目的實機 PASS。
+- **安裝包：** `dist/aicc/local_tm_certification_AICC_v0.29.4_20261217.zip`，4,135,761 bytes，SHA-256 `E2263E61CCACC765492D7FDC3248D3F05100F5EBC01C87B0B0ACEE665E47C00F`。結案不重包。ZIP 與工作區外掛 194/194 位元組一致。
+- **不做：** 不改統計公式、資料庫、Core／Theme；不操作 VM／正式站；不合併其他產品線；不刪除來源分支。
+- **文件：** `docs/aicc/RELEASE_0.29.4.md`、`docs/aicc/UIUX_REVIEW_0.29.4.md`、`artifacts/aicc-period-filter-0294/PERIOD-FILTER-CLOSURE.md`。
+- **收版：** PR、合併 commit、Tag 於合併後補記。只合併 `aicc/main`。
+
+### 2026-12-17 — Dashboard 共用統計卡跟隨時間篩選（0.29.2-AICC）**【已結案・併入 0.29.4】**
+
+- **範圍：** 講師全站與 Admin 共用四張卡、明細、Excel 改走既有期間統計。我的開課維持個人期間卡，搜尋後保留期間參數。
+- **本機測試：** 日期邊界、cohort、靜態檢查 FAIL=0。
+- **當時 Moodle 實機畫面：** NOT VERIFIED。
+- **安裝包：** `dist/aicc/local_tm_certification_AICC_v0.29.2_20261217.zip`，SHA-256 `E311DB2FCD53A42E69BF2547AE7707D9C2294FE655A36D590F83ADCFE6425E2C`。正式收版以 0.29.4 ZIP 為準。
+
+### 2026-12-17 — Dashboard 圖表標題與特定年度篩選（0.29.3-AICC）**【已結案・併入 0.29.4】**
+
+- **R01：** 圖表標題改為「檢定應考人次」。
+- **R02：** 共用時間篩選新增特定年度，年度選項依全站歷史動態產生。
+- **本機測試：** 日期邊界、cohort、靜態檢查 FAIL=0。
+- **當時 Moodle 實機畫面：** NOT VERIFIED。
+- **安裝包：** `dist/aicc/local_tm_certification_AICC_v0.29.3_20261217.zip`，SHA-256 `96060E538186D5D43D105BA82BABE12142D02AFB7224E7E96428D689F1F564BE`。正式收版以 0.29.4 ZIP 為準。
 
 ## 已結案（AICC Dashboard R02）
 

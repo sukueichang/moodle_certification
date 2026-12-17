@@ -2,7 +2,7 @@
 
 本版本僅適用於 AICC 檢定站。不安裝到 TM Online Training。
 
-狀態：程式已完成，等待 Owner 實機驗收。未 Merge、未操作 VM／正式站。
+狀態：已併入 `0.29.4-AICC` 正式收版。當時 Moodle 實機畫面維持 NOT VERIFIED，不改寫成測試 PASS。正式安裝包以 0.29.4 ZIP 為準。
 
 ## 版本
 

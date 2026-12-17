@@ -1651,3 +1651,131 @@ body.aicc-plugin-page .aicc-shell .aicc-date-filter__apply,
     display: none !important;
   }
 }
+
+/* ——— 0.29.4 monthly chart expand / collapse ——— */
+.aicc-shell .aicc-stat-monthly.is-foldable {
+  overflow: visible;
+}
+
+.aicc-stat-monthly__more {
+  display: block;
+  overflow: hidden;
+  max-height: 0;
+  transition: max-height 480ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.aicc-stat-monthly.is-expanded .aicc-stat-monthly__more {
+  /* Pixel height is applied by JS so the 480ms expand can interpolate. */
+}
+
+.aicc-stat-monthly__more-inner {
+  overflow: hidden;
+  min-height: 0;
+}
+
+.aicc-stat-monthly__more .aicc-stat-bars {
+  padding-top: 10px;
+}
+
+.aicc-stat-monthly__more .aicc-stat-bar {
+  opacity: 0;
+  transform: translateY(-8px);
+  transition:
+    opacity 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 350ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.aicc-stat-monthly.is-expanded .aicc-stat-monthly__more .aicc-stat-bar.is-in {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.aicc-shell.aicc-motion-play .aicc-stat-monthly__more .aicc-stat-bar__fill {
+  animation: none !important;
+  transform: none;
+}
+
+.aicc-stat-monthly__footer {
+  display: flex;
+  justify-content: center;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(194, 208, 215, 0.72);
+}
+
+.aicc-shell .aicc-stat-monthly__toggle,
+.aicc-stat-monthly__toggle {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 14px !important;
+  border: 1px solid #c2d0d7 !important;
+  border-radius: 10px !important;
+  background: #f7fafb !important;
+  color: #245868 !important;
+  font-size: 0.84rem !important;
+  font-weight: 700 !important;
+  line-height: 1.2 !important;
+  box-shadow: none !important;
+  cursor: pointer;
+  transition:
+    background 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.aicc-stat-monthly__toggle:hover {
+  background: #eef4f6 !important;
+  border-color: #a9bec7 !important;
+  box-shadow: 0 4px 12px rgba(16, 40, 50, 0.08) !important;
+  color: #163e4c !important;
+}
+
+.aicc-stat-monthly__toggle:active {
+  transform: scale(0.96);
+}
+
+.aicc-stat-monthly__toggle:focus {
+  outline: none;
+}
+
+.aicc-stat-monthly__toggle:focus-visible {
+  outline: 2px solid #0a7a9c;
+  outline-offset: 2px;
+}
+
+.aicc-stat-monthly__chevron {
+  display: inline-flex;
+  width: 14px;
+  height: 14px;
+  transition: transform 380ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.aicc-stat-monthly.is-expanded .aicc-stat-monthly__chevron {
+  transform: rotate(180deg);
+}
+
+@media (max-width: 640px) {
+  .aicc-shell .aicc-stat-monthly__toggle,
+  .aicc-stat-monthly__toggle {
+    min-height: 40px;
+    padding: 0 16px !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aicc-stat-monthly__more,
+  .aicc-stat-monthly__more .aicc-stat-bar,
+  .aicc-stat-monthly__toggle,
+  .aicc-stat-monthly__chevron {
+    transition: none !important;
+  }
+
+  .aicc-stat-monthly__more .aicc-stat-bar {
+    transform: none;
+  }
+}

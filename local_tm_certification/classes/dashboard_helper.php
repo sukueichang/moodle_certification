@@ -351,6 +351,13 @@ class dashboard_helper {
     }
 
     /**
+     * Cache-busted URL for the shared monthly chart expand/collapse script.
+     */
+    public static function monthly_fold_js_url(): \moodle_url {
+        return self::asset_url('/local/tm_certification/javascript/stat_monthly_fold.js');
+    }
+
+    /**
      * Inline bootstrap for sidebar toggle.
      *
      * Emitted next to shell HTML so first-click works even when Moodle/browser
@@ -520,9 +527,12 @@ JS;
         $PAGE->requires->css(self::asset_url('/local/tm_certification/styles/ops_pages.css'));
         // Versioned URL avoids sticky Moodle/browser JS caches after plugin upgrades.
         $PAGE->requires->js(self::shell_js_url());
+        $PAGE->requires->js(self::monthly_fold_js_url());
         $PAGE->requires->js_init_code(
             'if (window.AICC_DASH_SHELL && typeof window.AICC_DASH_SHELL.refresh === "function") {'
             . ' window.AICC_DASH_SHELL.refresh(); }'
+            . 'if (window.AICC_STAT_MONTHLY && typeof window.AICC_STAT_MONTHLY.refresh === "function") {'
+            . ' window.AICC_STAT_MONTHLY.refresh(); }'
         );
     }
 
@@ -1618,27 +1628,100 @@ JS;
         foreach ($monthly as $row) {
             $max = max($max, (int)$row['attempts']);
         }
-        $out = \html_writer::start_div('aicc-panel aicc-stat-panel');
+        $preview = 5;
+        $count = count($monthly);
+        $foldable = $count > $preview;
+        static $foldseq = 0;
+        $foldseq++;
+        $moreid = 'aicc-stat-monthly-more-' . $foldseq;
+        $morelabel = get_string('dash_stat_monthly_more', 'local_tm_certification');
+        $collapselabel = get_string('dash_stat_monthly_collapse', 'local_tm_certification');
+
+        $panelclass = 'aicc-panel aicc-stat-panel aicc-stat-monthly';
+        if ($foldable) {
+            $panelclass .= ' is-foldable';
+        }
+        $out = \html_writer::start_div($panelclass, [
+            'data-aicc-monthly-fold' => $foldable ? '1' : '0',
+            'data-preview' => (string)$preview,
+        ]);
         $out .= \html_writer::tag('h3', get_string('dash_stat_monthly', 'local_tm_certification'), [
             'class' => 'aicc-panel__title',
         ]);
-        $out .= \html_writer::start_div('aicc-stat-bars');
+        $out .= \html_writer::start_div('aicc-stat-bars aicc-stat-monthly__preview');
+        $index = 0;
         foreach ($monthly as $row) {
-            $label = sprintf('%04d-%02d', (int)$row['year'], (int)$row['month']);
-            $width = (int)round(((int)$row['attempts'] / $max) * 100);
-            $out .= \html_writer::start_div('aicc-stat-bar');
-            $out .= \html_writer::div(s($label), 'aicc-stat-bar__label');
-            $out .= \html_writer::div(
-                \html_writer::span('', 'aicc-stat-bar__fill', ['style' => 'width:' . $width . '%']),
-                'aicc-stat-bar__track'
-            );
-            $out .= \html_writer::div(
-                s((string)(int)$row['attempts']),
-                'aicc-stat-bar__meta'
+            if ($index >= $preview) {
+                break;
+            }
+            $out .= self::render_stat_monthly_bar($row, $max, false);
+            $index++;
+        }
+        $out .= \html_writer::end_div();
+
+        if ($foldable) {
+            $out .= \html_writer::start_div('aicc-stat-monthly__more', [
+                'id' => $moreid,
+                'aria-hidden' => 'true',
+            ]);
+            $out .= \html_writer::start_div('aicc-stat-monthly__more-inner');
+            $out .= \html_writer::start_div('aicc-stat-bars');
+            $index = 0;
+            foreach ($monthly as $row) {
+                if ($index >= $preview) {
+                    $out .= self::render_stat_monthly_bar($row, $max, true);
+                }
+                $index++;
+            }
+            $out .= \html_writer::end_div();
+            $out .= \html_writer::end_div();
+            $out .= \html_writer::end_div();
+
+            $chevron = '<svg class="aicc-stat-monthly__chevron" width="14" height="14" viewBox="0 0 16 16"'
+                . ' aria-hidden="true" focusable="false">'
+                . '<path d="M4 6.2L8 10.2 12 6.2" fill="none" stroke="currentColor" stroke-width="1.8"'
+                . ' stroke-linecap="round" stroke-linejoin="round"/></svg>';
+            $out .= \html_writer::start_div('aicc-stat-monthly__footer');
+            $out .= \html_writer::tag(
+                'button',
+                \html_writer::span($morelabel, 'aicc-stat-monthly__toggle-label') . $chevron,
+                [
+                    'type' => 'button',
+                    'class' => 'aicc-stat-monthly__toggle',
+                    'aria-expanded' => 'false',
+                    'aria-controls' => $moreid,
+                    'data-label-more' => $morelabel,
+                    'data-label-collapse' => $collapselabel,
+                ]
             );
             $out .= \html_writer::end_div();
         }
         $out .= \html_writer::end_div();
+        return $out;
+    }
+
+    /**
+     * One monthly bar. Width is computed from the full series max, not the preview slice.
+     *
+     * @param array $row
+     * @param int $max
+     * @param bool $extra
+     * @return string
+     */
+    private static function render_stat_monthly_bar(array $row, $max, $extra): string {
+        $label = sprintf('%04d-%02d', (int)$row['year'], (int)$row['month']);
+        $width = (int)round(((int)$row['attempts'] / max(1, (int)$max)) * 100);
+        $class = 'aicc-stat-bar' . ($extra ? ' aicc-stat-bar--extra' : '');
+        $out = \html_writer::start_div($class);
+        $out .= \html_writer::div(s($label), 'aicc-stat-bar__label');
+        $out .= \html_writer::div(
+            \html_writer::span('', 'aicc-stat-bar__fill', ['style' => 'width:' . $width . '%']),
+            'aicc-stat-bar__track'
+        );
+        $out .= \html_writer::div(
+            s((string)(int)$row['attempts']),
+            'aicc-stat-bar__meta'
+        );
         $out .= \html_writer::end_div();
         return $out;
     }
