@@ -1822,7 +1822,7 @@ JS;
      *
      * @param \stdClass $s
      * @param string $view
-     * @param int|null $actorid When set on instruct view, only own sessions get manage ops.
+     * @param int|null $actorid When set on instruct view, assigned/created sessions get manage ops.
      */
     private static function render_manage_session_row(\stdClass $s, string $view, $actorid = null): string {
         global $USER;
@@ -1849,7 +1849,8 @@ JS;
         $canmanage = ($view === 'manage');
         if ($view === 'instruct') {
             $actor = $actorid !== null ? (int)$actorid : (int)$USER->id;
-            $canmanage = ((int)$s->instructorid === $actor);
+            // Site catalogue: ops only for assigned or created sessions (not every unassigned row).
+            $canmanage = session_manager::instructor_owns_session($s, $actor);
         }
         if ($canmanage) {
             if (!$ended) {

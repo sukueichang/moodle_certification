@@ -1,11 +1,10 @@
 <?php
 /**
- * Instructor "My courses" page: own sessions only (R08).
+ * Instructor "My courses" page: assigned or created sessions (R08).
  *
- * Sessions are always limited to the current user's instructorid, including
- * when that user can also manage. This matches the instructor dashboard and
- * does not list every session. Historical applications stay in DB but are
- * not listed on this page.
+ * Sessions are limited to rows where the current user is instructorid or
+ * createdby (including when that user can also manage). This does not list
+ * every site session. Historical applications stay in DB but are not listed.
  *
  * @package    local_tm_certification
  */
@@ -101,7 +100,7 @@ class my_courses_view {
             return array();
         }
         return session_manager::get_sessions(array(
-            'instructorid' => $userid,
+            'instructor_or_createdby' => $userid,
         ));
     }
 

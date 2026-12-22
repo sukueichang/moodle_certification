@@ -133,7 +133,7 @@ class national_id_roster {
         $session = session_manager::get_session($sessionid);
         $canmanage = permissions_manager::user_can_manage($actor) || permissions_manager::user_can_approve($actor);
         $caninstruct = permissions_manager::user_can_instruct($actor)
-            && ((int)$session->instructorid === (int)$actor->id || (int)$session->instructorid === 0);
+            && session_manager::instructor_can_manage_session($session, (int)$actor->id);
         if (!$canmanage && !$caninstruct) {
             throw new \moodle_exception('error_view_access_denied', 'local_tm_certification');
         }

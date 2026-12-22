@@ -4,6 +4,34 @@
 
 （無）
 
+## 已驗收（場次建立者 ACL 0.30.0）
+
+### 2026-12-22 — 場次建立者與授課講師同等管理權**【已驗收】**
+
+- **Owner 結論（2026-12-22）：** 「這已經ok了, 測試ok」。
+- **需求：** 講師建立場次時若把授課講師設成別人，建立者（`createdby`）仍須能匯入學員、名冊、key 成績等；「我的開課」也要列出這類場次。建立者與被 assign 者**雙方都能管**。
+- **範圍：** 僅 AICC。統計卡／通過率仍只以 `instructorid`（授課講師）計，避免雙重計入。
+- **作法：** `session_manager::instructor_can_manage_session`／`instructor_owns_session` 含 `instructorid` 或 `createdby`；列表 filter `instructor_or_createdby`；enrol／roster／scores／QR／證書／NID／刪除／Dashboard 操作鈕／建立後導向同步。
+- **版本：** `0.30.0-AICC`（`2026121801`）。分支 `feature/aicc-session-creator-acl`。
+- **測試包：** `dist/aicc/local_tm_certification_AICC_v0.30.0_20261218.zip`（4,141,512 bytes，SHA-256 `23E85D386200238CA52D755C61B4E28377FB6972E75775955C271EC579DA73A4`；反斜線條目 0）。
+- **未做：** 尚未合併 `aicc/main`（待 PR）。
+
+## 已完成（本機 AICC 安裝包與 worktree 收斂）
+
+### 2026-12-18 — 本機目錄區分與 bridge worktree 移除
+
+- **目錄：** `aicc/aicc-main`（`aicc/main`）、`aicc/auth-main`（auth 線）、母站／文件線維持 `Moodle certification plugin`。
+- **auth zip：** 移至 `aicc/auth-main/dist/auth/`。
+- **bridge：** 已確認 `feature/instructor-bridge-aicc` ⊆ `aicc/main`、`feature/instructor-bridge-tm` ⊆ `site-a/main`；移除本機 `worktree-bridge-aicc`、`worktree-bridge-tm`。遠端 feature 分支／Tag 未刪。
+- **未做：** 未改產品程式、未重包、未 commit、未操作 VM／正式站。
+
+### 2026-12-17 — 歷史 AICC ZIP 與舊 worktree 收斂
+
+- **ZIP：** 本機只留 `dist/aicc/local_tm_certification_AICC_v0.29.9_20261217.zip`（4,141,299 bytes，SHA-256 `CCB24856E85D6EDC2AF296CB0870D0DE9D9B45BE0C748A30D554A0AF048E3DF4`）。
+- **worktree：** 已移除 `aicc-0240`、`aicc-0250`、`aicc-0260`、`aicc-r02`、`aicc-period-filter`。`aicc/main` 已快轉至 `70ccad4`／`0.29.9-AICC`。
+- **當時保留（後已調整）：** 見上條 2026-12-18。
+- **未做：** 未改產品程式、未重包、未 commit、未操作 VM／正式站。
+
 ## 已結案（AICC Admin Dashboard 0.29.5～0.29.9）
 
 ### 2026-12-17 — 0.29.9-AICC Admin Dashboard 系列**【已結案】**
