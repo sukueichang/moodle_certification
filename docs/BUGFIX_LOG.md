@@ -38,6 +38,7 @@
 - [ ] 注入到 `/` 與 `/my/` 的 Dashboard GET 篩選不得寫死 `dashboard_landing_url()`（`/`）。登入預設 myhome 時 Moodle 會把 `/?aicc_period=…` 轉成 `/my/` 並丟掉 query（見 BUG-20261216-AICC-R02-01）
 - [ ] 各等級成果列的分子必須與該列通過率同一口径（期間首次應考母體中曾經通過）。禁止用「期間首次通過人次／期間檢定人次」當分子卻顯示 ever-pass 通過率（見 BUG-20261216-AICC-R02-02）
 - [ ] 我的開課四張統計卡、明細與 Excel 必須跟隨目前時間篩選（見 BUG-20261216-AICC-R02-12）
+- [ ] 講師場次管理 ACL 必須同時認 `instructorid` 與 `createdby`（`session_manager::instructor_can_manage_session`／`instructor_owns_session`）。禁止只比對授課講師；統計仍只以 `instructorid` 計
 - [ ] 講師全站 Dashboard 與 Admin 共用四張卡、明細與 Excel 必須跟隨目前時間篩選；「全部」才顯示全歷史。期間統計卡不得再用「累積」字樣（見 BUG-20261217-AICC-PERIOD-01）
 - [ ] 我的開課下方搜尋表單必須保留目前 `aicc_period`／`aicc_ym`／`aicc_year`／`aicc_from`／`aicc_to`（見 BUG-20261217-AICC-PERIOD-02）
 - [ ] 「特定年度」必須走共用 `dashboard_date_filter`；年度選項依全站歷史檢定資料動態產生，禁止寫死年份。參數為 `aicc_year`，區間為該年 1 月 1 日至 12 月 31 日。

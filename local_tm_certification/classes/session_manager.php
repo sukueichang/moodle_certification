@@ -210,6 +210,37 @@ class session_manager {
     }
 
     /**
+     * Instructor may manage session tools (enrol, roster, scores, …).
+     *
+     * True when the user is the assigned instructor, created the session, or
+     * the session has no assigned instructor yet (legacy open assignment).
+     */
+    public static function instructor_can_manage_session(\stdClass $session, int $userid): bool {
+        if ($userid <= 0) {
+            return false;
+        }
+        $instructorid = (int)($session->instructorid ?? 0);
+        if ($instructorid === 0 || $instructorid === $userid) {
+            return true;
+        }
+        return (int)($session->createdby ?? 0) === $userid;
+    }
+
+    /**
+     * Instructor owns the session for destructive / owner-gated actions:
+     * assigned instructor or creator (not the legacy unassigned case).
+     */
+    public static function instructor_owns_session(\stdClass $session, int $userid): bool {
+        if ($userid <= 0) {
+            return false;
+        }
+        if ((int)($session->instructorid ?? 0) === $userid) {
+            return true;
+        }
+        return (int)($session->createdby ?? 0) === $userid;
+    }
+
+    /**
      * @param array $filters
      * @return \stdClass[]
      */
@@ -223,7 +254,12 @@ class session_manager {
             $where[] = 's.status = :status';
             $params['status'] = (int)$filters['status'];
         }
-        if (!empty($filters['instructorid'])) {
+        if (!empty($filters['instructor_or_createdby'])) {
+            $uid = (int)$filters['instructor_or_createdby'];
+            $where[] = '(s.instructorid = :iorc_iid OR s.createdby = :iorc_cby)';
+            $params['iorc_iid'] = $uid;
+            $params['iorc_cby'] = $uid;
+        } else if (!empty($filters['instructorid'])) {
             $where[] = 's.instructorid = :instructorid';
             $params['instructorid'] = (int)$filters['instructorid'];
         }

@@ -3,8 +3,8 @@
  * Create / edit a certification session (Admin + instructor create).
  *
  * Instructors may create sessions and may assign any qualified instructor.
- * Instructors may edit only sessions they are assigned to. They do not gain
- * other admin capabilities through this page.
+ * Instructors may edit sessions they are assigned to or created. They do not
+ * gain other admin capabilities through this page.
  *
  * @package    local_tm_certification
  */
@@ -43,8 +43,8 @@ $session = null;
 if ($id) {
     $session = session_manager::get_session($id);
     if (!$canmanage) {
-        // Instructors may edit only their own assigned sessions.
-        if ((int)$session->instructorid !== (int)$USER->id) {
+        // Instructors may edit sessions they own (assigned or created).
+        if (!session_manager::instructor_owns_session($session, (int)$USER->id)) {
             throw new moodle_exception('error_view_access_denied', 'local_tm_certification');
         }
     }
@@ -205,7 +205,7 @@ if ($data = $mform->get_data()) {
         }
         if ($postedid > 0) {
             $target = session_manager::get_session($postedid);
-            if (!$canmanage && (int)$target->instructorid !== (int)$USER->id) {
+            if (!$canmanage && !session_manager::instructor_owns_session($target, (int)$USER->id)) {
                 throw new moodle_exception('error_view_access_denied', 'local_tm_certification');
             }
             // F04: only Admin may change status; instructors keep existing status.
@@ -223,11 +223,11 @@ if ($data = $mform->get_data()) {
             require_once(__DIR__ . '/../classes/attendance_helper.php');
             \local_tm_certification\attendance_helper::ensure_attendance_slot_for_session($sid);
         }
-        // R09: after create, instructors go straight to enrol for the new session.
-        // Roster/enrol ACL is still assigned-instructor (or manager) only — do not
-        // expand rights when the creator selected a different instructor.
+        // Creator and assigned instructor both may open enrol/roster tools.
         $mycoursesurl = new moodle_url('/local/tm_certification/my_courses.php');
-        $canopensessiontools = $canmanage || ((int)$payload['instructorid'] === (int)$USER->id);
+        $savedsession = session_manager::get_session($sid);
+        $canopensessiontools = $canmanage
+            || session_manager::instructor_can_manage_session($savedsession, (int)$USER->id);
         $returnlocal = $mycoursesurl->out_as_local_url(false);
         if ($postedid > 0) {
             // Edit existing: roster when allowed, else my courses.
@@ -243,7 +243,6 @@ if ($data = $mform->get_data()) {
                 'returnurl' => $returnlocal,
             ]);
         } else {
-            // Created for another instructor: session saved; enrol ACL not expanded.
             $successurl = $mycoursesurl;
         }
         redirect(
