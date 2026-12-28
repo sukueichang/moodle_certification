@@ -19,6 +19,26 @@ body.aicc-dash-page #region-main-box {
   max-width: none;
 }
 
+/* Admin keeps Moodle chrome when focus mode is off. Keep the shell inside that column. */
+body.aicc-dash-page:not(.aicc-plugin-page) #region-main,
+body.aicc-dash-page:not(.aicc-plugin-page) #region-main-box,
+body.aicc-dash-page:not(.aicc-plugin-page) #region-main > .card,
+body.aicc-dash-page:not(.aicc-plugin-page) #region-main > .card-body {
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+body.aicc-dash-page:not(.aicc-plugin-page) .aicc-shell {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+body.aicc-dash-page:not(.aicc-plugin-page) .aicc-shell__main,
+body.aicc-dash-page:not(.aicc-plugin-page) .aicc-shell__work {
+  min-width: 0;
+  max-width: 100%;
+}
+
 body.aicc-dash-page #region-main > .card,
 body.aicc-dash-page #region-main > .card-body {
   background: transparent;
@@ -160,6 +180,7 @@ body.aicc-dash-page .aicc-shell,
 }
 
 .aicc-shell__link {
+  position: relative;
   display: flex !important;
   align-items: center;
   gap: 10px;
@@ -212,6 +233,38 @@ body.aicc-dash-page .aicc-shell,
   flex: 1 1 auto;
   min-width: 0;
   transition: opacity var(--aicc-motion, 280ms) var(--aicc-ease, ease);
+}
+
+.aicc-shell__badge {
+  flex: 0 0 auto;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #c0392b;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+}
+
+.aicc-shell.is-collapsed .aicc-shell__badge {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+}
+
+.aicc-qual-video-block {
+  margin: 0 0 16px;
+  padding: 12px 0 4px;
+  border-top: 1px solid rgba(0, 95, 126, 0.12);
+}
+
+.aicc-qual-video-form {
+  display: grid;
+  gap: 8px;
+  max-width: 520px;
 }
 
 .aicc-shell.is-collapsed .aicc-shell__link {

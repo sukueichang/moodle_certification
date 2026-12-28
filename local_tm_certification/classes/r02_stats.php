@@ -175,8 +175,14 @@ class r02_stats {
      */
     private static function events(int $instructorid) {
         $events = instructor_stats::collect_valid_events($instructorid);
+        // Historical exam evidence is blocked only by regular exam roster/attempts.
+        // Joining an instructor-cert class must not hide an earlier exam result.
         $seen = self::enrolled_level_keys();
         foreach ($events as $event) {
+            $kind = (string)($event['sessionkind'] ?? 'exam');
+            if ($kind === 'instructor') {
+                continue;
+            }
             $seen[r02_cohort::key((int)$event['userid'], (string)$event['certlevel'])] = true;
         }
         foreach (self::historical_events($instructorid, $seen) as $extra) {
@@ -197,10 +203,17 @@ class r02_stats {
                 || !$DB->get_manager()->table_exists('local_tm_cert_sessions')) {
             return $seen;
         }
+        // Regular exam roster rows block historical fill. Instructor-cert enrols do not,
+        // so an earlier exam result stays visible after the learner joins an instructor class.
+        $examonly = '';
+        if ($DB->get_manager()->field_exists('local_tm_cert_sessions', 'sessionkind')) {
+            $examonly = " WHERE (s.sessionkind IS NULL OR s.sessionkind = '' OR s.sessionkind = 'exam')";
+        }
         $rows = $DB->get_records_sql(
             "SELECT e.id, e.userid, s.certlevel
                FROM {local_tm_cert_enrols} e
                JOIN {local_tm_cert_sessions} s ON s.id = e.sessionid"
+            . $examonly
         );
         foreach ($rows as $row) {
             $seen[r02_cohort::key((int)$row->userid, (string)$row->certlevel)] = true;

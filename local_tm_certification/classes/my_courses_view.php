@@ -515,7 +515,7 @@ class my_courses_view {
      */
     private static function render_session_row(\stdClass $session, array $state, $showdelete) {
         $ended = session_manager::is_ended($session);
-        $when = userdate((int)$session->starttime, get_string('strftimedatetimeshort', 'langconfig'));
+        $when = session_manager::format_period((int)$session->starttime, (int)$session->endtime);
         $venue = self::format_venue($session);
         $people = get_string(
             'dash_session_people',

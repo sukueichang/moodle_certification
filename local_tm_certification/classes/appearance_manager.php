@@ -148,6 +148,7 @@ class appearance_manager {
             'login_has_logo_file' => 0,
             'login_has_logo_tm_file' => 0,
             'login_has_bg_file' => 0,
+            'favicon_has_file' => 0,
         ];
     }
 
@@ -155,9 +156,11 @@ class appearance_manager {
     const FILEAREA_LOGIN_LOGO = 'login_logo';
     const FILEAREA_LOGIN_LOGO_TM = 'login_logo_tm';
     const FILEAREA_LOGIN_BG = 'login_bg';
+    const FILEAREA_FAVICON = 'favicon';
     const LOGIN_FILE_ITEMID = 1;
     const LOGIN_LOGO_MAX_BYTES = 512000;
     const LOGIN_BG_MAX_BYTES = 1572864;
+    const FAVICON_MAX_BYTES = 262144;
 
     /**
      * @return array<string,mixed>
@@ -221,6 +224,9 @@ class appearance_manager {
         if (!array_key_exists('login_has_bg_file', $input)) {
             $input['login_has_bg_file'] = $current['login_has_bg_file'];
         }
+        if (!array_key_exists('favicon_has_file', $input)) {
+            $input['favicon_has_file'] = $current['favicon_has_file'];
+        }
 
         $sanitized = self::sanitize($input, true);
         $errors = $sanitized['_errors'] ?? [];
@@ -230,6 +236,9 @@ class appearance_manager {
         $fileresult = self::process_login_uploads($input, $sanitized);
         $sanitized = $fileresult['settings'];
         $errors = array_merge($errors, $fileresult['errors']);
+        $faviconresult = self::process_favicon_upload($input, $sanitized);
+        $sanitized = $faviconresult['settings'];
+        $errors = array_merge($errors, $faviconresult['errors']);
 
         set_config(self::CONFIG_PREV, json_encode($current), 'local_tm_certification');
         set_config(self::CONFIG_KEY, json_encode($sanitized), 'local_tm_certification');
@@ -252,6 +261,7 @@ class appearance_manager {
         self::delete_login_area(self::FILEAREA_LOGIN_LOGO);
         self::delete_login_area(self::FILEAREA_LOGIN_LOGO_TM);
         self::delete_login_area(self::FILEAREA_LOGIN_BG);
+        self::delete_login_area(self::FILEAREA_FAVICON);
         set_config(self::CONFIG_KEY, json_encode($defaults), 'local_tm_certification');
         return $defaults;
     }
@@ -465,6 +475,7 @@ class appearance_manager {
         $out['login_has_logo_file'] = !empty($input['login_has_logo_file']) ? 1 : 0;
         $out['login_has_logo_tm_file'] = !empty($input['login_has_logo_tm_file']) ? 1 : 0;
         $out['login_has_bg_file'] = !empty($input['login_has_bg_file']) ? 1 : 0;
+        $out['favicon_has_file'] = !empty($input['favicon_has_file']) ? 1 : 0;
 
         if ($collecterrors) {
             $out['_errors'] = $errors;
@@ -619,6 +630,113 @@ class appearance_manager {
         $settings['login_has_bg_file'] = self::login_area_has_file(self::FILEAREA_LOGIN_BG) ? 1 : 0;
 
         return ['settings' => $settings, 'errors' => $errors];
+    }
+
+    /**
+     * Store or clear the site favicon. PNG or ICO only.
+     *
+     * @param array $input
+     * @param array $settings
+     * @return array{settings:array,errors:string[]}
+     */
+    public static function process_favicon_upload(array $input, array $settings): array {
+        $errors = [];
+        if (!empty($input['favicon_clear'])) {
+            self::delete_login_area(self::FILEAREA_FAVICON);
+            $settings['favicon_has_file'] = 0;
+        } else if (!empty($_FILES['favicon_file']['tmp_name']) && is_uploaded_file($_FILES['favicon_file']['tmp_name'])) {
+            $stored = self::store_favicon_file($_FILES['favicon_file']);
+            if ($stored['ok']) {
+                $settings['favicon_has_file'] = 1;
+            } else {
+                $errors[] = 'favicon_file';
+            }
+        }
+        $settings['favicon_has_file'] = self::login_area_has_file(self::FILEAREA_FAVICON) ? 1 : 0;
+        return ['settings' => $settings, 'errors' => $errors];
+    }
+
+    /**
+     * Public favicon URL with cache-busting timestamp. Empty when unset.
+     *
+     * @return string
+     */
+    public static function favicon_url(): string {
+        $file = self::get_login_stored_file(self::FILEAREA_FAVICON);
+        if (!$file) {
+            return '';
+        }
+        return \moodle_url::make_pluginfile_url(
+            $file->get_contextid(),
+            $file->get_component(),
+            $file->get_filearea(),
+            $file->get_itemid(),
+            $file->get_filepath(),
+            $file->get_filename()
+        )->out(false) . '?t=' . $file->get_timemodified();
+    }
+
+    /**
+     * HTML link tags for the configured favicon.
+     *
+     * @return string
+     */
+    public static function favicon_link_tags(): string {
+        $url = self::favicon_url();
+        if ($url === '') {
+            return '';
+        }
+        $file = self::get_login_stored_file(self::FILEAREA_FAVICON);
+        $mime = 'image/png';
+        if ($file && substr((string)$file->get_filename(), -4) === '.ico') {
+            $mime = 'image/x-icon';
+        }
+        return \html_writer::empty_tag('link', [
+            'rel' => 'icon',
+            'type' => $mime,
+            'href' => $url,
+        ]) . \html_writer::empty_tag('link', [
+            'rel' => 'shortcut icon',
+            'href' => $url,
+        ]);
+    }
+
+    /**
+     * @param array $file
+     * @return array{ok:bool}
+     */
+    private static function store_favicon_file(array $file): array {
+        $size = (int)($file['size'] ?? 0);
+        if ($size <= 0 || $size > self::FAVICON_MAX_BYTES) {
+            return ['ok' => false];
+        }
+        $tmp = (string)$file['tmp_name'];
+        $raw = @file_get_contents($tmp);
+        if ($raw === false || $raw === '') {
+            return ['ok' => false];
+        }
+        $ext = '';
+        if (strncmp($raw, "\x89PNG\r\n\x1a\n", 8) === 0) {
+            $ext = 'png';
+        } else if (strncmp($raw, "\x00\x00\x01\x00", 4) === 0) {
+            $ext = 'ico';
+        }
+        if ($ext === '') {
+            return ['ok' => false];
+        }
+        self::delete_login_area(self::FILEAREA_FAVICON);
+        $fs = get_file_storage();
+        $context = \context_system::instance();
+        $record = [
+            'contextid' => $context->id,
+            'component' => 'local_tm_certification',
+            'filearea' => self::FILEAREA_FAVICON,
+            'itemid' => self::LOGIN_FILE_ITEMID,
+            'filepath' => '/',
+            'filename' => 'favicon.' . $ext,
+        ];
+        $fs->create_file_from_pathname($record, $tmp);
+        return ['ok' => true];
     }
 
     /**

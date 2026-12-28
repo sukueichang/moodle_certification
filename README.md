@@ -10,6 +10,7 @@ Moodle local plugin for Techman certification exam operations.
 - Spec: [`moodle_certification_plugin_prd.md`](moodle_certification_plugin_prd.md)
 - UI preview: [`docs/ui_preview.html`](docs/ui_preview.html)
 - **AI / 開發 SOP：** [`AGENTS.md`](AGENTS.md) → [`docs/DEV_WORKFLOW.md`](docs/DEV_WORKFLOW.md)（含 Windows `tar.exe` 打包）
+- **UI 文案規範：** [`docs/aicc/UI_COPY_GUIDELINES.md`](docs/aicc/UI_COPY_GUIDELINES.md)
 
 ## Install
 

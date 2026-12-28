@@ -228,6 +228,7 @@ class instructor_stats {
                 'source' => 'enrol',
                 'sessionname' => $sessionname,
                 'fullname' => isset($users[$userid]) ? fullname($users[$userid]) : (string)$userid,
+                'sessionkind' => (string)($session->sessionkind ?? 'exam'),
             ];
         }
         return $events;
@@ -262,12 +263,16 @@ class instructor_stats {
             $where .= ' AND instructorid = :userid';
             $params['userid'] = $instructorid;
         }
+        $fields = 'id, name, certlevel, starttime, endtime, attendancecmid, attendancesessid, instructorid, status, venue, venueid';
+        if ($DB->get_manager()->field_exists('local_tm_cert_sessions', 'sessionkind')) {
+            $fields .= ', sessionkind';
+        }
         $rows = $DB->get_records_select(
             'local_tm_cert_sessions',
             $where,
             $params,
             'starttime ASC, id ASC',
-            'id, name, certlevel, starttime, endtime, attendancecmid, attendancesessid, instructorid, status, venue, venueid'
+            $fields
         );
         $out = [];
         foreach ($rows as $row) {
@@ -597,12 +602,16 @@ class instructor_stats {
             $where .= ' AND instructorid = :userid';
             $params['userid'] = $instructorid;
         }
+        $fields = 'id, name, certlevel, starttime, attendancecmid, attendancesessid, instructorid, status, venue, venueid';
+        if ($DB->get_manager()->field_exists('local_tm_cert_sessions', 'sessionkind')) {
+            $fields .= ', sessionkind';
+        }
         $rows = $DB->get_records_select(
             'local_tm_cert_sessions',
             $where,
             $params,
             'starttime ASC, id ASC',
-            'id, name, certlevel, starttime, attendancecmid, attendancesessid, instructorid, status, venue, venueid'
+            $fields
         );
         $out = [];
         foreach ($rows as $row) {

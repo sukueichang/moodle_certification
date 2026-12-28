@@ -852,5 +852,194 @@ function xmldb_local_tm_certification_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026121600, 'local', 'tm_certification');
     }
 
+    if ($oldversion < 2026122301) {
+        $table = new xmldb_table('local_tm_cert_instrcert');
+        $fields = [
+            'validfrom' => new xmldb_field('validfrom', XMLDB_TYPE_INTEGER, '10', null, null, null, null, 'renewedat'),
+            'expiresat' => new xmldb_field('expiresat', XMLDB_TYPE_INTEGER, '10', null, null, null, null, 'validfrom'),
+            'periodstart' => new xmldb_field('periodstart', XMLDB_TYPE_INTEGER, '10', null, null, null, null, 'expiresat'),
+            'extendcheckedat' => new xmldb_field('extendcheckedat', XMLDB_TYPE_INTEGER, '10', null, null, null, null, 'periodstart'),
+        ];
+        foreach ($fields as $field) {
+            if (!$dbman->field_exists($table, $field)) {
+                $dbman->add_field($table, $field);
+            }
+        }
+
+        require_once(__DIR__ . '/../classes/session_manager.php');
+        require_once(__DIR__ . '/../classes/catalog_manager.php');
+        \local_tm_certification\catalog_manager::backfill_instructor_expiry_fields();
+        upgrade_plugin_savepoint(true, 2026122301, 'local', 'tm_certification');
+    }
+
+    if ($oldversion < 2026122302) {
+        $sessiontable = new xmldb_table('local_tm_cert_sessions');
+        $kind = new xmldb_field('sessionkind', XMLDB_TYPE_CHAR, '20', null, XMLDB_NOTNULL, null, 'exam', 'createdby');
+        if (!$dbman->field_exists($sessiontable, $kind)) {
+            $dbman->add_field($sessiontable, $kind);
+        }
+        $enroltable = new xmldb_table('local_tm_cert_enrols');
+        $teach = new xmldb_field('teachstatus', XMLDB_TYPE_INTEGER, '1', null, XMLDB_NOTNULL, null, '0', 'practicalpass');
+        if (!$dbman->field_exists($enroltable, $teach)) {
+            $dbman->add_field($enroltable, $teach);
+        }
+        upgrade_plugin_savepoint(true, 2026122302, 'local', 'tm_certification');
+    }
+
+    if ($oldversion < 2026122303) {
+        $table = new xmldb_table('local_tm_cert_instvid');
+        $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+        $table->add_field('userid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table->add_field('certlevel', XMLDB_TYPE_CHAR, '20', null, XMLDB_NOTNULL, null, 'basic');
+        $table->add_field('purpose', XMLDB_TYPE_CHAR, '20', null, XMLDB_NOTNULL, null, 'renew');
+        $table->add_field('sourcetype', XMLDB_TYPE_CHAR, '10', null, XMLDB_NOTNULL, null, 'url');
+        $table->add_field('videourl', XMLDB_TYPE_CHAR, '500', null, null, null, null);
+        $table->add_field('status', XMLDB_TYPE_CHAR, '12', null, XMLDB_NOTNULL, null, 'pending');
+        $table->add_field('reviewnote', XMLDB_TYPE_TEXT, null, null, null, null, null);
+        $table->add_field('reviewedby', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table->add_field('reviewedat', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table->add_field('timemodified', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+        $table->add_index('idx_user', XMLDB_INDEX_NOTUNIQUE, ['userid']);
+        $table->add_index('idx_status', XMLDB_INDEX_NOTUNIQUE, ['status']);
+        if (!$dbman->table_exists($table)) {
+            $dbman->create_table($table);
+        }
+        upgrade_plugin_savepoint(true, 2026122303, 'local', 'tm_certification');
+    }
+
+    if ($oldversion < 2026122304) {
+        $tpl = new xmldb_table('local_tm_cert_ictpl');
+        $tpl->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+        $tpl->add_field('kind', XMLDB_TYPE_CHAR, '20', null, XMLDB_NOTNULL, null, 'instructor');
+        $tpl->add_field('certlevel', XMLDB_TYPE_CHAR, '20', null, XMLDB_NOTNULL, null, 'basic');
+        $tpl->add_field('bgfilename', XMLDB_TYPE_CHAR, '255', null, null, null, null);
+        $tpl->add_field('fieldsjson', XMLDB_TYPE_TEXT, null, null, null, null, null);
+        $tpl->add_field('configured', XMLDB_TYPE_INTEGER, '1', null, XMLDB_NOTNULL, null, '0');
+        $tpl->add_field('timemodified', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $tpl->add_field('updatedby', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $tpl->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+        $tpl->add_key('uq_kind_level', XMLDB_KEY_UNIQUE, ['kind', 'certlevel']);
+        if (!$dbman->table_exists($tpl)) {
+            $dbman->create_table($tpl);
+        }
+
+        $issued = new xmldb_table('local_tm_cert_icert');
+        $issued->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+        $issued->add_field('userid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $issued->add_field('certlevel', XMLDB_TYPE_CHAR, '20', null, XMLDB_NOTNULL, null, 'basic');
+        $issued->add_field('code', XMLDB_TYPE_CHAR, '64', null, XMLDB_NOTNULL, null, null);
+        $issued->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $issued->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+        $issued->add_key('uq_user_level', XMLDB_KEY_UNIQUE, ['userid', 'certlevel']);
+        $issued->add_key('uq_code', XMLDB_KEY_UNIQUE, ['code']);
+        $issued->add_index('idx_userid', XMLDB_INDEX_NOTUNIQUE, ['userid']);
+        if (!$dbman->table_exists($issued)) {
+            $dbman->create_table($issued);
+        }
+        upgrade_plugin_savepoint(true, 2026122304, 'local', 'tm_certification');
+    }
+
+    if ($oldversion < 2026122305) {
+        // Observer registration for quiz-submit instructor-cert grants. No schema change.
+        upgrade_plugin_savepoint(true, 2026122305, 'local', 'tm_certification');
+    }
+
+    if ($oldversion < 2026122306) {
+        // Favicon head tags must call the global Moodle html_writer. No schema change.
+        upgrade_plugin_savepoint(true, 2026122306, 'local', 'tm_certification');
+    }
+
+    if ($oldversion < 2026122307) {
+        // Session-name preview selector and instructor-cert roster copy. No schema change.
+        upgrade_plugin_savepoint(true, 2026122307, 'local', 'tm_certification');
+    }
+
+    if ($oldversion < 2026122308) {
+        // UI labels, filter-row layout, and instructor review placement. No schema change.
+        upgrade_plugin_savepoint(true, 2026122308, 'local', 'tm_certification');
+    }
+
+    if ($oldversion < 2026122309) {
+        // Missing-expiry warning, instructor-cert stats inclusion, and intermediate instructor prerequisite.
+        upgrade_plugin_savepoint(true, 2026122309, 'local', 'tm_certification');
+    }
+
+    if ($oldversion < 2026122310) {
+        // Certificate tables keep columns readable and scroll sideways on small screens. No schema change.
+        upgrade_plugin_savepoint(true, 2026122310, 'local', 'tm_certification');
+    }
+
+    if ($oldversion < 2026122311) {
+        // Intermediate instructor grant and advanced video review re-check qualification gates. No schema change.
+        upgrade_plugin_savepoint(true, 2026122311, 'local', 'tm_certification');
+    }
+
+    if ($oldversion < 2026122401) {
+        // Instructor level search reads username only when the roster query selected it. No schema change.
+        upgrade_plugin_savepoint(true, 2026122401, 'local', 'tm_certification');
+    }
+
+    if ($oldversion < 2026122402) {
+        // Instructor certificate templates gain on-canvas preview, drag placement, and field visibility. No schema change.
+        upgrade_plugin_savepoint(true, 2026122402, 'local', 'tm_certification');
+    }
+
+    if ($oldversion < 2026122403) {
+        // Instructor-certification pass cards count certification passes, not existing level grants. No schema change.
+        upgrade_plugin_savepoint(true, 2026122403, 'local', 'tm_certification');
+    }
+
+    if ($oldversion < 2026122404) {
+        // Instructor-certification pass cards also count Admin grants, historical qualifications, and renewals. No schema change.
+        upgrade_plugin_savepoint(true, 2026122404, 'local', 'tm_certification');
+    }
+
+    if ($oldversion < 2026122405) {
+        // Instructor certificate issue date prints year-month-day only. Editor arrow keys and Admin layout. No schema change.
+        upgrade_plugin_savepoint(true, 2026122405, 'local', 'tm_certification');
+    }
+
+    if ($oldversion < 2026122406) {
+        // Instructor certificate editor scales preview font size to the PDF page. No schema change.
+        upgrade_plugin_savepoint(true, 2026122406, 'local', 'tm_certification');
+    }
+
+    if ($oldversion < 2026122407) {
+        // Instructor certificate editor opens at PDF size and matches PDF text placement. No schema change.
+        upgrade_plugin_savepoint(true, 2026122407, 'local', 'tm_certification');
+    }
+
+    if ($oldversion < 2026122408) {
+        // Certificate parameter dock stays in the work area. Instructor qualification page layout. No schema change.
+        upgrade_plugin_savepoint(true, 2026122408, 'local', 'tm_certification');
+    }
+
+    if ($oldversion < 2026122409) {
+        // Instructor qualification upload stays collapsed until clicked. Closed-slot wording. No schema change.
+        upgrade_plugin_savepoint(true, 2026122409, 'local', 'tm_certification');
+    }
+
+    if ($oldversion < 2026122410) {
+        // Instructor student search is site-wide and read-only. No schema change.
+        upgrade_plugin_savepoint(true, 2026122410, 'local', 'tm_certification');
+    }
+
+    if ($oldversion < 2026122411) {
+        // Student search written attribution, sitting status, and historical attendance. No schema change.
+        upgrade_plugin_savepoint(true, 2026122411, 'local', 'tm_certification');
+    }
+
+    if ($oldversion < 2026122412) {
+        // Session start/end display and open-session search status. No schema change.
+        upgrade_plugin_savepoint(true, 2026122412, 'local', 'tm_certification');
+    }
+
+    if ($oldversion < 2026122801) {
+        // Student search score empty states and copy. No schema change.
+        upgrade_plugin_savepoint(true, 2026122801, 'local', 'tm_certification');
+    }
+
     return true;
 }

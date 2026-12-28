@@ -1,0 +1,27 @@
+AICC 0.31.0-AICC 講師認證與資格生命週期 — 測試包交付
+
+日期：2026-12-23
+分支：feature/aicc-instructor-lifecycle
+基準：0.30.0-AICC（2daccf2），尚未合併 aicc/main
+版本：0.31.0-AICC（2026122311）
+
+安裝包：
+dist/aicc/local_tm_certification_AICC_v0.31.0_20261223.zip
+大小：12,980,164 bytes
+SHA-256：F08D87033B84521E4621CEC59A468954571D70C7835C361DEC2E3E7C4160D96C
+zip 內含 \ 的路徑：0
+根目錄：local_tm_certification
+含 version.php：是
+
+狀態：待 Owner 實機驗收。未 commit、未 push、未合併主線、未建正式 Tag。
+
+驗收清單：docs/aicc/instructor-lifecycle/OWNER_UAT.md
+測試矩陣：docs/aicc/instructor-lifecycle/TEST_MATRIX.md
+R04 盤點：docs/aicc/instructor-lifecycle/R04_BRIDGE_INVENTORY.md
+
+Owner 後續：
+1. 正式證書背景日後由 Admin 介面自行設定；本包測試背景非正式模板
+2. 確認正式站上傳上限是否允許 500 MB
+3. 決定是否授權母站新增 account/lookup 與 account/create
+4. 實機驗收
+5. 回覆 ok／測試無誤後才收版

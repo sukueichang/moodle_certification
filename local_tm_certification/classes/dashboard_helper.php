@@ -158,6 +158,28 @@ class dashboard_helper {
             ];
         }
 
+        if ($view === 'instruct') {
+            $items[] = [
+                'key' => 'instructor_qual',
+                'label' => get_string('nav_instructor_qual', 'local_tm_certification'),
+                'url' => new \moodle_url('/local/tm_certification/instructor_qual.php'),
+                'active' => false,
+                'group' => 'personal',
+                'icon' => 'instructors',
+            ];
+        }
+
+        if ($view === 'instruct') {
+            $items[] = [
+                'key' => 'student_search',
+                'label' => get_string('nav_student_search', 'local_tm_certification'),
+                'url' => new \moodle_url('/local/tm_certification/student_search.php'),
+                'active' => false,
+                'group' => 'certs',
+                'icon' => 'search',
+            ];
+        }
+
         if (($view === 'instruct' || $view === 'manage')
                 && permissions_manager::user_can_batch_download_certs()) {
             $items[] = [
@@ -180,6 +202,7 @@ class dashboard_helper {
             'venues' => 'venue',
             'students' => 'default',
             'instructors' => 'instructors',
+            'instructor_certs' => 'cert',
             'assess' => 'assess',
             'legacy_migrate' => 'migrate',
             'account_query' => 'search',
@@ -202,7 +225,7 @@ class dashboard_helper {
                 continue;
             }
             $key = (string)$menuitem['key'];
-            $items[] = [
+            $navitem = [
                 'key' => $key,
                 'label' => get_string((string)$menuitem['labelkey'], 'local_tm_certification'),
                 'url' => $menuitem['url'],
@@ -210,6 +233,14 @@ class dashboard_helper {
                 'group' => 'ops',
                 'icon' => $iconmap[$key] ?? 'default',
             ];
+            if ($key === 'instructors') {
+                require_once(__DIR__ . '/instructor_video_manager.php');
+                $pending = instructor_video_manager::pending_count();
+                if ($pending > 0) {
+                    $navitem['badge'] = $pending;
+                }
+            }
+            $items[] = $navitem;
         }
         // U24–U29 + Appearance: Settings group from admin_menu (AICC URLs; native Moodle sections remain).
         foreach (admin_menu::items() as $menuitem) {
@@ -785,6 +816,11 @@ JS;
                 $icon = self::shell_nav_icon_svg((string)($item['icon'] ?? 'default'));
                 $label = \html_writer::span($icon, 'aicc-shell__ico', ['aria-hidden' => 'true'])
                     . \html_writer::span(s($item['label']), 'aicc-shell__link-text');
+                if (!empty($item['badge']) && (int)$item['badge'] > 0) {
+                    $label .= \html_writer::span((string)(int)$item['badge'], 'aicc-shell__badge', [
+                        'aria-label' => get_string('video_pending_badge', 'local_tm_certification', (int)$item['badge']),
+                    ]);
+                }
                 $out .= \html_writer::link($item['url'], $label, [
                     'class' => $classes,
                     'title' => $item['label'],
@@ -1194,6 +1230,7 @@ JS;
         }
         if ($canmanage) {
             $out .= self::render_admin_stat_cards(r02_admin_stats::summary($filter['fromts'], $filter['tots']), $filter);
+            $out .= self::render_instructor_cert_stat_cards($filter);
         }
         $out .= self::render_dashboard_site_sessions('manage', 0, $filter, $baseurl);
         $out .= \html_writer::end_div();
@@ -1295,6 +1332,37 @@ JS;
             }
             $out .= \html_writer::end_tag('ul');
             $out .= \html_writer::end_div();
+        }
+        $out .= \html_writer::end_div();
+        return $out;
+    }
+
+    /**
+     * Independent instructor-certification outcome cards. Advanced has no class sessions.
+     *
+     * @param array $filter
+     * @return string
+     */
+    private static function render_instructor_cert_stat_cards(array $filter): string {
+        require_once(__DIR__ . '/instructor_cert_stats.php');
+        $stats = instructor_cert_stats::summary($filter['fromts'] ?? null, $filter['tots'] ?? null);
+        $cards = [
+            ['dash_instcert_basic_sessions', (int)$stats['basic_sessions'], 'sessions'],
+            ['dash_instcert_intermediate_sessions', (int)$stats['intermediate_sessions'], 'sessions'],
+            ['dash_instcert_basic_passed', (int)$stats['basic_passed'], 'cert'],
+            ['dash_instcert_intermediate_passed', (int)$stats['intermediate_passed'], 'cert'],
+            ['dash_instcert_advanced_passed', (int)$stats['advanced_passed'], 'cert'],
+        ];
+        $out = \html_writer::tag('h3', get_string('dash_instcert_heading', 'local_tm_certification'), [
+            'class' => 'aicc-panel__title',
+        ]);
+        $out .= \html_writer::div(get_string('dash_instcert_note', 'local_tm_certification'), 'text-muted');
+        $out .= \html_writer::start_div('aicc-stat-grid');
+        foreach ($cards as $card) {
+            $inner = \html_writer::div(self::shell_nav_icon_svg($card[2]), 'aicc-stat-card__icon')
+                . \html_writer::div(get_string($card[0], 'local_tm_certification'), 'aicc-stat-card__label')
+                . \html_writer::div(self::render_stat_number((string)$card[1]), 'aicc-stat-card__value');
+            $out .= \html_writer::div($inner, 'aicc-panel aicc-stat-card');
         }
         $out .= \html_writer::end_div();
         return $out;
@@ -1826,7 +1894,7 @@ JS;
      */
     private static function render_manage_session_row(\stdClass $s, string $view, $actorid = null): string {
         global $USER;
-        $when = userdate((int)$s->starttime, get_string('strftimedatetimeshort', 'langconfig'));
+        $when = session_manager::format_period((int)$s->starttime, (int)$s->endtime);
         $venue = self::format_venue($s);
         require_once(__DIR__ . '/enrolment_manager.php');
         $people = get_string('dash_session_people', 'local_tm_certification',
@@ -2137,7 +2205,7 @@ JS;
 
         $levels = session_manager::level_options();
         $levellabel = $levels[(string)($session->certlevel ?? '')] ?? (string)($session->certlevel ?? '');
-        $when = userdate((int)($session->starttime ?? 0), get_string('strftimedatetimeshort', 'langconfig'));
+        $when = session_manager::format_period((int)($session->starttime ?? 0), (int)($session->endtime ?? 0));
 
         $instructorname = get_string('session_instructor_none', 'local_tm_certification');
         $iid = (int)($session->instructorid ?? 0);

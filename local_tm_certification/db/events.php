@@ -22,4 +22,8 @@ $observers = [
         'eventname' => '\core\event\user_deleted',
         'callback' => '\local_tm_certification\observer::user_deleted',
     ],
+    [
+        'eventname' => '\mod_quiz\event\attempt_submitted',
+        'callback' => '\local_tm_certification\observer::quiz_attempt_submitted',
+    ],
 ];

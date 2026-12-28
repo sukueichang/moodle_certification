@@ -32,13 +32,14 @@ function local_tm_certification_plugin_version_info(): array {
  * @return string
  */
 function local_tm_certification_before_standard_html_head(): string {
+    require_once(__DIR__ . '/classes/appearance_manager.php');
+    $favicon = \local_tm_certification\appearance_manager::favicon_link_tags();
     if (!isloggedin() || isguestuser()) {
-        return '';
+        return $favicon;
     }
     require_once(__DIR__ . '/classes/permissions_manager.php');
-    require_once(__DIR__ . '/classes/appearance_manager.php');
     if (!\local_tm_certification\permissions_manager::user_can_view_plugin()) {
-        return '';
+        return $favicon;
     }
     // Design System + legacy + dashboard shell. Scoped rules; no Moodle/Theme pollution.
     // Cache-bust query (?v=&m=) — home Dashboard does not use Moodle theme CSS revision.
@@ -65,7 +66,7 @@ function local_tm_certification_before_standard_html_head(): string {
     );
     require_once(__DIR__ . '/classes/app_frame.php');
     $out .= \local_tm_certification\app_frame::head_markup();
-    return $out;
+    return $favicon . $out;
 }
 
 /**
@@ -487,6 +488,8 @@ function local_tm_certification_before_footer(): string {
 function local_tm_certification_pluginfile($course, $cm, $context, $filearea, $args, $forcedownload, array $options = []) {
     require_once(__DIR__ . '/classes/certificate_thumbnail_service.php');
     require_once(__DIR__ . '/classes/appearance_manager.php');
+    require_once(__DIR__ . '/classes/instructor_video_manager.php');
+    require_once(__DIR__ . '/classes/instructor_certificate_engine.php');
 
     if ($context->contextlevel !== CONTEXT_SYSTEM) {
         return false;
@@ -497,6 +500,7 @@ function local_tm_certification_pluginfile($course, $cm, $context, $filearea, $a
         \local_tm_certification\appearance_manager::FILEAREA_LOGIN_LOGO,
         \local_tm_certification\appearance_manager::FILEAREA_LOGIN_LOGO_TM,
         \local_tm_certification\appearance_manager::FILEAREA_LOGIN_BG,
+        \local_tm_certification\appearance_manager::FILEAREA_FAVICON,
     ];
     if (in_array($filearea, $publicareas, true)) {
         if (empty($args) || count($args) < 2) {
@@ -519,6 +523,46 @@ function local_tm_certification_pluginfile($course, $cm, $context, $filearea, $a
     }
 
     require_login();
+
+    if ($filearea === \local_tm_certification\instructor_certificate_engine::FILEAREA_BG) {
+        require_once(__DIR__ . '/classes/permissions_manager.php');
+        if (!\local_tm_certification\permissions_manager::user_can_manage()) {
+            send_file_not_found();
+        }
+        if (empty($args) || count($args) < 2) {
+            return false;
+        }
+        $itemid = (int)array_shift($args);
+        $filename = array_pop($args);
+        $filepath = $args ? '/' . implode('/', $args) . '/' : '/';
+        $fs = get_file_storage();
+        $file = $fs->get_file($context->id, 'local_tm_certification', $filearea, $itemid, $filepath, $filename);
+        if (!$file || $file->is_directory()) {
+            send_file_not_found();
+        }
+        send_stored_file($file, 0, 0, $forcedownload, $options);
+        return true;
+    }
+
+    if ($filearea === \local_tm_certification\instructor_video_manager::FILEAREA) {
+        require_once(__DIR__ . '/classes/instructor_video_manager.php');
+        if (empty($args) || count($args) < 2) {
+            return false;
+        }
+        $itemid = (int)array_shift($args);
+        $filename = array_pop($args);
+        $filepath = $args ? '/' . implode('/', $args) . '/' : '/';
+        if (!\local_tm_certification\instructor_video_manager::user_can_view($itemid, (int)$USER->id)) {
+            send_file_not_found();
+        }
+        $fs = get_file_storage();
+        $file = $fs->get_file($context->id, 'local_tm_certification', $filearea, $itemid, $filepath, $filename);
+        if (!$file || $file->is_directory()) {
+            send_file_not_found();
+        }
+        send_stored_file($file, 0, 0, $forcedownload, $options);
+        return true;
+    }
 
     if ($filearea !== \local_tm_certification\certificate_thumbnail_service::FILEAREA) {
         return false;

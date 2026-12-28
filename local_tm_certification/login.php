@@ -263,6 +263,10 @@ echo '<meta charset="utf-8" />' . "\n";
 echo '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />' . "\n";
 echo '<meta name="robots" content="noindex" />' . "\n";
 echo '<title>' . s($title) . '</title>' . "\n";
+$favicontags = appearance_manager::favicon_link_tags();
+if ($favicontags !== '') {
+    echo $favicontags . "\n";
+}
 foreach ($cssfiles as $path) {
     $href = (new moodle_url($path))->out(false);
     echo '<link rel="stylesheet" href="' . s($href) . '" />' . "\n";

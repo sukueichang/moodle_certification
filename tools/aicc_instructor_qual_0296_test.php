@@ -121,14 +121,11 @@ qual0296_assert(catalog_manager::instructor_expiry_timestamp($owneranchor, 12) =
     'Owner grant date plus 12 months stays 2027-12-15 00:00');
 
 $manual = strtotime('2026-06-01 00:00:00');
-$taught = strtotime('2026-08-01 00:00:00');
-$anchor = max($basicstart, $manual, $taught);
-qual0296_assert($anchor === $taught,
-    'manual renewal and qualifying teaching date still use the later date');
+$oldexpiry = catalog_manager::instructor_expiry_timestamp($manual, 12);
 qual0296_assert(catalog_manager::instructor_expiry_timestamp($manual, 12) === strtotime('2027-06-01 00:00:00'),
     'manual renewal uses the renewal date and highest-level months');
-qual0296_assert(catalog_manager::instructor_expiry_timestamp($taught, 12) === strtotime('2027-08-01 00:00:00'),
-    'teaching extension uses the last teaching date and highest-level months');
+qual0296_assert(catalog_manager::instructor_expiry_timestamp($oldexpiry, 12) === strtotime('2028-06-01 00:00:00'),
+    'teaching extension now adds months from the original expiry, not the teaching date');
 
 $now = strtotime('2027-09-16 00:00:00');
 $day = 86400;

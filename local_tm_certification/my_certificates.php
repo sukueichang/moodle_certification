@@ -12,11 +12,13 @@ require_once(__DIR__ . '/classes/session_manager.php');
 require_once(__DIR__ . '/classes/certificate_helper.php');
 require_once(__DIR__ . '/classes/candidate_manager.php');
 require_once(__DIR__ . '/classes/dashboard_helper.php');
+require_once(__DIR__ . '/classes/instructor_certificate_engine.php');
 
 use local_tm_certification\candidate_manager;
 use local_tm_certification\catalog_manager;
 use local_tm_certification\certificate_helper;
 use local_tm_certification\dashboard_helper;
+use local_tm_certification\instructor_certificate_engine;
 use local_tm_certification\permissions_manager;
 use local_tm_certification\session_manager;
 
@@ -57,6 +59,7 @@ if ($isinstructor) {
         echo dashboard_helper::render_empty_state(get_string('cert_instructor_none', 'local_tm_certification'));
     } else {
         $levelstatuses = catalog_manager::get_instructor_levels_status((int)$USER->id);
+        instructor_certificate_engine::ensure_for_user((int)$USER->id);
         echo html_writer::start_tag('ul', ['class' => 'aicc-instr-list']);
         foreach ($instlevels as $lv) {
             $st = $levelstatuses[$lv] ?? null;
@@ -78,6 +81,25 @@ if ($isinstructor) {
                 s(get_string('cert_renewal_deadline_label', 'local_tm_certification') . $deadline),
                 ['class' => 'aicc-instr-sub']
             );
+            if (instructor_certificate_engine::template_ready($lv)) {
+                $view = new moodle_url('/local/tm_certification/instructor_cert.php', ['level' => $lv]);
+                $dl = new moodle_url('/local/tm_certification/instructor_cert.php', ['level' => $lv, 'download' => 1]);
+                echo html_writer::tag('li',
+                    html_writer::link($view, get_string('cert_action_view', 'local_tm_certification'), [
+                        'class' => 'aicc-btn aicc-btn--primary aicc-btn--sm',
+                        'target' => '_blank',
+                    ]) . ' ' .
+                    html_writer::link($dl, get_string('instructor_cert_download', 'local_tm_certification'), [
+                        'class' => 'aicc-btn aicc-btn--ghost aicc-btn--sm',
+                    ]),
+                    ['class' => 'aicc-instr-sub']
+                );
+            } else {
+                echo html_writer::tag('li',
+                    s(get_string('instructor_cert_waiting_template', 'local_tm_certification')),
+                    ['class' => 'aicc-instr-sub']
+                );
+            }
         }
         echo html_writer::end_tag('ul');
         if (catalog_manager::instructor_extend_by_teaching()) {
@@ -112,7 +134,7 @@ if (!certificate_helper::is_customcert_installed()) {
     echo dashboard_helper::render_empty_state(get_string('cert_exam_empty', 'local_tm_certification'));
 } else {
     $table = new html_table();
-    $table->attributes['class'] = 'aicc-table';
+    $table->attributes['class'] = 'aicc-table aicc-table--nowrap';
     $table->head = [
         get_string('cert_col_level', 'local_tm_certification'),
         get_string('cert_col_course', 'local_tm_certification'),
@@ -143,6 +165,7 @@ if (!certificate_helper::is_customcert_installed()) {
             $action,
         ];
     }
+    echo html_writer::div(get_string('dash_admin_table_scroll', 'local_tm_certification'), 'aicc-table-scroll-hint');
     echo html_writer::start_div('aicc-table-wrap');
     echo html_writer::table($table);
     echo html_writer::end_div();
@@ -157,14 +180,17 @@ if ($candidateid) {
 }
 echo html_writer::end_div();
 
-echo html_writer::div(
-    html_writer::link(
-        dashboard_helper::dashboard_landing_url(),
-        get_string('nav_dashboard', 'local_tm_certification'),
-        ['class' => 'aicc-btn aicc-btn--ghost aicc-btn--sm']
-    ),
-    'aicc-page-actions'
-);
+// R06: examinee My certificates keeps the left-panel dashboard entry only.
+if (permissions_manager::resolve_dashboard_view() !== 'examinee') {
+    echo html_writer::div(
+        html_writer::link(
+            dashboard_helper::dashboard_landing_url(),
+            get_string('nav_dashboard', 'local_tm_certification'),
+            ['class' => 'aicc-btn aicc-btn--ghost aicc-btn--sm']
+        ),
+        'aicc-page-actions'
+    );
+}
 
 echo dashboard_helper::close_shell();
 echo $OUTPUT->footer();

@@ -13,10 +13,12 @@ require_once(__DIR__ . '/../classes/dashboard_helper.php');
 require_once(__DIR__ . '/../classes/assessment_manager.php');
 require_once(__DIR__ . '/../classes/rollcall_manager.php');
 require_once(__DIR__ . '/../classes/national_id_manager.php');
+require_once(__DIR__ . '/../classes/instructor_cert_helper.php');
 
 use local_tm_certification\assessment_manager;
 use local_tm_certification\dashboard_helper;
 use local_tm_certification\enrolment_manager;
+use local_tm_certification\instructor_cert_helper;
 use local_tm_certification\national_id_manager;
 use local_tm_certification\permissions_manager;
 use local_tm_certification\rollcall_manager;
@@ -73,6 +75,13 @@ if ($action !== '' && confirm_sesskey()) {
     if ($action === 'rollcall_all_present') {
         rollcall_manager::mark_all_present($sessionid, (int)$USER->id);
         redirect($rosterurl, get_string('rollcall_all_present_done', 'local_tm_certification'),
+            null, \core\output\notification::NOTIFY_SUCCESS);
+    }
+    if ($action === 'teach' && $canmanage && instructor_cert_helper::is_instructor_session($session)) {
+        $enrolid = required_param('enrolid', PARAM_INT);
+        $teachstatus = required_param('teachstatus', PARAM_INT);
+        instructor_cert_helper::save_teaching_result($enrolid, $teachstatus);
+        redirect($rosterurl, get_string('teach_saved', 'local_tm_certification'),
             null, \core\output\notification::NOTIFY_SUCCESS);
     }
 }
@@ -156,6 +165,11 @@ if ($cancelid && !$confirmremove && $canremove) {
 }
 
 $roster = enrolment_manager::get_session_roster($sessionid);
+if (instructor_cert_helper::is_instructor_session($session)) {
+    foreach ($roster as $rosterrow) {
+        instructor_cert_helper::maybe_grant_qualification((int)$rosterrow->id);
+    }
+}
 $rosteruserids = array_map(static function ($row) {
     return (int)$row->userid;
 }, $roster);
@@ -189,7 +203,7 @@ echo dashboard_helper::render_pill([
     'mod' => '',
 ]);
 echo dashboard_helper::render_pill([
-    'label' => userdate((int)$session->starttime, get_string('strftimedatetimeshort', 'langconfig')),
+    'label' => session_manager::format_period((int)$session->starttime, (int)$session->endtime),
     'mod' => '',
 ]);
 if ($venue !== '') {
@@ -281,6 +295,10 @@ if (empty($roster)) {
         get_string('cert_col_pass', 'local_tm_certification'),
         get_string('cert_batch_col_action', 'local_tm_certification'),
     ];
+    $isinstructorcert = instructor_cert_helper::is_instructor_session($session);
+    if ($isinstructorcert) {
+        array_splice($rostertable->head, 7, 0, [get_string('teach_col', 'local_tm_certification')]);
+    }
     foreach ($roster as $row) {
         $ev = assessment_manager::evaluate_overall((int)$row->id);
         if ($ev['overall'] === true) {
@@ -390,7 +408,7 @@ if (empty($roster)) {
         $cellpass->attributes['data-label'] = get_string('cert_col_pass', 'local_tm_certification');
         $cellops = new html_table_cell(html_writer::div($ops ? implode(' ', $ops) : '—', 'aicc-ops-row'));
         $cellops->attributes['data-label'] = get_string('cert_batch_col_action', 'local_tm_certification');
-        $rostertable->data[] = new html_table_row([
+        $rowcells = [
             $cellname,
             $cellcid,
             $cellnid,
@@ -398,8 +416,39 @@ if (empty($roster)) {
             $cellmail,
             $cellrc,
             $cellpass,
-            $cellops,
-        ]);
+        ];
+        if (!empty($isinstructorcert)) {
+            $teach = (int)($row->teachstatus ?? 0);
+            $teachhtml = '';
+            if ($canmanage) {
+                foreach ([
+                    instructor_cert_helper::TEACH_PENDING => 'teach_pending',
+                    instructor_cert_helper::TEACH_PASS => 'teach_pass',
+                    instructor_cert_helper::TEACH_FAIL => 'teach_fail',
+                ] as $st => $key) {
+                    $url = dashboard_helper::with_plugin_return(new moodle_url('/local/tm_certification/admin/roster.php', [
+                        'sessionid' => $sessionid,
+                        'action' => 'teach',
+                        'enrolid' => $eid,
+                        'teachstatus' => $st,
+                        'sesskey' => sesskey(),
+                    ]));
+                    $cls = 'aicc-btn aicc-btn--sm ' . ($teach === $st ? 'aicc-btn--primary' : 'aicc-btn--ghost');
+                    $teachhtml .= html_writer::link($url, get_string($key, 'local_tm_certification'), ['class' => $cls]) . ' ';
+                }
+            } else {
+                $map = [
+                    instructor_cert_helper::TEACH_PASS => 'teach_pass',
+                    instructor_cert_helper::TEACH_FAIL => 'teach_fail',
+                ];
+                $teachhtml = get_string($map[$teach] ?? 'teach_pending', 'local_tm_certification');
+            }
+            $cellteach = new html_table_cell($teachhtml);
+            $cellteach->attributes['data-label'] = get_string('teach_col', 'local_tm_certification');
+            $rowcells[] = $cellteach;
+        }
+        $rowcells[] = $cellops;
+        $rostertable->data[] = new html_table_row($rowcells);
     }
     echo dashboard_helper::render_data_table($rostertable);
 }

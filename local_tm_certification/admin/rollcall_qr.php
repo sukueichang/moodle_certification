@@ -73,8 +73,7 @@ echo dashboard_helper::render_pill([
     'mod' => '',
 ]);
 echo dashboard_helper::render_pill([
-    'label' => userdate((int)$session->starttime, get_string('strftimedatetimeshort', 'langconfig'))
-        . ' – ' . userdate((int)$session->endtime, get_string('strftimetime', 'langconfig')),
+    'label' => session_manager::format_period((int)$session->starttime, (int)$session->endtime),
     'mod' => '',
 ]);
 if ($window === rollcall_manager::WINDOW_CLOSED) {
@@ -103,12 +102,12 @@ echo html_writer::tag('h2', get_string('rollcall_qr_for_students', 'local_tm_cer
 echo html_writer::start_div('tm-cert-facts');
 echo dashboard_helper::render_pill([
     'label' => get_string('rollcall_qr_present_until', 'local_tm_certification',
-        userdate((int)$session->starttime, get_string('strftimetime', 'langconfig'))),
+        userdate((int)$session->starttime, get_string('session_period_format', 'local_tm_certification'))),
     'mod' => '',
 ]);
 echo dashboard_helper::render_pill([
     'label' => get_string('rollcall_qr_closes_at', 'local_tm_certification',
-        userdate((int)$session->endtime, get_string('strftimetime', 'langconfig'))),
+        userdate((int)$session->endtime, get_string('session_period_format', 'local_tm_certification'))),
     'mod' => '',
 ]);
 echo html_writer::end_div();

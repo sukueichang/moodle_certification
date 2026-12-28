@@ -235,7 +235,9 @@ class r02_admin_stats {
         foreach ($users as $user) {
             $userid = (int)$user->id;
             $fullname = fullname($user);
-            if ($q !== '' && !self::matches_text($q, [$fullname, (string)$user->email, (string)$user->username])) {
+            $email = isset($user->email) ? (string)$user->email : '';
+            $username = isset($user->username) ? (string)$user->username : '';
+            if ($q !== '' && !self::matches_text($q, [$fullname, $email, $username])) {
                 continue;
             }
             $levels = catalog_manager::get_user_instructor_levels($userid);
@@ -266,7 +268,7 @@ class r02_admin_stats {
             $rows[] = [
                 'userid' => $userid,
                 'fullname' => $fullname,
-                'email' => (string)$user->email,
+                'email' => isset($user->email) ? (string)$user->email : '',
                 'levels' => implode(', ', $levels),
                 'qual' => $qualinfo['qual'],
                 'expiresat' => $qualinfo['expiresat'],

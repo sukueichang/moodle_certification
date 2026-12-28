@@ -83,6 +83,7 @@ if ($action !== '' && confirm_sesskey()) {
             'login_logo_tm_dataurl' => optional_param('login_logo_tm_dataurl', '', PARAM_RAW),
             'login_logo_tm_clear' => optional_param('login_logo_tm_clear', 0, PARAM_INT),
             'login_bg_clear' => optional_param('login_bg_clear', 0, PARAM_INT),
+            'favicon_clear' => optional_param('favicon_clear', 0, PARAM_INT),
             'login_logo_height' => optional_param('login_logo_height', 72, PARAM_INT),
             // F01: height is shared; mirror TC height for stored TM key compatibility.
             'login_logo_tm_height' => optional_param('login_logo_height', 72, PARAM_INT),
@@ -394,6 +395,41 @@ echo html_writer::start_div('aicc-appearance-tabpanel is-active', [
 echo $textfield('brand_mark', get_string('appearance_brand_mark', 'local_tm_certification'), 'text', $settings['brand_mark'], ['maxlength' => 40]);
 echo $textfield('brand_sub', get_string('appearance_brand_sub', 'local_tm_certification'), 'text', $settings['brand_sub'], ['maxlength' => 80]);
 echo $textfield('brand_eyebrow', get_string('appearance_brand_eyebrow', 'local_tm_certification'), 'text', $settings['brand_eyebrow'], ['maxlength' => 80]);
+echo html_writer::tag('h3', get_string('appearance_favicon_heading', 'local_tm_certification'), [
+    'class' => 'aicc-form-section__title',
+]);
+echo html_writer::start_div('aicc-appearance-field');
+echo html_writer::tag('label', get_string('appearance_favicon_file', 'local_tm_certification'), [
+    'for' => 'ap_favicon_file',
+    'class' => 'aicc-appearance-label',
+]);
+echo html_writer::empty_tag('input', [
+    'type' => 'file',
+    'name' => 'favicon_file',
+    'id' => 'ap_favicon_file',
+    'class' => 'aicc-appearance-input',
+    'accept' => 'image/png,image/x-icon,image/vnd.microsoft.icon,.ico',
+]);
+echo html_writer::div(get_string('appearance_favicon_hint', 'local_tm_certification'), 'aicc-appearance-help');
+$faviconurl = appearance_manager::favicon_url();
+if ($faviconurl !== '') {
+    echo html_writer::div(
+        html_writer::empty_tag('img', [
+            'src' => $faviconurl,
+            'alt' => get_string('appearance_favicon_preview', 'local_tm_certification'),
+            'width' => 32,
+            'height' => 32,
+            'class' => 'aicc-appearance-favicon-preview',
+        ]),
+        'aicc-appearance-favicon-preview-wrap'
+    );
+    echo html_writer::start_div('aicc-appearance-check');
+    echo html_writer::checkbox('favicon_clear', 1, false, get_string('appearance_favicon_remove', 'local_tm_certification'), [
+        'id' => 'ap_favicon_clear',
+    ]);
+    echo html_writer::end_div();
+}
+echo html_writer::end_div();
 echo html_writer::end_div();
 
 // Tab: fonts

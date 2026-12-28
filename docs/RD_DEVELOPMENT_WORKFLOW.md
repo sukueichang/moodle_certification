@@ -28,6 +28,7 @@
 - DB schema（`install.xml` + `upgrade.php`）
 - 權限模型（capabilities + 動態角色對應）
 - UI/UX（Dashboard、管理頁、表單行為）
+- 使用者可見文案遵循 [`aicc/UI_COPY_GUIDELINES.md`](aicc/UI_COPY_GUIDELINES.md)
 - 外部整合（Moodle course mapping、attendance 綁定）
 
 ### 2.2 設計約束
@@ -65,6 +66,7 @@
 - 開發者自測：語法、升級、基本流程
 - 情境測試：依角色驗證功能可見性與操作權限
 - 回歸測試：修 bug 後重跑相關流程
+- UI/UX Review：受影響頁面的繁中與英文實際呈現，須通過 [`aicc/UI_COPY_GUIDELINES.md`](aicc/UI_COPY_GUIDELINES.md) 的文案自然度、必要性、術語一致性與技術性說明外露檢查
 
 ### 4.2 必測案例（目前）
 - 場次建立：名稱固定為 `[等級]檢定課程`

@@ -23,6 +23,8 @@ class session_manager {
     public const LEVEL_BASIC = 'basic';
     public const LEVEL_INTERMEDIATE = 'intermediate';
     public const LEVEL_ADVANCED = 'advanced';
+    public const KIND_EXAM = 'exam';
+    public const KIND_INSTRUCTOR = 'instructor';
 
     /**
      * @return string[]
@@ -87,8 +89,45 @@ class session_manager {
             : get_string('session_status_open', 'local_tm_certification');
     }
 
-    public static function build_session_name(string $level): string {
+    /**
+     * Read-only ended check. Does not write session status.
+     *
+     * @param \stdClass $session
+     * @param int|null $now
+     * @return bool
+     */
+    public static function has_ended_at(\stdClass $session, $now = null): bool {
+        $now = ($now === null) ? time() : (int)$now;
+        if ((int)($session->status ?? self::STATUS_OPEN) === self::STATUS_ENDED) {
+            return true;
+        }
+        return (int)($session->endtime ?? 0) > 0 && (int)$session->endtime <= $now;
+    }
+
+    /**
+     * Start and end datetime, always including the year.
+     *
+     * @param int $starttime
+     * @param int $endtime
+     * @return string
+     */
+    public static function format_period(int $starttime, int $endtime): string {
+        if ($starttime <= 0) {
+            return '—';
+        }
+        $format = get_string('session_period_format', 'local_tm_certification');
+        $text = userdate($starttime, $format);
+        if ($endtime > 0) {
+            $text .= ' – ' . userdate($endtime, $format);
+        }
+        return $text;
+    }
+
+    public static function build_session_name(string $level, string $kind = self::KIND_EXAM): string {
         $label = self::level_options()[$level] ?? $level;
+        if ($kind === self::KIND_INSTRUCTOR) {
+            return '[' . $label . ']' . get_string('session_name_instructor_suffix', 'local_tm_certification');
+        }
         return '[' . $label . ']' . get_string('session_name_suffix', 'local_tm_certification');
     }
 
@@ -102,11 +141,13 @@ class session_manager {
         self::validate_session_data($data, true);
 
         $level = (string)$data['certlevel'];
+        $kind = (string)($data['sessionkind'] ?? self::KIND_EXAM);
         $now = time();
         $record = new \stdClass();
         $record->courseid = catalog_manager::get_moodle_courseid_for_level($level);
-        $record->name = self::build_session_name($level);
+        $record->name = self::build_session_name($level, $kind);
         $record->certlevel = $level;
+        $record->sessionkind = $kind;
         $record->venueid = !empty($data['venueid']) ? (int)$data['venueid'] : null;
         $record->venue = self::resolve_venue_name((int)($record->venueid ?? 0));
         $record->starttime = (int)$data['starttime'];
@@ -137,9 +178,16 @@ class session_manager {
         $currentlevel = (string)$existing->certlevel;
         $newlevel = array_key_exists('certlevel', $data) ? (string)$data['certlevel'] : $currentlevel;
 
-        if ($newlevel !== $currentlevel) {
+        $currentkind = (string)($existing->sessionkind ?? self::KIND_EXAM);
+        $newkind = array_key_exists('sessionkind', $data) ? (string)$data['sessionkind'] : $currentkind;
+        require_once(__DIR__ . '/permissions_manager.php');
+        if ($newkind !== $currentkind && !permissions_manager::user_can_manage()) {
+            throw new \moodle_exception('error_session_instructor_kind_admin_only', 'local_tm_certification');
+        }
+        if ($newlevel !== $currentlevel || $newkind !== $currentkind) {
             $record->certlevel = $newlevel;
-            $record->name = self::build_session_name($newlevel);
+            $record->sessionkind = $newkind;
+            $record->name = self::build_session_name($newlevel, $newkind);
             $record->courseid = catalog_manager::get_moodle_courseid_for_level($newlevel);
         }
 
@@ -381,6 +429,18 @@ class session_manager {
                 throw new \moodle_exception('error_session_level_invalid', 'local_tm_certification');
             }
         }
+        $kind = $existing ? (string)($existing->sessionkind ?? self::KIND_EXAM) : self::KIND_EXAM;
+        if ($isnew || array_key_exists('sessionkind', $data)) {
+            $kind = (string)($data['sessionkind'] ?? self::KIND_EXAM);
+        }
+        require_once(__DIR__ . '/instructor_cert_helper.php');
+        instructor_cert_helper::validate_kind_and_level($kind, $level);
+        if ($kind === self::KIND_INSTRUCTOR && ($isnew || array_key_exists('sessionkind', $data))) {
+            require_once(__DIR__ . '/permissions_manager.php');
+            if (!permissions_manager::user_can_manage()) {
+                throw new \moodle_exception('error_session_instructor_kind_admin_only', 'local_tm_certification');
+            }
+        }
 
         if ($isnew || array_key_exists('starttime', $data) || array_key_exists('endtime', $data)) {
             $start = (int)($data['starttime'] ?? ($existing->starttime ?? 0));
@@ -403,11 +463,13 @@ class session_manager {
         if ($instructorid <= 0) {
             throw new \moodle_exception('error_session_instructor_required', 'local_tm_certification');
         }
-        // Expiry / qualification gate only when creating or changing instructor / level
-        // (not when editing unrelated fields on an already-assigned session).
+        // Assigned instructor qualification and validity. Creator expiry is ignored.
+        // Re-check when creating or changing instructor, level, or teaching time.
         $checkinstructorgate = $isnew
             || array_key_exists('instructorid', $data)
-            || array_key_exists('certlevel', $data);
+            || array_key_exists('certlevel', $data)
+            || array_key_exists('starttime', $data)
+            || array_key_exists('endtime', $data);
         if ($checkinstructorgate) {
             if (!catalog_manager::instructor_qualified_for_level($instructorid, $level)) {
                 throw new \moodle_exception('error_session_instructor_level_mismatch', 'local_tm_certification');
@@ -415,6 +477,11 @@ class session_manager {
             $lvlstatus = catalog_manager::get_instructor_level_status($instructorid, $level);
             if ($lvlstatus['status'] === catalog_manager::INSTR_STATUS_EXPIRED) {
                 throw new \moodle_exception('error_session_instructor_expired', 'local_tm_certification');
+            }
+            $start = (int)($data['starttime'] ?? ($existing->starttime ?? 0));
+            $end = (int)($data['endtime'] ?? ($existing->endtime ?? 0));
+            if (!catalog_manager::instructor_validity_covers_session($instructorid, $level, $start, $end)) {
+                throw new \moodle_exception('error_session_instructor_outside_validity', 'local_tm_certification');
             }
         }
     }

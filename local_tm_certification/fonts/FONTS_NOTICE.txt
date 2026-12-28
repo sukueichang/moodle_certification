@@ -1,0 +1,13 @@
+Certificate fonts bundled with local_tm_certification, matching mod_customcert 3.10.2-tm.20261223
+
+1. Noto Sans TC
+   - Source: Google Noto Sans TC (SIL Open Font License 1.1)
+   - Files: notosanstc.*, notosanstcb.*
+   - License text: OFL-NotoSansTC.txt
+
+2. Microsoft JhengHei / 微軟正黑
+   - Converted from the Windows system font for this site's certificate use.
+   - Files: msjh.*, msjhb.*
+   - Microsoft JhengHei is a Microsoft proprietary font. Use it only on systems
+     licensed to use that font. Do not redistribute this package as a public
+     Moodle plugin download.

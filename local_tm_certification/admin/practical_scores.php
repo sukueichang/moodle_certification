@@ -75,6 +75,8 @@ if (optional_param('save', 0, PARAM_INT) && confirm_sesskey()) {
                     (int)$USER->id
                 );
                 $ok++;
+                require_once(__DIR__ . '/../classes/instructor_cert_helper.php');
+                \local_tm_certification\instructor_cert_helper::maybe_grant_qualification($enrolid);
                 if (!empty($result['attendance']) && empty($result['attendance']['ok'])) {
                     $attwarn++;
                 }
@@ -108,6 +110,10 @@ echo dashboard_helper::open_shell(
 echo html_writer::start_div('aicc-panel');
 echo html_writer::start_div('tm-cert-facts');
 echo dashboard_helper::render_pill(['label' => format_string($session->name), 'mod' => '']);
+echo dashboard_helper::render_pill([
+    'label' => session_manager::format_period((int)$session->starttime, (int)$session->endtime),
+    'mod' => '',
+]);
 echo dashboard_helper::render_pill([
     'label' => get_string('dash_session_people', 'local_tm_certification', $count),
     'mod' => '',

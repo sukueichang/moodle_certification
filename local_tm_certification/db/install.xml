@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" ?>
-<XMLDB PATH="local/tm_certification/db" VERSION="2026121001" COMMENT="TM Certification DB Schema">
+<XMLDB PATH="local/tm_certification/db" VERSION="2026122304" COMMENT="TM Certification DB Schema">
   <TABLES>
 
     <TABLE NAME="local_tm_cert_sessions" COMMENT="Certification exam sessions">
@@ -27,6 +27,8 @@
         <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0"/>
         <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0"/>
         <FIELD NAME="createdby" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0"/>
+        <FIELD NAME="sessionkind" TYPE="char" LENGTH="20" NOTNULL="true" DEFAULT="exam"
+               COMMENT="exam | instructor"/>
       </FIELDS>
       <KEYS>
         <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
@@ -73,6 +75,8 @@
         <FIELD NAME="status" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="1"/>
         <FIELD NAME="practicalscore" TYPE="number" LENGTH="10" NOTNULL="false" DECIMALS="2"/>
         <FIELD NAME="practicalpass" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="0"/>
+        <FIELD NAME="teachstatus" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="0"
+               COMMENT="Instructor-cert teaching: 0 pending, 1 pass, 2 fail"/>
         <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0"/>
         <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0"/>
         <FIELD NAME="addedby" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0"/>
@@ -143,6 +147,14 @@
         <FIELD NAME="userid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0"/>
         <FIELD NAME="certifiedat" TYPE="int" LENGTH="10" NOTNULL="false"/>
         <FIELD NAME="renewedat" TYPE="int" LENGTH="10" NOTNULL="false"/>
+        <FIELD NAME="validfrom" TYPE="int" LENGTH="10" NOTNULL="false"
+               COMMENT="Start of the current shared qualification window"/>
+        <FIELD NAME="expiresat" TYPE="int" LENGTH="10" NOTNULL="false"
+               COMMENT="Exclusive shared expiry instant"/>
+        <FIELD NAME="periodstart" TYPE="int" LENGTH="10" NOTNULL="false"
+               COMMENT="Start of the teaching-credit window for the current expiry"/>
+        <FIELD NAME="extendcheckedat" TYPE="int" LENGTH="10" NOTNULL="false"
+               COMMENT="Expiry instant already processed by the due-date extension task"/>
         <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0"/>
         <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0"/>
         <FIELD NAME="updatedby" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0"/>
@@ -561,6 +573,69 @@
       </KEYS>
       <INDEXES>
         <INDEX NAME="idx_expires" UNIQUE="false" FIELDS="expires"/>
+      </INDEXES>
+    </TABLE>
+
+    <TABLE NAME="local_tm_cert_instvid" COMMENT="Instructor qualification video submissions and reviews">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="userid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0"/>
+        <FIELD NAME="certlevel" TYPE="char" LENGTH="20" NOTNULL="true" DEFAULT="basic"/>
+        <FIELD NAME="purpose" TYPE="char" LENGTH="20" NOTNULL="true" DEFAULT="renew"
+               COMMENT="renew | advanced"/>
+        <FIELD NAME="sourcetype" TYPE="char" LENGTH="10" NOTNULL="true" DEFAULT="url"
+               COMMENT="file | url"/>
+        <FIELD NAME="videourl" TYPE="char" LENGTH="500" NOTNULL="false"/>
+        <FIELD NAME="status" TYPE="char" LENGTH="12" NOTNULL="true" DEFAULT="pending"
+               COMMENT="pending | pass | fail"/>
+        <FIELD NAME="reviewnote" TYPE="text" NOTNULL="false"/>
+        <FIELD NAME="reviewedby" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0"/>
+        <FIELD NAME="reviewedat" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0"/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0"/>
+        <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="idx_user" UNIQUE="false" FIELDS="userid"/>
+        <INDEX NAME="idx_status" UNIQUE="false" FIELDS="status"/>
+      </INDEXES>
+    </TABLE>
+
+    <TABLE NAME="local_tm_cert_ictpl" COMMENT="Instructor certificate templates by level. Reserved kind column can later support student certificates.">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="kind" TYPE="char" LENGTH="20" NOTNULL="true" DEFAULT="instructor"
+               COMMENT="instructor now; student reserved, not implemented"/>
+        <FIELD NAME="certlevel" TYPE="char" LENGTH="20" NOTNULL="true" DEFAULT="basic"/>
+        <FIELD NAME="bgfilename" TYPE="char" LENGTH="255" NOTNULL="false"/>
+        <FIELD NAME="fieldsjson" TYPE="text" NOTNULL="false"/>
+        <FIELD NAME="configured" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="0"/>
+        <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0"/>
+        <FIELD NAME="updatedby" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="uq_kind_level" TYPE="unique" FIELDS="kind, certlevel"/>
+      </KEYS>
+    </TABLE>
+
+    <TABLE NAME="local_tm_cert_icert" COMMENT="Issued instructor certificates. One row per user and level.">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="userid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0"/>
+        <FIELD NAME="certlevel" TYPE="char" LENGTH="20" NOTNULL="true" DEFAULT="basic"/>
+        <FIELD NAME="code" TYPE="char" LENGTH="64" NOTNULL="true"/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="uq_user_level" TYPE="unique" FIELDS="userid, certlevel"/>
+        <KEY NAME="uq_code" TYPE="unique" FIELDS="code"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="idx_userid" UNIQUE="false" FIELDS="userid"/>
       </INDEXES>
     </TABLE>
 

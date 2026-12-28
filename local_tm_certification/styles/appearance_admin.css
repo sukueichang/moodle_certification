@@ -165,6 +165,19 @@
   line-height: 1.35;
 }
 
+.aicc-appearance-favicon-preview-wrap {
+  margin-top: 10px;
+}
+
+.aicc-appearance-favicon-preview {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+  border: 1px solid #c5d0d6;
+  background: #fff;
+  image-rendering: pixelated;
+}
+
 .aicc-form-section__title {
   margin: 18px 0 10px;
   font-size: 0.95rem;

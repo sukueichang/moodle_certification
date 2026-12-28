@@ -36,7 +36,7 @@ if (!$canmanage && !$caninstruct) {
 }
 
 $roster = enrolment_manager::get_session_roster($sessionid);
-$content = batch_helper::roster_login_csv($roster);
+$content = batch_helper::roster_login_csv($roster, $session);
 
 $safename = preg_replace('/[^a-zA-Z0-9_\-]+/', '_', (string)$session->name);
 $filename = 'roster_' . $safename . '_' . $sessionid . '.csv';

@@ -71,6 +71,21 @@ class local_tm_certification_session_form extends moodleform {
         $mform->setType('certlevel', PARAM_ALPHANUMEXT);
         $mform->addRule('certlevel', get_string('required'), 'required', null, 'client');
 
+        if ($canmanage) {
+            $mform->addElement('select', 'sessionkind', get_string('session_kind', 'local_tm_certification'), [
+                session_manager::KIND_EXAM => get_string('session_kind_exam', 'local_tm_certification'),
+                session_manager::KIND_INSTRUCTOR => get_string('session_kind_instructor', 'local_tm_certification'),
+            ]);
+            $mform->setType('sessionkind', PARAM_ALPHANUMEXT);
+        } else {
+            $existingsession = $this->_customdata['session'] ?? null;
+            $lockedkind = $existingsession
+                ? (string)($existingsession->sessionkind ?? session_manager::KIND_EXAM)
+                : session_manager::KIND_EXAM;
+            $mform->addElement('hidden', 'sessionkind', $lockedkind);
+            $mform->setType('sessionkind', PARAM_ALPHANUMEXT);
+        }
+
         $mform->addElement('static', 'name_preview', get_string('session_name', 'local_tm_certification'),
             get_string('session_name_auto_hint', 'local_tm_certification'));
 
@@ -157,6 +172,7 @@ if ($session) {
     $set = [
         'id' => $session->id,
         'certlevel' => $session->certlevel,
+        'sessionkind' => (string)($session->sessionkind ?? session_manager::KIND_EXAM),
         'starttime' => $session->starttime,
         'endtime' => $session->endtime,
         'venueid' => (int)($session->venueid ?? 0),
@@ -172,6 +188,7 @@ if ($session) {
         'starttime' => time() + DAYSECS,
         'endtime' => time() + DAYSECS + 4 * HOURSECS,
         'certlevel' => session_manager::LEVEL_BASIC,
+        'sessionkind' => session_manager::KIND_EXAM,
         'venueid' => 0,
         'instructorid' => 0,
     ];
@@ -191,6 +208,11 @@ if ($mform->is_cancelled()) {
 if ($data = $mform->get_data()) {
     $payload = [
         'certlevel' => $data->certlevel,
+        'sessionkind' => $canmanage
+            ? (string)($data->sessionkind ?? session_manager::KIND_EXAM)
+            : (string)(($session && !empty($session->sessionkind))
+                ? $session->sessionkind
+                : session_manager::KIND_EXAM),
         'starttime' => $data->starttime,
         'endtime' => $data->endtime,
         'venueid' => (int)$data->venueid,
@@ -274,6 +296,7 @@ $instrjson = json_encode($instrmap, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLAS
 $namejson = json_encode($levelnames, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '{}';
 $prefix = json_encode(get_string('session_name_prefix', 'local_tm_certification'));
 $suffix = json_encode(get_string('session_name_suffix', 'local_tm_certification'));
+$instructorsuffix = json_encode(get_string('session_name_instructor_suffix', 'local_tm_certification'));
 $choose = json_encode(get_string('session_field_choose', 'local_tm_certification'));
 
 echo html_writer::script("
@@ -284,12 +307,15 @@ echo html_writer::script("
   var levelNames = $namejson || {};
   var prefix = $prefix;
   var suffix = $suffix;
+  var instructorSuffix = $instructorsuffix;
   var chooseText = $choose;
+  var kindSel = document.getElementById('id_sessionkind');
 
   var levelSel = document.getElementById('id_certlevel');
   var venueSel = document.getElementById('id_venueid');
   var insSel = document.getElementById('id_instructorid');
-  var preview = document.getElementById('id_name_preview');
+  var preview = document.getElementById('id_name_preview')
+    || document.querySelector('#fitem_id_name_preview .form-control-static');
 
   function fillSelect(sel, options, placeholder) {
     if (!sel) return;
@@ -322,12 +348,16 @@ echo html_writer::script("
     fillSelect(insSel, instructorMap[lv] || {}, chooseText);
     if (preview) {
       var label = levelNames[lv] || lv;
-      preview.textContent = prefix + label + ']' + suffix;
+      var namesuffix = (kindSel && kindSel.value === 'instructor') ? instructorSuffix : suffix;
+      preview.textContent = prefix + label + ']' + namesuffix;
     }
   }
 
   if (levelSel) {
     levelSel.addEventListener('change', refreshByLevel);
+  }
+  if (kindSel) {
+    kindSel.addEventListener('change', refreshByLevel);
   }
   refreshByLevel();
   } catch (e) {
