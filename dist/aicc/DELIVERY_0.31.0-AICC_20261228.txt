@@ -2,8 +2,12 @@ AICC 0.31.0-AICC 學員搜尋成績顯示、文案與 UI 文案規範 — 測試
 
 日期：2026-12-28
 分支：feature/aicc-instructor-lifecycle
-基準：0.30.0-AICC（2daccf2），尚未合併 aicc/main
+基準：0.30.0-AICC（2daccf2），已隨本版合併 aicc/main
 版本：0.31.0-AICC（2026122801）
+產品 commit：b98d3f4d2294b4ccdb6182c62ba7625bb3d667b9
+PR：https://github.com/sukueichang/moodle_certification/pull/22
+合併 commit：93d888180e3547888ad4b0043ea551a1c7009f76
+正式 Tag：aicc-v0.31.0（指向合併 commit）
 
 安裝包：
 dist/aicc/local_tm_certification_AICC_v0.31.0_20261228.zip
@@ -22,7 +26,7 @@ zip 內含 \ 的路徑：0
 
 本次不改檢定判定、證書核發、成績來源與統計。
 
-狀態：Owner 於 2026-12-28 回覆「實機驗收完成，測試無誤。」正式收版。
+狀態：Owner 於 2026-12-28 回覆「實機驗收完成，測試無誤。」已合併 aicc/main 並建立 Tag aicc-v0.31.0。本階段正式結案。未重新部署，未操作 VM 或正式站。
 
 測試矩陣：docs/aicc/instructor-lifecycle/TEST_MATRIX.md
 Owner 驗收清單：docs/aicc/instructor-lifecycle/OWNER_UAT.md

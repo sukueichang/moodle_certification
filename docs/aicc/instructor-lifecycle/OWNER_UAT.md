@@ -55,5 +55,6 @@
 - **日期：** 2026-12-28
 - **Owner 回覆：** 「實機驗收完成，測試無誤。」
 - **授權：** 正式收版。執行 commit、push、PR、合併 `aicc/main`，並建立正式 Tag。
+- **收版：** PR [#22](https://github.com/sukueichang/moodle_certification/pull/22) 已合併至 `aicc/main`。合併 commit `93d888180e3547888ad4b0043ea551a1c7009f76`。Tag `aicc-v0.31.0`。未把上表空白結果欄改寫為通過。
 - **未改寫：** 上表 Owner 結果欄未由 Owner 逐項填寫，因此不代填通過。測試矩陣裡本機未跑或正式環境未重跑的項目，維持 NOT VERIFIED，不因這次整體驗收改成 PASS。
 - **仍維持現況：** R04 母子站四格比對未實作。歷史參／缺、術科有結果但無數字分數、PHP 7.2.24、正式站上傳容量，本機或本次作業仍未直接驗證。

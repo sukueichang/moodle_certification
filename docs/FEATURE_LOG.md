@@ -12,6 +12,7 @@
 - **未改寫為 PASS：** 歷史參／缺、術科有結果但無數字分數、PHP 7.2.24、正式站 SSO／上傳容量、R04 母子站四格比對、待審核停用通過表單。詳見 `docs/aicc/instructor-lifecycle/TEST_MATRIX.md`。
 - **延後：** 安裝升級頁遠端 pluginfo `cURL Error 6` 依 Owner 指示留待下一版。
 - **不做：** 不重新部署，不操作 VM 或正式站。
+- **收版：** 產品 commit `b98d3f4d2294b4ccdb6182c62ba7625bb3d667b9`。PR [#22](https://github.com/sukueichang/moodle_certification/pull/22) 已合併至 `aicc/main`。合併 commit `93d888180e3547888ad4b0043ea551a1c7009f76`。Annotated Tag `aicc-v0.31.0`（object `865245a6467b71e739c42fb3f8f8247db4900c0d`）指向同一合併 commit。只合併 `aicc/main`。來源分支未刪除。不合併 `master`、`site-a/main` 或 `auth/main`。PR #21 的 `0.30.0-AICC` commit 已包含於本版。
 
 ## 已驗收（AICC 0.31.0）
 
@@ -145,7 +146,7 @@
 - **作法：** `session_manager::instructor_can_manage_session`／`instructor_owns_session` 含 `instructorid` 或 `createdby`；列表 filter `instructor_or_createdby`；enrol／roster／scores／QR／證書／NID／刪除／Dashboard 操作鈕／建立後導向同步。
 - **版本：** `0.30.0-AICC`（`2026121801`）。分支 `feature/aicc-session-creator-acl`。
 - **測試包：** `dist/aicc/local_tm_certification_AICC_v0.30.0_20261218.zip`（4,141,512 bytes，SHA-256 `23E85D386200238CA52D755C61B4E28377FB6972E75775955C271EC579DA73A4`；反斜線條目 0）。
-- **收版：** 0.30.0 當時未單獨合併。場次建立者 ACL 已納入其後的 `0.31.0-AICC` 收版。
+- **收版：** 0.30.0 當時未單獨合併。場次建立者 ACL 已納入 `0.31.0-AICC`。PR [#22](https://github.com/sukueichang/moodle_certification/pull/22) 合併後，`2daccf2` 已在 `aicc/main`。PR #21 因此由 GitHub 標為已合併。
 
 ## 已完成（本機 AICC 安裝包與 worktree 收斂）
 
