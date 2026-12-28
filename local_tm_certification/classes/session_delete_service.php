@@ -84,10 +84,11 @@ class session_delete_service {
     }
 
     /**
-     * Instructor owns this session (assigned instructor).
+     * Instructor owns this session (assigned instructor or creator).
      */
     public static function instructor_owns_session(\stdClass $session, int $userid): bool {
-        return $userid > 0 && (int)($session->instructorid ?? 0) === $userid;
+        require_once(__DIR__ . '/session_manager.php');
+        return session_manager::instructor_owns_session($session, $userid);
     }
 
     /**

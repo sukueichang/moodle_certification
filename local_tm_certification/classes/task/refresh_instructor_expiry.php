@@ -32,6 +32,10 @@ class refresh_instructor_expiry extends \core\task\scheduled_task {
         }
         mtrace('local_tm_certification sessions: open(after auto-end)=' . $stillopen);
 
+        $due = \local_tm_certification\catalog_manager::process_due_instructor_extensions();
+        mtrace('local_tm_certification instructor due-date extension: checked=' . (int)$due['checked']
+            . ' extended=' . (int)$due['extended'] . ' expired=' . (int)$due['expired']);
+
         $matrix = \local_tm_certification\catalog_manager::instructor_level_matrix();
         $valid = 0;
         $expired = 0;

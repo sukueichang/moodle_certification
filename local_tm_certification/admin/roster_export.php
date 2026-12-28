@@ -30,13 +30,13 @@ $session = session_manager::get_session($sessionid);
 
 $canmanage = permissions_manager::user_can_manage() || permissions_manager::user_can_approve();
 $caninstruct = permissions_manager::user_can_instruct()
-    && ((int)$session->instructorid === (int)$USER->id || (int)$session->instructorid === 0);
+    && session_manager::instructor_can_manage_session($session, (int)$USER->id);
 if (!$canmanage && !$caninstruct) {
     throw new moodle_exception('error_view_access_denied', 'local_tm_certification');
 }
 
 $roster = enrolment_manager::get_session_roster($sessionid);
-$content = batch_helper::roster_login_csv($roster);
+$content = batch_helper::roster_login_csv($roster, $session);
 
 $safename = preg_replace('/[^a-zA-Z0-9_\-]+/', '_', (string)$session->name);
 $filename = 'roster_' . $safename . '_' . $sessionid . '.csv';

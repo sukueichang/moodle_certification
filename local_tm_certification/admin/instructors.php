@@ -13,11 +13,13 @@ require_once(__DIR__ . '/../classes/course_access_helper.php');
 require_once(__DIR__ . '/../classes/dashboard_helper.php');
 require_once(__DIR__ . '/../classes/dashboard_date_filter.php');
 require_once(__DIR__ . '/../classes/r02_admin_stats.php');
+require_once(__DIR__ . '/../classes/instructor_video_manager.php');
 
 use local_tm_certification\catalog_manager;
 use local_tm_certification\course_access_helper;
 use local_tm_certification\dashboard_date_filter;
 use local_tm_certification\dashboard_helper;
+use local_tm_certification\instructor_video_manager;
 use local_tm_certification\permissions_manager;
 use local_tm_certification\r02_admin_stats;
 use local_tm_certification\session_manager;
@@ -47,11 +49,26 @@ if (optional_param('save_validity', 0, PARAM_INT) && confirm_sesskey()) {
         }
         set_config('instructor_validity_months_' . $lv, $months, 'local_tm_certification');
     }
+    catalog_manager::recompute_all_instructor_expiries();
     redirect($PAGE->url, get_string('instructor_validity_saved', 'local_tm_certification'), null,
         \core\output\notification::NOTIFY_SUCCESS);
 }
 
-if (data_submitted() && confirm_sesskey() && !optional_param('save_validity', 0, PARAM_INT)) {
+if (optional_param('reviewvideo', 0, PARAM_INT) && confirm_sesskey()) {
+    $reviewid = required_param('reviewid', PARAM_INT);
+    $result = required_param('reviewresult', PARAM_ALPHA);
+    $note = trim(optional_param('reviewnote', '', PARAM_TEXT));
+    try {
+        instructor_video_manager::review($reviewid, $result === 'pass', $note, (int)$USER->id);
+        redirect($PAGE->url, get_string('video_reviewed', 'local_tm_certification'), null,
+            \core\output\notification::NOTIFY_SUCCESS);
+    } catch (moodle_exception $e) {
+        redirect($PAGE->url, $e->getMessage(), null, \core\output\notification::NOTIFY_ERROR);
+    }
+}
+
+if (data_submitted() && confirm_sesskey() && !optional_param('save_validity', 0, PARAM_INT)
+        && !optional_param('reviewvideo', 0, PARAM_INT)) {
     $userid = required_param('userid', PARAM_INT);
     $selected = optional_param_array('levels', [], PARAM_ALPHANUMEXT);
     $certifiedraw = trim(optional_param('certifiedat', '', PARAM_TEXT));
@@ -82,6 +99,8 @@ if (data_submitted() && confirm_sesskey() && !optional_param('save_validity', 0,
         $obtainedday
     );
     catalog_manager::save_instructor_cert_profile($userid, $certifiedat, $renewedat);
+    require_once(__DIR__ . '/../classes/instructor_certificate_engine.php');
+    \local_tm_certification\instructor_certificate_engine::ensure_for_user($userid);
     // Open all mapped level courses + instructor zone while instruct identity holds.
     course_access_helper::sync_instructor_access($userid);
     redirect($PAGE->url, get_string('instructor_levels_saved', 'local_tm_certification'), null,
@@ -118,6 +137,97 @@ $extendteaching = catalog_manager::instructor_extend_by_teaching();
 
 echo $OUTPUT->header();
 echo dashboard_helper::open_shell(get_string('nav_instructor_levels', 'local_tm_certification'), '', 'instructors');
+$pendingjump = instructor_video_manager::pending_count();
+if ($pendingjump > 0) {
+    echo html_writer::div(
+        html_writer::link('#video-review', get_string('video_review_jump', 'local_tm_certification', $pendingjump)),
+        'mb-3'
+    );
+}
+
+$pendingreviews = instructor_video_manager::pending_reviews();
+echo html_writer::start_div('aicc-panel', ['id' => 'video-review']);
+echo html_writer::tag('h3', get_string('video_review_heading', 'local_tm_certification'),
+    ['class' => 'aicc-panel__title']);
+echo html_writer::div(get_string('video_review_intro', 'local_tm_certification'), 'text-muted mb-3');
+if (empty($pendingreviews)) {
+    echo dashboard_helper::render_empty_state(get_string('video_review_empty', 'local_tm_certification'));
+} else {
+    foreach ($pendingreviews as $review) {
+        $person = $DB->get_record('user', ['id' => (int)$review->userid], '*', IGNORE_MISSING);
+        $name = $person ? fullname($person) : ('#' . (int)$review->userid);
+        echo html_writer::start_div('tm-cert-card mb-3');
+        echo html_writer::tag('h4', s($name));
+        $purpose = ((string)$review->purpose === instructor_video_manager::PURPOSE_ADVANCED)
+            ? get_string('video_purpose_advanced', 'local_tm_certification')
+            : get_string('video_purpose_renew', 'local_tm_certification');
+        echo html_writer::div(
+            s(($levels[$review->certlevel] ?? $review->certlevel) . ' · ' . $purpose . ' · '
+                . userdate((int)$review->timecreated)),
+            'text-muted mb-2'
+        );
+        if ((string)$review->sourcetype === 'url' && !empty($review->videourl)) {
+            echo html_writer::div(html_writer::link($review->videourl, $review->videourl, [
+                'target' => '_blank',
+                'rel' => 'noopener noreferrer',
+            ]));
+        } else {
+            $fileurl = instructor_video_manager::file_url((int)$review->id);
+            if ($fileurl) {
+                echo html_writer::div(html_writer::link($fileurl, get_string('video_open_file', 'local_tm_certification')));
+            }
+        }
+        $advancedexamblocked = ((string)$review->purpose === instructor_video_manager::PURPOSE_ADVANCED
+            && !instructor_video_manager::meets_advanced_exam_condition((int)$review->userid));
+        $advancedlevelblocked = ((string)$review->purpose === instructor_video_manager::PURPOSE_ADVANCED
+            && !instructor_video_manager::meets_advanced_intermediate_condition((int)$review->userid));
+        $advancedblocked = $advancedexamblocked || $advancedlevelblocked;
+        if ($advancedexamblocked) {
+            echo dashboard_helper::render_alert(
+                get_string('error_video_advanced_exam_required', 'local_tm_certification'),
+                'warn'
+            );
+        }
+        if ($advancedlevelblocked) {
+            echo dashboard_helper::render_alert(
+                get_string('error_video_advanced_intermediate_required', 'local_tm_certification'),
+                'warn'
+            );
+        }
+        echo html_writer::start_tag('form', ['method' => 'post', 'action' => $PAGE->url->out(false), 'class' => 'mt-2']);
+        echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()]);
+        echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'reviewvideo', 'value' => 1]);
+        echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'reviewid', 'value' => (int)$review->id]);
+        $noteid = 'id_reviewnote_' . (int)$review->id;
+        echo html_writer::tag('label', get_string('video_fail_reason', 'local_tm_certification'), ['for' => $noteid]);
+        echo html_writer::empty_tag('input', [
+            'type' => 'text',
+            'name' => 'reviewnote',
+            'id' => $noteid,
+            'class' => 'form-control mb-2',
+            'placeholder' => get_string('video_fail_reason', 'local_tm_certification'),
+        ]);
+        $passattrs = [
+            'type' => 'submit',
+            'name' => 'reviewresult',
+            'value' => 'pass',
+            'class' => 'aicc-btn aicc-btn--primary aicc-btn--sm mr-2',
+        ];
+        if ($advancedblocked) {
+            $passattrs['disabled'] = 'disabled';
+        }
+        echo html_writer::tag('button', get_string('video_review_pass', 'local_tm_certification'), $passattrs);
+        echo html_writer::tag('button', get_string('video_review_fail', 'local_tm_certification'), [
+            'type' => 'submit',
+            'name' => 'reviewresult',
+            'value' => 'fail',
+            'class' => 'aicc-btn aicc-btn--ghost aicc-btn--sm',
+        ]);
+        echo html_writer::end_tag('form');
+        echo html_writer::end_div();
+    }
+}
+echo html_writer::end_div();
 
 echo html_writer::start_div('aicc-panel');
 echo html_writer::tag('h3', get_string('setting_instr_validity_heading', 'local_tm_certification'),
@@ -312,6 +422,15 @@ foreach ($users as $u) {
         . get_string('dash_stat_rate_scope', 'local_tm_certification') . ' ' . $rate,
         'text-muted mb-2'
     );
+    if (catalog_manager::instructor_missing_stored_expiry((int)$u->id)) {
+        echo html_writer::div(
+            html_writer::span('!', 'aicc-qual-missing-expiry__mark', ['aria-hidden' => 'true'])
+            . ' '
+            . get_string('instructor_missing_expiry_warn', 'local_tm_certification'),
+            'aicc-qual-missing-expiry',
+            ['role' => 'status']
+        );
+    }
     foreach ($levels as $lv => $label) {
         $checked = !empty($current[$lv]) ? 'checked' : null;
         echo html_writer::start_div('form-check form-check-inline');
@@ -321,19 +440,29 @@ foreach ($users as $u) {
         echo '</label>';
         echo html_writer::end_div();
     }
+    $certdateid = 'id_certifiedat_' . (int)$u->id;
+    $renewdateid = 'id_renewedat_' . (int)$u->id;
     echo html_writer::start_div('mt-2 mb-2');
-    echo html_writer::tag('label', get_string('instructor_certifiedat', 'local_tm_certification'), ['class' => 'mr-2']);
+    echo html_writer::tag('label', get_string('instructor_certifiedat', 'local_tm_certification'), [
+        'class' => 'mr-2',
+        'for' => $certdateid,
+    ]);
     echo html_writer::empty_tag('input', [
         'type' => 'date',
         'name' => 'certifiedat',
+        'id' => $certdateid,
         'value' => $certdate,
         'class' => 'form-control d-inline-block mr-3',
         'style' => 'width: 180px;',
     ]);
-    echo html_writer::tag('label', get_string('instructor_renewedat', 'local_tm_certification'), ['class' => 'mr-2']);
+    echo html_writer::tag('label', get_string('instructor_renewedat', 'local_tm_certification'), [
+        'class' => 'mr-2',
+        'for' => $renewdateid,
+    ]);
     echo html_writer::empty_tag('input', [
         'type' => 'date',
         'name' => 'renewedat',
+        'id' => $renewdateid,
         'value' => $renewdate,
         'class' => 'form-control d-inline-block',
         'style' => 'width: 180px;',
@@ -347,6 +476,35 @@ foreach ($users as $u) {
     echo html_writer::end_tag('form');
 }
 echo html_writer::end_div(); // aicc-panel (levels)
+
+$reviewhistory = instructor_video_manager::review_history(50);
+echo html_writer::start_div('aicc-panel');
+echo html_writer::tag('h3', get_string('instructor_qual_history', 'local_tm_certification'),
+    ['class' => 'aicc-panel__title']);
+if (empty($reviewhistory)) {
+    echo dashboard_helper::render_empty_state(get_string('instructor_qual_history_empty', 'local_tm_certification'));
+} else {
+    echo html_writer::start_tag('ul', ['class' => 'aicc-instr-list']);
+    foreach ($reviewhistory as $row) {
+        $person = $DB->get_record('user', ['id' => (int)$row->userid], '*', IGNORE_MISSING);
+        $reviewer = !empty($row->reviewedby)
+            ? $DB->get_record('user', ['id' => (int)$row->reviewedby], '*', IGNORE_MISSING)
+            : null;
+        $line = ($person ? fullname($person) : ('#' . (int)$row->userid))
+            . ' · ' . ($levels[$row->certlevel] ?? $row->certlevel)
+            . ' · ' . get_string('video_status_' . $row->status, 'local_tm_certification')
+            . ' · ' . userdate((int)$row->reviewedat);
+        if ($reviewer) {
+            $line .= ' · ' . fullname($reviewer);
+        }
+        if (!empty($row->reviewnote)) {
+            $line .= ' · ' . $row->reviewnote;
+        }
+        echo html_writer::tag('li', s($line));
+    }
+    echo html_writer::end_tag('ul');
+}
+echo html_writer::end_div();
 
 echo dashboard_helper::close_shell();
 echo $OUTPUT->footer();

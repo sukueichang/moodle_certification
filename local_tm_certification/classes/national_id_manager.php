@@ -221,8 +221,9 @@ class national_id_manager {
                   JOIN {local_tm_cert_sessions} s ON s.id = e.sessionid
                  WHERE e.userid $insql
                    AND e.status = 1
-                   AND s.instructorid = :iid";
+                   AND (s.instructorid = :iid OR s.createdby = :cby)";
         $params['iid'] = (int)$actor->id;
+        $params['cby'] = (int)$actor->id;
         $rows = $DB->get_records_sql($sql, $params);
         foreach ($rows as $row) {
             $out[(int)$row->userid] = true;
@@ -240,8 +241,8 @@ class national_id_manager {
     }
 
     /**
-     * Instructor scope: same rule as enrol — assigned instructor of a session
-     * that lists the examinee on the roster.
+     * Instructor scope: same rule as enrol — assigned instructor or creator of
+     * a session that lists the examinee on the roster.
      */
     public static function instructor_can_manage_examinee(int $instructorid, int $examineeuserid): bool {
         global $DB;
@@ -257,8 +258,12 @@ class national_id_manager {
                   JOIN {local_tm_cert_sessions} s ON s.id = e.sessionid
                  WHERE e.userid = :uid
                    AND e.status = 1
-                   AND s.instructorid = :iid";
-        return $DB->record_exists_sql($sql, ['uid' => $examineeuserid, 'iid' => $instructorid]);
+                   AND (s.instructorid = :iid OR s.createdby = :cby)";
+        return $DB->record_exists_sql($sql, [
+            'uid' => $examineeuserid,
+            'iid' => $instructorid,
+            'cby' => $instructorid,
+        ]);
     }
 
     /**

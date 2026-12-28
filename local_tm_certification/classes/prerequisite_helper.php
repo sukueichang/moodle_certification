@@ -32,6 +32,7 @@ class prerequisite_helper {
     public const REASON_PRACTICAL_FAIL = 'practical_fail';
     public const REASON_NO_CANDIDATE_ID = 'no_candidate_id';
     public const REASON_PREV_NOT_PASSED = 'prev_level_not_passed';
+    public const REASON_BASIC_INSTRUCTOR_REQUIRED = 'basic_instructor_required';
 
     /**
      * Previous level in the chain, or null for basic (no prerequisite).
@@ -207,6 +208,83 @@ class prerequisite_helper {
             ];
         }
 
+        return [
+            'scenario' => self::SCENARIO_PREREQ_OK,
+            'eligible' => true,
+            'reasons' => [],
+            'userid' => (int)$user->id,
+            'candidateid' => $candidateid,
+            'email' => $email,
+            'firstname' => $displaynamefirst,
+            'lastname' => $displaynamelast,
+            'institution' => $displayinst,
+            'prevlevel' => $prev,
+        ];
+    }
+
+    /**
+     * Instructor-cert roster rule. Basic may create accounts.
+     * Intermediate requires an existing account that has ever held basic instructor qualification.
+     * A basic student-exam pass alone is not enough. Expired basic instructor qualification still qualifies.
+     *
+     * @return array
+     */
+    public static function evaluate_instructor_cert_row(
+        string $email,
+        string $firstname,
+        string $lastname,
+        string $institution,
+        string $targetlevel
+    ): array {
+        if ($targetlevel !== session_manager::LEVEL_INTERMEDIATE) {
+            return self::evaluate_row($email, $firstname, $lastname, $institution, $targetlevel);
+        }
+
+        require_once(__DIR__ . '/catalog_manager.php');
+        $email = \core_text::strtolower(trim($email));
+        $firstname = clean_param(trim($firstname), PARAM_TEXT);
+        $lastname = clean_param(trim($lastname), PARAM_TEXT);
+        $institution = clean_param(trim($institution), PARAM_TEXT);
+        $prev = session_manager::LEVEL_BASIC;
+        $user = self::find_user_by_email($email);
+        if (!$user) {
+            return [
+                'scenario' => self::SCENARIO_PREREQ_FAIL,
+                'eligible' => false,
+                'reasons' => [self::REASON_ACCOUNT_NOT_FOUND],
+                'userid' => null,
+                'candidateid' => null,
+                'email' => $email,
+                'firstname' => $firstname,
+                'lastname' => $lastname,
+                'institution' => $institution,
+                'prevlevel' => $prev,
+            ];
+        }
+
+        $reasons = [];
+        if (!catalog_manager::user_ever_held_instructor_level((int)$user->id, session_manager::LEVEL_BASIC)) {
+            $reasons[] = self::REASON_BASIC_INSTRUCTOR_REQUIRED;
+        }
+        // Existing instructors may not have a candidate ID. Qualification history is the gate.
+        $candidateid = candidate_manager::get_candidate_id((int)$user->id);
+        $displaynamefirst = $firstname !== '' ? $firstname : (string)$user->firstname;
+        $displaynamelast = $lastname !== '' ? $lastname : (string)$user->lastname;
+        $displayinst = $institution !== '' ? $institution : (string)$user->institution;
+        if ($reasons) {
+            return [
+                'scenario' => self::SCENARIO_PREREQ_FAIL,
+                'eligible' => false,
+                'reasons' => array_values(array_unique($reasons)),
+                'userid' => (int)$user->id,
+                'candidateid' => $candidateid,
+                'email' => $email,
+                'firstname' => $displaynamefirst,
+                'lastname' => $displaynamelast,
+                'institution' => $displayinst,
+                'prevlevel' => $prev,
+            ];
+        }
         return [
             'scenario' => self::SCENARIO_PREREQ_OK,
             'eligible' => true,

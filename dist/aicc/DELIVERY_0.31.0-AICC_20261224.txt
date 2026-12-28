@@ -1,0 +1,36 @@
+AICC 0.31.0-AICC 講師認證與資格生命週期 — 測試包交付
+
+日期：2026-12-24
+分支：feature/aicc-instructor-lifecycle
+基準：0.30.0-AICC（2daccf2），尚未合併 aicc/main
+版本：0.31.0-AICC（2026122412）
+
+安裝包：
+dist/aicc/local_tm_certification_AICC_v0.31.0_20261224.zip
+大小：36,590,977 bytes
+SHA-256：514E5380647114B8AEF2D582AB5F4691833A47F0822DCE112D2A9A0B0C79C49C
+zip 內含 \ 的路徑：0
+根目錄：local_tm_certification
+含 version.php：是
+
+本包新增：
+1. 專注模式關閉時，證書編輯參數欄限制在工作區內，不再被左側選單裁切。
+2. 講師資格頁 UI/UX 重構。業務規則、權限、資格判定與證書核發未改。
+3. 講師資格頁可提交的上傳區預設收合，點選後才展開。關閉原因改寫成講師自己的資格狀態，不再使用「目前開放高級資格認證，此等級不開放提交。」
+4. 講師學員搜尋擴大為全站，結果改以學員為單位。可查看基本資料、各級資格、目前筆試、術科與歷次紀錄；不顯示 Email、電話，也不擴大編輯、改成績或名冊權限。Admin 仍使用既有學生明細。
+5. 學員搜尋歷次筆試改依作答時間歸屬；單場或無法歸屬時，目前筆試只顯示在對應的一場。搜尋層缺筆試不再直接當成未通過。歷史資料讀既有筆試與出席參／缺，沒有術科分數時顯示 —。
+6. 講師場次相關畫面同時顯示實際開始與結束時間，格式含年份。跨年度場次可看到結束日期。
+7. 學員搜尋總覽與歷次檢定紀錄改為：已通過顯示已通過；場次尚未結束且尚未通過顯示檢定中；場次已結束且未通過顯示未通過；沒有紀錄顯示 —。高級只判斷術科。沒有場次的歷史資料維持筆試與參／缺規則。證書核發、場次考核與 Dashboard 統計仍用原本判定。
+
+截圖：
+docs/aicc/instructor-lifecycle/qual-ui/
+docs/aicc/instructor-lifecycle/dock-focus-off-zh-desktop.png
+docs/aicc/instructor-lifecycle/dock-focus-off-zh-1280.png
+docs/aicc/instructor-lifecycle/dock-focus-on-zh-desktop.png
+docs/aicc/instructor-lifecycle/student-search/
+docs/aicc/instructor-lifecycle/session-period/
+
+狀態：待 Owner 實機驗收。未 commit、未 push、未合併主線、未建正式 Tag。
+
+測試矩陣：docs/aicc/instructor-lifecycle/TEST_MATRIX.md
+Owner 驗收清單：docs/aicc/instructor-lifecycle/OWNER_UAT.md

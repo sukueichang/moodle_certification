@@ -53,8 +53,24 @@ class batch_helper {
      *
      * @param \stdClass[] $roster from enrolment_manager::get_session_roster()
      */
-    public static function roster_login_csv(array $roster): string {
+    public static function roster_login_csv(array $roster, ?\stdClass $session = null): string {
         $bom = "\xEF\xBB\xBF";
+        require_once(__DIR__ . '/instructor_cert_helper.php');
+        $instructorcert = $session && instructor_cert_helper::is_instructor_session($session);
+        $hashes = [];
+        if ($instructorcert) {
+            global $DB;
+            $userids = [];
+            foreach ($roster as $row) {
+                if (!empty($row->userid)) {
+                    $userids[] = (int)$row->userid;
+                }
+            }
+            if ($userids) {
+                list($insql, $params) = $DB->get_in_or_equal($userids, SQL_PARAMS_NAMED);
+                $hashes = $DB->get_records_select_menu('user', "id $insql", $params, '', 'id, password');
+            }
+        }
         // Headers follow current UI language (zh_tw site → Chinese; en → English).
         $header = self::csv_escape_line([
             get_string('roster_csv_username', 'local_tm_certification'),
@@ -79,6 +95,13 @@ class batch_helper {
                 $fullname = trim((string)($row->firstname ?? '') . ' ' . (string)($row->lastname ?? ''));
             }
             $password = $candidateid !== '' ? candidate_manager::default_password_for($candidateid) : '';
+            if ($instructorcert && $password !== '') {
+                $userid = (int)($row->userid ?? 0);
+                $hash = ($userid > 0 && isset($hashes[$userid])) ? (string)$hashes[$userid] : '';
+                if ($hash === '' || !password_verify($password, $hash)) {
+                    $password = get_string('roster_csv_password_unchanged', 'local_tm_certification');
+                }
+            }
             $institution = (string)($row->institution ?? '');
             $lines[] = self::csv_escape_line([$username, $fullname, $password, $institution]);
         }
@@ -192,7 +215,7 @@ class batch_helper {
      * @param string $certlevel session_manager::LEVEL_*
      * @return array{items:array,counts:array,eligible_count:int,blocked_count:int}
      */
-    public static function preview_rows(array $rows, string $certlevel = 'basic'): array {
+    public static function preview_rows(array $rows, string $certlevel = 'basic', bool $instructorcert = false): array {
         global $DB;
         $items = [];
         $counts = [
@@ -212,13 +235,23 @@ class batch_helper {
         $eligible = 0;
         $blocked = 0;
         foreach ($rows as $row) {
-            $item = prerequisite_helper::evaluate_row(
-                (string)$row['email'],
-                (string)$row['firstname'],
-                (string)$row['lastname'],
-                (string)($row['institution'] ?? ''),
-                $certlevel
-            );
+            if ($instructorcert) {
+                $item = prerequisite_helper::evaluate_instructor_cert_row(
+                    (string)$row['email'],
+                    (string)$row['firstname'],
+                    (string)$row['lastname'],
+                    (string)($row['institution'] ?? ''),
+                    $certlevel
+                );
+            } else {
+                $item = prerequisite_helper::evaluate_row(
+                    (string)$row['email'],
+                    (string)$row['firstname'],
+                    (string)$row['lastname'],
+                    (string)($row['institution'] ?? ''),
+                    $certlevel
+                );
+            }
             $item['department'] = trim((string)($row['department'] ?? ''));
             if ($item['department'] === '') {
                 $item['eligible'] = false;
@@ -309,7 +342,9 @@ class batch_helper {
             throw new \moodle_exception('error_session_ended_no_enrol', 'local_tm_certification');
         }
         $certlevel = (string)$session->certlevel;
+        require_once(__DIR__ . '/instructor_cert_helper.php');
         $needsprereq = prerequisite_helper::requires_prerequisite($certlevel);
+        $instructorcert = instructor_cert_helper::is_instructor_session($session);
 
         $ok = 0;
         $failed = 0;
@@ -320,7 +355,8 @@ class batch_helper {
         $nidfailed = 0;
         $details = [];
         foreach ($items as $item) {
-            if ($needsprereq && empty($item['eligible'])) {
+            $instructorneeds = $instructorcert && $certlevel === session_manager::LEVEL_INTERMEDIATE;
+            if (($needsprereq || $instructorneeds) && empty($item['eligible'])) {
                 $skipped++;
                 $details[] = [
                     'email' => $item['email'] ?? '',
@@ -331,7 +367,7 @@ class batch_helper {
                 continue;
             }
             try {
-                if ($needsprereq) {
+                if ($needsprereq && !$instructorcert) {
                     $userid = (int)($item['userid'] ?? 0);
                     if ($userid <= 0) {
                         throw new \moodle_exception('error_prereq_account_not_found', 'local_tm_certification');
@@ -403,6 +439,23 @@ class batch_helper {
                     continue;
                 }
 
+                if ($needsprereq && $instructorcert) {
+                    $recheck = prerequisite_helper::evaluate_instructor_cert_row(
+                        (string)$item['email'],
+                        (string)$item['firstname'],
+                        (string)$item['lastname'],
+                        (string)($item['institution'] ?? ''),
+                        $certlevel
+                    );
+                    if (empty($recheck['eligible'])) {
+                        throw new \moodle_exception(
+                            'error_prereq_blocked',
+                            'local_tm_certification',
+                            '',
+                            prerequisite_helper::format_reasons($recheck['reasons'] ?? [])
+                        );
+                    }
+                }
                 $provision = enrolment_manager::provision_or_link_user(
                     (string)$item['email'],
                     (string)$item['firstname'],
@@ -412,7 +465,11 @@ class batch_helper {
                 );
                 $userid = (int)$provision['userid'];
                 $candidateid = candidate_manager::ensure_candidate_id($userid, $addedby);
-                $password = enrolment_manager::apply_default_password($userid, $candidateid);
+                if (instructor_cert_helper::is_instructor_session($session) && empty($provision['created'])) {
+                    $password = '';
+                } else {
+                    $password = enrolment_manager::apply_default_password($userid, $candidateid);
+                }
                 $enrolid = enrolment_manager::add_to_session(
                     $sessionid,
                     $userid,
@@ -420,6 +477,9 @@ class batch_helper {
                     enrolment_manager::ENROL_APPROVED,
                     true
                 );
+                if (instructor_cert_helper::is_instructor_session($session)) {
+                    instructor_cert_helper::ensure_instructor_role($userid);
+                }
                 $nidres = self::apply_optional_nationalid($userid, $item, $addedby);
                 if ($nidres['status'] === self::NID_STATUS_WRITTEN) {
                     $nidwritten++;
@@ -573,7 +633,12 @@ class batch_helper {
                 'institution' => (string)($l->institution ?? ''),
             ];
         }
-        $preview = self::preview_rows($items, (string)$session->certlevel);
+        require_once(__DIR__ . '/instructor_cert_helper.php');
+        $preview = self::preview_rows(
+            $items,
+            (string)$session->certlevel,
+            instructor_cert_helper::is_instructor_session($session)
+        );
         return self::commit_to_session($sessionid, $preview['items'], $addedby);
     }
 

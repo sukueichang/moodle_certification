@@ -61,6 +61,16 @@ class provider implements
             'fieldname' => 'privacy:metadata:bridge_pend:field',
             'value' => 'privacy:metadata:bridge_pend:value',
         ], 'privacy:metadata:bridge_pend');
+        $collection->add_database_table('local_tm_cert_instvid', [
+            'userid' => 'privacy:metadata:instvid:userid',
+            'certlevel' => 'privacy:metadata:instvid:certlevel',
+            'videourl' => 'privacy:metadata:instvid:videourl',
+            'status' => 'privacy:metadata:instvid:status',
+            'reviewnote' => 'privacy:metadata:instvid:reviewnote',
+            'reviewedby' => 'privacy:metadata:instvid:reviewedby',
+        ], 'privacy:metadata:instvid');
+        $collection->add_subsystem_link('core_files', [], 'privacy:metadata:instvidfiles');
+
         $collection->add_external_location_link('tm_online_training', [
             'userid' => 'privacy:metadata:bridge_peer:userid',
             'firstname' => 'privacy:metadata:bridge_peer:profile',

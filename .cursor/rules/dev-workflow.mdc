@@ -27,3 +27,4 @@ alwaysApply: true
 ## 實作慣例
 
 - 不寫死角色 shortname；升版改 `version.php`；語系至少 en + zh_tw。
+- 使用者可見文案與 UI/UX Review 遵循 `docs/aicc/UI_COPY_GUIDELINES.md`。

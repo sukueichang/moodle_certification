@@ -55,9 +55,13 @@ echo html_writer::start_tag('form', ['method' => 'get', 'action' => $PAGE->url->
 foreach (dashboard_date_filter::url_params($filter, false) as $name => $value) {
     echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => $name, 'value' => $value]);
 }
+echo html_writer::tag('label', get_string('dash_admin_search_student', 'local_tm_certification'), [
+    'for' => 'id_admin_student_search_q',
+]);
 echo html_writer::empty_tag('input', [
     'type' => 'text',
     'name' => 'q',
+    'id' => 'id_admin_student_search_q',
     'value' => $q,
     'placeholder' => get_string('dash_admin_search_student', 'local_tm_certification'),
     'class' => 'form-control',

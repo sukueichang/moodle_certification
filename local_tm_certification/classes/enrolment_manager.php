@@ -419,8 +419,20 @@ class enrolment_manager {
 
         $session = session_manager::get_session($sessionid);
         $certlevel = (string)$session->certlevel;
+        require_once(__DIR__ . '/instructor_cert_helper.php');
+        $instructorcert = instructor_cert_helper::is_instructor_session($session);
 
-        if (prerequisite_helper::requires_prerequisite($certlevel)) {
+        if ($instructorcert && $certlevel === session_manager::LEVEL_INTERMEDIATE) {
+            $check = prerequisite_helper::evaluate_instructor_cert_row($email, $firstname, $lastname, $institution, $certlevel);
+            if (empty($check['eligible'])) {
+                throw new \moodle_exception(
+                    'error_prereq_blocked',
+                    'local_tm_certification',
+                    '',
+                    prerequisite_helper::format_reasons($check['reasons'] ?? [])
+                );
+            }
+        } else if (prerequisite_helper::requires_prerequisite($certlevel)) {
             $check = prerequisite_helper::evaluate_row($email, $firstname, $lastname, $institution, $certlevel);
             if (empty($check['eligible'])) {
                 throw new \moodle_exception(
@@ -430,39 +442,49 @@ class enrolment_manager {
                     prerequisite_helper::format_reasons($check['reasons'] ?? [])
                 );
             }
-            $userid = (int)$check['userid'];
-            $candidateid = (string)$check['candidateid'];
-            self::fill_department_if_empty($userid, $department);
-            $password = self::apply_default_password($userid, $candidateid);
-            $enrolid = self::add_to_session($sessionid, $userid, $addedby, self::ENROL_APPROVED, true);
-            $provision = [
-                'userid' => $userid,
-                'created' => false,
-                'linked' => true,
-                'email' => \core_text::strtolower(trim($email)),
-                'initial_password' => $password,
-                'candidateid' => $candidateid,
-                'enrolid' => $enrolid,
-            ];
-            require_once(__DIR__ . '/notification_helper.php');
-            notification_helper::notify_examinee_added(
-                $userid,
-                $sessionid,
-                false,
-                $candidateid,
-                $password
-            );
-            return $provision;
+            if (!$instructorcert) {
+                $userid = (int)$check['userid'];
+                $candidateid = (string)$check['candidateid'];
+                self::fill_department_if_empty($userid, $department);
+                $password = self::apply_default_password($userid, $candidateid);
+                $enrolid = self::add_to_session($sessionid, $userid, $addedby, self::ENROL_APPROVED, true);
+                $provision = [
+                    'userid' => $userid,
+                    'created' => false,
+                    'linked' => true,
+                    'email' => \core_text::strtolower(trim($email)),
+                    'initial_password' => $password,
+                    'candidateid' => $candidateid,
+                    'enrolid' => $enrolid,
+                ];
+                require_once(__DIR__ . '/notification_helper.php');
+                notification_helper::notify_examinee_added(
+                    $userid,
+                    $sessionid,
+                    false,
+                    $candidateid,
+                    $password
+                );
+                return $provision;
+            }
         }
 
         $provision = self::provision_or_link_user($email, $firstname, $lastname, $institution, $department);
         $provision['candidateid'] = candidate_manager::ensure_candidate_id((int)$provision['userid'], $addedby);
-        // Always align login password to Tmai + candidate ID for class-day use.
-        $provision['initial_password'] = self::apply_default_password(
-            (int)$provision['userid'],
-            (string)$provision['candidateid']
-        );
+        // Exam class-day sheets still reset local passwords. Instructor-cert roster
+        // must not reset an existing instructor password.
+        if ($instructorcert && empty($provision['created'])) {
+            $provision['initial_password'] = '';
+        } else {
+            $provision['initial_password'] = self::apply_default_password(
+                (int)$provision['userid'],
+                (string)$provision['candidateid']
+            );
+        }
         $enrolid = self::add_to_session($sessionid, (int)$provision['userid'], $addedby, self::ENROL_APPROVED, true);
+        if ($instructorcert) {
+            instructor_cert_helper::ensure_instructor_role((int)$provision['userid']);
+        }
         $provision['enrolid'] = $enrolid;
 
         require_once(__DIR__ . '/notification_helper.php');
@@ -891,7 +913,11 @@ class enrolment_manager {
         global $DB;
         require_once(__DIR__ . '/session_manager.php');
 
+        $teachselect = $DB->get_manager()->field_exists('local_tm_cert_enrols', 'teachstatus')
+            ? 'e.teachstatus AS teachstatus,'
+            : '0 AS teachstatus,';
         $sql = "SELECT s.*, e.id AS enrolid, e.status AS enrolstatus,
+                       {$teachselect}
                        v.name AS venuename, v.venuecode AS venuecode,
                        u.firstname AS instructor_firstname, u.lastname AS instructor_lastname,
                        u.middlename AS instructor_middlename, u.alternatename AS instructor_alternatename,

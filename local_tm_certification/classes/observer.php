@@ -66,4 +66,19 @@ class observer {
                 . (int)$event->objectid . ': ' . $e->getMessage());
         }
     }
+
+    /**
+     * Written results are live quiz grades. Recheck instructor-cert grants after submit.
+     *
+     * @param \mod_quiz\event\attempt_submitted $event
+     * @return void
+     */
+    public static function quiz_attempt_submitted(\mod_quiz\event\attempt_submitted $event): void {
+        try {
+            require_once(__DIR__ . '/instructor_cert_helper.php');
+            instructor_cert_helper::maybe_grant_for_userid((int)$event->relateduserid);
+        } catch (\Throwable $e) {
+            debugging('local_tm_certification instructor-cert grant: ' . get_class($e), DEBUG_DEVELOPER);
+        }
+    }
 }

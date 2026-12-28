@@ -15,6 +15,7 @@ require_once(__DIR__ . '/../classes/candidate_manager.php');
 require_once(__DIR__ . '/../classes/dashboard_helper.php');
 require_once(__DIR__ . '/../classes/prerequisite_helper.php');
 require_once(__DIR__ . '/../classes/national_id_helper.php');
+require_once(__DIR__ . '/../classes/instructor_cert_helper.php');
 
 use local_tm_certification\batch_helper;
 use local_tm_certification\candidate_manager;
@@ -22,6 +23,7 @@ use local_tm_certification\dashboard_helper;
 use local_tm_certification\national_id_helper;
 use local_tm_certification\permissions_manager;
 use local_tm_certification\prerequisite_helper;
+use local_tm_certification\instructor_cert_helper;
 use local_tm_certification\session_manager;
 
 require_login();
@@ -32,7 +34,7 @@ $canaddenrol = session_manager::can_add_examinees($session);
 
 $canmanage = permissions_manager::user_can_manage() || permissions_manager::user_can_approve();
 $caninstruct = permissions_manager::user_can_instruct()
-    && ((int)$session->instructorid === (int)$USER->id || (int)$session->instructorid === 0);
+    && session_manager::instructor_can_manage_session($session, (int)$USER->id);
 if (!$canmanage && !$caninstruct) {
     throw new moodle_exception('error_view_access_denied', 'local_tm_certification');
 }
@@ -105,6 +107,8 @@ if ($batchaction === 'confirm' && confirm_sesskey()) {
             $msg = get_string('enrol_added_created', 'local_tm_certification', $email);
         } else if (!empty($detail['initial_password'])) {
             $msg = get_string('enrol_added_linked', 'local_tm_certification', $email);
+        } else if (instructor_cert_helper::is_instructor_session($session)) {
+            $msg = get_string('enrol_added_linked_keep_password', 'local_tm_certification', $email);
         } else {
             $msg = get_string('enrol_added_linked_keep_auth', 'local_tm_certification', $email);
         }
@@ -309,7 +313,12 @@ if ($data = $mform->get_data()) {
     } else if ($nid !== '' && !empty($niderrs = national_id_helper::validate($nid))) {
         \core\notification::error(get_string($niderrs[0], 'local_tm_certification'));
     } else {
-        $preview = batch_helper::preview_rows([$row], (string)$session->certlevel);
+        require_once(__DIR__ . '/../classes/instructor_cert_helper.php');
+        $preview = batch_helper::preview_rows(
+            [$row],
+            (string)$session->certlevel,
+            \local_tm_certification\instructor_cert_helper::is_instructor_session($session)
+        );
         $batchtoken = $store_batch_preview($preview, 'single');
     }
 }
@@ -326,7 +335,12 @@ if ($batchdata = $batchform->get_data()) {
             \core\notification::warning($err);
         }
         if (!empty($parsed['rows'])) {
-            $preview = batch_helper::preview_rows($parsed['rows'], (string)$session->certlevel);
+            require_once(__DIR__ . '/../classes/instructor_cert_helper.php');
+            $preview = batch_helper::preview_rows(
+                $parsed['rows'],
+                (string)$session->certlevel,
+                \local_tm_certification\instructor_cert_helper::is_instructor_session($session)
+            );
             $batchtoken = $store_batch_preview($preview, 'batch');
         } else if (empty($parsed['errors'])) {
             \core\notification::error(get_string('error_batch_csv_empty', 'local_tm_certification'));
@@ -353,7 +367,8 @@ $count = session_manager::count_enrols($sessionid);
 $render_batch_preview = static function(array $preview, string $batchtoken, string $previewmode) use (
     $sessionid,
     $needsprereq,
-    $scenariolabels
+    $scenariolabels,
+    $session
 ): void {
     $eligiblecount = (int)($preview['eligible_count'] ?? $preview['counts']['total']);
     $blockedcount = (int)($preview['blocked_count'] ?? 0);
@@ -361,7 +376,10 @@ $render_batch_preview = static function(array $preview, string $batchtoken, stri
     echo html_writer::tag('h2', get_string('batch_preview_title', 'local_tm_certification'),
         ['class' => 'aicc-panel__title']);
 
-    echo html_writer::div(get_string('batch_password_reset_hint', 'local_tm_certification'), 'tm-cert-hint-line');
+    $batchhint = instructor_cert_helper::is_instructor_session($session)
+        ? 'batch_password_reset_hint_instructor'
+        : 'batch_password_reset_hint';
+    echo html_writer::div(get_string($batchhint, 'local_tm_certification'), 'tm-cert-hint-line');
 
     if ($needsprereq && $eligiblecount === 0) {
         echo dashboard_helper::render_alert(get_string('prereq_none_eligible', 'local_tm_certification'), 'warn');
@@ -551,9 +569,15 @@ if ($mode === 'single') {
         echo html_writer::tag('p', get_string('prereq_single_hint', 'local_tm_certification'),
             ['class' => 'tm-cert-hint-line']);
     }
-    echo html_writer::tag('p', get_string('enrol_password_hint', 'local_tm_certification'),
+    $enrolhint = instructor_cert_helper::is_instructor_session($session)
+        ? 'enrol_password_hint_instructor'
+        : 'enrol_password_hint';
+    echo html_writer::tag('p', get_string($enrolhint, 'local_tm_certification'),
         ['class' => 'tm-cert-hint-line']);
-    echo html_writer::tag('p', get_string('enrol_single_preview_hint', 'local_tm_certification'),
+    $previewhint = instructor_cert_helper::is_instructor_session($session)
+        ? 'enrol_single_preview_hint_instructor'
+        : 'enrol_single_preview_hint';
+    echo html_writer::tag('p', get_string($previewhint, 'local_tm_certification'),
         ['class' => 'tm-cert-hint-line']);
     $mform->display();
     if ($preview && $previewmode === 'single') {
@@ -568,7 +592,10 @@ if ($mode === 'single') {
     echo html_writer::tag('li', get_string('batch_fields_optional', 'local_tm_certification'));
     echo html_writer::end_tag('ul');
     echo html_writer::div(get_string('batch_notes_heading', 'local_tm_certification'), 'tm-cert-hint-block__title');
-    echo html_writer::tag('p', get_string('batch_notes_body', 'local_tm_certification'), [
+    $batchnotes = instructor_cert_helper::is_instructor_session($session)
+        ? 'batch_notes_body_instructor'
+        : 'batch_notes_body';
+    echo html_writer::tag('p', get_string($batchnotes, 'local_tm_certification'), [
         'class' => 'tm-cert-hint-block__body',
     ]);
     if ($needsprereq) {

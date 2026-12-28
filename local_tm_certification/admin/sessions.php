@@ -151,9 +151,7 @@ $table->data = [];
 foreach ($sessions as $s) {
     $ended = session_manager::is_ended($s);
     $statuslabel = session_manager::status_label($s);
-    $time = userdate((int)$s->starttime, get_string('strftimedatetimeshort', 'langconfig'))
-        . ' - '
-        . userdate((int)$s->endtime, get_string('strftimetime', 'langconfig'));
+    $time = session_manager::format_period((int)$s->starttime, (int)$s->endtime);
     $actions = html_writer::link(
         new moodle_url('/local/tm_certification/admin/edit_session.php', ['id' => $s->id]),
         get_string('edit'),

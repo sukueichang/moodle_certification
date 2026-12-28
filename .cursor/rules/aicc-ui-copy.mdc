@@ -1,0 +1,16 @@
+---
+description: AICC user-facing copy must follow the single UI copy guideline
+alwaysApply: true
+---
+
+# AICC UI 文案規範（必遵）
+
+權威條文只維護在 [`docs/aicc/UI_COPY_GUIDELINES.md`](docs/aicc/UI_COPY_GUIDELINES.md)。本規則不另寫一套。
+
+任何新功能、既有功能修改、畫面文案或 UI/UX Review 開始前，必須先讀並遵循該文件。
+
+核心原則：只告知使用者需要知道的資訊，而不是解釋系統如何實作。
+
+UI/UX Review 必須檢查受影響頁面的繁中與英文實際呈現，並驗收：文案自然度、必要性、術語一致性、技術性說明外露。
+
+本次規範生效後，新增或修改的介面必須遵循。既有未修改頁面不在本次全面重寫範圍。

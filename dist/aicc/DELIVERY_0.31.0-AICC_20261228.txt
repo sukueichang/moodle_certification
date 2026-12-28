@@ -1,0 +1,29 @@
+AICC 0.31.0-AICC 學員搜尋成績顯示、文案與 UI 文案規範 — 測試包交付
+
+日期：2026-12-28
+分支：feature/aicc-instructor-lifecycle
+基準：0.30.0-AICC（2daccf2），尚未合併 aicc/main
+版本：0.31.0-AICC（2026122801）
+
+安裝包：
+dist/aicc/local_tm_certification_AICC_v0.31.0_20261228.zip
+大小：36,591,041 bytes
+SHA-256：BFB905B4FA4E4E3C293424E2D9C4AA4334610EB6E74986C6DF6FE33CCA3EE228
+zip 內含 \ 的路徑：0
+根目錄：local_tm_certification
+含 version.php：是
+
+本包新增：
+1. 學員搜尋筆試或術科尚無成績時，改顯示灰色「尚無成績」。無該等級紀錄或不適用項目維持 —。
+2. 術科已有結果時顯示已通過或未通過及分數。沒有數字分數時，結果保留，分數顯示 —。
+3. 「檢定中」只用於整體檢定資格與檢定結果，不再用在筆試或術科成績欄。
+4. 搜尋頁首改為「查詢學員的檢定資格與成績。」結果數量改為「共 X 位學員」。欄名改為「筆試成績」「檢定結果」。資格與分數分開判定、作答歸屬等技術說明已移除。繁中、英文與簡中已同步。
+5. UI 文案原則寫入 docs/aicc/UI_COPY_GUIDELINES.md。Cursor always-apply 規則、AGENTS.md 與開發流程只引用該文件。本次未全面重寫其他既有頁面。
+
+本次不改檢定判定、證書核發、成績來源與統計。
+
+狀態：Owner 於 2026-12-28 回覆「實機驗收完成，測試無誤。」正式收版。
+
+測試矩陣：docs/aicc/instructor-lifecycle/TEST_MATRIX.md
+Owner 驗收清單：docs/aicc/instructor-lifecycle/OWNER_UAT.md
+UI 文案規範：docs/aicc/UI_COPY_GUIDELINES.md

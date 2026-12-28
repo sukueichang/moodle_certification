@@ -57,7 +57,7 @@ dashboard_helper::prepare_shell_page();
 
 $levels = session_manager::level_options();
 $levellabel = $levels[(string)$session->certlevel] ?? (string)$session->certlevel;
-$when = userdate((int)$session->starttime, get_string('strftimedatetimeshort', 'langconfig'));
+$when = session_manager::format_period((int)$session->starttime, (int)$session->endtime);
 $venue = '';
 if (!empty($session->venueid)) {
     $v = catalog_manager::get_venue((int)$session->venueid);

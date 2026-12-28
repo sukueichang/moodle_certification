@@ -12,6 +12,7 @@
 1. 讀 [`BUGFIX_LOG.md`](BUGFIX_LOG.md) 頂部「強制檢查清單」與近期條目。
 2. 確認需求落在 [`../moodle_certification_plugin_prd.md`](../moodle_certification_plugin_prd.md)（或 [`P8_P10_ADDENDUM.md`](P8_P10_ADDENDUM.md)）或需先改規格再寫碼。
 3. 在 [`FEATURE_LOG.md`](FEATURE_LOG.md) 追加「進行中」條目（需求＋初步決策）。
+4. 若涉及畫面或使用者可見文案，先讀並遵循 [`aicc/UI_COPY_GUIDELINES.md`](aicc/UI_COPY_GUIDELINES.md)。Subagent 任務須在說明中要求遵循同一份規範。
 
 ---
 
@@ -121,6 +122,7 @@
 - [ ] BUGFIX_LOG 清單已掃  
 - [ ] FEATURE_LOG／必要時 PRD／Addendum 已更新  
 - [ ] 語系 en + zh_tw（本外掛另維 zh_cn 時一併同步）  
+- [ ] 若有畫面或文案變更：已遵循 [`aicc/UI_COPY_GUIDELINES.md`](aicc/UI_COPY_GUIDELINES.md)，並完成繁中／英文實際呈現檢查  
 - [ ] `version.php` 若需升級已 bump  
 - [ ] 未在使用者 ok 前 push  
 - [ ] 使用者 ok 後：commit → push → 更新／建立 PR → 回報 URL  
@@ -138,3 +140,4 @@
 | [`BUGFIX_LOG.md`](BUGFIX_LOG.md) | 缺陷、強制檢查清單、回歸 |
 | [`DEV_WORKFLOW.md`](DEV_WORKFLOW.md) | 本 SOP |
 | [`RD_DEVELOPMENT_WORKFLOW.md`](RD_DEVELOPMENT_WORKFLOW.md) | RD 階段／Gate 細節 |
+| [`aicc/UI_COPY_GUIDELINES.md`](aicc/UI_COPY_GUIDELINES.md) | 使用者可見文案與 UI/UX Review 權威規範 |

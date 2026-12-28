@@ -69,6 +69,15 @@ class admin_menu {
                 'section' => 'local_tm_certification_instructors_ext',
             ],
             [
+                'key' => 'instructor_certs',
+                'group' => self::GROUP_OPS,
+                'labelkey' => 'nav_instructor_certs',
+                'url' => new \moodle_url('/local/tm_certification/admin/instructor_certs.php'),
+                'caps' => ['manage'],
+                'kind' => 'external',
+                'section' => 'local_tm_certification_instructor_certs_ext',
+            ],
+            [
                 'key' => 'assess',
                 'group' => self::GROUP_OPS,
                 'labelkey' => 'setting_assess_heading',

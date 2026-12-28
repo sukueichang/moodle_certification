@@ -1027,7 +1027,8 @@ class assessment_manager {
         }
 
         foreach ($enrols as $enrol) {
-            $session = session_manager::get_session((int)$enrol->sessionid);
+            // Read-only: qualification checks must not auto-end the session.
+            $session = $DB->get_record('local_tm_cert_sessions', ['id' => (int)$enrol->sessionid], '*', MUST_EXIST);
             $ok = true;
             foreach ($required as $comp) {
                 if ((string)$comp->type === self::TYPE_ATTENDANCE) {
