@@ -16,4 +16,5 @@
 - 本輪開發起點：`aicc/main`＝`0.29.9-AICC`（`70ccad4`），工作樹承接 Owner 已驗收的 `0.30.0-AICC`（`2daccf2`，場次建立者 ACL）
 - 工作分支：`feature/aicc-instructor-lifecycle`
 - Owner 於 2026-12-28 回覆「實機驗收完成，測試無誤。」正式收版版本為 `0.31.0-AICC`（`2026122801`）
+- 已合併 `aicc/main`。產品 commit `b98d3f4`。合併 commit `93d8881`。Tag `aicc-v0.31.0`
 - 不操作 VM／正式站，不合併其他產品線
