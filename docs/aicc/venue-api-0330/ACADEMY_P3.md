@@ -1,6 +1,7 @@
 # P3／P4 — TM Academy 考場資料改接 AICC API
 
-狀態：待網站維護者審查 Pull Request。不合併 `main`，不觸發 Firebase 正式部署。
+狀態：Pull Request 已建立，待網站維護者審查。不合併 `main`，不觸發 Firebase 正式部署。
+PR：https://github.com/TM-Training-Center/TM-Academy-web/pull/1
 
 - Repository：`TM-Training-Center/TM-Academy-web`
 - 本機路徑：`C:\Users\waylon.su\Desktop\tm_course_registration\TM-Academy-web`
