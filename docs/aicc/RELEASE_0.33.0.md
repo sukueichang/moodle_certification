@@ -4,7 +4,7 @@
 
 基準：正式收版 `0.32.0-AICC`（`aicc/main` `9274818`，Tag `aicc-v0.32.0`）。工作分支 `feature/aicc-venue-directory-api`。
 
-狀態：Owner 於 2026-12-29 要求依既有規範完成正式收版。
+狀態：已結案。Owner 於 2026-12-29 要求依既有規範完成正式收版。已合併 `aicc/main` 並建立正式 Tag。結案不重新打包、不改已收版產品程式、不操作 VM。
 
 ## 本版納入
 
@@ -48,6 +48,17 @@
 - 含 `version.php`：`0.33.0-AICC`（`2026122903`）
 - ZIP 與工作區外掛：228/228 檔案 SHA-256 一致
 - zip 不入庫
+
+## 收版
+
+- 產品 commit：`2b2e7e6b3197b6ce0cae067fbeb074fb1bd5fab3`
+- PR：[#26](https://github.com/sukueichang/moodle_certification/pull/26)，已合併至 `aicc/main`
+- 合併 commit：`39c79284cfd410d35a8843be89dd473466a334df`
+- 正式 Tag：`aicc-v0.33.0`，Annotated Tag，指向同一合併 commit
+- Tag object：`f4f7678f7191f0941203c3f586e3fd2bf1ea3b6f`
+- 來源分支未刪除
+- 只合併 `aicc/main`。未合併 `master`、`site-a/main`、`auth/main`
+- TM Academy Pull Request 未合併，未觸發 Firebase 正式部署
 
 ## 不做
 
