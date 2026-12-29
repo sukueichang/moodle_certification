@@ -1,7 +1,6 @@
 # P3／P4 — TM Academy 考場資料改接 AICC API
 
-狀態：Pull Request 已建立，待網站維護者審查。不合併 `main`，不觸發 Firebase 正式部署。
-PR：https://github.com/TM-Training-Center/TM-Academy-web/pull/1
+狀態：已結案。PR [#1](https://github.com/TM-Training-Center/TM-Academy-web/pull/1) 已合併，Owner 確認 Firebase 正式部署成功，並完成正式網站驗收。結案紀錄見 [`CLOSURE.md`](CLOSURE.md)。
 
 - Repository：`TM-Training-Center/TM-Academy-web`
 - 本機路徑：`C:\Users\waylon.su\Desktop\tm_course_registration\TM-Academy-web`
@@ -67,11 +66,9 @@ PR：https://github.com/TM-Training-Center/TM-Academy-web/pull/1
 | 讀取失敗時使用 24 小時內的最近資料並顯示更新時間 | PASS |
 | 超過 24 小時的資料不使用 | PASS |
 | 合法空清單與讀取失敗分開顯示 | PASS |
-| 從正式推廣網站網址開啟本次修改後的頁面 | NOT VERIFIED（尚未部署） |
-| Firebase 預覽網址跨來源讀取 | NOT VERIFIED。預覽網址不在目前允許來源內 |
+| 從正式推廣網站網址開啟本次修改後的頁面 | Owner 已驗收。12 筆正常顯示，地區、四種認證等級、學校名稱及台／臺搜尋正常 |
+| Firebase 預覽網址跨來源讀取 | NOT VERIFIED。預覽流程失敗，預覽網址不在允許來源內 |
+| API 中斷後改用最近資料 | NOT VERIFIED（正式網站未實測） |
+| 正式網站的空清單與讀取失敗畫面 | NOT VERIFIED |
 
-測試紀錄：`academy-e2e-report.json`，19/19 通過。
-
-## 驗收前注意
-
-合併到 `main` 會觸發 Firebase 正式部署。驗收前不要合併。本機開啟修改後的頁面時，瀏覽器會因來源限制無法直接讀取正式 API。
+測試紀錄：`academy-e2e-report.json`，19/19 通過。正式網站驗收以 Owner 回覆為準。

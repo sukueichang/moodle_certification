@@ -45,3 +45,5 @@ fetch('https://<測試站網址>/local/tm_certification/api/v1/venues.php', {cre
 - **日期：**
 - **Owner 回覆：**
 - **授權：** 未獲「ok」／「測試無誤」／「測試無誤了」前，不 commit、不 push、不開 PR、不收版。P3 需另行授權。
+
+本清單保留 AICC 安裝驗收當時的空白結果。跨站正式網站驗收另見 [`CLOSURE.md`](CLOSURE.md) 與 [`ACADEMY_OWNER_UAT.md`](ACADEMY_OWNER_UAT.md)。

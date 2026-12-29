@@ -25,14 +25,14 @@ ZIP 與工作區外掛：228/228 檔案 SHA-256 一致
 安裝前：已勾選「公開於考場一覽」的資料，升級後可免登入讀取。
 退版前：先刪除機構版資料，或連同資料庫還原。
 
-狀態：Owner 於 2026-12-29 要求依既有規範完成正式收版。已合併 aicc/main，Tag aicc-v0.33.0。未操作 VM。P2 已確認正式 API 與 Google Sheets 各 12 筆，考場及認證等級一致。TM Academy 改接另開 Pull Request，未合併、未部署。
+狀態：Owner 於 2026-12-29 要求依既有規範完成正式收版。已合併 aicc/main，Tag aicc-v0.33.0。未操作 VM。P2 已確認正式 API 與 Google Sheets 各 12 筆，考場及認證等級一致。TM Academy PR #1 其後已合併。Owner 確認正式部署與正式網站驗收完成。P4～P6 結案見 docs/aicc/venue-api-0330/CLOSURE.md。
 產品 commit：2b2e7e6b3197b6ce0cae067fbeb074fb1bd5fab3
 PR：https://github.com/sukueichang/moodle_certification/pull/26
 合併 commit：39c79284cfd410d35a8843be89dd473466a334df
 正式 Tag：aicc-v0.33.0
 
 本機測試環境：Moodle 3.10.4、PHP 7.2.34、MariaDB 10.3.39。
-未改寫為 PASS：HTTP 層 500 與空清單、後台上傳 ZIP 升級、PHP 7.2.24、MariaDB 10.3.28、VM／正式站。
+未改寫為 PASS：HTTP 層 500 與空清單、後台上傳 ZIP 升級、PHP 7.2.24、MariaDB 10.3.28、VM、AICC 正式站外掛畫面。推廣網站正式驗收見結案紀錄。
 
 規格：docs/aicc/venue-api-0330/SPEC.md
 API 串接規格：docs/aicc/venue-api-0330/API_SPEC.md

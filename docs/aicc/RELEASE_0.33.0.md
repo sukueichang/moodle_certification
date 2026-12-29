@@ -18,7 +18,7 @@
 - 全域檢定等級仍為初級、中級、高級；場次、講師資格、考核、證書與成果統計不使用機構版
 - 資料表結構
 - 既有頁面與管理功能的存取權限
-- TM Academy 網站的正式部署。網站改接由另一個 Repository 的 Pull Request 處理
+- AICC 收版範圍不含 TM Academy 網站部署。網站改接其後已完成，見跨站結案
 
 ## 文件
 
@@ -28,13 +28,15 @@
 - P2 差異比對：[`venue-api-0330/VENUE_DIFF.md`](venue-api-0330/VENUE_DIFF.md)
 - Owner 驗收清單：[`venue-api-0330/OWNER_UAT.md`](venue-api-0330/OWNER_UAT.md)
 - TM Academy 串接：[`venue-api-0330/ACADEMY_P3.md`](venue-api-0330/ACADEMY_P3.md)
+- 跨站結案：[`venue-api-0330/CLOSURE.md`](venue-api-0330/CLOSURE.md)
 
 ## 未改寫為 PASS
 
 - 透過 HTTP 觸發的 500 錯誤與空清單（僅以後端處理函式驗證）
 - Moodle 後台「安裝外掛」介面上傳 ZIP（本機以 CLI 升級）
 - PHP 7.2.24、MariaDB 10.3.28
-- VM／正式站
+- VM
+- AICC 正式站外掛畫面。推廣網站正式驗收見結案紀錄
 
 ## 安裝
 
@@ -58,11 +60,11 @@
 - Tag object：`f4f7678f7191f0941203c3f586e3fd2bf1ea3b6f`
 - 來源分支未刪除
 - 只合併 `aicc/main`。未合併 `master`、`site-a/main`、`auth/main`
-- TM Academy Pull Request 未合併，未觸發 Firebase 正式部署
+- 收版當時 TM Academy Pull Request 尚未合併。其後 PR #1 已合併並完成正式部署，見 [`venue-api-0330/CLOSURE.md`](venue-api-0330/CLOSURE.md)
 
 ## 不做
 
 - 不改 Moodle Core、Theme、VM、正式站
 - 不修改正式考場資料
 - 不合併 `master`、`site-a/main`、`auth/main`
-- 不合併 TM Academy Pull Request，不觸發 Firebase 正式部署
+- 本次結案不修改產品程式，不重新打包，不重新部署
