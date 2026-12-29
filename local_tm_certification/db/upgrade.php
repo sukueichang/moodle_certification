@@ -1041,5 +1041,31 @@ function xmldb_local_tm_certification_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026122801, 'local', 'tm_certification');
     }
 
+    if ($oldversion < 2026122802) {
+        // Instructor qualification display and certificate gallery. No schema change.
+        upgrade_plugin_savepoint(true, 2026122802, 'local', 'tm_certification');
+    }
+
+    if ($oldversion < 2026122803) {
+        require_once(__DIR__ . '/../classes/appearance_manager.php');
+        \local_tm_certification\appearance_manager::ensure_favicon_versioned_path();
+        upgrade_plugin_savepoint(true, 2026122803, 'local', 'tm_certification');
+    }
+
+    if ($oldversion < 2026122804) {
+        // Instructor certificate gallery two-column layout. No schema change.
+        upgrade_plugin_savepoint(true, 2026122804, 'local', 'tm_certification');
+    }
+
+    if ($oldversion < 2026122901) {
+        // Instructor qualification and Admin copy/labels only. No schema change.
+        upgrade_plugin_savepoint(true, 2026122901, 'local', 'tm_certification');
+    }
+
+    if ($oldversion < 2026122902) {
+        // Batch certificate ZIP download: fullname fields and download hygiene. No schema change.
+        upgrade_plugin_savepoint(true, 2026122902, 'local', 'tm_certification');
+    }
+
     return true;
 }

@@ -657,12 +657,75 @@ class appearance_manager {
     }
 
     /**
-     * Public favicon URL with cache-busting timestamp. Empty when unset.
+     * Keep the stored favicon on a content-addressed path so a replacement changes the URL path.
+     *
+     * @return \stored_file|null
+     */
+    public static function ensure_favicon_versioned_path() {
+        $file = self::get_login_stored_file(self::FILEAREA_FAVICON);
+        if (!$file) {
+            return null;
+        }
+        $hash = (string)$file->get_contenthash();
+        $filename = (string)$file->get_filename();
+        $wanted = '/' . $hash . '/';
+        if ($hash === '' || $file->get_filepath() === $wanted) {
+            return $file;
+        }
+        $fs = get_file_storage();
+        $existing = $fs->get_file(
+            $file->get_contextid(),
+            $file->get_component(),
+            $file->get_filearea(),
+            $file->get_itemid(),
+            $wanted,
+            $filename
+        );
+        if (!$existing) {
+            try {
+                $fs->create_file_from_storedfile([
+                    'contextid' => $file->get_contextid(),
+                    'component' => $file->get_component(),
+                    'filearea' => $file->get_filearea(),
+                    'itemid' => $file->get_itemid(),
+                    'filepath' => $wanted,
+                    'filename' => $filename,
+                ], $file);
+            } catch (\Throwable $e) {
+                $existing = $fs->get_file(
+                    $file->get_contextid(),
+                    $file->get_component(),
+                    $file->get_filearea(),
+                    $file->get_itemid(),
+                    $wanted,
+                    $filename
+                );
+                if (!$existing) {
+                    return $file;
+                }
+            }
+        }
+        if ($file->get_filepath() !== $wanted || $file->get_filename() !== $filename) {
+            $file->delete();
+        }
+        $moved = $fs->get_file(
+            $file->get_contextid(),
+            'local_tm_certification',
+            self::FILEAREA_FAVICON,
+            self::LOGIN_FILE_ITEMID,
+            $wanted,
+            $filename
+        );
+        return $moved ? $moved : self::get_login_stored_file(self::FILEAREA_FAVICON);
+    }
+
+    /**
+     * Public favicon URL. The file content id is part of the path. Empty when unset.
      *
      * @return string
      */
     public static function favicon_url(): string {
-        $file = self::get_login_stored_file(self::FILEAREA_FAVICON);
+        $file = self::ensure_favicon_versioned_path();
         if (!$file) {
             return '';
         }
@@ -673,7 +736,7 @@ class appearance_manager {
             $file->get_itemid(),
             $file->get_filepath(),
             $file->get_filename()
-        )->out(false) . '?t=' . $file->get_timemodified();
+        )->out(false);
     }
 
     /**
@@ -691,13 +754,24 @@ class appearance_manager {
         if ($file && substr((string)$file->get_filename(), -4) === '.ico') {
             $mime = 'image/x-icon';
         }
+        $js = dirname(__DIR__) . '/javascript/aicc_favicon.js';
+        $plugin = new \stdClass();
+        include dirname(__DIR__) . '/version.php';
+        $jsurl = new \moodle_url('/local/tm_certification/javascript/aicc_favicon.js', [
+            'v' => !empty($plugin->version) ? (int)$plugin->version : 0,
+            'm' => is_readable($js) ? (int)filemtime($js) : 0,
+        ]);
         return \html_writer::empty_tag('link', [
             'rel' => 'icon',
             'type' => $mime,
             'href' => $url,
+            'id' => 'aicc-favicon',
         ]) . \html_writer::empty_tag('link', [
             'rel' => 'shortcut icon',
             'href' => $url,
+            'id' => 'aicc-favicon-shortcut',
+        ]) . \html_writer::tag('script', '', [
+            'src' => $jsurl->out(false),
         ]);
     }
 
@@ -736,6 +810,7 @@ class appearance_manager {
             'filename' => 'favicon.' . $ext,
         ];
         $fs->create_file_from_pathname($record, $tmp);
+        self::ensure_favicon_versioned_path();
         return ['ok' => true];
     }
 
@@ -772,12 +847,19 @@ class appearance_manager {
             'itemid, filepath, filename',
             false
         );
+        $fallback = null;
         foreach ($files as $file) {
-            if (!$file->is_directory()) {
+            if ($file->is_directory()) {
+                continue;
+            }
+            if ($filearea === self::FILEAREA_FAVICON && $file->get_filepath() !== '/') {
                 return $file;
             }
+            if ($fallback === null) {
+                $fallback = $file;
+            }
         }
-        return null;
+        return $fallback;
     }
 
     /**

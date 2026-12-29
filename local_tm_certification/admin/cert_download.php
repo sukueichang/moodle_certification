@@ -74,10 +74,11 @@ if (empty($info['available'])) {
     );
 }
 
+certificate_helper::discard_output_buffers();
 try {
     $pdf = certificate_helper::generate_pdf_for_user($userid, $level);
 } catch (Throwable $e) {
-    debugging('cert_download: ' . $e->getMessage(), DEBUG_DEVELOPER);
+    error_log('local_tm_certification: cert_download userid=' . $userid . ' ' . $e->getMessage());
     $pdf = null;
 }
 
@@ -90,14 +91,12 @@ if ($pdf === null || $pdf === '') {
     );
 }
 
-$user = core_user::get_user($userid, '*', MUST_EXIST);
+$user = certificate_helper::get_user_for_fullname($userid);
 $cid = candidate_manager::get_candidate_id($userid) ?? (string)$user->username;
 $safename = preg_replace('/[^0-9A-Za-z_\-]+/', '_', $cid . '_' . fullname($user));
 $filename = $safename . '.pdf';
 
-while (ob_get_level() > 0) {
-    ob_end_clean();
-}
+certificate_helper::discard_output_buffers();
 
 header('Content-Type: application/pdf');
 header('Content-Disposition: attachment; filename="' . $filename . '"');

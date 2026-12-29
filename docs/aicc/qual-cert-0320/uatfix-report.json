@@ -1,0 +1,101 @@
+{
+  "failed": 0,
+  "total": 19,
+  "results": [
+    {
+      "id": "FAV-login-moodle-page",
+      "ok": true,
+      "detail": "{\"links\":[{\"rel\":\"icon\",\"href\":\"http://127.0.0.1:8080/pluginfile.php/1/local_tm_certification/favicon/1/004ae378112d2932564f0e4505729a5370cfe997/favicon.png\",\"id\":\"aicc-favicon\"},{\"rel\":\"shortcut icon\",\"href\":\"http://127.0.0.1:8080/pluginfile.php/1/local_tm_certification/favicon/1/004ae378112d2932564f0e4505729a5370cfe997/favicon.png\",\"id\":\"aicc-favicon-shortcut\"}],\"moodle\":false,\"aicc\":[\"http://127.0.0.1:8080/pluginfile.php/1/local_tm_certification/favicon/1/004ae378112d2932564f0e4505729a5370cfe997/favicon.png\",\"http://127.0.0.1:8080/pluginfile.php/1/local_tm_certification/favicon/1/004ae378112d2932564f0e4505729a5370cfe997/favicon.png\"]}"
+    },
+    {
+      "id": "FAV-custom-login",
+      "ok": true,
+      "detail": "{\"links\":[{\"rel\":\"icon\",\"href\":\"http://127.0.0.1:8080/pluginfile.php/1/local_tm_certification/favicon/1/004ae378112d2932564f0e4505729a5370cfe997/favicon.png\",\"id\":\"aicc-favicon\"},{\"rel\":\"shortcut icon\",\"href\":\"http://127.0.0.1:8080/pluginfile.php/1/local_tm_certification/favicon/1/004ae378112d2932564f0e4505729a5370cfe997/favicon.png\",\"id\":\"aicc-favicon-shortcut\"}],\"moodle\":false,\"aicc\":[\"http://127.0.0.1:8080/pluginfile.php/1/local_tm_certification/favicon/1/004ae378112d2932564f0e4505729a5370cfe997/favicon.png\",\"http://127.0.0.1:8080/pluginfile.php/1/local_tm_certification/favicon/1/004ae378112d2932564f0e4505729a5370cfe997/favicon.png\"]}"
+    },
+    {
+      "id": "FAV-instructor",
+      "ok": true,
+      "detail": "{\"links\":[{\"rel\":\"icon\",\"href\":\"http://127.0.0.1:8080/pluginfile.php/1/local_tm_certification/favicon/1/004ae378112d2932564f0e4505729a5370cfe997/favicon.png\",\"id\":\"aicc-favicon\"},{\"rel\":\"shortcut icon\",\"href\":\"http://127.0.0.1:8080/pluginfile.php/1/local_tm_certification/favicon/1/004ae378112d2932564f0e4505729a5370cfe997/favicon.png\",\"id\":\"aicc-favicon-shortcut\"}],\"moodle\":false,\"aicc\":[\"http://127.0.0.1:8080/pluginfile.php/1/local_tm_certification/favicon/1/004ae378112d2932564f0e4505729a5370cfe997/favicon.png\",\"http://127.0.0.1:8080/pluginfile.php/1/local_tm_certification/favicon/1/004ae378112d2932564f0e4505729a5370cfe997/favicon.png\"]}"
+    },
+    {
+      "id": "FAV-session-instructor",
+      "ok": true,
+      "detail": "instructor page after favicon load"
+    },
+    {
+      "id": "GAL-single-controls",
+      "ok": true,
+      "detail": "{\"buttons\":[\"下載 PDF\"],\"zoom\":false,\"fit\":false,\"fs\":false,\"download\":true,\"thumbs\":0,\"now\":true,\"overflowX\":0,\"overflowY\":0,\"stageInside\":true,\"ratio\":1.4124293785310735}"
+    },
+    {
+      "id": "GAL-single-fit",
+      "ok": true,
+      "detail": "{\"buttons\":[\"下載 PDF\"],\"zoom\":false,\"fit\":false,\"fs\":false,\"download\":true,\"thumbs\":0,\"now\":true,\"overflowX\":0,\"overflowY\":0,\"stageInside\":true,\"ratio\":1.4124293785310735}"
+    },
+    {
+      "id": "GAL-single-no-thumbs",
+      "ok": true,
+      "detail": "thumbs=0"
+    },
+    {
+      "id": "GAL-thumbs-compact",
+      "ok": true,
+      "detail": "{\"thumbs\":[{\"text\":\"INST QA\\n初級講師證書\\n2026年 12月 23日\\n資格效期：2027年 12月 23日\\nAICCI-B-63-D4D9DF\\n初級\",\"selected\":false,\"width\":220,\"height\":200,\"mediaH\":159,\"stageH\":143,\"blackGap\":8},{\"text\":\"INST QA\\n中級講師證書\\n2026年 12月 23日\\n資格效期：2027年 12月 23日\\nAICCI-I-63-E71A9E\\n中級\",\"selected\":false,\"width\":220,\"height\":200,\"mediaH\":159,\"stageH\":143,\"blackGap\":8},{\"text\":\"INST QA\\n高級講師證書\\n2026年 12月 23日\\n資格效期：2027年 12月 23日\\nAICCI-A-63-20A4DF\\n高級\",\"selected\":true,\"width\":220,\"height\":200,\"mediaH\":159,\"stageH\":143,\"blackGap\":8}],\"nowBadge\":false,\"selected\":1,\"level\":\"高級\"}"
+    },
+    {
+      "id": "GAL-switch-local",
+      "ok": true,
+      "detail": "{\"beforeScroll\":37,\"after\":{\"scrollY\":37,\"level\":\"初級\",\"selected\":\"basic\",\"download\":\"http://127.0.0.1:8080/local/tm_certification/instructor_cert.php?level=basic&download=1\",\"url\":\"http://127.0.0.1:8080/local/tm_certification/my_certificates.php?lang=zh_tw\"}}"
+    },
+    {
+      "id": "GAL-pdf",
+      "ok": true,
+      "detail": "{\"status\":200,\"head\":\"%PDF\",\"size\":9004539}"
+    },
+    {
+      "id": "GAL-en",
+      "ok": true,
+      "detail": "{\"download\":\"Download PDF\",\"thumbs\":[\"QA INST\\nBasic instructor certificate\\n23 December 2026\\nQualification expiry: 23 December 2027\\nAICCI-B-63-D4D9DF\\nBasic\",\"QA INST\\nIntermediate instructor certificate\\n23 December 2026\\nQualification expiry: 23 December 2027\\nAICCI-I-63-E71A9E\\nIntermediate\",\"QA INST\\nAdvanced instructor certificate\\n23 December 2026\\nQualification expiry: 23 December 2027\\nAICCI-A-63-20A4DF\\nAdvanced\"],\"zoom\":false}"
+    },
+    {
+      "id": "GAL-mobile-switch",
+      "ok": true,
+      "detail": "{\"level\":\"中級\",\"width\":294,\"height\":207,\"fits\":true}"
+    },
+    {
+      "id": "GAL-student-no-gallery",
+      "ok": true,
+      "detail": "{\"gallery\":false,\"icons\":[\"http://127.0.0.1:8080/pluginfile.php/1/local_tm_certification/favicon/1/004ae378112d2932564f0e4505729a5370cfe997/favicon.png\",\"http://127.0.0.1:8080/pluginfile.php/1/local_tm_certification/favicon/1/004ae378112d2932564f0e4505729a5370cfe997/favicon.png\"],\"moodle\":false}"
+    },
+    {
+      "id": "FAV-student",
+      "ok": true,
+      "detail": "[\"http://127.0.0.1:8080/pluginfile.php/1/local_tm_certification/favicon/1/004ae378112d2932564f0e4505729a5370cfe997/favicon.png\",\"http://127.0.0.1:8080/pluginfile.php/1/local_tm_certification/favicon/1/004ae378112d2932564f0e4505729a5370cfe997/favicon.png\"]"
+    },
+    {
+      "id": "FAV-admin",
+      "ok": true,
+      "detail": "{\"links\":[{\"rel\":\"icon\",\"href\":\"http://127.0.0.1:8080/pluginfile.php/1/local_tm_certification/favicon/1/004ae378112d2932564f0e4505729a5370cfe997/favicon.png\",\"id\":\"aicc-favicon\"},{\"rel\":\"shortcut icon\",\"href\":\"http://127.0.0.1:8080/pluginfile.php/1/local_tm_certification/favicon/1/004ae378112d2932564f0e4505729a5370cfe997/favicon.png\",\"id\":\"aicc-favicon-shortcut\"}],\"moodle\":false,\"aicc\":[\"http://127.0.0.1:8080/pluginfile.php/1/local_tm_certification/favicon/1/004ae378112d2932564f0e4505729a5370cfe997/favicon.png\",\"http://127.0.0.1:8080/pluginfile.php/1/local_tm_certification/favicon/1/004ae378112d2932564f0e4505729a5370cfe997/favicon.png\"]}"
+    },
+    {
+      "id": "FAV-reload-new-url",
+      "ok": true,
+      "detail": "before=http://127.0.0.1:8080/pluginfile.php/1/local_tm_certification/favicon/1/004ae378112d2932564f0e4505729a5370cfe997/favicon.png after=http://127.0.0.1:8080/pluginfile.php/1/local_tm_certification/favicon/1/708320a5d675ccafa6fca034d670fdb335bab367/favicon.png"
+    },
+    {
+      "id": "FAV-reload-new-bytes",
+      "ok": true,
+      "detail": "{\"before\":{\"status\":200,\"type\":\"image/png\",\"bytes\":[137,80,78,71,13,10,26,10],\"size\":134},\"after\":{\"status\":200,\"type\":\"image/png\",\"bytes\":[137,80,78,71,13,10,26,10],\"size\":69}}"
+    },
+    {
+      "id": "FAV-persist-no-clear",
+      "ok": true,
+      "detail": "persistent profile reloaded without clearing cookies or cache"
+    },
+    {
+      "id": "FAV-session-admin",
+      "ok": true,
+      "detail": "admin still logged in after favicon reload"
+    }
+  ]
+}

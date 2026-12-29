@@ -1,6 +1,6 @@
 # AICC UI/UX 全站盤點（設計基準鎖定）
 
-使用者可見文案與 UI/UX Review 遵循 [`UI_COPY_GUIDELINES.md`](UI_COPY_GUIDELINES.md)。
+使用者可見文案與 UI/UX Review 遵循 [`UI_COPY_GUIDELINES.md`](UI_COPY_GUIDELINES.md)。文案品質審查須獨立列入驗收回報。
 
 | 欄位 | 內容 |
 |------|------|

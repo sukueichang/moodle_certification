@@ -72,8 +72,27 @@
 - [ ] 講師場次起迄顯示必須同時使用 `starttime` 與 `endtime`，且兩邊都要有年份。禁止只顯示開始時間，或結束只顯示時刻（見 BUG-20261224-AICC-SESSION-PERIOD-01）
 - [ ] 學員搜尋判定未通過前，必須先確認該場次已結束。場次未結束且尚未通過顯示檢定中。搜尋讀取場次不得呼叫會寫回狀態的 `is_ended()`／`get_session()`（見 BUG-20261224-AICC-STUSEARCH-OPEN-01）
 - [ ] 使用者可見文案必須遵循 [`docs/aicc/UI_COPY_GUIDELINES.md`](aicc/UI_COPY_GUIDELINES.md)。學員搜尋成績欄不得用「檢定中」表示尚無成績，也不得把作答歸屬或判定來源寫進畫面（見 BUG-20261228-AICC-STUSEARCH-UI-01）
+- [ ] UI/UX Review 必須另列文案品質審查：實際渲染的繁中與英文畫面，檢查 AI 感、重複資訊、技術說明外露、多餘標籤、術語一致性與目前資格情境。不得只以 UI/UX PASS 概括。不符合規範的文案須先修正再交付
+- [ ] AICC Favicon 網址必須把檔案內容識別放進路徑。Moodle 主題仍會先輸出原生 `shortcut icon`，頁面必須改成只保留外掛設定的圖示。只改查詢字串不足以讓已快取舊圖示的瀏覽器改抓新圖（見本輪 Favicon 修正）
+- [ ] 呼叫 Moodle `fullname()` 前，使用者物件必須包含 `get_all_user_name_fields()` 的全部欄位。禁止只選 `firstname`／`lastname`。批次證書下載不得把除錯訊息寫進 ZIP 或 PDF（見 BUG-20261229-AICC-ZIP-01）
+
+## 2026-12-29
+
+### [BUG-20261229-AICC-ZIP-01] 批次證書 ZIP 下載在 DEVELOPER 除錯下異常
+- **現象** 開啟 DEVELOPER 除錯並顯示除錯訊息後，批次證書 ZIP 可能無法正常解壓，或下載內容混入警告文字。單筆與批次檔名需要正確姓名。
+- **根因** `build_zip_for_users()`、`build_zip_for_selections()`、`build_zip_for_users_all_levels()` 只讀 `id,firstname,lastname,username`，缺少 Moodle `fullname()` 要求的其他姓名欄位。DEVELOPER 模式會輸出欄位缺漏除錯訊息。下載腳本在組 ZIP 之後才清輸出緩衝，若緩衝被提前送出，除錯文字會混進下載內容。
+- **修復（0.32.0-AICC／2026122902）** 三個 ZIP 函式改以 `get_all_user_name_fields()` 載入姓名欄位。下載前清除輸出緩衝，錯誤寫入錯誤日誌。公開帳號查詢的 Email 搜尋補上同一組姓名欄位。保留既有 PDF、檔名與 ZIP 規則。不關閉全站除錯，不限制批次人數。
+- **Owner 結案（2026-12-29）** 「本批功能已完成 Owner 實機驗收，測試無誤，正式授權收版。」正式收版 `0.32.0-AICC`。場次名冊 30 人批次仍維持 NOT VERIFIED。
+- **預防** 見強制檢查清單。
 
 ## 2026-12-28
+
+### [BUG-20261228-AICC-FAVICON-02] 舊瀏覽器設定檔仍顯示 Moodle 原生 Favicon
+- **現象** Owner 使用曾開過舊版 AICC 的 Chrome 設定檔時，頁籤仍是 Moodle 原生圖示；清除瀏覽資料後才出現新圖示。
+- **根因** Boost 主題在 `<head>` 最前面輸出 `shortcut icon`。外掛其後再附加自訂圖示，形成兩套宣告。自訂網址只靠 `?t=` 區分版本，已快取舊圖示的瀏覽器不一定改抓新檔。
+- **修復（0.32.0-AICC／2026122803）** 圖示網址改把檔案內容識別放進路徑。頁面載入後移除非 AICC 的 icon 宣告。更換圖示後重新整理即可取得新網址。不改 Moodle Core／Theme。
+- **限制** 外掛不能接管網站根路徑 `/favicon.ico`。瀏覽器頁籤圖示本身仍可能延遲更新，不能宣稱所有瀏覽器都已強制立刻換圖。
+- **預防** 見強制檢查清單。
 
 ### [BUG-20261228-AICC-STUSEARCH-UI-01] 學員搜尋成績空狀態與技術說明文案
 - **現象** 筆試或術科尚無結果時，畫面用 — 或「檢定中」混用。搜尋頁還顯示資格與分數分開判定、作答歸屬等技術說明。

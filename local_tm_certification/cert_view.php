@@ -43,6 +43,7 @@ if ($pdf === null || $pdf === '' || strpos($pdf, '%PDF') !== 0) {
 }
 
 $filename = 'certificate-' . $issueid . '.pdf';
+certificate_helper::discard_output_buffers();
 header('Content-Type: application/pdf');
 header('Content-Disposition: inline; filename="' . $filename . '"');
 header('Content-Length: ' . strlen($pdf));

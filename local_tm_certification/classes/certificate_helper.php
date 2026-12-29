@@ -422,6 +422,26 @@ class certificate_helper {
     }
 
     /**
+     * Load id, username and every Moodle name field required by fullname().
+     *
+     * @param int $userid
+     * @return \stdClass
+     */
+    public static function get_user_for_fullname(int $userid): \stdClass {
+        $fields = 'id,username,' . implode(',', \get_all_user_name_fields());
+        return \core_user::get_user($userid, $fields, MUST_EXIST);
+    }
+
+    /**
+     * Drop buffered output before sending a binary download.
+     */
+    public static function discard_output_buffers(): void {
+        while (ob_get_level() > 0) {
+            ob_end_clean();
+        }
+    }
+
+    /**
      * Build one zip of PDFs for users who have an available Moodle certificate at one level.
      *
      * @param int[] $userids
@@ -450,14 +470,14 @@ class certificate_helper {
             } catch (\Throwable $e) {
                 $skipped++;
                 $errors[] = 'userid ' . $userid . ': ' . $e->getMessage();
-                debugging('cert zip pdf failed: ' . $e->getMessage(), DEBUG_DEVELOPER);
+                error_log('local_tm_certification: cert zip pdf failed userid=' . $userid . ' ' . $e->getMessage());
                 continue;
             }
             if ($pdf === null || $pdf === '') {
                 $skipped++;
                 continue;
             }
-            $user = \core_user::get_user($userid, 'id,firstname,lastname,username', MUST_EXIST);
+            $user = self::get_user_for_fullname($userid);
             $cid = candidate_manager::get_candidate_id($userid) ?? (string)$user->username;
             $safeid = preg_replace('/[^0-9A-Za-z_-]+/', '_', $cid);
             $safename = preg_replace('/[\\\\\/\:\*\?\"\<\>\|]+/u', '_', fullname($user));
@@ -498,9 +518,10 @@ class certificate_helper {
             }
             $userhad = false;
             try {
-                $user = \core_user::get_user($userid, 'id,firstname,lastname,username', MUST_EXIST);
+                $user = self::get_user_for_fullname($userid);
             } catch (\Throwable $e) {
                 $skipped++;
+                error_log('local_tm_certification: cert zip user load failed userid=' . $userid . ' ' . $e->getMessage());
                 continue;
             }
             $cid = candidate_manager::get_candidate_id($userid) ?? (string)$user->username;
@@ -516,7 +537,8 @@ class certificate_helper {
                     $pdf = self::generate_pdf_for_user($userid, (string)$level);
                 } catch (\Throwable $e) {
                     $errors[] = 'userid ' . $userid . ' ' . $level . ': ' . $e->getMessage();
-                    debugging('cert zip pdf failed: ' . $e->getMessage(), DEBUG_DEVELOPER);
+                    error_log('local_tm_certification: cert zip pdf failed userid=' . $userid
+                        . ' level=' . $level . ' ' . $e->getMessage());
                     continue;
                 }
                 if ($pdf === null || $pdf === '') {
@@ -577,12 +599,13 @@ class certificate_helper {
                 continue;
             }
             try {
-                $user = \core_user::get_user($userid, 'id,firstname,lastname,username', MUST_EXIST);
+                $user = self::get_user_for_fullname($userid);
                 $pdf = self::generate_pdf_for_user($userid, $level);
             } catch (\Throwable $e) {
                 $skipped++;
                 $errors[] = 'userid ' . $userid . ' ' . $level . ': ' . $e->getMessage();
-                debugging('cert zip pdf failed: ' . $e->getMessage(), DEBUG_DEVELOPER);
+                error_log('local_tm_certification: cert zip pdf failed userid=' . $userid
+                    . ' level=' . $level . ' ' . $e->getMessage());
                 continue;
             }
             if ($pdf === null || $pdf === '') {

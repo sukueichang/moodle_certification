@@ -1,6 +1,6 @@
 # AICC UI／UX 追蹤
 
-文案與 UI/UX Review 驗收遵循 [`UI_COPY_GUIDELINES.md`](UI_COPY_GUIDELINES.md)。每次審查須檢查受影響頁面的繁中與英文實際呈現，並包含文案自然度、必要性、術語一致性與技術性說明外露。
+文案與 UI/UX Review 驗收遵循 [`UI_COPY_GUIDELINES.md`](UI_COPY_GUIDELINES.md)。每次審查須以實際渲染畫面檢查受影響頁面的繁中與英文，並將文案品質審查結果獨立列入驗收回報。
 
 | 區塊 | Phase | 狀態 |
 |------|-------|------|

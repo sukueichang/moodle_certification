@@ -12,7 +12,7 @@
 1. 讀 [`BUGFIX_LOG.md`](BUGFIX_LOG.md) 頂部「強制檢查清單」與近期條目。
 2. 確認需求落在 [`../moodle_certification_plugin_prd.md`](../moodle_certification_plugin_prd.md)（或 [`P8_P10_ADDENDUM.md`](P8_P10_ADDENDUM.md)）或需先改規格再寫碼。
 3. 在 [`FEATURE_LOG.md`](FEATURE_LOG.md) 追加「進行中」條目（需求＋初步決策）。
-4. 若涉及畫面或使用者可見文案，先讀並遵循 [`aicc/UI_COPY_GUIDELINES.md`](aicc/UI_COPY_GUIDELINES.md)。Subagent 任務須在說明中要求遵循同一份規範。
+4. 若涉及畫面或使用者可見文案，先讀並遵循 [`aicc/UI_COPY_GUIDELINES.md`](aicc/UI_COPY_GUIDELINES.md)。Subagent 任務須在說明中要求遵循同一份規範。不需要 Owner 在每次開發 Prompt 中重複提醒。
 
 ---
 
@@ -122,7 +122,7 @@
 - [ ] BUGFIX_LOG 清單已掃  
 - [ ] FEATURE_LOG／必要時 PRD／Addendum 已更新  
 - [ ] 語系 en + zh_tw（本外掛另維 zh_cn 時一併同步）  
-- [ ] 若有畫面或文案變更：已遵循 [`aicc/UI_COPY_GUIDELINES.md`](aicc/UI_COPY_GUIDELINES.md)，並完成繁中／英文實際呈現檢查  
+- [ ] 若有畫面或文案變更：已遵循 [`aicc/UI_COPY_GUIDELINES.md`](aicc/UI_COPY_GUIDELINES.md)，並以實際渲染畫面完成繁中／英文文案品質審查，結果獨立列入驗收回報  
 - [ ] `version.php` 若需升級已 bump  
 - [ ] 未在使用者 ok 前 push  
 - [ ] 使用者 ok 後：commit → push → 更新／建立 PR → 回報 URL  

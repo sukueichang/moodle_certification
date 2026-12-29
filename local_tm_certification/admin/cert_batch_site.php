@@ -130,6 +130,7 @@ if ($action !== '' && confirm_sesskey()) {
         if (empty($selections)) {
             $selections = $get_cart();
         }
+        certificate_helper::discard_output_buffers();
         $result = certificate_helper::build_zip_for_selections($selections, 'cert_site_selected');
         if (empty($result['ok']) || empty($result['path']) || !is_readable($result['path'])) {
             redirect(
@@ -139,9 +140,7 @@ if ($action !== '' && confirm_sesskey()) {
                 \core\output\notification::NOTIFY_ERROR
             );
         }
-        while (ob_get_level() > 0) {
-            ob_end_clean();
-        }
+        certificate_helper::discard_output_buffers();
         $bytes = file_get_contents($result['path']);
         header('Content-Type: application/zip');
         header('Content-Disposition: attachment; filename="' . $result['filename'] . '"');

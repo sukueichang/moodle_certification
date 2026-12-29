@@ -356,7 +356,7 @@ class instructor_video_manager {
         $size = (int)($file['size'] ?? 0);
         $limit = self::effective_max_bytes();
         if ($size <= 0 || $size > $limit) {
-            throw new \moodle_exception('error_video_too_large', 'local_tm_certification');
+            throw new \moodle_exception('error_video_too_large', 'local_tm_certification', '', display_size($limit));
         }
         $name = strtolower((string)($file['name'] ?? ''));
         if (!preg_match('/\.(mp4|webm|mov|m4v)$/', $name)) {

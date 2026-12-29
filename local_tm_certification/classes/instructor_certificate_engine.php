@@ -407,15 +407,15 @@ class instructor_certificate_engine {
     }
 
     /**
+     * Field values printed on the issued certificate. Preview uses sample values.
+     *
      * @param int $userid
      * @param string $level
      * @param bool $preview
-     * @return string PDF bytes
+     * @return array<string,string>
      */
-    public static function render_pdf(int $userid, string $level, bool $preview = false): string {
-        global $CFG, $DB;
-        require_once($CFG->libdir . '/pdflib.php');
-
+    public static function issued_values(int $userid, string $level, bool $preview = false): array {
+        global $DB;
         $issue = null;
         if (!$preview) {
             $issue = self::ensure_issue($userid, $level);
@@ -423,11 +423,10 @@ class instructor_certificate_engine {
                 throw new \moodle_exception('error_instructor_cert_unavailable', 'local_tm_certification');
             }
         }
-
         $user = $userid > 0 ? $DB->get_record('user', ['id' => $userid], '*', IGNORE_MISSING) : null;
         $levels = session_manager::level_options();
         $status = $userid > 0 ? catalog_manager::get_instructor_unified_status($userid) : [];
-        $values = [
+        return [
             'fullname' => $user ? fullname($user) : get_string('instructor_cert_preview_name', 'local_tm_certification'),
             'level' => get_string('instructor_cert_level_line', 'local_tm_certification', $levels[$level] ?? $level),
             'issued' => userdate($issue ? (int)$issue->timecreated : time(), get_string('strftimedate', 'langconfig')),
@@ -437,6 +436,43 @@ class instructor_certificate_engine {
                     : get_string('cert_renewal_deadline_pending', 'local_tm_certification')),
             'code' => $issue ? (string)$issue->code : 'PREVIEW',
         ];
+    }
+
+    /**
+     * Cache buster for gallery preview after template or expiry changes.
+     *
+     * @param int $userid
+     * @param string $level
+     * @return string
+     */
+    public static function preview_revision(int $userid, string $level): string {
+        $tpl = self::get_template($level);
+        $bg = self::background_file($level);
+        $issue = self::ensure_issue($userid, $level);
+        $status = catalog_manager::get_instructor_unified_status($userid);
+        $values = $issue ? self::issued_values($userid, $level, false) : [];
+        return sha1(json_encode([
+            'tpl' => $tpl ? (int)$tpl->timemodified : 0,
+            'fields' => $tpl ? (string)$tpl->fieldsjson : '',
+            'bg' => $bg ? ((int)$bg->get_timemodified() . ':' . $bg->get_contenthash()) : '',
+            'issue' => $issue ? ((int)$issue->id . ':' . (string)$issue->code . ':' . (int)$issue->timecreated) : '',
+            'expires' => (int)($status['expiresat'] ?? 0),
+            'values' => $values,
+            'lang' => current_language(),
+        ]));
+    }
+
+    /**
+     * @param int $userid
+     * @param string $level
+     * @param bool $preview
+     * @return string PDF bytes
+     */
+    public static function render_pdf(int $userid, string $level, bool $preview = false): string {
+        global $CFG;
+        require_once($CFG->libdir . '/pdflib.php');
+
+        $values = self::issued_values($userid, $level, $preview);
 
         $pdf = new \pdf('L', 'mm', 'A4', true, 'UTF-8');
         $pdf->setPrintHeader(false);

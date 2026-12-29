@@ -517,8 +517,9 @@ function local_tm_certification_pluginfile($course, $cm, $context, $filearea, $a
         if (!$file || $file->is_directory()) {
             send_file_not_found();
         }
-        // Cache briefly; public brand art only.
-        send_stored_file($file, 60 * 60, 0, $forcedownload, $options);
+        // Favicon replacements must be revalidated quickly. Other brand art can cache briefly.
+        $lifetime = ($filearea === \local_tm_certification\appearance_manager::FILEAREA_FAVICON) ? 60 : 60 * 60;
+        send_stored_file($file, $lifetime, 0, $forcedownload, $options);
         return true;
     }
 

@@ -1,0 +1,23 @@
+{
+  "version": "2026122901",
+  "environment": "http://127.0.0.1:8080",
+  "copy_review": "PASS",
+  "notes": [
+    "zh unmet overview, rules, video labels, empty states, gallery expiry label, admin copy, extend-off copy, and English qualification/admin screens were checked on live pages.",
+    "Intermediate valid video states used a temporary expiry on qa0241inst and were restored afterwards.",
+    "A string check that treated the rule phrase 可提交 as the removed tag was a false positive; the live page no longer shows the 可提交 tag."
+  ],
+  "screenshots": [
+    "copy-unmet-zh-desktop.png",
+    "copy-unmet-zh-mobile.png",
+    "copy-intermediate-zh-desktop.png",
+    "copy-intermediate-video-zh-desktop.png",
+    "copy-advanced-zh-desktop.png",
+    "copy-none-zh-desktop.png",
+    "copy-extend-off-zh-desktop.png",
+    "copy-admin-zh-desktop.png",
+    "copy-unmet-en-desktop.png",
+    "copy-intermediate-en-desktop.png",
+    "copy-admin-en-desktop.png"
+  ]
+}

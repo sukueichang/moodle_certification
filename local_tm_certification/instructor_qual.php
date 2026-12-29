@@ -14,12 +14,14 @@ require_once(__DIR__ . '/classes/instructor_video_manager.php');
 require_once(__DIR__ . '/classes/instructor_cert_helper.php');
 require_once(__DIR__ . '/classes/enrolment_manager.php');
 require_once(__DIR__ . '/classes/assessment_manager.php');
+require_once(__DIR__ . '/classes/instructor_qual_display.php');
 
 use local_tm_certification\assessment_manager;
 use local_tm_certification\catalog_manager;
 use local_tm_certification\dashboard_helper;
 use local_tm_certification\enrolment_manager;
 use local_tm_certification\instructor_cert_helper;
+use local_tm_certification\instructor_qual_display;
 use local_tm_certification\instructor_video_manager;
 use local_tm_certification\permissions_manager;
 use local_tm_certification\session_manager;
@@ -70,6 +72,8 @@ function local_tm_certification_qual_icon(string $name): string {
         'upload' => '<path d="M12 16V5"/><path d="m8 9 4-4 4 4"/><path d="M5 19h14"/>',
         'link' => '<path d="M10 14a4 4 0 0 1 0-6l2-2a4 4 0 0 1 6 6l-1 1"/><path d="M14 10a4 4 0 0 1 0 6l-2 2a4 4 0 0 1-6-6l1-1"/>',
         'video' => '<rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3z"/>',
+        'refresh' => '<path d="M20 12a8 8 0 1 1-2.2-5.5"/><path d="M20 5v5h-5"/>',
+        'up' => '<path d="M12 19V6"/><path d="m7 11 5-5 5 5"/>',
     ];
     $path = $paths[$name] ?? $paths['award'];
     return '<svg class="aicc-qual-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" '
@@ -78,59 +82,109 @@ function local_tm_certification_qual_icon(string $name): string {
 }
 
 /**
- * Display-only reason when a video slot is closed. Does not change the upload matrix.
+ * Rank instructor levels for display-only comparisons.
  *
  * @param string $level
- * @param string $highest
- * @param string $status
- * @return string
+ * @return int
  */
-function local_tm_certification_qual_closed_reason(string $level, string $highest, string $status): string {
-    if ($highest === '') {
-        return get_string('video_closed_none', 'local_tm_certification');
-    }
-    if ($status === catalog_manager::INSTR_STATUS_PENDING) {
-        return get_string('video_closed_dates', 'local_tm_certification');
-    }
-    if ($status === catalog_manager::INSTR_STATUS_VALID) {
-        if ($highest === 'intermediate' && $level !== 'advanced') {
-            return get_string('video_closed_advanced_open', 'local_tm_certification', get_string('level_' . $level, 'local_tm_certification'));
-        }
-        return get_string('video_closed_valid', 'local_tm_certification');
-    }
-    if ($highest === 'basic' && $level !== 'basic') {
-        return get_string('video_closed_basic_renew', 'local_tm_certification');
-    }
-    if ($highest === 'intermediate' && $level === 'advanced') {
-        return get_string('video_closed_intermediate_renew', 'local_tm_certification');
-    }
-    if ($highest === 'intermediate' && $level === 'basic') {
-        return get_string('video_closed_other_level', 'local_tm_certification');
-    }
-    if ($highest === 'advanced' && $level !== 'advanced') {
-        return get_string('video_closed_other_level', 'local_tm_certification');
-    }
-    return get_string('video_closed', 'local_tm_certification');
+function local_tm_certification_qual_level_rank(string $level): int {
+    $order = ['basic' => 1, 'intermediate' => 2, 'advanced' => 3];
+    return $order[$level] ?? 0;
 }
 
-$levels = session_manager::level_options();
-$held = catalog_manager::get_user_instructor_levels($userid);
-$unified = catalog_manager::get_instructor_unified_status($userid);
+/**
+ * Display title for a video slot. Does not change the upload matrix.
+ *
+ * @param string $level
+ * @param array $held
+ * @param string $fallbackkey
+ * @return string
+ */
+function local_tm_certification_qual_video_label(string $level, array $held, string $fallbackkey): string {
+    if ($level === 'advanced' && !in_array('advanced', $held, true)) {
+        return get_string('video_advanced_cert', 'local_tm_certification');
+    }
+    if (in_array($level, $held, true)) {
+        return get_string('video_renew_' . $level, 'local_tm_certification');
+    }
+    return get_string($fallbackkey, 'local_tm_certification');
+}
+
+/**
+ * Display-only tag and reason when a video slot is closed. Does not change the upload matrix.
+ *
+ * @param string $level
+ * @param array $held
+ * @param string $highest
+ * @param string $status
+ * @return array{tag:string,reason:string}
+ */
+function local_tm_certification_qual_closed_state(string $level, array $held, string $highest, string $status): array {
+    $notopen = get_string('video_closed_not_open', 'local_tm_certification');
+    if ($highest === '') {
+        return [
+            'tag' => $notopen,
+            'reason' => get_string('video_closed_none', 'local_tm_certification'),
+        ];
+    }
+    if ($status === catalog_manager::INSTR_STATUS_PENDING) {
+        return [
+            'tag' => $notopen,
+            'reason' => get_string('video_closed_dates', 'local_tm_certification'),
+        ];
+    }
+    $heldlevel = in_array($level, $held, true);
+    if ($heldlevel && local_tm_certification_qual_level_rank($level) < local_tm_certification_qual_level_rank($highest)) {
+        return [
+            'tag' => get_string('video_closed_na', 'local_tm_certification'),
+            'reason' => get_string('video_closed_highest_only', 'local_tm_certification'),
+        ];
+    }
+    if ($heldlevel && $level === $highest && $status === catalog_manager::INSTR_STATUS_VALID) {
+        return [
+            'tag' => $notopen,
+            'reason' => get_string('video_closed_valid', 'local_tm_certification'),
+        ];
+    }
+    if ($status === catalog_manager::INSTR_STATUS_EXPIRED && $highest === 'basic' && $level !== 'basic') {
+        return [
+            'tag' => $notopen,
+            'reason' => get_string('video_closed_basic_renew', 'local_tm_certification'),
+        ];
+    }
+    if ($status === catalog_manager::INSTR_STATUS_EXPIRED && $highest === 'intermediate' && $level === 'advanced') {
+        return [
+            'tag' => $notopen,
+            'reason' => get_string('video_closed_intermediate_renew', 'local_tm_certification'),
+        ];
+    }
+    if (!$heldlevel && ($level === 'intermediate' || $level === 'advanced')
+            && local_tm_certification_qual_level_rank($highest) < 2) {
+        return [
+            'tag' => $notopen,
+            'reason' => get_string('video_closed_need_intermediate', 'local_tm_certification'),
+        ];
+    }
+    return [
+        'tag' => $notopen,
+        'reason' => get_string('video_closed', 'local_tm_certification'),
+    ];
+}
+
+$snap = instructor_qual_display::snapshot($userid);
+$levels = $snap['levels'];
+$held = $snap['held'];
+$unified = $snap['unified'];
 $matrix = instructor_video_manager::upload_matrix($userid);
 $history = instructor_video_manager::history_for_user($userid);
 $examinee = enrolment_manager::get_examinee_sessions($userid);
-$highest = (string)($unified['level'] ?? '');
-$status = (string)($unified['status'] ?? catalog_manager::INSTR_STATUS_PENDING);
+$highest = $snap['highest'];
+$status = $snap['status'];
 $maxbytes = instructor_video_manager::effective_max_bytes();
-$teachsessions = [];
-if ($highest !== '' && !empty($unified['expiresat']) && !empty($unified['anchor'])) {
-    $teachsessions = catalog_manager::instructor_qualifying_teaching_sessions($userid, (object)[
-        'periodstart' => $unified['anchor'],
-        'expiresat' => $unified['expiresat'],
-    ]);
-}
-$extendon = catalog_manager::instructor_extend_by_teaching();
-$eligible = $extendon && !empty($unified['expiresat']) && !empty($teachsessions);
+$teachsessions = $snap['teachsessions'];
+$extendon = $snap['extendon'];
+$eligible = $snap['eligible'];
+$banner = $snap['banner'];
 
 echo $OUTPUT->header();
 echo dashboard_helper::open_shell(
@@ -141,40 +195,45 @@ echo dashboard_helper::open_shell(
 
 echo html_writer::start_div('aicc-qual');
 
-echo html_writer::start_div('aicc-qual-summary');
-$summary = [
-    [
-        'icon' => 'award',
-        'label' => get_string('instructor_qual_highest', 'local_tm_certification'),
-        'value' => $highest !== '' ? ($levels[$highest] ?? $highest) : get_string('instructor_qual_none_short', 'local_tm_certification'),
-        'tone' => $highest !== '' ? 'neutral' : 'muted',
-    ],
-    [
-        'icon' => 'shield',
-        'label' => get_string('instructor_qual_validity', 'local_tm_certification'),
-        'value' => empty($held)
-            ? get_string('instructor_qual_none_short', 'local_tm_certification')
-            : get_string('cert_instr_status_' . $status, 'local_tm_certification'),
-        'tone' => empty($held) ? 'muted' : $status,
-    ],
-    [
-        'icon' => 'clock',
-        'label' => get_string('instructor_qual_expiry', 'local_tm_certification'),
-        'value' => empty($held)
-            ? get_string('instructor_qual_none_short', 'local_tm_certification')
-            : (!empty($unified['expiresat'])
-                ? catalog_manager::format_renewal_deadline_label($unified)
-                : get_string('cert_renewal_deadline_pending', 'local_tm_certification')),
-        'tone' => $status === catalog_manager::INSTR_STATUS_EXPIRED ? 'expired' : 'neutral',
-    ],
-];
-foreach ($summary as $card) {
-    echo html_writer::start_div('aicc-qual-metric aicc-qual-metric--' . $card['tone']);
-    echo html_writer::div(local_tm_certification_qual_icon($card['icon']), 'aicc-qual-metric__icon');
-    echo html_writer::div(s($card['label']), 'aicc-qual-metric__label');
-    echo html_writer::div(s($card['value']), 'aicc-qual-metric__value');
-    echo html_writer::end_div();
-}
+$statuslabel = empty($held)
+    ? get_string('instructor_qual_none_short', 'local_tm_certification')
+    : ($status === catalog_manager::INSTR_STATUS_EXPIRED
+        ? get_string('instructor_qual_banner_expired_tag', 'local_tm_certification')
+        : get_string('cert_instr_status_' . $status, 'local_tm_certification'));
+$expirylabel = empty($held)
+    ? get_string('instructor_qual_none_short', 'local_tm_certification')
+    : ($snap['expireslabel'] !== ''
+        ? $snap['expireslabel']
+        : get_string('cert_renewal_deadline_pending', 'local_tm_certification'));
+
+echo html_writer::start_div('aicc-qual-hero aicc-qual-hero--' . $banner['tone']);
+echo html_writer::start_div('aicc-qual-hero__main');
+echo html_writer::div(local_tm_certification_qual_icon('award'), 'aicc-qual-hero__icon');
+echo html_writer::start_div('aicc-qual-hero__copy');
+echo html_writer::div(get_string('instructor_qual_highest', 'local_tm_certification'), 'aicc-qual-metric__label');
+echo html_writer::div(
+    s($highest !== '' ? ($levels[$highest] ?? $highest) : get_string('instructor_qual_none_short', 'local_tm_certification')),
+    'aicc-qual-hero__level'
+);
+echo html_writer::end_div();
+echo html_writer::end_div();
+echo html_writer::start_div('aicc-qual-hero__meta');
+echo html_writer::start_div('aicc-qual-hero__chip');
+echo html_writer::div(get_string('instructor_qual_validity', 'local_tm_certification'), 'aicc-qual-metric__label');
+echo html_writer::span(s($statuslabel), 'aicc-qual-badge aicc-qual-badge--' . ($banner['tone'] === 'valid' ? 'held' : ($banner['tone'] === 'expired' ? 'fail' : ($banner['tone'] === 'warn' ? 'warn' : 'locked'))));
+echo html_writer::end_div();
+echo html_writer::start_div('aicc-qual-hero__chip');
+echo html_writer::div(get_string('instructor_qual_expiry', 'local_tm_certification'), 'aicc-qual-metric__label');
+echo html_writer::div(s($expirylabel), 'aicc-qual-hero__date');
+echo html_writer::end_div();
+echo html_writer::start_div('aicc-qual-hero__chip');
+echo html_writer::div(get_string('instructor_qual_renew_title', 'local_tm_certification'), 'aicc-qual-metric__label');
+echo html_writer::span(
+    get_string($extendon ? 'instructor_qual_extend_on' : 'instructor_qual_extend_off', 'local_tm_certification'),
+    'aicc-qual-badge ' . ($extendon ? 'aicc-qual-badge--open' : 'aicc-qual-badge--locked')
+);
+echo html_writer::end_div();
+echo html_writer::end_div();
 echo html_writer::end_div();
 
 echo html_writer::start_div('aicc-qual-levels');
@@ -197,49 +256,42 @@ foreach (['basic', 'intermediate', 'advanced'] as $level) {
         ? get_string('instructor_qual_held', 'local_tm_certification')
         : get_string('instructor_qual_unheld', 'local_tm_certification');
     echo html_writer::span($badge, 'aicc-qual-badge ' . ($owned ? 'aicc-qual-badge--held' : 'aicc-qual-badge--locked'));
-    if ($owned && $level === $highest) {
-        echo html_writer::span(
-            get_string('instructor_qual_highest_badge', 'local_tm_certification'),
-            'aicc-qual-badge aicc-qual-badge--highest'
-        );
-    }
     echo html_writer::end_div();
 }
 echo html_writer::end_div();
 
-echo html_writer::start_div('aicc-qual-renew' . ($eligible ? ' is-met' : ' is-open'));
+echo html_writer::start_div('aicc-qual-board');
+echo html_writer::start_div('aicc-qual-renew aicc-qual-renew--' . $banner['tone']);
 echo html_writer::start_div('aicc-qual-renew__head');
-echo html_writer::tag('h2', get_string('instructor_qual_renew_title', 'local_tm_certification'), ['class' => 'aicc-qual-title']);
-echo html_writer::span(
-    get_string($eligible ? 'instructor_qual_renew_met' : 'instructor_qual_renew_unmet', 'local_tm_certification'),
-    'aicc-qual-badge ' . ($eligible ? 'aicc-qual-badge--held' : 'aicc-qual-badge--warn')
-);
+echo html_writer::tag('h2', get_string('instructor_qual_next', 'local_tm_certification'), ['class' => 'aicc-qual-title']);
+echo html_writer::span(s($banner['tag']), 'aicc-qual-badge aicc-qual-badge--' . (
+    $banner['tone'] === 'valid' ? 'held' : ($banner['tone'] === 'expired' ? 'fail' : ($banner['tone'] === 'warn' ? 'warn' : 'locked'))
+));
 echo html_writer::end_div();
-echo html_writer::div(
-    get_string($eligible ? 'instructor_qual_extend_yes' : 'instructor_qual_extend_no', 'local_tm_certification'),
-    'aicc-qual-renew__lead'
-);
-echo html_writer::start_div('aicc-qual-renew__grid');
-echo html_writer::start_div('aicc-qual-renew__stat');
-echo html_writer::div((string)count($teachsessions), 'aicc-qual-renew__num');
-echo html_writer::div(get_string('instructor_qual_renew_count', 'local_tm_certification'), 'aicc-qual-renew__caption');
+echo html_writer::div(s($banner['title']), 'aicc-qual-renew__title');
+echo html_writer::div(s($banner['body']), 'aicc-qual-renew__lead');
 echo html_writer::end_div();
-echo html_writer::start_tag('ul', ['class' => 'aicc-qual-checks']);
-$checks = [
-    [$extendon, get_string($extendon ? 'instructor_qual_check_setting' : 'instructor_qual_check_setting_off', 'local_tm_certification')],
-    [!empty($unified['expiresat']), get_string('instructor_qual_check_expiry', 'local_tm_certification')],
-    [!empty($teachsessions), get_string('instructor_qual_check_teaching', 'local_tm_certification',
-        $highest !== '' ? ($levels[$highest] ?? $highest) : get_string('instructor_qual_none_short', 'local_tm_certification'))],
-];
-foreach ($checks as $check) {
-    echo html_writer::tag(
-        'li',
-        html_writer::span($check[0] ? '✓' : '–', 'aicc-qual-checks__mark') . s($check[1]),
-        ['class' => $check[0] ? 'is-done' : 'is-todo']
+
+echo html_writer::start_div('aicc-qual-progresscard');
+echo html_writer::tag('h2', get_string('instructor_qual_renew_count', 'local_tm_certification'), ['class' => 'aicc-qual-title']);
+$progresspct = $snap['teachneed'] > 0 ? min(100, (int)round(($snap['teachcount'] / $snap['teachneed']) * 100)) : 0;
+if (!empty($banner['showprogress'])) {
+    echo html_writer::div(
+        get_string('instructor_qual_progress', 'local_tm_certification', (object)[
+            'done' => $snap['teachcount'],
+            'need' => $snap['teachneed'],
+        ]),
+        'aicc-qual-progresscard__num'
     );
+    echo html_writer::start_div('aicc-qual-meter', ['role' => 'progressbar', 'aria-valuemin' => '0',
+        'aria-valuemax' => (string)$snap['teachneed'], 'aria-valuenow' => (string)$snap['teachcount']]);
+    echo html_writer::div('', 'aicc-qual-meter__bar', ['style' => 'width:' . $progresspct . '%']);
+    echo html_writer::end_div();
+} else if ($highest !== '' && $snap['expiresat'] > 0) {
+    echo html_writer::div((string)$snap['teachcount'], 'aicc-qual-progresscard__num');
+} else {
+    echo html_writer::div('—', 'aicc-qual-progresscard__num');
 }
-echo html_writer::end_tag('ul');
-echo html_writer::end_div();
 if (!empty($teachsessions)) {
     echo html_writer::start_tag('ul', ['class' => 'aicc-qual-teach']);
     foreach ($teachsessions as $session) {
@@ -247,6 +299,20 @@ if (!empty($teachsessions)) {
     }
     echo html_writer::end_tag('ul');
 }
+echo html_writer::end_div();
+echo html_writer::end_div();
+
+echo html_writer::start_div('aicc-qual-rules');
+echo html_writer::tag('h2', get_string('instructor_qual_rules_title', 'local_tm_certification'), ['class' => 'aicc-qual-title']);
+echo html_writer::start_div('aicc-qual-rules__grid');
+foreach ($snap['rules'] as $rule) {
+    echo html_writer::start_div('aicc-qual-rule');
+    echo html_writer::div(local_tm_certification_qual_icon($rule['icon']), 'aicc-qual-rule__icon');
+    echo html_writer::div(s($rule['title']), 'aicc-qual-rule__title');
+    echo html_writer::div(s($rule['body']), 'aicc-qual-rule__body');
+    echo html_writer::end_div();
+}
+echo html_writer::end_div();
 echo html_writer::end_div();
 
 echo html_writer::start_div('aicc-qual-videos');
@@ -274,7 +340,7 @@ foreach ($openlevels as $level => $rule) {
         echo html_writer::start_div('aicc-qual-video is-open is-pending');
         echo html_writer::start_div('aicc-qual-video__head');
         echo html_writer::div(local_tm_certification_qual_icon('video'), 'aicc-qual-video__icon');
-        echo html_writer::tag('h3', get_string($rule['labelkey'], 'local_tm_certification'));
+        echo html_writer::tag('h3', local_tm_certification_qual_video_label($level, $held, $rule['labelkey']));
         echo html_writer::span(
             get_string('video_status_pending', 'local_tm_certification'),
             'aicc-qual-badge aicc-qual-badge--warn'
@@ -287,13 +353,9 @@ foreach ($openlevels as $level => $rule) {
     echo html_writer::start_tag('details', ['class' => 'aicc-qual-video is-open']);
     echo html_writer::start_tag('summary', ['class' => 'aicc-qual-video__head']);
     echo html_writer::div(local_tm_certification_qual_icon('video'), 'aicc-qual-video__icon');
-    echo html_writer::tag('h3', get_string($rule['labelkey'], 'local_tm_certification'));
+    echo html_writer::tag('h3', local_tm_certification_qual_video_label($level, $held, $rule['labelkey']));
     echo html_writer::span(get_string('video_upload_expand', 'local_tm_certification'), 'aicc-qual-video__hint aicc-qual-video__hint--closed');
     echo html_writer::span(get_string('video_upload_collapse', 'local_tm_certification'), 'aicc-qual-video__hint aicc-qual-video__hint--open');
-    echo html_writer::span(
-        get_string('instructor_qual_video_open', 'local_tm_certification'),
-        'aicc-qual-badge aicc-qual-badge--open'
-    );
     echo html_writer::end_tag('summary');
     $fileid = 'id_videofile_' . $level;
     $urlid = 'id_videourl_' . $level;
@@ -303,7 +365,7 @@ foreach ($openlevels as $level => $rule) {
         'action' => $PAGE->url->out(false),
         'class' => 'aicc-qual-upload',
         'data-max-bytes' => $maxbytes,
-        'data-too-large' => get_string('error_video_too_large', 'local_tm_certification'),
+        'data-too-large' => get_string('error_video_too_large', 'local_tm_certification', display_size($maxbytes)),
         'data-need-source' => get_string('video_need_source', 'local_tm_certification'),
         'data-uploading' => get_string('video_uploading', 'local_tm_certification'),
     ]);
@@ -326,7 +388,7 @@ foreach ($openlevels as $level => $rule) {
     echo html_writer::start_div('aicc-qual-drop', ['data-mode-panel' => 'file']);
     echo html_writer::div(local_tm_certification_qual_icon('upload'), 'aicc-qual-drop__icon');
     echo html_writer::div(get_string('video_drop_hint', 'local_tm_certification'), 'aicc-qual-drop__title');
-    echo html_writer::div(get_string('video_drop_types', 'local_tm_certification'), 'aicc-qual-drop__meta');
+    echo html_writer::div(get_string('video_drop_types', 'local_tm_certification', display_size($maxbytes)), 'aicc-qual-drop__meta');
     echo html_writer::tag('label', get_string('video_choose_file', 'local_tm_certification'), [
         'class' => 'aicc-btn aicc-btn--ghost',
         'for' => $fileid,
@@ -371,11 +433,12 @@ if (!empty($lockedlevels)) {
         echo html_writer::div(local_tm_certification_qual_icon('lock'), 'aicc-qual-lockcard__icon');
         echo html_writer::start_div('aicc-qual-lockcard__body');
         echo html_writer::start_div('aicc-qual-lockcard__head');
-        echo html_writer::div(s(get_string($rule['labelkey'], 'local_tm_certification')), 'aicc-qual-lockcard__title');
-        echo html_writer::span(get_string('video_closed', 'local_tm_certification'), 'aicc-qual-badge aicc-qual-badge--locked');
+        $closed = local_tm_certification_qual_closed_state($level, $held, $highest, $status);
+        echo html_writer::div(s(local_tm_certification_qual_video_label($level, $held, $rule['labelkey'])), 'aicc-qual-lockcard__title');
+        echo html_writer::span(s($closed['tag']), 'aicc-qual-badge aicc-qual-badge--locked');
         echo html_writer::end_div();
         echo html_writer::div(
-            s(local_tm_certification_qual_closed_reason($level, $highest, $status)),
+            s($closed['reason']),
             'aicc-qual-lockcard__reason'
         );
         echo html_writer::end_div();

@@ -14,11 +14,13 @@ require_once(__DIR__ . '/../classes/dashboard_helper.php');
 require_once(__DIR__ . '/../classes/dashboard_date_filter.php');
 require_once(__DIR__ . '/../classes/r02_admin_stats.php');
 require_once(__DIR__ . '/../classes/instructor_video_manager.php');
+require_once(__DIR__ . '/../classes/instructor_qual_display.php');
 
 use local_tm_certification\catalog_manager;
 use local_tm_certification\course_access_helper;
 use local_tm_certification\dashboard_date_filter;
 use local_tm_certification\dashboard_helper;
+use local_tm_certification\instructor_qual_display;
 use local_tm_certification\instructor_video_manager;
 use local_tm_certification\permissions_manager;
 use local_tm_certification\r02_admin_stats;
@@ -232,7 +234,14 @@ echo html_writer::end_div();
 echo html_writer::start_div('aicc-panel');
 echo html_writer::tag('h3', get_string('setting_instr_validity_heading', 'local_tm_certification'),
     ['class' => 'aicc-panel__title']);
-echo html_writer::div(get_string('setting_instr_validity_desc', 'local_tm_certification'), 'text-muted mb-3');
+echo html_writer::start_div('aicc-admin-rules');
+foreach (instructor_qual_display::admin_rule_cards() as $rule) {
+    echo html_writer::start_div('aicc-admin-rule');
+    echo html_writer::div(s($rule['title']), 'aicc-admin-rule__title');
+    echo html_writer::div(s($rule['body']), 'aicc-admin-rule__body');
+    echo html_writer::end_div();
+}
+echo html_writer::end_div();
 echo html_writer::start_tag('form', [
     'method' => 'post',
     'action' => $PAGE->url->out(false),
@@ -255,6 +264,11 @@ echo html_writer::tag('label', get_string('setting_instr_extend_teaching', 'loca
     'for' => 'id_instructor_extend_by_teaching',
 ]);
 echo html_writer::div(get_string('setting_instr_extend_teaching_desc', 'local_tm_certification'), 'form-text text-muted');
+echo html_writer::div(
+    get_string('admin_instr_extend_mode', 'local_tm_certification') . ': '
+        . get_string($extendteaching ? 'admin_instr_extend_mode_on' : 'admin_instr_extend_mode_off', 'local_tm_certification'),
+    'aicc-admin-rule__mode'
+);
 echo html_writer::end_div();
 
 foreach ($levels as $lv => $label) {
