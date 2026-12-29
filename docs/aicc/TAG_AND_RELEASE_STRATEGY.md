@@ -22,7 +22,7 @@
 
 ## 目前狀態
 
-- 外掛正式驗收 Tag：目前為 **`aicc-v0.31.0`**（`0.31.0-AICC`／`2026122801`；講師認證、資格生命週期與學員搜尋；指向合併 commit `93d8881`）。既有 Tag 含 `aicc-v0.29.9`、`aicc-v0.24.4`、`aicc-v0.23.4`、`aicc-v0.22.2`，一律保留不覆蓋。本版本僅適用於 AICC 檢定站。
+- 外掛正式驗收 Tag：目前為 **`aicc-v0.32.0`**（`0.32.0-AICC`／`2026122902`；講師資格資訊、證書展示及批次證書 ZIP 修正；指向合併 commit `a389322`）。既有 Tag 含 `aicc-v0.31.0`、`aicc-v0.29.9`、`aicc-v0.24.4`、`aicc-v0.23.4`、`aicc-v0.22.2`，一律保留不覆蓋。本版本僅適用於 AICC 檢定站。
 - API Interface Contract：**Approved**（2026-12-08）。
 - 原始站 `master`／`feature/site-a-migration-export`（`site-a-v0.12.12`）與既有非 AICC Tag／ZIP：**未覆蓋**。
 - 禁止把 AICC Tag 當作原始站正式版。

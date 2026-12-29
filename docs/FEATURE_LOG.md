@@ -10,7 +10,7 @@
 - **安裝包：** `dist/aicc/local_tm_certification_AICC_v0.32.0_20261229.zip`（36,603,682 bytes，SHA-256 `F05DC6498866A7E15834F08761631953C999D7EDE0D0A46B78AE0668841B01CF`；反斜線條目 0；與工作區外掛 226/226 檔案 SHA-256 一致）。zip 依 `.gitignore` 不入庫，交付紀錄見 `dist/aicc/DELIVERY_0.32.0-AICC_20261229.txt`。
 - **未改寫為 PASS：** 中級有效資格完整效期、模板欄位更新後預覽快取、證書背景載入失敗畫面、`/favicon.ico` 與瀏覽器頁籤圖示延遲、場次名冊 30 人批次 ZIP、PHP 7.2.24、Moodle 3.10.4／MariaDB 10.3.28 實機重核、VM／正式站。詳見 `docs/aicc/qual-cert-0320/TEST_MATRIX.md`。
 - **不做：** 不重新部署，不操作 VM 或正式站。不開始下一階段開發。
-- **收版：** 合併 commit 與正式 Tag 於合併後補記。只合併 `aicc/main`。來源分支不刪除。
+- **收版：** 產品 commit `842ad8e14ab2ebb7355ecc2831d30246d693f3b2`。PR [#24](https://github.com/sukueichang/moodle_certification/pull/24) 已合併至 `aicc/main`。合併 commit `a389322472b7a85ebc726bdf3d79c34b56e8ea54`。Annotated Tag `aicc-v0.32.0`（object `e650e076ebeb05e00369276bad66a67c4d820689`）指向同一合併 commit。只合併 `aicc/main`。來源分支未刪除。不合併 `master`、`site-a/main` 或 `auth/main`。
 
 ## 已驗收（AICC 0.32.0）
 

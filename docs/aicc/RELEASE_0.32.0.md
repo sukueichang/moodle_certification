@@ -58,4 +58,12 @@
 
 ## 收版
 
-狀態：Owner 已驗收，正式收版作業進行中。合併 commit 與 Tag 於合併後補記。
+狀態：已結案。Owner 於 2026-12-29 回覆「本批功能已完成 Owner 實機驗收，測試無誤，正式授權收版。」已合併 `aicc/main` 並建立正式 Tag。結案不重新打包、不改已驗收產品程式、不操作 VM／正式站。
+
+- 產品 commit：`842ad8e14ab2ebb7355ecc2831d30246d693f3b2`
+- PR：[#24](https://github.com/sukueichang/moodle_certification/pull/24)，已合併至 `aicc/main`
+- 合併 commit：`a389322472b7a85ebc726bdf3d79c34b56e8ea54`
+- 正式 Tag：`aicc-v0.32.0`，Annotated Tag，指向同一合併 commit
+- Tag object：`e650e076ebeb05e00369276bad66a67c4d820689`
+- 來源分支未刪除
+- 只合併 `aicc/main`。未合併 `master`、`site-a/main`、`auth/main`
