@@ -1,0 +1,22 @@
+[
+  {
+    "id": "gallery-size",
+    "detail": {
+      "stageW": 727,
+      "stageH": 514,
+      "thumbW": 360,
+      "thumbH": 255,
+      "scale": "scale(0.789555)"
+    }
+  },
+  {
+    "id": "admin-settings-visible",
+    "ok": true,
+    "detail": "講師效期展延方式：到期日檢查最高持有等級授課，符合則自原到期日展延。"
+  },
+  {
+    "id": "student-customcert-download",
+    "ok": true,
+    "detail": "status=200 bytes=67391 href=http://127.0.0.1:8080/mod/customcert/view.php?id=3&downloadown=1 gallery=true"
+  }
+]

@@ -1,0 +1,35 @@
+AICC 0.32.0-AICC 講師資格資訊、證書展示及批次證書 ZIP 修正 — 正式安裝包
+
+日期：2026-12-29
+分支：feature/aicc-0320-qual-cert-gallery
+基準：0.31.0-AICC（aicc/main 6ed6bbf）
+版本：0.32.0-AICC（2026122902）
+
+安裝包：
+dist/aicc/local_tm_certification_AICC_v0.32.0_20261229.zip
+大小：36,603,682 bytes
+SHA-256：F05DC6498866A7E15834F08761631953C999D7EDE0D0A46B78AE0668841B01CF
+zip 內含 \ 的路徑：0
+根目錄：local_tm_certification
+含 version.php：是
+ZIP 與工作區外掛：226/226 檔案 SHA-256 一致
+
+本包納入：
+1. 講師資格頁改為資格總覽、自動展延進度、本期認列授課場次與規則說明。
+2. Admin 講師資格管理補上效期與展延說明，不新增設定。
+3. 「我的證書」改為講師證書展示館，左右雙欄，主展示區只保留下載 PDF。
+4. Favicon 網址改以檔案內容識別區分版本，並在頁面只保留設定的圖示。
+5. 資格頁與 Admin 說明改用一致術語，並依實際資格狀態顯示影片操作說明。
+6. UI 文案規範補強獨立文案品質審查。
+7. 批次證書 ZIP 改用 Moodle get_all_user_name_fields() 載入姓名欄位，下載前清除輸出緩衝。
+
+本次不改資格判定、展延、證書核發與存取規則。
+
+狀態：Owner 於 2026-12-29 回覆「本批功能已完成 Owner 實機驗收，測試無誤，正式授權收版。」合併 commit 與正式 Tag 於合併後補記。未重新部署，未操作 VM 或正式站。
+
+未改寫為 PASS：中級有效資格完整效期、模板欄位更新後預覽快取、證書背景載入失敗畫面、/favicon.ico 與瀏覽器頁籤圖示延遲、場次名冊 30 人批次 ZIP、PHP 7.2.24、Moodle 3.10.4／MariaDB 10.3.28 實機重核、VM／正式站。
+
+測試矩陣：docs/aicc/qual-cert-0320/TEST_MATRIX.md
+Owner 驗收清單：docs/aicc/qual-cert-0320/OWNER_UAT.md
+規格：docs/aicc/qual-cert-0320/SPEC.md
+文案規範：docs/aicc/UI_COPY_GUIDELINES.md

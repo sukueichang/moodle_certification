@@ -7,7 +7,7 @@ AI coding agents: follow this repo’s existing SOP. Do not invent a parallel pr
 1. Read [`docs/BUGFIX_LOG.md`](docs/BUGFIX_LOG.md) top checklist + recent entries.
 2. Confirm scope against [`moodle_certification_plugin_prd.md`](moodle_certification_plugin_prd.md) or [`docs/P8_P10_ADDENDUM.md`](docs/P8_P10_ADDENDUM.md).
 3. Append an in-progress entry to [`docs/FEATURE_LOG.md`](docs/FEATURE_LOG.md) (or a BUGFIX entry when fixing a defect).
-4. If the work touches UI or user-facing copy, follow [`docs/aicc/UI_COPY_GUIDELINES.md`](docs/aicc/UI_COPY_GUIDELINES.md). Subagent tasks that touch UI or copy must be told to follow that same file.
+4. If the work touches UI or user-facing copy, follow [`docs/aicc/UI_COPY_GUIDELINES.md`](docs/aicc/UI_COPY_GUIDELINES.md). Subagent tasks that touch UI or copy must be told to follow that same file. Do not wait for the Owner to repeat this in each prompt.
 
 Full SOP: [`docs/DEV_WORKFLOW.md`](docs/DEV_WORKFLOW.md). RD gates: [`docs/RD_DEVELOPMENT_WORKFLOW.md`](docs/RD_DEVELOPMENT_WORKFLOW.md).
 
@@ -37,6 +37,7 @@ If Moodle says it cannot detect the plugin type, check zip path separators first
 - Keep `lang/en` + `lang/zh_tw` in sync (and `zh_cn` when that tree is maintained).
 - After features/bugs: update FEATURE_LOG / BUGFIX_LOG; keep preventive rules in the BUGFIX checklist.
 - User-facing copy and UI/UX Review must follow [`docs/aicc/UI_COPY_GUIDELINES.md`](docs/aicc/UI_COPY_GUIDELINES.md). Do not maintain a second copy of those rules here.
+- UI/UX Review must include a separate copy-quality review of the live zh_tw and English screens, reported independently from layout or function results. Fix noncompliant copy before Owner delivery.
 
 ## Gradebook empty / students missing
 

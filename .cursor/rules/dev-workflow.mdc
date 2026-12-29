@@ -28,3 +28,4 @@ alwaysApply: true
 
 - 不寫死角色 shortname；升版改 `version.php`；語系至少 en + zh_tw。
 - 使用者可見文案與 UI/UX Review 遵循 `docs/aicc/UI_COPY_GUIDELINES.md`。
+- UI/UX Review 必須另列文案品質審查結果，不得只以 UI/UX PASS 概括。

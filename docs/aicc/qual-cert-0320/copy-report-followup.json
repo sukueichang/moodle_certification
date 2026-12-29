@@ -1,0 +1,14 @@
+{
+  "results": [
+    {
+      "id": "en-admin-rules",
+      "ok": true,
+      "detail": "missing= extendSnippet=Automatic extension is currently off."
+    },
+    {
+      "id": "zh-extend-off",
+      "ok": true,
+      "detail": "missing="
+    }
+  ]
+}

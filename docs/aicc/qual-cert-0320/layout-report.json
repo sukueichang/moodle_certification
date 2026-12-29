@@ -1,0 +1,260 @@
+{
+  "failed": 0,
+  "total": 18,
+  "results": [
+    {
+      "id": "L-desktop-columns",
+      "ok": true,
+      "detail": {
+        "show": {
+          "x": 270,
+          "y": 263,
+          "w": 802,
+          "h": 630,
+          "r": 1072,
+          "b": 893
+        },
+        "collection": {
+          "x": 1090,
+          "y": 263,
+          "w": 220,
+          "h": 655,
+          "r": 1310,
+          "b": 918
+        }
+      }
+    },
+    {
+      "id": "L-desktop-size",
+      "ok": true,
+      "detail": {
+        "stage": {
+          "x": 296,
+          "y": 337,
+          "w": 750,
+          "h": 530,
+          "r": 1046,
+          "b": 867
+        },
+        "show": 802,
+        "gallery": 1628
+      }
+    },
+    {
+      "id": "L-desktop-thumbs",
+      "ok": true,
+      "detail": [
+        [
+          "初級",
+          220,
+          200
+        ],
+        [
+          "中級",
+          220,
+          200
+        ],
+        [
+          "高級",
+          220,
+          200
+        ]
+      ]
+    },
+    {
+      "id": "L-selected-style",
+      "ok": true,
+      "detail": {
+        "sel": [
+          "color(srgb 0.88 0.924706 0.939294)",
+          "rgb(0, 95, 126)"
+        ],
+        "other": [
+          "rgb(255, 255, 255)",
+          "rgb(194, 208, 215)"
+        ]
+      }
+    },
+    {
+      "id": "L-title",
+      "ok": true,
+      "detail": {
+        "title": "高級講師證書",
+        "color": "rgb(232, 238, 241)"
+      }
+    },
+    {
+      "id": "L-download-only",
+      "ok": true,
+      "detail": {
+        "tools": [
+          "下載 PDF"
+        ],
+        "dl": {
+          "x": 977,
+          "y": 277,
+          "w": 81,
+          "h": 36,
+          "r": 1058,
+          "b": 313
+        }
+      }
+    },
+    {
+      "id": "L-no-clip",
+      "ok": true,
+      "detail": {
+        "overflow": [
+          0,
+          0
+        ],
+        "fieldsInside": true
+      }
+    },
+    {
+      "id": "L-favicon-kept",
+      "ok": true,
+      "detail": [
+        "http://127.0.0.1:8080/pluginfile.php/1/local_tm_certification/favicon/1/004ae378112d2932564f0e4505729a5370cfe997/favicon.png",
+        "http://127.0.0.1:8080/pluginfile.php/1/local_tm_certification/favicon/1/004ae378112d2932564f0e4505729a5370cfe997/favicon.png"
+      ]
+    },
+    {
+      "id": "L-exam-section",
+      "ok": true,
+      "detail": "exam panel present"
+    },
+    {
+      "id": "L-switch",
+      "ok": true,
+      "detail": {
+        "before": 37,
+        "after": {
+          "y": 37,
+          "m": 1
+        },
+        "title": "初級講師證書",
+        "anim": "aicc-cgallery-fade"
+      }
+    },
+    {
+      "id": "L-pdf",
+      "ok": true,
+      "detail": {
+        "s": 200,
+        "h": "%PDF"
+      }
+    },
+    {
+      "id": "L-laptop",
+      "ok": true,
+      "detail": {
+        "stage": {
+          "x": 296,
+          "y": 342,
+          "w": 698,
+          "h": 494,
+          "r": 994,
+          "b": 836
+        },
+        "collection": {
+          "x": 1038,
+          "y": 268,
+          "w": 220,
+          "h": 657,
+          "r": 1258,
+          "b": 925
+        }
+      }
+    },
+    {
+      "id": "L-en",
+      "ok": true,
+      "detail": {
+        "title": "Advanced instructor certificate",
+        "tools": [
+          "Download PDF"
+        ]
+      }
+    },
+    {
+      "id": "L-mobile-stack",
+      "ok": true,
+      "detail": {
+        "show": {
+          "x": 22,
+          "y": 410,
+          "w": 346,
+          "h": 319,
+          "r": 368,
+          "b": 729
+        },
+        "stage": {
+          "x": 42,
+          "y": 493,
+          "w": 306,
+          "h": 216,
+          "r": 348,
+          "b": 709
+        },
+        "collection": {
+          "x": 22,
+          "y": 743,
+          "w": 346,
+          "h": 655,
+          "r": 368,
+          "b": 1399
+        },
+        "dl": {
+          "x": 275,
+          "y": 422,
+          "w": 81,
+          "h": 36,
+          "r": 356,
+          "b": 458
+        },
+        "ox": 0
+      }
+    },
+    {
+      "id": "L-mobile-switch",
+      "ok": true,
+      "detail": "中級講師證書"
+    },
+    {
+      "id": "L-mobile-en",
+      "ok": true,
+      "detail": {
+        "title": "Advanced instructor certificate",
+        "dl": {
+          "x": 236,
+          "y": 407,
+          "w": 120,
+          "h": 36,
+          "r": 356,
+          "b": 443
+        }
+      }
+    },
+    {
+      "id": "L-single",
+      "ok": true,
+      "detail": {
+        "title": "初級講師證書",
+        "stage": {
+          "x": 296,
+          "y": 337,
+          "w": 750,
+          "h": 530,
+          "r": 1046,
+          "b": 867
+        }
+      }
+    },
+    {
+      "id": "L-student",
+      "ok": true,
+      "detail": "student page has no gallery"
+    }
+  ]
+}

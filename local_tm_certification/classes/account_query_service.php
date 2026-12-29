@@ -334,7 +334,8 @@ class account_query_service {
         $params += $rparams;
         $sysctx = \context_system::instance()->id;
 
-        $sql = "SELECT DISTINCT u.id, u.firstname, u.lastname, u.email, u.suspended, u.confirmed, u.deleted,
+        $namefields = \get_all_user_name_fields(true, 'u');
+        $sql = "SELECT DISTINCT u.id, {$namefields}, u.email, u.suspended, u.confirmed, u.deleted,
                        u.auth, u.mnethostid
                   FROM {user} u
                   JOIN {role_assignments} ra ON ra.userid = u.id AND ra.contextid = :sysctx AND ra.roleid $rinsql

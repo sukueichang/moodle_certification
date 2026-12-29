@@ -1,0 +1,167 @@
+[
+  {
+    "id": "R01-basic-valid-met",
+    "ok": true,
+    "detail": "最高認證等級 初級 資格狀態 有效 統一效期 2027/12/08 自動展延條件 已啟用 初級 已取得 目前最高 中級 尚未取得 高級 尚未取得 接下來 已達成 您已符合自動展延條件。 資格將於 2027/12/08 自動展延至 2028/12/08，無須另外提出申請。 本期有效授課場次 2 / 1 場 [Basic] Certification Course · 2026/12/9 10:30 – 2026/12/16 11:30 [Basic] Certification"
+  },
+  {
+    "id": "R02-single-default",
+    "ok": true,
+    "detail": "{\"thumbs\":0,\"level\":\"初級\",\"fields\":[\"QA InstA\",\"初級講師證書\",\"2026年 12月 23日\",\"資格效期：2027年 12月 8日\",\"AICCI-B-3-C5BD1B\"],\"codeVisible\":true,\"scale\":\"scale(0.797235)\"}"
+  },
+  {
+    "id": "R02-zoom-in",
+    "ok": true,
+    "detail": "scale(0.939555)"
+  },
+  {
+    "id": "R02-fit",
+    "ok": true,
+    "detail": "{\"scale\":\"scale(0.789555)\",\"codeVisible\":true}"
+  },
+  {
+    "id": "R02-fullscreen",
+    "ok": true,
+    "detail": "離開全螢幕"
+  },
+  {
+    "id": "R02-exit-fullscreen",
+    "ok": true,
+    "detail": "toolbar exit"
+  },
+  {
+    "id": "R02-pdf-download",
+    "ok": true,
+    "detail": "status=200 bytes=9004549"
+  },
+  {
+    "id": "R02-acl-other-instructor",
+    "ok": true,
+    "detail": "status=404"
+  },
+  {
+    "id": "R02-acl-unheld-level",
+    "ok": true,
+    "detail": "status=404"
+  },
+  {
+    "id": "R02-mobile-full-cert",
+    "ok": true,
+    "detail": "scale(1)"
+  },
+  {
+    "id": "R01-unmet",
+    "ok": true,
+    "detail": "最高認證等級 初級 資格狀態 有效 統一效期 2027/12/08 自動展延條件 已啟用 初級 已取得 目前最高 中級 尚未取得 高級 尚未取得 接下來 尚未達成 尚未符合自動展延條件。 請於 2027/12/08 前完成至少一場初級檢定授課，即可符合自動展延條件。 本期有效授課場次 0 / 1 場 資格及展延規則 資格效期 講師資格有效期間為 12 個月，各認證等級共用同一有效期限。 授課自動展延 於資格有效期間內完成至少一場最高持有等級的有效檢定授課，資格到期時將自動展延"
+  },
+  {
+    "id": "R01-expired",
+    "ok": true,
+    "detail": "最高認證等級 初級 資格狀態 已到期 統一效期 2026/12/27 自動展延條件 已啟用 初級 已取得 目前最高 中級 尚未取得 高級 尚未取得 接下來 已到期 您的講師資格已於 2026/12/27 到期。 請提交初級術科影片或重新參加適用的講師認證，經審核或考核通過後即可恢復資格。 本期有效授課場次 0 資格及展延規則 資格效期 講師資格有效期間為 12 個月，各認證等級共用同一有效期限。 授課自動展延 於資格有效期間內完成至少一場最高持有等級的有效檢定授課，資格到期時將自動展延 12 個月。 術科影片審核 "
+  },
+  {
+    "id": "R02-expired-gallery",
+    "ok": true,
+    "detail": "已取得證書 1 張 統一效期 2026/12/27 資格狀態 已到期 目前展示 初級 已到期 2026/12/27 縮小 放大 適合畫面 全螢幕 下載 PDF QA InstB 初級講師證書 2026年 12月 23日 資格效期：2026年 12月 27日 AICCI-B-4-807FE9"
+  },
+  {
+    "id": "R01-advanced-valid",
+    "ok": true,
+    "detail": "最高認證等級 高級 資格狀態 有效 統一效期 2027/12/23 自動展延條件 已啟用 初級 已取得 中級 已取得 高級 已取得 目前最高 接下來 已達成 您已符合自動展延條件。 資格將於 2027/12/23 自動展延至 2028/12/23，無須另外提出申請。 本期有效授課場次 1 / 1 場 [Advanced] Certification Course · 2026/12/23 17:56 – 2026/12/23 19:54 資格及展延規則 資格效期 講師資格有效"
+  },
+  {
+    "id": "R01-advanced-no-promote",
+    "ok": true,
+    "detail": "promote card hidden for advanced"
+  },
+  {
+    "id": "R01-advanced-no-class-recert",
+    "ok": true,
+    "detail": "class recert hidden for advanced"
+  },
+  {
+    "id": "R02-three-default-highest",
+    "ok": true,
+    "detail": "{\"thumbs\":3,\"level\":\"高級\",\"selected\":1,\"fields\":[\"INST QA\",\"高級講師證書\",\"2026年 12月 23日\",\"資格效期：2027年 12月 23日\",\"AICCI-A-63-20A4DF\"]}"
+  },
+  {
+    "id": "R02-switch-basic",
+    "ok": true,
+    "detail": "{\"level\":\"初級\",\"fields\":[\"INST QA\",\"初級講師證書\",\"2026年 12月 23日\",\"資格效期：2027年 12月 23日\",\"AICCI-B-63-D4D9DF\"]}"
+  },
+  {
+    "id": "R02-switch-intermediate",
+    "ok": true,
+    "detail": "中級"
+  },
+  {
+    "id": "R02-mobile-switch",
+    "ok": true,
+    "detail": "初級"
+  },
+  {
+    "id": "R02-two-certs",
+    "ok": true,
+    "detail": "{\"thumbs\":2,\"level\":\"中級\"}"
+  },
+  {
+    "id": "R02-two-switch",
+    "ok": true,
+    "detail": "初級"
+  },
+  {
+    "id": "R01-pending-expiry",
+    "ok": true,
+    "detail": "最高認證等級 中級 資格狀態 待補日期 統一效期 待補取得／展延日期 自動展延條件 已啟用 初級 已取得 中級 已取得 目前最高 高級 尚未取得 接下來 待補日期 尚未設定資格到期日。 請聯繫管理者補上資格日期後，即可查看效期與展延資訊。 本期有效授課場次 — 資格及展延規則 資格效期 講師資格有效期間為 12 個月，各認證等級共用同一有效期限。 授課自動展延 於資格有效期間內完成至少一場最高持有等級的有效檢定授課，資格到期時將自動展延 12 個月。 重新認證 重新參加適用的"
+  },
+  {
+    "id": "R01-none",
+    "ok": true,
+    "detail": "最高認證等級 尚未取得 資格狀態 尚未取得 統一效期 尚未取得 自動展延條件 已啟用 初級 尚未取得 中級 尚未取得 高級 尚未取得 接下來 尚未取得 尚未取得講師資格。 完成適用的講師認證後，即可在此查看資格與效期。 本期有效授課場次 — 資格及展延規則 資格效期 講師資格有效期間為 12 個月，各認證等級共用同一有效期限。 授課自動展延 於資格有效期間內完成至少一場最高持有等級的有效檢定授課，資格到期時將自動展延 12 個月。 重新"
+  },
+  {
+    "id": "R02-none",
+    "ok": true,
+    "detail": "跳至主內容 AICC TM Academy 檢定 總覽 檢定儀表板 合格考場 教材中心 個人 我的開課 我的證書 講師資格 學員 學員搜尋 學員證書下載 收合 AICC 檢定平台 我的證書 講師 QA Empty 已取得證書 0 張 統一效期 尚未取得 資格狀態 尚未取得 尚未取得講師證書。 檢定證書 等級 課程 狀態 核發時間 操作 初級 AICC QA Basic Certification "
+  },
+  {
+    "id": "R01-extend-off",
+    "ok": true,
+    "detail": "最高認證等級 初級 資格狀態 有效 統一效期 2027/12/08 自動展延條件 未啟用 初級 已取得 目前最高 中級 尚未取得 高級 尚未取得 接下來 未啟用 自動展延未啟用。 目前未啟用資格自動展延。請聯繫管理者確認資格展延方式。 本期有效授課場次 2 [Basic] Certification Course · 2026/12/9 10:30 – 2026/12/16 11:30 [Basic] Certification Course · 2026/12/11 16:"
+  },
+  {
+    "id": "R01-admin-extend-off-copy",
+    "ok": true,
+    "detail": "資格效期 各等級效期月數為 初級 12 / 中級 12 / 高級 12。講師資格有效期間以最高持有等級的月數計算，各認證等級共用同一有效期限。首次認證、資格晉升及展延共用這些效期月份設定。 授課自動展延 目前未啟用自動展延。資格到期後不會因授課自動展延，講師需依過期後的恢復方式重新取得有效資格。 術科影片審核 資格到期後，講師可提交最高持有等級的術科影片。審核通過後，自審核通過日起依該等級效期月數展延。 重新認證 重新參加適用的講師認證並通過考核，自認證通過日起重新計算資格效"
+  },
+  {
+    "id": "R01-admin-extend-on-copy",
+    "ok": true,
+    "detail": "講師效期展延方式：到期日檢查最高持有等級授課，符合則自原到期日展延。"
+  },
+  {
+    "id": "R02-template-missing",
+    "ok": true,
+    "detail": "已取得證書 3 張 統一效期 2027/12/23 資格狀態 有效 目前展示 高級 有效 2027/12/23 縮小 放大 適合畫面 全螢幕 下載 PDF 管理員完成此等級證書模板後即可查看。 已取得證書 INST QA 初級講師證書 2026年 12月 23日 資格效期：2027年 12月 23日 AICCI-B-63-D4D9DF 初級 INST QA 中級講師證書 2026年 12月 23日 資格效期：2027年 12月 23日 "
+  },
+  {
+    "id": "R02-cache-expiry-update",
+    "ok": true,
+    "detail": "{\"fields\":[\"QA InstA\",\"初級講師證書\",\"2026年 12月 23日\",\"資格效期：2027年 12月 9日\",\"AICCI-B-3-C5BD1B\"],\"bg\":\"http://127.0.0.1:8080/local/tm_certification/instructor_cert.php?level=basic&asset=bg&rev=7ee191c7344010c670fae9ed7f62555bd54542ee\",\"text\":\"已取得證書\\n1 張\\n統一效期\\n2027/12/09\\n資格狀態\\n有效\\n目前展示\\n初級\\n有效\\n2027/12/09\\n縮小\\n放大\\n適合畫面\\n全螢幕\\n下載 PDF\\nQA InstA\\n初級講師證書\\n2026年 12月 23日\\n資格效期：2027年 12月 9日\\nAICCI-B-3-C5BD1B\"}"
+  },
+  {
+    "id": "R01-en",
+    "ok": true,
+    "detail": "Highest level Basic Qualification status Valid Shared validity 2027/12/08 Automatic extension Enabled Basic Obtained Current highest Intermediate Not obtained Advanced Not obtained Next step Met You meet the automatic extension condition. T"
+  },
+  {
+    "id": "R02-student-no-gallery",
+    "ok": true,
+    "detail": "跳至主內容 AICC TM Academy 檢定 總覽 檢定儀表板 合格考場 教材中心 個人 我的證書 收合 AICC 檢定平台 我的證書 學員 QA StuOther 檢定證書 目前尚無可顯示的檢定證書。"
+  },
+  {
+    "id": "R02-acl-anon-bg",
+    "ok": true,
+    "detail": "status=200 type=text/html; charset=utf-8"
+  }
+]

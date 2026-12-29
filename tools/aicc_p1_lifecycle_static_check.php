@@ -53,7 +53,8 @@ aicc_p1_assert(strpos($appearance, 'FILEAREA_FAVICON') !== false, 'R04 favicon f
 aicc_p1_assert(strpos($appearance, 'favicon_link_tags') !== false, 'R04 favicon link tags helper exists');
 aicc_p1_assert(strpos($appearance, '\\html_writer::empty_tag') !== false,
     'R04 namespaced favicon tags call global html_writer');
-aicc_p1_assert(strpos($appearance, '?t=') !== false, 'R04 favicon URL cache-busts with timestamp');
+aicc_p1_assert(strpos($appearance, 'ensure_favicon_versioned_path') !== false, 'R04 favicon path includes file content id');
+aicc_p1_assert(strpos($appearance, 'aicc_favicon.js') !== false, 'R04 favicon tags load icon override script');
 
 $adminappearance = file_get_contents($plugin . '/admin/appearance.php');
 aicc_p1_assert(strpos($adminappearance, 'favicon_file') !== false, 'R04 appearance form accepts favicon upload');

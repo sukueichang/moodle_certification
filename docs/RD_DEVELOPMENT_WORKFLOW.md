@@ -66,7 +66,7 @@
 - 開發者自測：語法、升級、基本流程
 - 情境測試：依角色驗證功能可見性與操作權限
 - 回歸測試：修 bug 後重跑相關流程
-- UI/UX Review：受影響頁面的繁中與英文實際呈現，須通過 [`aicc/UI_COPY_GUIDELINES.md`](aicc/UI_COPY_GUIDELINES.md) 的文案自然度、必要性、術語一致性與技術性說明外露檢查
+- UI/UX Review：受影響頁面的繁中與英文實際呈現，須通過 [`aicc/UI_COPY_GUIDELINES.md`](aicc/UI_COPY_GUIDELINES.md)。文案品質審查須獨立列入驗收回報，不得只以 UI/UX PASS 概括
 
 ### 4.2 必測案例（目前）
 - 場次建立：名稱固定為 `[等級]檢定課程`
