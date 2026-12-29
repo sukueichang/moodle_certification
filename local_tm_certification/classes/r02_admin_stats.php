@@ -298,12 +298,20 @@ class r02_admin_stats {
      * @param string $city
      * @param string $activity active|inactive|''
      * @param string $enabled yes|no|''
+     * @param bool $onlynew
+     * @param bool $asof
+     * @param bool $includeinstitution True only for the plain venue management list.
      * @return array
      */
-    public static function venue_rows($q, $fromts, $tots, $city, $activity, $enabled, $onlynew = false, $asof = false) {
+    public static function venue_rows($q, $fromts, $tots, $city, $activity, $enabled, $onlynew = false, $asof = false,
+            $includeinstitution = false) {
         $q = self::normalize_query($q);
         $city = trim((string)$city);
         $physical = self::physical_venues();
+        // Statistics drill-downs must keep the same population as the cards.
+        if ($includeinstitution && $activity === '' && !$onlynew && !$asof) {
+            $physical = self::with_institution_venues($physical);
+        }
         $activekeys = self::active_venue_keys($fromts, $tots);
         $sessions = self::session_counts_by_venue($fromts, $tots);
         $rows = [];
@@ -352,6 +360,7 @@ class r02_admin_stats {
                 'attempts' => (int)$counts['attempts'],
                 'rowids' => $venue['ids'],
                 'rowlevels' => $venue['rowlevels'],
+                'institutiononly' => !empty($venue['institutiononly']),
             ];
         }
         usort($rows, static function ($a, $b) {
@@ -692,6 +701,41 @@ class r02_admin_stats {
             }
         }
         return $out;
+    }
+
+    /**
+     * Add institution rows to the management list without changing the statistics fields
+     * of a venue that already has an exam level.
+     *
+     * @param array $physical
+     * @return array
+     */
+    private static function with_institution_venues(array $physical) {
+        foreach (catalog_manager::get_venues(catalog_manager::VENUE_LEVEL_INSTITUTION, false, true) as $venue) {
+            $key = self::venue_key($venue);
+            $level = (string)$venue->certlevel;
+            if (!isset($physical[$key])) {
+                $physical[$key] = [
+                    'code' => strtoupper(trim((string)($venue->venuecode ?? ''))),
+                    'name' => (string)$venue->name,
+                    'city' => trim((string)($venue->city ?? '')),
+                    'levels' => [],
+                    'enabled' => (int)$venue->active === 1,
+                    'first_ts' => self::venue_first_ts($venue, false),
+                    'ids' => [],
+                    'rowlevels' => [],
+                    'institutiononly' => true,
+                ];
+            } else if (!empty($physical[$key]['institutiononly']) && (int)$venue->active === 1) {
+                $physical[$key]['enabled'] = true;
+            }
+            $physical[$key]['ids'][] = (int)$venue->id;
+            $physical[$key]['rowlevels'][(int)$venue->id] = $level;
+            if (!in_array($level, $physical[$key]['levels'], true)) {
+                $physical[$key]['levels'][] = $level;
+            }
+        }
+        return $physical;
     }
 
     /**

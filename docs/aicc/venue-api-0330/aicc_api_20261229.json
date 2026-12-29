@@ -1,0 +1,235 @@
+{
+    "ok": true,
+    "code": "ok",
+    "message": "",
+    "apiVersion": "1.0.0",
+    "generatedAt": "2026-12-29T07:41:58+00:00",
+    "maxAgeSeconds": 300,
+    "resultCount": 12,
+    "results": [
+        {
+            "code": "TPE001",
+            "name": "臺北市立南港高級工業職業學校_電機科",
+            "country": "台灣",
+            "city": "台北市",
+            "region": "北部",
+            "regionCode": "north",
+            "levels": [
+                {
+                    "code": "basic",
+                    "label": "初級"
+                },
+                {
+                    "code": "intermediate",
+                    "label": "中級"
+                },
+                {
+                    "code": "advanced",
+                    "label": "高級"
+                }
+            ]
+        },
+        {
+            "code": "TPE002",
+            "name": "桃園市世紀綠能工商高級中等學校_機械科",
+            "country": "台灣",
+            "city": "桃園市",
+            "region": "北部",
+            "regionCode": "north",
+            "levels": [
+                {
+                    "code": "basic",
+                    "label": "初級"
+                }
+            ]
+        },
+        {
+            "code": "TPE003",
+            "name": "桃園市立永豐高級中等學校",
+            "country": "台灣",
+            "city": "桃園市",
+            "region": "北部",
+            "regionCode": "north",
+            "levels": [
+                {
+                    "code": "basic",
+                    "label": "初級"
+                }
+            ]
+        },
+        {
+            "code": "TXG001",
+            "name": "臺中市立臺中工業高級中等學校_智慧製造技術教學中心",
+            "country": "台灣",
+            "city": "臺中市",
+            "region": "中部",
+            "regionCode": "central",
+            "levels": [
+                {
+                    "code": "basic",
+                    "label": "初級"
+                },
+                {
+                    "code": "intermediate",
+                    "label": "中級"
+                },
+                {
+                    "code": "advanced",
+                    "label": "高級"
+                }
+            ]
+        },
+        {
+            "code": "TXG002",
+            "name": "修平科技大學_機械工程系",
+            "country": "台灣",
+            "city": "臺中市",
+            "region": "中部",
+            "regionCode": "central",
+            "levels": [
+                {
+                    "code": "basic",
+                    "label": "初級"
+                },
+                {
+                    "code": "intermediate",
+                    "label": "中級"
+                },
+                {
+                    "code": "advanced",
+                    "label": "高級"
+                }
+            ]
+        },
+        {
+            "code": "TXG003",
+            "name": "臺中市立沙鹿工業高級中等學校_智慧自動化技術教學中心",
+            "country": "台灣",
+            "city": "臺中市",
+            "region": "中部",
+            "regionCode": "central",
+            "levels": [
+                {
+                    "code": "basic",
+                    "label": "初級"
+                }
+            ]
+        },
+        {
+            "code": "TXG004",
+            "name": "勞動部勞動力發展署_中彰投分署",
+            "country": "台灣",
+            "city": "臺中市",
+            "region": "中部",
+            "regionCode": "central",
+            "levels": [
+                {
+                    "code": "institution",
+                    "label": "機構版"
+                }
+            ]
+        },
+        {
+            "code": "TXG005",
+            "name": "嶺東科技大學",
+            "country": "台灣",
+            "city": "臺中市",
+            "region": "中部",
+            "regionCode": "central",
+            "levels": [
+                {
+                    "code": "basic",
+                    "label": "初級"
+                },
+                {
+                    "code": "intermediate",
+                    "label": "中級"
+                },
+                {
+                    "code": "advanced",
+                    "label": "高級"
+                }
+            ]
+        },
+        {
+            "code": "TNN001",
+            "name": "南臺科技大學_機械工程系",
+            "country": "台灣",
+            "city": "臺南市",
+            "region": "南部",
+            "regionCode": "south",
+            "levels": [
+                {
+                    "code": "basic",
+                    "label": "初級"
+                },
+                {
+                    "code": "intermediate",
+                    "label": "中級"
+                },
+                {
+                    "code": "advanced",
+                    "label": "高級"
+                }
+            ]
+        },
+        {
+            "code": "TNN002",
+            "name": "國立臺南高級海事水產職業學校",
+            "country": "台灣",
+            "city": "臺南市",
+            "region": "南部",
+            "regionCode": "south",
+            "levels": [
+                {
+                    "code": "basic",
+                    "label": "初級"
+                }
+            ]
+        },
+        {
+            "code": "TNN003",
+            "name": "崑山科技大學_智慧機器人工程系",
+            "country": "台灣",
+            "city": "臺南市",
+            "region": "南部",
+            "regionCode": "south",
+            "levels": [
+                {
+                    "code": "basic",
+                    "label": "初級"
+                },
+                {
+                    "code": "intermediate",
+                    "label": "中級"
+                },
+                {
+                    "code": "advanced",
+                    "label": "高級"
+                }
+            ]
+        },
+        {
+            "code": "KHH001",
+            "name": "高雄市立高雄高級工業職業學校_電機科",
+            "country": "台灣",
+            "city": "高雄市",
+            "region": "南部",
+            "regionCode": "south",
+            "levels": [
+                {
+                    "code": "basic",
+                    "label": "初級"
+                },
+                {
+                    "code": "intermediate",
+                    "label": "中級"
+                },
+                {
+                    "code": "advanced",
+                    "label": "高級"
+                }
+            ]
+        }
+    ]
+}

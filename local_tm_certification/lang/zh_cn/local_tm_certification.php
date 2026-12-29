@@ -2170,3 +2170,7 @@ $string['cert_gallery_load_failed'] = '证书暂时无法显示，请稍后再�
 $string['cert_gallery_none'] = '尚未取得讲师证书。';
 $string['cert_gallery_collection'] = '已取得证书';
 $string['cert_gallery_status_expired'] = '已到期';
+$string['venue_level_institution'] = '机构版';
+$string['error_venue_institution_in_use'] = '已有检定场次或开课申请，无法改为机构版。';
+$string['venue_api_err_unavailable'] = '无法取得考场数据，请稍后再试。';
+$string['venue_api_err_method'] = '不支持此请求方式。';

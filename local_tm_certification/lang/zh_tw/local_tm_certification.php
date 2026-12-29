@@ -2168,3 +2168,7 @@ $string['cert_gallery_load_failed'] = '證書暫時無法顯示，請稍後再�
 $string['cert_gallery_none'] = '尚未取得講師證書。';
 $string['cert_gallery_collection'] = '已取得證書';
 $string['cert_gallery_status_expired'] = '已到期';
+$string['venue_level_institution'] = '機構版';
+$string['error_venue_institution_in_use'] = '已有檢定場次或開課申請，無法改為機構版。';
+$string['venue_api_err_unavailable'] = '無法取得考場資料，請稍後再試。';
+$string['venue_api_err_method'] = '不支援此請求方式。';

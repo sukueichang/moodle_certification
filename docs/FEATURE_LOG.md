@@ -1,5 +1,16 @@
 # FEATURE_LOG — 檢定外掛
 
+## 進行中
+
+### 2026-12-29 — 合格考場資料整合（0.33.0-AICC）**【收版中】**
+
+- **需求：** Owner 已確認 R01～R03，授權 P0～P2。其後確認 P2 比對無誤，並授權 P3、P4。考場管理新增機構版分類，並提供免登入、唯讀的公開考場 API。
+- **基準：** 正式收版 `0.32.0-AICC`（`aicc/main` `9274818`，Tag `aicc-v0.32.0`）。工作分支 `feature/aicc-venue-directory-api`。
+- **決策：** 機構版沿用 `local_tm_cert_venues.certlevel`，只列入考場專用分類；全域 `session_manager::level_options()` 不變。場次選項與成果統計排除機構版。公開範圍沿用 `listed`。地區由縣市對照推導。詳見 `docs/aicc/venue-api-0330/SPEC.md`。
+- **狀態：** Owner 於 2026-12-29 要求依既有規範完成 `0.33.0-AICC` 正式收版。P2 已確認正式 API 與 Google Sheets 各 12 筆一致。TM Academy 改接另以 Pull Request 交網站維護者審查，不合併、不部署。
+- **安裝包：** `dist/aicc/local_tm_certification_AICC_v0.33.0_20261229.zip`（36,609,811 bytes，SHA-256 `1F5138F4F7A89BF703764E486CE536C8D4BF58F89EA5CC1341C955A072485568`）。
+- **目標版本：** `0.33.0-AICC`（`2026122903`）。
+
 ## 已結案（0.32.0-AICC）
 
 ### 2026-12-29 — Owner 驗收與正式收版**【已結案】**

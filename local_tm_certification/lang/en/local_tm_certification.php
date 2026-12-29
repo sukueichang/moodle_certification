@@ -2170,3 +2170,7 @@ $string['cert_gallery_load_failed'] = 'The certificate cannot be shown right now
 $string['cert_gallery_none'] = 'No instructor certificate yet.';
 $string['cert_gallery_collection'] = 'Certificates held';
 $string['cert_gallery_status_expired'] = 'Expired';
+$string['venue_level_institution'] = 'Institutional';
+$string['error_venue_institution_in_use'] = 'This venue has sessions or course applications and cannot be changed to Institutional.';
+$string['venue_api_err_unavailable'] = 'Venue information is unavailable. Please try again later.';
+$string['venue_api_err_method'] = 'This request method is not supported.';

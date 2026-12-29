@@ -12,12 +12,45 @@ defined('MOODLE_INTERNAL') || die();
 class catalog_manager {
 
     /**
+     * Venue-only category. Never add it to session_manager::level_options():
+     * sessions, qualifications, assessment, certificates and statistics stay on the three exam levels.
+     */
+    const VENUE_LEVEL_INSTITUTION = 'institution';
+
+    /**
+     * Categories allowed on venue records only.
+     *
+     * @return array<string,string>
+     */
+    public static function venue_level_options(): array {
+        require_once(__DIR__ . '/session_manager.php');
+        $options = session_manager::level_options();
+        $options[self::VENUE_LEVEL_INSTITUTION] = get_string('venue_level_institution', 'local_tm_certification');
+        return $options;
+    }
+
+    /**
+     * @param mixed $level
+     * @return bool
+     */
+    public static function is_institution_venue_level($level): bool {
+        return strtolower(trim((string)$level)) === self::VENUE_LEVEL_INSTITUTION;
+    }
+
+    /**
+     * Institution rows are excluded unless the caller is venue management.
+     *
      * @return \stdClass[]
      */
-    public static function get_venues(?string $level = null, bool $onlyactive = true): array {
+    public static function get_venues(?string $level = null, bool $onlyactive = true,
+            bool $includeinstitution = false): array {
         global $DB;
         $params = [];
         $where = ['1=1'];
+        if (!$includeinstitution) {
+            $where[] = 'certlevel <> :excludedlevel';
+            $params['excludedlevel'] = self::VENUE_LEVEL_INSTITUTION;
+        }
         if ($onlyactive) {
             $where[] = 'active = 1';
         }
@@ -71,6 +104,9 @@ class catalog_manager {
         if (!$venue || (int)$venue->active !== 1) {
             return false;
         }
+        if (self::is_institution_venue_level($venue->certlevel) || self::is_institution_venue_level($level)) {
+            return false;
+        }
         return trim((string)$venue->certlevel) === trim($level);
     }
 
@@ -103,7 +139,7 @@ class catalog_manager {
         if ($name === '') {
             throw new \moodle_exception('error_venue_name_required', 'local_tm_certification');
         }
-        if (!array_key_exists($level, session_manager::level_options())) {
+        if (!array_key_exists($level, self::venue_level_options())) {
             throw new \moodle_exception('error_session_level_invalid', 'local_tm_certification');
         }
         $duplicate = $DB->get_record('local_tm_cert_venues', [
@@ -112,6 +148,11 @@ class catalog_manager {
         ], 'id');
         if ($duplicate && (int)$duplicate->id !== $id) {
             throw new \moodle_exception('error_venue_code_duplicated', 'local_tm_certification');
+        }
+        if ($id > 0 && $level === self::VENUE_LEVEL_INSTITUTION
+                && ($DB->record_exists('local_tm_cert_sessions', ['venueid' => $id])
+                    || $DB->record_exists('local_tm_cert_apps', ['venueid' => $id]))) {
+            throw new \moodle_exception('error_venue_institution_in_use', 'local_tm_certification');
         }
 
         $record = new \stdClass();

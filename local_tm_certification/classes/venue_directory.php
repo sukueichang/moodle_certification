@@ -69,7 +69,7 @@ class venue_directory {
             $rows = [];
         }
 
-        $levelopts = session_manager::level_options();
+        $levelopts = catalog_manager::venue_level_options();
         $venues = [];
         foreach ($rows as $row) {
             $levelcode = trim((string)$row->certlevel);
