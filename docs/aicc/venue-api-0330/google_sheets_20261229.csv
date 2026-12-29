@@ -1,0 +1,13 @@
+編號,學校名稱,縣市,地區,初級,中級,高級,機構版,顯示,排序
+TPE001,臺北市立南港高級工業職業學校,臺北市,北部,TRUE,TRUE,TRUE,FALSE,TRUE,1
+TPE002,桃園市世紀綠能工商高級中等學校,桃園市,北部,TRUE,FALSE,FALSE,FALSE,TRUE,2
+TPE003,桃園市立永豐高級中等學校,桃園市,北部,TRUE,FALSE,FALSE,FALSE,TRUE,3
+TXG004,勞動部勞動力發展署_中彰投分署,臺中市,中部,FALSE,FALSE,FALSE,TRUE,TRUE,4
+TXG005,嶺東科技大學,臺中市,中部,TRUE,TRUE,TRUE,FALSE,TRUE,5
+TXG002,修平科技大學,臺中市,中部,TRUE,TRUE,TRUE,FALSE,TRUE,6
+TXG001,臺中市立臺中工業高級中等學校,臺中市,中部,TRUE,TRUE,TRUE,FALSE,TRUE,7
+TXG003,臺中市立沙鹿工業高級中等學校,臺中市,中部,TRUE,FALSE,FALSE,FALSE,TRUE,8
+TNN001,南臺科技大學,臺南市,南部,TRUE,TRUE,TRUE,FALSE,TRUE,9
+TNN003,崑山科技大學,臺南市,南部,TRUE,TRUE,TRUE,FALSE,TRUE,10
+TNN002,國立臺南高級海事水產職業學校,臺南市,南部,TRUE,FALSE,FALSE,FALSE,TRUE,11
+KHH001,高雄市立高雄高級工業職業學校,高雄市,南部,TRUE,TRUE,TRUE,FALSE,TRUE,12

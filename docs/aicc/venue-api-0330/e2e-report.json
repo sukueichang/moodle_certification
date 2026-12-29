@@ -1,0 +1,197 @@
+[
+  {
+    "id": "H01-anonymous-get",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "id": "H02-cache",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "id": "H03-cors-allowed",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "id": "H04-cors-other",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "id": "H05-preflight",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "id": "H06-methods",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "id": "H07-head",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "id": "H08-odd-query-debug",
+    "ok": true,
+    "detail": "odd params under DEVELOPER debug"
+  },
+  {
+    "id": "H12-forcelogin",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "id": "H13-maintenance",
+    "ok": true,
+    "detail": "503"
+  },
+  {
+    "id": "H09-browser-cors-allowed",
+    "ok": true,
+    "detail": "true"
+  },
+  {
+    "id": "H09-browser-cors-blocked",
+    "ok": true,
+    "detail": "blocked"
+  },
+  {
+    "id": "H10-anon-denied-venue_directory_php",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "id": "H10-anon-denied-admin_venues_php",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "id": "H11-existing-status-api",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "id": "U01-options-zh",
+    "ok": true,
+    "detail": "初級,中級,高級,機構版"
+  },
+  {
+    "id": "U02-list",
+    "ok": true,
+    "detail": "ZE2E01 驗收測試學校 高級, 初級, 中級, 機構版 桃園市 是 非活躍 0 0 編修 高級 刪除 高級 編修 初級 刪除 初級 編修 中級 刪除 中級 編修 機構版 刪除 機構版 | ZE2E02 驗收測試機構 機構版 花蓮縣 是 — — — 編修 機構版 刪除 機構版"
+  },
+  {
+    "id": "U03-api-merged",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "id": "U04-edit-basic",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "id": "U04-edit-intermediate",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "id": "U04-edit-advanced",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "id": "U04-edit-institution",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "id": "U05-api-edited",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "id": "U06-api-level-hidden",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "id": "U07-guard-zh",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "id": "U08-directory-zh",
+    "ok": true,
+    "detail": "2"
+  },
+  {
+    "id": "R01-session-form",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "id": "R02-session-created-ui",
+    "ok": true,
+    "detail": "/local/tm_certification/admin/enrol.php?sessionid=48&returnurl=%2Flocal%2Ftm_certification%2Fmy_courses.php"
+  },
+  {
+    "id": "R03-admin-pages",
+    "ok": true,
+    "detail": "10 pages"
+  },
+  {
+    "id": "U09-options-en",
+    "ok": true,
+    "detail": "Basic,Intermediate,Advanced,Institutional"
+  },
+  {
+    "id": "U10-directory-en",
+    "ok": true,
+    "detail": "2"
+  },
+  {
+    "id": "U11-guard-en",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "id": "U12-api-venue-hidden",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "id": "R04-instructor-pages",
+    "ok": true,
+    "detail": "6 pages"
+  },
+  {
+    "id": "U13-directory-instructor-mobile",
+    "ok": true,
+    "detail": "2"
+  },
+  {
+    "id": "R05-instructor-no-admin",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "id": "R06-student-pages",
+    "ok": true,
+    "detail": "2 pages"
+  },
+  {
+    "id": "R07-student-directory",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "id": "R08-student-no-admin",
+    "ok": true,
+    "detail": ""
+  }
+]

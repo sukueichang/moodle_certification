@@ -56,7 +56,7 @@ class local_tm_certification_venue_form extends moodleform {
         $mform->addRule('name', null, 'required', null, 'client');
 
         $mform->addElement('select', 'certlevel', get_string('session_level', 'local_tm_certification'),
-            session_manager::level_options());
+            catalog_manager::venue_level_options());
         $mform->setType('certlevel', PARAM_ALPHANUMEXT);
 
         $mform->addElement('text', 'country', get_string('venue_country', 'local_tm_certification'), [
@@ -193,7 +193,7 @@ if ($data = $form->get_data()) {
     }
 }
 
-$levels = session_manager::level_options();
+$levels = catalog_manager::venue_level_options();
 $datefilter = dashboard_date_filter::from_request();
 $vq = trim(optional_param('q', '', PARAM_TEXT));
 $vcity = trim(optional_param('city', '', PARAM_TEXT));
@@ -207,7 +207,7 @@ if ($venabled !== 'yes' && $venabled !== 'no') {
 }
 $vonlynew = optional_param('new', 0, PARAM_INT) ? 1 : 0;
 $vasof = optional_param('asof', 0, PARAM_INT) ? 1 : 0;
-$physicalvenues = r02_admin_stats::venue_rows($vq, $datefilter['fromts'], $datefilter['tots'], $vcity, $vactivity, $venabled, (bool)$vonlynew, (bool)$vasof);
+$physicalvenues = r02_admin_stats::venue_rows($vq, $datefilter['fromts'], $datefilter['tots'], $vcity, $vactivity, $venabled, (bool)$vonlynew, (bool)$vasof, true);
 
 $PAGE->requires->css(new moodle_url('/local/tm_certification/thirdparty/maplibre/maplibre-gl.css'));
 $PAGE->requires->css(new moodle_url('/local/tm_certification/styles/venue_map.css'));
@@ -548,19 +548,20 @@ foreach ($physicalvenues as $physical) {
         );
     }
     $city = trim((string)$physical['city']);
+    $institutiononly = !empty($physical['institutiononly']);
     $table->data[] = [
         $physical['code'] !== '' ? s($physical['code']) : '-',
         s($physical['name']),
         s(implode(', ', $levellabels)),
         $city !== '' ? s($city) : '-',
         !empty($physical['enabled']) ? get_string('yes') : get_string('no'),
-        !empty($physical['active'])
+        $institutiononly ? '—' : (!empty($physical['active'])
             ? get_string('dash_admin_active', 'local_tm_certification')
             : (!empty($physical['in_pool'])
                 ? get_string('dash_admin_inactive', 'local_tm_certification')
-                : get_string('dash_admin_out_of_pool', 'local_tm_certification')),
-        (string)(int)$physical['sessions'],
-        (string)(int)$physical['attempts'],
+                : get_string('dash_admin_out_of_pool', 'local_tm_certification'))),
+        $institutiononly ? '—' : (string)(int)$physical['sessions'],
+        $institutiononly ? '—' : (string)(int)$physical['attempts'],
         implode(' ', $actions),
     ];
 }

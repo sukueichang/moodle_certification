@@ -1,0 +1,37 @@
+AICC 0.33.0-AICC 合格考場資料整合 — 驗收安裝包
+
+日期：2026-12-29
+分支：feature/aicc-venue-directory-api
+基準：0.32.0-AICC（aicc/main 9274818）
+版本：0.33.0-AICC（2026122903）
+API 版本：1.0.0
+API 端點：/local/tm_certification/api/v1/venues.php
+
+安裝包：
+dist/aicc/local_tm_certification_AICC_v0.33.0_20261229.zip
+大小：36,609,811 bytes
+SHA-256：1F5138F4F7A89BF703764E486CE536C8D4BF58F89EA5CC1341C955A072485568
+zip 內含 \ 的路徑：0
+根目錄：local_tm_certification
+含 version.php：是
+ZIP 與工作區外掛：228/228 檔案 SHA-256 一致
+
+本包納入：
+1. 考場維護與合格考場查詢新增「機構版」分類。
+2. 新增免登入、唯讀的公開考場 API。
+
+場次、講師資格、考核、證書與成果統計不使用機構版。資料表結構不變。
+
+安裝前：已勾選「公開於考場一覽」的資料，升級後可免登入讀取。
+退版前：先刪除機構版資料，或連同資料庫還原。
+
+狀態：Owner 於 2026-12-29 要求依既有規範完成正式收版。未操作 VM。P2 已確認正式 API 與 Google Sheets 各 12 筆，考場及認證等級一致。TM Academy 改接另開 Pull Request，不在本外掛收版內合併。
+
+本機測試環境：Moodle 3.10.4、PHP 7.2.34、MariaDB 10.3.39。
+未改寫為 PASS：HTTP 層 500 與空清單、後台上傳 ZIP 升級、PHP 7.2.24、MariaDB 10.3.28、VM／正式站。
+
+規格：docs/aicc/venue-api-0330/SPEC.md
+API 串接規格：docs/aicc/venue-api-0330/API_SPEC.md
+測試矩陣：docs/aicc/venue-api-0330/TEST_MATRIX.md
+差異比對：docs/aicc/venue-api-0330/VENUE_DIFF.md
+Owner 驗收清單：docs/aicc/venue-api-0330/OWNER_UAT.md

@@ -75,6 +75,8 @@
 - [ ] UI/UX Review 必須另列文案品質審查：實際渲染的繁中與英文畫面，檢查 AI 感、重複資訊、技術說明外露、多餘標籤、術語一致性與目前資格情境。不得只以 UI/UX PASS 概括。不符合規範的文案須先修正再交付
 - [ ] AICC Favicon 網址必須把檔案內容識別放進路徑。Moodle 主題仍會先輸出原生 `shortcut icon`，頁面必須改成只保留外掛設定的圖示。只改查詢字串不足以讓已快取舊圖示的瀏覽器改抓新圖（見本輪 Favicon 修正）
 - [ ] 呼叫 Moodle `fullname()` 前，使用者物件必須包含 `get_all_user_name_fields()` 的全部欄位。禁止只選 `firstname`／`lastname`。批次證書下載不得把除錯訊息寫進 ZIP 或 PDF（見 BUG-20261229-AICC-ZIP-01）
+- [ ] 機構版考場（`certlevel = institution`）只能出現在考場維護、合格考場查詢與公開考場 API。禁止加入 `session_manager::level_options()`。直接查 `local_tm_cert_venues` 時，場次、資格、考核、證書與統計必須排除機構版（見 `docs/aicc/venue-api-0330/SPEC.md`）
+- [ ] 公開考場 API 只讀 `listed = 1` 並逐一列出輸出欄位，禁止整列輸出。免 `require_login()` 的端點必須自行檢查 `$CFG->maintenance_enabled`。PHP 7 比對 UTF-8 中文時不要用 `strtolower()`，特定 locale 下會破壞位元組
 
 ## 2026-12-29
 

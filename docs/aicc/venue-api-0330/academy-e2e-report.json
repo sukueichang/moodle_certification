@@ -1,0 +1,97 @@
+[
+  {
+    "id": "A01-live-count",
+    "ok": true,
+    "detail": "12"
+  },
+  {
+    "id": "A02-localhost-cors",
+    "ok": true,
+    "detail": "無法載入場域資料"
+  },
+  {
+    "id": "A03-live-render",
+    "ok": true,
+    "detail": "共 12 個合格場域・更新於 2026/12/29 15:49"
+  },
+  {
+    "id": "A04-card-count",
+    "ok": true,
+    "detail": "12"
+  },
+  {
+    "id": "A05-name-separator",
+    "ok": true,
+    "detail": "臺北市・北部\n\n臺北市立南港高級工業職業學校 - 電機科\n初級\n中級\n高級"
+  },
+  {
+    "id": "A06-county-tai",
+    "ok": true,
+    "detail": "臺北市・北部\n\n臺北市立南港高級工業職業學校 - 電機科\n初級\n中級\n高級"
+  },
+  {
+    "id": "A07-full-names",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "id": "A08-institution",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "id": "A09-api-order",
+    "ok": true,
+    "detail": "臺北市立南港高級工業職業學校 - 電機科 | 桃園市世紀綠能工商高級中等學校 - 機械科 | 桃園市立永豐高級中等學校 | 臺中市立臺中工業高級中等學校 - 智慧製造技術教學中心 | 修平科技大學 - 機械工程系 | 臺中市立沙鹿工業高級中等學校 - 智慧自動化技術教學中心 | 勞動部勞動力發展署 - 中彰投分署 | 嶺東科技大學 | 南臺科技大學 - 機械工程系 | 國立臺南高級海事水產職業學校 | 崑山科技大學 - 智慧機器人工程系 | 高雄市立高雄高級工業職業學校 - 電機科"
+  },
+  {
+    "id": "A10-search-tai",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "id": "A11-search-tai-alt",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "id": "A12-region-central",
+    "ok": true,
+    "detail": "5"
+  },
+  {
+    "id": "A13-level-institution",
+    "ok": true,
+    "detail": "1"
+  },
+  {
+    "id": "A14-filter-empty",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "id": "A15-cache-written",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "id": "A16-cache-on-failure",
+    "ok": true,
+    "detail": "共 12 個合格場域・更新於 2026/12/29 15:49"
+  },
+  {
+    "id": "A17-expired-cache",
+    "ok": true,
+    "detail": "無法載入場域資料"
+  },
+  {
+    "id": "A18-empty-list",
+    "ok": true,
+    "detail": "共 0 個合格場域・更新於 2026/12/29 15:41 / 目前沒有合格場域"
+  },
+  {
+    "id": "A19-invalid-body",
+    "ok": true,
+    "detail": "無法載入場域資料"
+  }
+]
