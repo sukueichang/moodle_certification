@@ -1,5 +1,17 @@
 # FEATURE_LOG — 檢定外掛
 
+## 已結案（合格考場跨站整合）
+
+### 2026-12-29 — P4～P6 跨站結案**【已結案】**
+
+- **Owner 指示：** 「正式授權完成 P4～P6 結案紀錄。」確認 AICC 為合格考場資訊的唯一資料來源；原 Google Sheets 停止維護，但保留歷史資料。
+- **Owner 正式網站驗收：** 「12 筆考場資料正常顯示，地區篩選、四種認證等級篩選、學校名稱搜尋及台／臺縣市搜尋皆正常。」
+- **部署：** Owner 確認 TM Academy PR [#1](https://github.com/TM-Training-Center/TM-Academy-web/pull/1) 已合併，Firebase 自動部署成功。合併 commit `18b893ed300ea9dd7b3ca9813fd17ebf136898f3`。正式部署流程 `52478011873` 結果為 success。
+- **狀態：** 已結案。結案紀錄見 `docs/aicc/venue-api-0330/CLOSURE.md`。
+- **未改寫為 PASS：** Owner 未逐項回覆的畫面細節、正式網站 API 中斷與空清單畫面、Firebase 預覽網址跨來源讀取、HTTP 層 500 與空清單、後台上傳 ZIP 升級、PHP 7.2.24、MariaDB 10.3.28、VM、AICC 正式站外掛畫面。
+- **Owner 確認：** 「結案內容確認無誤。」授權將結案文件 commit、push，並合併至 `aicc/main`。
+- **不做：** 不追加測試、不重新打包、不部署、不修改產品程式。未實測項目維持 NOT VERIFIED。只合併 `aicc/main`。
+
 ## 已結案（0.33.0-AICC）
 
 ### 2026-12-29 — Owner 授權正式收版**【已結案】**
@@ -10,7 +22,7 @@
 - **安裝包：** `dist/aicc/local_tm_certification_AICC_v0.33.0_20261229.zip`（36,609,811 bytes，SHA-256 `1F5138F4F7A89BF703764E486CE536C8D4BF58F89EA5CC1341C955A072485568`）。
 - **收版：** 產品 commit `2b2e7e6b3197b6ce0cae067fbeb074fb1bd5fab3`。PR [#26](https://github.com/sukueichang/moodle_certification/pull/26) 已合併至 `aicc/main`。合併 commit `39c79284cfd410d35a8843be89dd473466a334df`。Annotated Tag `aicc-v0.33.0`（object `f4f7678f7191f0941203c3f586e3fd2bf1ea3b6f`）指向同一合併 commit。
 - **未改寫為 PASS：** HTTP 層 500 與空清單、後台上傳 ZIP 升級、PHP 7.2.24、MariaDB 10.3.28、VM。
-- **TM Academy：** Pull Request 交網站維護者審查。未合併，未觸發 Firebase 正式部署。
+- **TM Academy：** 收版當時 PR 尚未合併。其後 PR #1 已合併，Owner 確認正式部署與正式網站驗收完成。P4～P6 結案見上方紀錄。
 
 ## 已完成（AICC 0.33.0）
 
@@ -19,7 +31,7 @@
 - **需求：** Owner 已確認 R01～R03，授權 P0～P2。其後確認 P2 比對無誤，並授權 P3、P4。考場管理新增機構版分類，並提供免登入、唯讀的公開考場 API。
 - **基準：** 正式收版 `0.32.0-AICC`（`aicc/main` `9274818`，Tag `aicc-v0.32.0`）。工作分支 `feature/aicc-venue-directory-api`。
 - **決策：** 機構版沿用 `local_tm_cert_venues.certlevel`，只列入考場專用分類；全域 `session_manager::level_options()` 不變。場次選項與成果統計排除機構版。公開範圍沿用 `listed`。地區由縣市對照推導。詳見 `docs/aicc/venue-api-0330/SPEC.md`。
-- **狀態：** 已收版。P2 已確認正式 API 與 Google Sheets 各 12 筆一致。TM Academy 改接另以 Pull Request 交網站維護者審查。
+- **狀態：** 已收版。P2 已確認正式 API 與 Google Sheets 各 12 筆一致。P4～P6 已結案，AICC 為合格考場唯一資料來源。
 - **安裝包：** `dist/aicc/local_tm_certification_AICC_v0.33.0_20261229.zip`（36,609,811 bytes，SHA-256 `1F5138F4F7A89BF703764E486CE536C8D4BF58F89EA5CC1341C955A072485568`）。
 - **目標版本：** `0.33.0-AICC`（`2026122903`）。
 

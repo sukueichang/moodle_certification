@@ -4,8 +4,8 @@ Owner 已確認規格。本檔記錄 P0 盤點結果與實作決策。使用者�
 
 ## 範圍
 
-- 本次授權 P0～P2。P3（TM Academy 切換資料來源）以後須另行授權。
-- 只改 AICC `local_tm_certification`。不改 Moodle Core、Theme、TM／auth 產品線與 TM Academy Repository。
+- 開發當時授權 P0～P2。其後 Owner 授權 P3、P4，並於正式網站驗收後授權 P4～P6 結案。結案紀錄見 [`CLOSURE.md`](CLOSURE.md)。
+- AICC 本版只改 `local_tm_certification`。不改 Moodle Core、Theme、TM／auth 產品線。推廣網站改接在 `TM-Training-Center/TM-Academy-web` 另行處理。
 - 基準：正式收版 `0.32.0-AICC`（`aicc/main` `9274818`；PR #24、#25；Tag `aicc-v0.32.0`）。
 - 工作分支：`feature/aicc-venue-directory-api`。目標版本：`0.33.0-AICC`（`2026122903`）。
 

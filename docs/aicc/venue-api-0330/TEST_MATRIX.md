@@ -8,7 +8,7 @@
 | Web | 正式主機 | PHP 內建伺服器 `http://127.0.0.1:8080` |
 | 瀏覽器 | — | Microsoft Edge（Playwright） |
 
-測試日期 2026-12-29。未操作 VM 或正式站。未執行的項目記為 NOT VERIFIED。
+測試日期 2026-12-29。本機矩陣未操作 VM 或 AICC 正式站。推廣網站正式驗收見 `CLOSURE.md`。未執行的項目記為 NOT VERIFIED。
 
 - `T` 開頭：`tools/aicc_0330_venue_api_cli.php`，31/31 通過。
 - `H`、`U`、`R` 開頭：瀏覽器與 HTTP 測試，39/39 通過，見 `e2e-report.json`。R03 首次執行把明細頁上新增表單的「機構版」選項誤判為外洩，改為只檢查清單後重跑通過。
@@ -72,7 +72,7 @@
 |------|------|------|
 | 讀取 Excel、API JSON、合格考場網頁 | 本機 QA 匯出，PHP 7.2.34 與 8.3 | PASS |
 | 各比對區段 | 模擬資料 | PASS |
-| 正式資料比對 | 缺少正式 AICC 資料 | NOT VERIFIED |
+| 正式資料比對 | Owner 補齊後重比，並確認結果無誤。見 `VENUE_DIFF.md` | PASS |
 
 ## 文案品質審查（獨立於版面與功能）
 
@@ -110,9 +110,10 @@ PASS WITH NOTES，無阻擋項目。
 | 項目 | 結果 |
 |------|------|
 | 透過 HTTP 實際觸發 500 與空清單 | NOT VERIFIED |
-| 從實際 TM Academy 網站跨來源讀取測試站 | NOT VERIFIED |
-| 正式主機、反向代理或防火牆對免登入 API 的影響 | NOT VERIFIED |
+| 從實際 TM Academy 網站跨來源讀取測試站 | 不適用。正式網站改讀正式 AICC API，Owner 已驗收 12 筆顯示 |
+| 正式推廣網站讀取正式 API | Owner 已驗收。未另做主機或防火牆測試 |
 | Moodle 後台上傳 ZIP 升級 | NOT VERIFIED |
 | 簡體中文畫面 | NOT VERIFIED（語系字串已補） |
 | PHP 7.2.24、MariaDB 10.3.28 | NOT VERIFIED |
-| VM／正式站 | NOT VERIFIED |
+| VM | NOT VERIFIED |
+| AICC 正式站外掛畫面 | NOT VERIFIED。推廣網站正式驗收見 `CLOSURE.md` |
