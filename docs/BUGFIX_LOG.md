@@ -82,7 +82,7 @@
 - **現象** 開啟 DEVELOPER 除錯並顯示除錯訊息後，批次證書 ZIP 可能無法正常解壓，或下載內容混入警告文字。單筆與批次檔名需要正確姓名。
 - **根因** `build_zip_for_users()`、`build_zip_for_selections()`、`build_zip_for_users_all_levels()` 只讀 `id,firstname,lastname,username`，缺少 Moodle `fullname()` 要求的其他姓名欄位。DEVELOPER 模式會輸出欄位缺漏除錯訊息。下載腳本在組 ZIP 之後才清輸出緩衝，若緩衝被提前送出，除錯文字會混進下載內容。
 - **修復（0.32.0-AICC／2026122902）** 三個 ZIP 函式改以 `get_all_user_name_fields()` 載入姓名欄位。下載前清除輸出緩衝，錯誤寫入錯誤日誌。公開帳號查詢的 Email 搜尋補上同一組姓名欄位。保留既有 PDF、檔名與 ZIP 規則。不關閉全站除錯，不限制批次人數。
-- **Owner 結案（2026-12-29）** 「本批功能已完成 Owner 實機驗收，測試無誤，正式授權收版。」正式收版 `0.32.0-AICC`。場次名冊 30 人批次仍維持 NOT VERIFIED。
+- **Owner 結案（2026-12-29）** 「本批功能已完成 Owner 實機驗收，測試無誤，正式授權收版。」正式收版 `0.32.0-AICC`。已合併 `aicc/main`，Tag `aicc-v0.32.0`。場次名冊 30 人批次仍維持 NOT VERIFIED。
 - **預防** 見強制檢查清單。
 
 ## 2026-12-28

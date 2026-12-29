@@ -4,6 +4,10 @@ AICC 0.32.0-AICC 講師資格資訊、證書展示及批次證書 ZIP 修正 —
 分支：feature/aicc-0320-qual-cert-gallery
 基準：0.31.0-AICC（aicc/main 6ed6bbf）
 版本：0.32.0-AICC（2026122902）
+產品 commit：842ad8e14ab2ebb7355ecc2831d30246d693f3b2
+PR：https://github.com/sukueichang/moodle_certification/pull/24
+合併 commit：a389322472b7a85ebc726bdf3d79c34b56e8ea54
+正式 Tag：aicc-v0.32.0（指向合併 commit）
 
 安裝包：
 dist/aicc/local_tm_certification_AICC_v0.32.0_20261229.zip
@@ -25,7 +29,7 @@ ZIP 與工作區外掛：226/226 檔案 SHA-256 一致
 
 本次不改資格判定、展延、證書核發與存取規則。
 
-狀態：Owner 於 2026-12-29 回覆「本批功能已完成 Owner 實機驗收，測試無誤，正式授權收版。」合併 commit 與正式 Tag 於合併後補記。未重新部署，未操作 VM 或正式站。
+狀態：Owner 於 2026-12-29 回覆「本批功能已完成 Owner 實機驗收，測試無誤，正式授權收版。」已合併 aicc/main 並建立 Tag aicc-v0.32.0。本階段正式結案。未重新部署，未操作 VM 或正式站。
 
 未改寫為 PASS：中級有效資格完整效期、模板欄位更新後預覽快取、證書背景載入失敗畫面、/favicon.ico 與瀏覽器頁籤圖示延遲、場次名冊 30 人批次 ZIP、PHP 7.2.24、Moodle 3.10.4／MariaDB 10.3.28 實機重核、VM／正式站。
 

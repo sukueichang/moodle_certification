@@ -65,5 +65,6 @@
 - **日期：** 2026-12-29
 - **Owner 回覆：** 「本批功能已完成 Owner 實機驗收，測試無誤，正式授權收版。」
 - **授權：** 正式收版。執行 commit、push、PR、合併 `aicc/main`，並建立正式 Tag。
+- **收版：** PR [#24](https://github.com/sukueichang/moodle_certification/pull/24) 已合併至 `aicc/main`。合併 commit `a389322472b7a85ebc726bdf3d79c34b56e8ea54`。Tag `aicc-v0.32.0`。未把上表空白結果欄改寫為通過。
 - **未改寫：** 上表 Owner 結果欄未由 Owner 逐項填寫，因此不代填通過。測試矩陣裡本機未跑或正式環境未重跑的項目，維持 NOT VERIFIED，不因這次整體驗收改成 PASS。
 - **仍維持現況：** 中級有效資格完整效期、模板欄位更新後預覽快取、證書背景載入失敗畫面、`/favicon.ico` 與瀏覽器頁籤圖示延遲、場次名冊 30 人批次 ZIP、PHP 7.2.24、Moodle 3.10.4／MariaDB 10.3.28 實機重核、VM／正式站。
